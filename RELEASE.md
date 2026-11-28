@@ -1,11 +1,11 @@
-# Grammar OS v1.2.180 release
+# Grammar OS v1.2.182 release
 
-Release name: **Workbench Feedback**
+Release name: **Stable Wayfinder Landings**
 
-Browser build: **20261128-workbench-feedback-180**
+Browser build: **20261128-wayfinder-panel-landings-182**
 
 Canonical origin: **https://jnunezf96.github.io/classical-nahuatl-grammar/**
 
-- Keeps empty Stem input neutral and shows “Enter a stem.”
-- Shows incompatible Source input in red and unavailable formations in amber.
-- Moves keyboard focus to the selected workbench panel.
+- Keeps the wayfinder at the top while Source, Build, and Result bring their own panels into view.
+- Opens History without changing the page scroll position.
+- Keeps the introductory paragraph out of the workbench.

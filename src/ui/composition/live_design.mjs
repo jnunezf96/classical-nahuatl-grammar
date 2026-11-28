@@ -29,6 +29,14 @@ export function createLiveDesign(doc) {
       navigation.addEventListener('click',event=>{
         const button=event.target.closest('[data-classical-panel-jump]');
         if(!button || button.dataset.classicalPanelJump==='classical-path-panel')return;
+        const panel=doc.getElementById(button.dataset.classicalPanelJump);
+        if(panel){
+          root.dataset.classicalSelectedStage=panel.id;
+          panel.focus({preventScroll:true});
+          const win=doc.defaultView;
+          const top=panel.getBoundingClientRect().top+win.scrollY-navigation.getBoundingClientRect().height-12;
+          win.scrollTo({top:Math.max(0,top),behavior:'instant'});
+        }
         navigation.querySelectorAll('[data-classical-panel-jump]:not([data-classical-panel-jump="classical-path-panel"])').forEach(item=>{
           if(item===button)item.setAttribute('aria-current','step');
           else item.removeAttribute('aria-current');

@@ -3,7 +3,7 @@ import {organizeClauseWorkflow,presentIdleClauseComposition} from './clause_comp
 import {preserveDisclosureChoice} from './formula_layout.mjs?clauseHarmony=20261023-5&v=20261023-slots-17&andrewsRelease=20261024-1&interfaceRelease=1.2.36&adjunctionSession=20261028-2';
 import {organizeSourceComposition} from './source_composition.mjs?embedVoiceVisibility=20261026-1&v=20261023-source-composition-1&interfaceRelease=1.2.36';
 import {createFlowDesign} from './flow_design.mjs?v=20261022-reset-eligibility-1&writingSource=20261022-1&makePreview=20261022-1&fixedChoices=20261022-1';
-import {createLiveDesign} from './live_design.mjs?v=20261008-apple-panel-navigation-7';
+import {createLiveDesign} from './live_design.mjs?v=20261128-panel-landings-2';
 import {createGrammarPresentation,reconcileOrdinaryNncSharedChoices} from './grammar_presentation.mjs?operationFirst=20261023-4&clickFeedback=20261023-1&allBuild=20261023-4&coreStem=20261023-1&v=20261014-construction-click-1&choicesLayout=20261014-4&ownerPresentation=20261021-2&interfaceRelease=1.2.36';
 import {createWorkspacePresentation} from './workspace_presentation.mjs?clickFeedback=20261023-1&v=20261023-whole-fit-1';
 // Presentation only: existing controls, handlers and owner availability survive.

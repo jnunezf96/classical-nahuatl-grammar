@@ -3,7 +3,7 @@ import {createResultEditSelection} from './result_editing.mjs?choiceArchitecture
 import {createResultActions} from './result_actions.mjs?undoBuild=20261028-1&nucleusEdit=20261024-9&innerParticle=20261024-1&mixedInner=20261024-1&conjunctEdit=20261023-1&conjunction=20261023-1&clickFeedback=20261023-1&v=20261023-result-composition-1&journeyOrganization=20261019-1&presentation=20261019-1&interfaceRelease=1.2.36&negativeAttachment=20261025-1&choiceGuidance=20261027-2&supplementationSession=20261028-1&utteranceProjection=20261028-1&ownerDecision=20261031-1';
 import {focusNativeChoice} from './flow_design.mjs?v=20261022-reset-eligibility-1&writingSource=20261022-1&makePreview=20261022-1&fixedChoices=20261022-1';
 import {installInterfaceTool} from '../interface/interface_runtime.mjs?coreStem=20261023-1&v=20261012-interface-tool-3&startupDelivery=20261022-1&ownerDecision=20261031-2';
-import {createCompositionPresentation} from './composition_presentation.mjs?historyCompare=20261028-1&undoBuild=20261028-1&embedVoiceVisibility=20261026-1&choiceArchitecture=20261026-6&sourceLabel=20261026-1&icDimension=20261026-1&reasonPresentation=20261026-1&nucleusEdit=20261024-9&deverbalReload=20261024-8&operationFirst=20261023-4&clauseHarmony=20261023-5&clickFeedback=20261023-3&formulaSlots=20261023-27&v=20261014-task-menu-1&choicesLayout=20261014-4&objectsPlacement=20261014-1&journeyOrganization=20261019-1&presentation=20261019-1&routeShapes=20261021-1&ownerPresentation=20261021-12&makePreview=20261022-1&fixedChoices=20261022-1&startupDelivery=20261022-1&andrewsRelease=20261024-1&interfaceRelease=1.2.36&negativeAttachment=20261025-1&choiceGuidance=20261027-2&operationPilot=20261027-1&supplementationSession=20261028-1&utteranceProjection=20261028-1&adjunctionSession=20261028-2';
+import {createCompositionPresentation} from './composition_presentation.mjs?wayfinder=20261128-2&historyCompare=20261028-1&undoBuild=20261028-1&embedVoiceVisibility=20261026-1&choiceArchitecture=20261026-6&sourceLabel=20261026-1&icDimension=20261026-1&reasonPresentation=20261026-1&nucleusEdit=20261024-9&deverbalReload=20261024-8&operationFirst=20261023-4&clauseHarmony=20261023-5&clickFeedback=20261023-3&formulaSlots=20261023-27&v=20261014-task-menu-1&choicesLayout=20261014-4&objectsPlacement=20261014-1&journeyOrganization=20261019-1&presentation=20261019-1&routeShapes=20261021-1&ownerPresentation=20261021-12&makePreview=20261022-1&fixedChoices=20261022-1&startupDelivery=20261022-1&andrewsRelease=20261024-1&interfaceRelease=1.2.36&negativeAttachment=20261025-1&choiceGuidance=20261027-2&operationPilot=20261027-1&supplementationSession=20261028-1&utteranceProjection=20261028-1&adjunctionSession=20261028-2';
 import {loadWorkspaceOrganization,DEFAULT_WORKSPACE_ORGANIZATION} from './workspace_organization_model.mjs?v=20261013-canvas-workspace-1&choicesLayout=20261014-4&startupDelivery=20261022-1';
 import {bootstrapPromise} from '../../browser/main.mjs?denominalChoices=20261027-1&eventChoices=20261027-2&participantConnections=20261026-2&locationChoices=20261026-1&countingChoices=20261026-1&nominalChoices=20261026-1&compoundChoices=20261026-1&derivationChoices=20261026-2&sentenceChoices=20261026-1&choiceArchitecture=20261026-6&v=20261026-source-label-68&choiceGuidance=20261027-2&sourceNavigation=20261027-1&nameReload=20261027-9&supplementationSession=20261028-1&utteranceProjection=20261028-1&adjunctionSession=20261028-2&ownerDecision=20261031-2';
 // Main workbench presentation. Native handlers and exact owner-issued identities
@@ -39,27 +39,6 @@ async function initializeCompositionWorkbench() {
     .composition-role-guide {font-size:13px;line-height:1.5;margin:8px 0}
   `;
   doc.head.append(style);
-  const panelNavigation = doc.querySelector('.classical-four-panel-navigation');
-  if (panelNavigation && panelNavigation.dataset.classicalCompositionNavigationBound !== 'true') {
-    panelNavigation.addEventListener('click', event => {
-      const button = event.target.closest('[data-classical-panel-jump]');
-      if (!button || button.dataset.classicalPanelJump === 'classical-path-panel') return;
-      const panel = doc.getElementById(button.dataset.classicalPanelJump);
-      if (panel) {
-        workspace.dataset.classicalSelectedStage = panel.id;
-        panel.focus({preventScroll: true});
-        const reduceMotion = win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        const navHeight = panelNavigation.getBoundingClientRect().height;
-        const top = Math.max(0, panel.getBoundingClientRect().top + win.scrollY - navHeight - 12);
-        win.scrollTo({top,behavior:reduceMotion ? 'auto' : 'smooth'});
-      }
-      for (const item of panelNavigation.querySelectorAll('[data-classical-panel-jump]:not([data-classical-panel-jump="classical-path-panel"])')) {
-        if (item === button) item.setAttribute('aria-current', 'step');
-        else item.removeAttribute('aria-current');
-      }
-    });
-    panelNavigation.dataset.classicalCompositionNavigationBound = 'true';
-  }
   let selected = false;
   let selectedCard = null;
   let restoredEditRoot = null, restoredEditPath = '';

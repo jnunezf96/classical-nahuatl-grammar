@@ -1552,3 +1552,9 @@ body.is-language-classical #classical-workbench #classical-source-commit-status[
 body.is-language-classical #classical-workbench[data-composition-design="path"] .composition-route-status[data-workbench-feedback="no-result"] {
   color: var(--workbench-pending);
 }
+
+/* Keep enough scroll range to align a short selected panel under the sticky wayfinder. */
+body.is-language-classical #classical-workbench[data-classical-selected-stage] .panel-grid {
+  min-block-size: calc(100dvh - var(--composition-nav-offset, 0px));
+  align-content: start;
+}
