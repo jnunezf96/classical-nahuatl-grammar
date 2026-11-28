@@ -5,8 +5,17 @@ export function createLiveDesign(doc) {
   let skipBound=false;
   let navigationBound=false;
   let panelScrollBound=false;
+  let firstPanelScroll=null;
   let syncStackedPanelStep=()=>{};
   const setText=(node,value)=>{if(node && node.textContent!==value)node.textContent=value;};
+  const scrollToFirstPanel=navigation=>{
+    const board=doc.querySelector('#classical-workbench .panel-grid');
+    const win=doc.defaultView;
+    if(!board || !win)return;
+    const top=board.getBoundingClientRect().top+win.scrollY-navigation.getBoundingClientRect().height-12;
+    win.scrollTo({top:Math.max(0,top),behavior:'instant'});
+    firstPanelScroll=win.scrollY;
+  };
   return function refreshDesign() {
     const root=doc.getElementById('classical-workbench');
     if(!root)return;
@@ -29,6 +38,10 @@ export function createLiveDesign(doc) {
       navigation.addEventListener('click',event=>{
         const button=event.target.closest('[data-classical-panel-jump]');
         if(!button || button.dataset.classicalPanelJump==='classical-path-panel')return;
+        const panel=doc.getElementById(button.dataset.classicalPanelJump);
+        if(panel)root.dataset.classicalSelectedStage=panel.id;
+        scrollToFirstPanel(navigation);
+        button.focus({preventScroll:true});
         navigation.querySelectorAll('[data-classical-panel-jump]:not([data-classical-panel-jump="classical-path-panel"])').forEach(item=>{
           if(item===button)item.setAttribute('aria-current','step');
           else item.removeAttribute('aria-current');
@@ -41,6 +54,8 @@ export function createLiveDesign(doc) {
       let queued=false;
       const sync=()=>{
         if(!win || win.innerWidth>900)return;
+        if(firstPanelScroll!==null && Math.abs(win.scrollY-firstPanelScroll)<=1)return;
+        firstPanelScroll=null;
         const navBottom=navigation.getBoundingClientRect().bottom;
         const panels=['classical-source-panel','classical-authority-panel','classical-result-panel']
           .map(id=>doc.getElementById(id))
@@ -107,7 +122,12 @@ export function createLiveDesign(doc) {
       pathTrigger=trigger;
       if(trigger){setText(trigger,'History');trigger.setAttribute('aria-label','Open build history and recovery');trigger.setAttribute('title','Return to or compare an earlier build');trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','classical-path-dialog');
         doc.getElementById('classical-path-panel')?.setAttribute('data-classical-panel-navigation-kind','dialog');
-        trigger.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();dialog.showModal();});}
+        trigger.addEventListener('click',event=>{
+          event.preventDefault();
+          event.stopPropagation();
+          if(navigation)scrollToFirstPanel(navigation);
+          dialog.showModal();
+        });}
       dialog.addEventListener('close',()=>pathTrigger?.focus({preventScroll:true}));
       dialog.addEventListener('click',event=>{
         if(event.target.closest('#classical-grammar-workspace-history-continue') && !event.target.closest('button')?.disabled)dialog.close();
