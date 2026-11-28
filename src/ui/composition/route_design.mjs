@@ -193,8 +193,17 @@ export function createRouteDesign(doc) {
       const make=doc.getElementById('classical-capability-apply-operation');
       const position=doc.defaultView?.getClassicalConstructionPosition?.();
       const selectedTask=doc.getElementById('classical-build-task')?.value||operation.value;
+      const sourceApplied=doc.getElementById('classical-source-commit-status')
+        ?.querySelector('[data-classical-source-commit-badge]')?.textContent.trim()==='Applied';
+      const noResult=Boolean(selectedTask && sourceApplied && !sourcePending
+        && !position?.ready && make?.disabled && make.dataset.classicalCapabilityApplyState==='waiting');
       const state=sourcePending ? 'Source pending' : selectedTask ? make?.dataset.classicalCapabilityApplyState==='applied' ? 'Applied' : position?.ready || !make?.disabled ? 'Ready' : 'Choices pending' : 'Select route';
-      setText(status,state);
+      setText(status,noResult ? 'No result is available for this operation with the current Source.' : state);
+      if(noResult) {
+        if(status.dataset.workbenchFeedback!=='no-result')status.dataset.workbenchFeedback='no-result';
+      } else if(status.hasAttribute('data-workbench-feedback')) {
+        delete status.dataset.workbenchFeedback;
+      }
       status.dataset.compositionPending=String(sourcePending || Boolean(selectedTask));
     }
     // Quiet only known routine prose. Owner-specific errors and inspectable

@@ -115,6 +115,12 @@ export function createGrammarPresentation(doc,{constructionPlacement='legacy'}={
         actionStatus.className='composition-grammar-action-status';
         actionStatus.setAttribute('role','status');actionStatus.setAttribute('aria-live','polite');
       }
+      const feedback=status.dataset.workbenchFeedback;
+      if(feedback) {
+        if(actionStatus.dataset.workbenchFeedback!==feedback)actionStatus.dataset.workbenchFeedback=feedback;
+      } else if(actionStatus.hasAttribute('data-workbench-feedback')) {
+        delete actionStatus.dataset.workbenchFeedback;
+      }
       const message=status.textContent.trim();
       if(actionStatus.textContent!==message)actionStatus.textContent=message;
       const quiet=status.hidden || !message || status.classList.contains('composition-routine-message');

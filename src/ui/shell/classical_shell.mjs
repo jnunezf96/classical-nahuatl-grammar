@@ -986,7 +986,7 @@ export function createClassicalShellModule(targetObject = globalThis) {
                         <span
                           class="classical-source-commit-status__text"
                           data-classical-source-commit-message
-                        >Enter a Source, then apply it to Grammar and Result.</span>
+                        >Enter a stem.</span>
                       </div>
                       <div class="classical-source-parts__commit-row">
                         <button
@@ -5447,8 +5447,14 @@ ${renderClassicalResultOutputScopeOptions("vnc")}
         delete root.dataset.classicalSourceSoundErrorValue;
       }
       status.dataset.classicalSourceCommitStatus = state;
-      status.classList.toggle("is-pending", state === "pending");
-      if (state === "pending") {
+      delete status.dataset.workbenchFeedback;
+      const waitingForStem = mode === "whole-stem" && !draftHasSource
+        && (state === "pending" || !sourceInUse);
+      status.classList.toggle("is-pending", state === "pending" && !waitingForStem);
+      if (waitingForStem) {
+        badge.textContent = "Waiting";
+        message.textContent = "Enter a stem.";
+      } else if (state === "pending") {
         badge.textContent = "Not applied";
         message.textContent = !draftHasSource
           ? sourceInUse
@@ -5467,10 +5473,11 @@ ${renderClassicalResultOutputScopeOptions("vnc")}
         badge.textContent = "Waiting";
         message.textContent = "Enter a Source.";
       }
-      if (classRequirement) {
+      if (classRequirement && !waitingForStem) {
         message.textContent = `${sourceInUse ? "Edits not applied. " : ""}${classRequirement.message || `Choose a ${classRequirement.stemKind} class, then use this Source.`}${sourceInUse ? ` Using ${sourceInUse}` : ""}`;
       }
       if (soundError) {
+        status.dataset.workbenchFeedback = "incompatible";
         const fieldName = invalidField.id === "classical-source-embed" ? "Embed"
           : invalidField.id === "classical-source-matrix" ? "Matrix" : "Source";
         const reason = soundError === "classical-compact-transcription-token-not-licensed"
@@ -6071,7 +6078,7 @@ ${steps}
             data-classical-basal-units="vnc nnc"
             data-classical-basal-unit="vnc"
           >
-    ` + '        <div class="panel-stack" data-classical-panel-stack="source-authority-result">\n' + ClassicalPanelTabs() + '          <div class="panel-main-column" data-classical-basal-unit="vnc">\n' + '            <section id="classical-source-panel" aria-labelledby="classical-stage-source-heading" class="classical-panel-container classical-panel-container--source" data-classical-panel-container="source" data-andrews-panel="#1-source">\n' + ClassicalSourcePanel() + '            </section>\n' + '            <section id="classical-authority-panel" aria-labelledby="classical-stage-grammar-heading" class="classical-panel-container classical-panel-container--authority" data-classical-panel-container="authority" data-andrews-panel="#2-authority">\n' + ClassicalAuthorityPanel() + '            </section>\n' + '          </div>\n' + '        </div>\n' + '        <div class="panel-output-column" data-classical-basal-unit="vnc">\n' + '          <section id="classical-result-panel" aria-labelledby="classical-stage-result-heading" class="classical-panel-container classical-panel-container--result" data-classical-panel-container="authorized-result" data-andrews-panel="#3-authorized-result">\n' + ClassicalResultPanel() + '          </section>\n' + '        </div>\n' + '<section id="classical-path-panel" class="classical-panel-container classical-panel-container--path" aria-labelledby="classical-stage-path-heading"><div class="panel-block-title"><span class="panel-block-step">4</span><h2 id="classical-stage-path-heading" class="panel-block-text">Your path</h2></div><p id="classical-path-description" class="composition-stage-cue">Return to an exact build without starting over.</p>' + ClassicalGrammarWorkspaceHistory() + '</section>      </div>\n' + ClassicalGrammarAdvanced() + ClassicalPlayWitnessControls();
+    ` + '        <div class="panel-stack" data-classical-panel-stack="source-authority-result">\n' + ClassicalPanelTabs() + '          <div class="panel-main-column" data-classical-basal-unit="vnc">\n' + '            <section id="classical-source-panel" tabindex="-1" aria-labelledby="classical-stage-source-heading" class="classical-panel-container classical-panel-container--source" data-classical-panel-container="source" data-andrews-panel="#1-source">\n' + ClassicalSourcePanel() + '            </section>\n' + '            <section id="classical-authority-panel" tabindex="-1" aria-labelledby="classical-stage-grammar-heading" class="classical-panel-container classical-panel-container--authority" data-classical-panel-container="authority" data-andrews-panel="#2-authority">\n' + ClassicalAuthorityPanel() + '            </section>\n' + '          </div>\n' + '        </div>\n' + '        <div class="panel-output-column" data-classical-basal-unit="vnc">\n' + '          <section id="classical-result-panel" tabindex="-1" aria-labelledby="classical-stage-result-heading" class="classical-panel-container classical-panel-container--result" data-classical-panel-container="authorized-result" data-andrews-panel="#3-authorized-result">\n' + ClassicalResultPanel() + '          </section>\n' + '        </div>\n' + '<section id="classical-path-panel" class="classical-panel-container classical-panel-container--path" aria-labelledby="classical-stage-path-heading"><div class="panel-block-title"><span class="panel-block-step">4</span><h2 id="classical-stage-path-heading" class="panel-block-text">Your path</h2></div><p id="classical-path-description" class="composition-stage-cue">Return to an exact build without starting over.</p>' + ClassicalGrammarWorkspaceHistory() + '</section>      </div>\n' + ClassicalGrammarAdvanced() + ClassicalPlayWitnessControls();
     }
     function installClassicalShell() {
       const root = targetObject.document.getElementById("classical-app-root");

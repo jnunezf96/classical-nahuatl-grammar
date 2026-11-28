@@ -17991,6 +17991,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         const control = targetObject.document.getElementById(controlId);
         const wrapper = control?.closest?.(".classical-rule-control, .classical-source-parts__field, .classical-nnc-source-guide__field");
         if (!wrapper || wrapper.hidden) return;
+        if (controlId === "classical-source-whole" && !String(control.value || "").trim()) return;
         wrapper.classList.add("is-conflicting");
         wrapper.dataset.classicalBlockReason = activeBlockReason;
         control.setAttribute("aria-invalid", "true");
@@ -37863,7 +37864,12 @@ export function createUiRenderingApi(targetObject = globalThis) {
         choices.setAttribute("aria-hidden", "true");
         choices.dataset.classicalCapabilityChoiceCount = "0";
       }
+      const derivationAvailability = targetObject.document?.getElementById?.(
+        "classical-derivation-availability"
+      );
+      if (derivationAvailability) derivationAvailability.hidden = true;
       if (status) {
+        delete status.dataset.workbenchFeedback;
         status.dataset.classicalCapabilityOperationPlanStatus = "waiting";
         status.textContent = reason === "operation-changed"
           ? "Preparing the selected pathway."
@@ -37926,6 +37932,10 @@ export function createUiRenderingApi(targetObject = globalThis) {
         "classical-capability-operation-plan"
       ) || null;
       if (!choices || !status) return null;
+      const derivationAvailability = targetObject.document.getElementById(
+        "classical-derivation-availability"
+      );
+      delete status.dataset.workbenchFeedback;
       const writingControls=targetObject.document?.getElementById?.("classical-transcription-optional-controls");
       if(writingControls && choices.contains?.(writingControls)) {
         writingControls.hidden=true;
@@ -37942,6 +37952,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         )
       );
       if (!valid) {
+        if (derivationAvailability) derivationAvailability.hidden = true;
         clearClassicalImperfectiveObjectOwnerOptions();
         choices.hidden = true;
         choices.setAttribute("aria-hidden", "true");
@@ -37950,6 +37961,24 @@ export function createUiRenderingApi(targetObject = globalThis) {
         status.textContent =
           "This pathway does not yet have an executable owner binding.";
         return null;
+      }
+      const missingDerivations = binding.operationId === "vnc:application"
+        ? (binding.choiceOptionProjection?.requestedDerivation || []).filter(option =>
+          option.blockReason === "classical-vnc-typed-source-derivation-unavailable")
+        : [];
+      if (missingDerivations.length) {
+        const note = derivationAvailability || targetObject.document.createElement("p");
+        note.id = "classical-derivation-availability";
+        note.dataset.workbenchFeedback = "no-result";
+        note.setAttribute("role", "status");
+        const labels = missingDerivations.map(option => option.label || option.optionId);
+        const names = new Intl.ListFormat("en", {type: "disjunction"}).format(labels);
+        const message = `No result is available for ${names} with this Source.`;
+        if (note.textContent !== message) note.textContent = message;
+        if (!derivationAvailability) status.before(note);
+        note.hidden = false;
+      } else if (derivationAvailability) {
+        derivationAvailability.hidden = true;
       }
       if(binding.operationId==="orthography:transcription") {
         const root=targetObject.document.getElementById("classical-transcription-optional-controls");
@@ -38335,7 +38364,20 @@ export function createUiRenderingApi(targetObject = globalThis) {
         binding.bindingStatus;
       status.dataset.classicalCapabilityOperationPlanStatus =
         binding.bindingStatus;
-      status.textContent = binding.bindingStatus === "ready"
+      const noFormation = [
+        "classical-vnc-causative-no-rule-derived-options",
+        "classical-vnc-applicative-no-rule-derived-options",
+        "classical-vnc-causative-lia-source-has-no-applicative",
+        "lesson20-no-rule-derived-nonactive-formation",
+        "classical-vnc-no-authorized-nonactive-formation"
+      ].includes(binding.blockReason);
+      const incompatibleInput = /(?:^|-)(?:incompatible|mismatch)(?:-|$)/u.test(binding.blockReason || "");
+      if (noFormation || incompatibleInput) {
+        status.dataset.workbenchFeedback = noFormation ? "no-result" : "incompatible";
+      }
+      status.textContent = noFormation
+        ? "No result is available for this Source and formation."
+        : binding.bindingStatus === "ready"
         ? `${formatClassicalCapabilityOperationLabel(
           binding.operationId
         )} is ready. Apply when you are satisfied with the choices.`

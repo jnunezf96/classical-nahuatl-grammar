@@ -47,6 +47,7 @@ async function initializeCompositionWorkbench() {
       const panel = doc.getElementById(button.dataset.classicalPanelJump);
       if (panel) {
         workspace.dataset.classicalSelectedStage = panel.id;
+        panel.focus({preventScroll: true});
         const reduceMotion = win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         const navHeight = panelNavigation.getBoundingClientRect().height;
         const top = Math.max(0, panel.getBoundingClientRect().top + win.scrollY - navHeight - 12);

@@ -1504,3 +1504,51 @@ body.is-language-classical #classical-workbench[data-workspace-organization="can
   grid-column: 1 !important;
   grid-row: auto !important;
 }
+
+body.is-language-classical #classical-workbench
+  :is(select,input:not([type=checkbox],[type=radio],[type=hidden])):is(.error,[aria-invalid="true"]):not(.is-conflicting *) {
+  border-color: var(--workbench-invalid-line) !important;
+  background: var(--workbench-invalid-soft) !important;
+  color: var(--workbench-invalid) !important;
+}
+
+body.is-language-classical #classical-workbench
+  :is(#classical-source-commit-status, #classical-capability-operation-plan-status, #composition-grammar-action-status, #classical-derivation-availability, .composition-route-status)[data-workbench-feedback] {
+  padding: 8px 12px;
+  border: 1px solid var(--workbench-feedback-line);
+  border-radius: var(--workbench-control-radius);
+  background: var(--workbench-feedback-background);
+  color: var(--workbench-feedback-text);
+}
+
+body.is-language-classical #classical-workbench [data-workbench-feedback] {
+  --workbench-feedback-line: var(--workbench-invalid-line);
+  --workbench-feedback-background: var(--workbench-invalid-soft);
+  --workbench-feedback-text: var(--workbench-invalid);
+}
+
+body.is-language-classical #classical-workbench [data-workbench-feedback="no-result"] {
+  --workbench-feedback-line: var(--workbench-pending);
+  --workbench-feedback-background: var(--workbench-pending-soft);
+  --workbench-feedback-text: var(--workbench-pending);
+}
+
+body.is-language-classical #classical-workbench #classical-source-commit-status[data-workbench-feedback]
+  .classical-source-commit-status__badge {
+  border-color: var(--workbench-feedback-line);
+  background: var(--workbench-feedback-background);
+  color: var(--workbench-feedback-text);
+}
+
+body.is-language-classical #classical-workbench[data-composition-design="path"] #classical-source-commit-status[data-workbench-feedback="incompatible"] {
+  background: var(--workbench-invalid-soft) !important;
+  border: 1px solid var(--workbench-invalid-line) !important;
+}
+
+body.is-language-classical #classical-workbench #classical-source-commit-status[data-workbench-feedback="incompatible"] .classical-source-commit-status__text {
+  color: var(--workbench-invalid) !important;
+}
+
+body.is-language-classical #classical-workbench[data-composition-design="path"] .composition-route-status[data-workbench-feedback="no-result"] {
+  color: var(--workbench-pending);
+}

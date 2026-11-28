@@ -1,11 +1,11 @@
-# Grammar OS v1.2.179 release
+# Grammar OS v1.2.180 release
 
-Release name: **Exact Result Links**
+Release name: **Workbench Feedback**
 
-Browser build: **20261127-exact-result-links-179**
+Browser build: **20261128-workbench-feedback-180**
 
 Canonical origin: **https://jnunezf96.github.io/classical-nahuatl-grammar/**
 
-- New Result links carry the exact Make request, including grammar choices and the roles and order of earlier Results.
-- Shared links reopen with Analysis visible. Existing Result links still open.
-- History retains each Make request when different actions return the same Result.
+- Keeps empty Stem input neutral and shows “Enter a stem.”
+- Shows incompatible Source input in red and unavailable formations in amber.
+- Moves keyboard focus to the selected workbench panel.
