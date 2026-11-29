@@ -515,7 +515,8 @@ export function replayClassicalResultReloadRecipe(runtime, recipe, {recordPortab
         result = application?.canonicalResult;
       } else if (node?.type === "nnc:sentence"
         && exact(node, ["type", "source", "choices"]) && prior(node.source)
-        && r.isClassicalNahuatlOrdinaryNncResult?.(prior(node.source)) === true
+        && (r.isClassicalNahuatlOrdinaryNncResult?.(prior(node.source)) === true
+          || r.isClassicalNahuatlPronominalNncResult?.(prior(node.source)) === true)
         && plain(node.choices, NNC_SENTENCE_KEYS)) {
         const application = r.executeClassicalGrammarApplicationRequest({operationId: "nnc:sentence-surface",
           args: [prior(node.source).typedSlotFrame, node.choices]});

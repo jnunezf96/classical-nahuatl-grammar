@@ -18,6 +18,64 @@ function legacyConstructedNominalRecipe(request) {
   };
 }
 
+function translateLexicalAdverbialLink(runtime, node) {
+  if (node.inputRefs.length || node.slots.length) return null;
+  const entry = choicesFor(node, ["lexical-entry"])?.["lexical-entry"];
+  const stem = entry === "44.3-iz" ? "iz" : entry === "44.5-quen" ? "quēn" : "";
+  if (!stem) return null;
+  const adverbialPotentialFrame = runtime.buildClassicalNahuatlLexicalAdverbialPotentialFrame({stem});
+  const request = entry === "44.3-iz" ? {adverbialPotentialFrame, degree: "first-degree", scope: "external-clause"}
+    : {adverbialPotentialFrame, context: {sentencePosition: "initial", clauseType: "question"}};
+  const application = runtime.executeClassicalGrammarApplicationRequest({operationId: "nnc:adverbial", args: [request]});
+  return application?.authorizationStatus === "authorized" && application.canonicalResult?.lexicalEntryId === entry
+    ? exportClassicalResultReloadRecipe(runtime, {result: application.canonicalResult}) : null;
+}
+
+function translatePronominalLink(runtime, node) {
+  if (node.inputRefs.length || node.slots.length) return null;
+  const choices = Object.fromEntries(node.choices.map(({choiceId, value}) => [choiceId, value]));
+  const {subject, "referential-humanness": humanness, "matrix-form": matrix,
+    "demonstrative-stem": demonstrative, "personal-stem": personal,
+    "predicate-pluralization": predicatePluralization, "number-form": numberForm} = choices;
+  const selectors = ["matrix-form", "demonstrative-stem", "personal-stem"]
+    .filter(id => Object.hasOwn(choices, id));
+  if (selectors.length > 1 || typeof humanness !== "string" || !humanness) return null;
+  const firstPlural = subject === "1pl";
+  const expected = ["subject", "referential-humanness", ...selectors,
+    ...(firstPlural ? ["predicate-pluralization", "number-form"] : [])];
+  if (!choicesFor(node, expected)) return null;
+  if (personal !== undefined ? !["eh", "eh-huā"].includes(personal)
+      || !(subject === "1sg" || (personal === "eh-huā" && subject === "3pl"))
+    : demonstrative !== undefined ? demonstrative !== "īn" || subject !== "3sg"
+      : (matrix !== undefined && matrix !== "chi") || !["3common", "3pl", "1pl"].includes(subject)) return null;
+  if (firstPlural && !(predicatePluralization === "internal-n" && ["t-in", "silent-silent"].includes(numberForm)
+      || predicatePluralization === "plain-variant" && numberForm === "t-in")) return null;
+  const matrixStem = matrix || "ch";
+  const source = runtime.issueCanonicalNncSourceFrame(personal === "eh-huā"
+    ? {stem: personal, embedStem: "eh", matrixStem: "huā"}
+    : personal || demonstrative ? {stem: personal || demonstrative}
+      : {stem: `mo-${matrixStem}`, embedStem: "mo", matrixStem});
+  if (source?.authorizationStatus !== "authorized") return null;
+  const thirdPlural = subject === "3pl";
+  const quantitativePlural = thirdPlural && !personal;
+  const selectedPluralization = firstPlural ? predicatePluralization
+    : quantitativePlural ? "plain-variant" : "not-applicable";
+  const selectedNumber = firstPlural ? numberForm
+    : quantitativePlural ? "silent-silent" : thirdPlural ? "t-in" : "sounded";
+  const operation = runtime.issueCanonicalNncOperationFrame(source, {
+    subject, humanness, clausePosition: "initial", sentenceType: "statement", polarity: "positive",
+    predicatePluralization: selectedPluralization, numberForm: selectedNumber,
+  });
+  if (operation?.authorizationStatus !== "authorized") return null;
+  const application = runtime.executeClassicalGrammarApplicationRequest({operationId: "nnc:pronominal", args: [source, operation]});
+  const result = application?.canonicalResult;
+  return application?.authorizationStatus === "authorized" && result.operationFrame?.subject === subject
+    && result.operationFrame.referentialHumanness === humanness
+    && result.operationFrame.predicatePluralization === selectedPluralization
+    && result.operationFrame.numberForm === selectedNumber
+    ? exportClassicalResultReloadRecipe(runtime, {result}) : null;
+}
+
 function translateAffectiveNominalLink(nodes, root) {
   if (root !== 1 || nodes.length !== 2) return null;
   const [source, nominal] = nodes;
@@ -376,6 +434,23 @@ export function translateClassicalConstructionLink(runtime, address) {
     if (!parent) return null;
     const linked = restoreLegacyVerbalSentence(runtime.classicalPortableMake, parent, options, [parent]);
     return linked ? exportClassicalResultReloadRecipe(runtime, {result: linked.result}) : null;
+  }
+  if (root === 0 && nodes.length === 1 && resultNode.operationId === "nnc:adverbial") {
+    return translateLexicalAdverbialLink(runtime, resultNode);
+  }
+  if (root === 0 && nodes.length === 1 && resultNode.operationId === "nnc:pronominal") {
+    return translatePronominalLink(runtime, resultNode);
+  }
+  if (root === 1 && nodes.length === 2 && resultNode.operationId === "nnc:sentence-surface"
+    && nodes[0].operationId === "nnc:pronominal") {
+    const options = choicesFor(resultNode, ["sentence-kind", "polarity"]);
+    if (resultNode.inputRefs.join() !== "0" || resultNode.slots.length
+      || !options || !Object.values(options).every(value => typeof value === "string" && value)) return null;
+    const recipe = translatePronominalLink(runtime, nodes[0]);
+    if (!recipe) return null;
+    const sentence = {type: "nnc:sentence", source: recipe.roots.result,
+      choices: {sentenceType: options["sentence-kind"], polarity: options.polarity}};
+    return {...recipe, nodes: [...recipe.nodes, sentence], roots: {result: recipe.nodes.length}};
   }
   if (["nnc:ordinary", "nnc:sentence-surface"].includes(resultNode.operationId)) {
     return translateOrdinaryNominalLink(nodes, root);
