@@ -699,7 +699,7 @@ function restoreLegacyVerbalSentence(engine, application, sentenceOptions, resul
   return {result, results: [...results, result]};
 }
 
-function replayLegacyApplicative(runtime, blueprint) {
+function replayLegacyVerbalContinuation(runtime, blueprint) {
   const {nodes, root} = blueprint;
   const terminal = nodes[root];
   const sentence = terminal.operationId === "vnc:sentence-result" ? terminal : null;
@@ -709,25 +709,33 @@ function replayLegacyApplicative(runtime, blueprint) {
   const verb = nodes[applicationRef];
   if (verb.operationId !== "vnc:application" || verb.inputRefs.length !== 1 || verb.slots.length !== 1
     || verb.slots[0].roleId !== "parent") return null;
+  const derivation = verb.choices.find(choice => ["applicative", "causative"].includes(choice.choiceId))?.choiceId;
+  if (!derivation) return null;
   const fields = ["source-stem", "verb-class", "source-valence", "object-kind",
-    "subject", "mood", "tense", "introductory-particle", "applicative"];
+    "subject", "mood", "tense", "introductory-particle", derivation];
   const values = choicesFor(verb, [...fields,
     ...verb.choices.filter(choice => choice.choiceId === "object-person").map(choice => choice.choiceId)]);
-  const option = values?.applicative;
+  const option = values?.[derivation];
+  const causative = derivation === "causative";
   const source = nodes[verb.inputRefs[0]];
   const parentRef = verb.slots[0].nodeRef;
   if (!Array.isArray(option) || option.length !== 3 || !option.every(value => typeof value === "string")
     || !option[0] || !option[1] || values["introductory-particle"] !== ""
+    || (causative && (values["source-valence"] !== "projective-human"
+      || values["object-kind"] !== "nonspecific-human" || !["specific-projective", "reflexive"].includes(option[2])))
     || source.constructorId !== "vnc:whole-stem" || source.arguments.length !== 3
     || !source.arguments.every((value, index) => value === values[fields[index]])) return null;
   const parentAddress = encodeClassicalConstructionNumber(getClassicalConstructionSubgraph(blueprint, parentRef));
   const parentLink = replayLegacyDirectVerbalLink(runtime, parentAddress);
   if (!parentLink) return null;
   const parent = parentLink.result;
-  const [derivationOptionId, applicativeObjectKind, applicativeObjectPerson] = option;
+  const derivationOptionId = causative ? option[1] : option[0];
   const binding = runtime.issueClassicalNahuatlVncContinuationBindingFrame("vnc:application", parent, {
-    requestedDerivation: "applicative", requestedVoice: "active", derivationOptionId,
-    applicativeObjectKind, applicativeObjectPerson, subject: values.subject, mood: values.mood, tense: values.tense,
+    requestedDerivation: derivation, requestedVoice: "active", derivationOptionId,
+    ...(causative ? {causativeObjectKind: option[2]} : {
+      applicativeObjectKind: option[1], applicativeObjectPerson: option[2],
+    }),
+    subject: values.subject, mood: values.mood, tense: values.tense,
   });
   if (binding?.bindingStatus !== "ready") return null;
   const engine = runtime.classicalPortableMake;
@@ -735,11 +743,12 @@ function replayLegacyApplicative(runtime, blueprint) {
   const normalized = application?.normalizedRequest;
   const parents = application && engine.requestFor(application)?.dependencies;
   const added = application?.resultFrame?.derivationOperationFrame?.targetObjectRequests?.at(-1);
-  if (!normalized || normalized.derivationType !== "applicative" || normalized.voice !== "active"
+  if (!normalized || normalized.derivationType !== derivation || normalized.voice !== "active"
     || parents?.length !== 1 || parents[0] !== parent
     || application.controlFrame?.selectedDerivationOptionId !== derivationOptionId
-    || added?.governor !== "applicative" || added.objectKind !== applicativeObjectKind
-    || (added.objectPerson || "") !== applicativeObjectPerson
+    || (causative ? normalized.sourceSubject !== option[0] || normalized.sourceVoice !== "active"
+      || application.controlFrame?.selectedCausativeObjectKind !== option[2]
+      : added?.governor !== "applicative" || added.objectKind !== option[1] || (added.objectPerson || "") !== option[2])
     || ![["sourceStem", "source-stem"], ["verbClass", "verb-class"], ["sourceValence", "source-valence"],
       ["objectKind", "object-kind"], ["subject", "subject"], ["mood", "mood"], ["tense", "tense"]]
       .every(([key, field]) => normalized[key] === values[field])
@@ -755,7 +764,7 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
   if (decoded.status !== "decoded") return null;
   const {nodes, root} = decoded.blueprint;
   if (![1, 2].includes(root) || nodes.length !== root + 1 || nodes.some(node => node.slots?.length)) {
-    return replayLegacyApplicative(runtime, decoded.blueprint);
+    return replayLegacyVerbalContinuation(runtime, decoded.blueprint);
   }
   const [source, finite, sentence] = nodes;
   if (source.constructorId !== "vnc:whole-stem" || source.arguments.length !== 3
@@ -767,8 +776,8 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
   const finiteMarkers = new Map([["directional-prefix", "directionalPrefix"],
     ["admonitive-plural-ending", "admonitivePluralEnding"]]);
   const values = choicesFor(finite, [...required,
-    ...finite.choices.map(choice => choice.choiceId).filter(id => optional.has(id) || finiteMarkers.has(id) || ["finite-impersonal", "finite-passive", "causative", "subject-animacy", "subject-humanness", "ordered-source-objects", "nonactive-patient"].includes(id))]);
-  if (!values || !Object.entries(values).every(([id, value]) => ["finite-passive", "causative", "ordered-source-objects", "nonactive-patient"].includes(id) || typeof value === "string")
+    ...finite.choices.map(choice => choice.choiceId).filter(id => optional.has(id) || finiteMarkers.has(id) || ["finite-impersonal", "finite-passive", "causative", "passive-causative", "subject-animacy", "subject-humanness", "ordered-source-objects", "nonactive-patient"].includes(id))]);
+  if (!values || !Object.entries(values).every(([id, value]) => ["finite-passive", "causative", "passive-causative", "ordered-source-objects", "nonactive-patient"].includes(id) || typeof value === "string")
     || !["", "mā", "tlā"].includes(values["introductory-particle"])
     || (Object.hasOwn(values, "directional-prefix") && !["on", "huāl"].includes(values["directional-prefix"]))
     || (Object.hasOwn(values, "admonitive-plural-ending") && values["admonitive-plural-ending"] !== "ih")
@@ -795,6 +804,12 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
     || !Array.isArray(causative) || causative.length !== 3
     || !causative.every(value => typeof value === "string" && value)
     || !["specific-projective", "reflexive"].includes(causative[2]))) return null;
+  const passiveCausative = values["passive-causative"];
+  if (passiveCausative !== undefined && (impersonal || passive || causative
+    || values["source-valence"] !== "specific-projective"
+    || !Array.isArray(passiveCausative) || passiveCausative.length !== 4
+    || !passiveCausative.every(value => typeof value === "string" && value)
+    || !["silent", "sounded"].includes(passiveCausative[3]))) return null;
   const objectRows = values["ordered-source-objects"];
   const sourceObjects = readOrderedSourceObjects(objectRows);
   if (values["source-valence"] === "multiple-object" ? !sourceObjects : objectRows !== undefined) return null;
@@ -815,6 +830,9 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
       sourceSubjectHumanness: humanness, sourceSubjectNumber: "common"} : {}),
     ...(impersonal ? {requestedVoice: "impersonal", nonactiveOptionId: impersonal} : {}),
     ...(passive ? {requestedVoice: "passive", sourceSubject: passive[0], nonactiveOptionId: passive[1]} : {}),
+    ...(passiveCausative ? {requestedDerivation: "causative", sourceVoice: "passive",
+      sourceSubject: passiveCausative[0], sourceNonactiveOptionId: passiveCausative[1],
+      derivationOptionId: passiveCausative[2], causativeSpecificShuntlineRealization: passiveCausative[3]} : {}),
     ...(causative ? {requestedDerivation: "causative", sourceSubject: causative[0],
       derivationOptionId: causative[1], causativeObjectKind: causative[2]} : {}),
     ...(Object.keys(finiteSentenceOptions).length ? {sentenceOptions: finiteSentenceOptions} : {}),
@@ -823,7 +841,7 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
   }]})?.canonicalResult;
   const normalized = application?.normalizedRequest;
   if (!normalized) return null;
-  if (!classIndependent && patient === undefined && (normalized.derivationType !== (causative ? "causative" : "direct")
+  if (!classIndependent && patient === undefined && (normalized.derivationType !== (causative || passiveCausative ? "causative" : "direct")
     || normalized.voice !== (impersonal ? "impersonal" : passive ? "passive" : "active")
     || (commonSubject && (normalized.sourceSubjectFrame?.category !== "3common"
       || normalized.sourceSubjectFrame.animacy !== animacy || normalized.sourceSubjectFrame.humanness !== humanness
@@ -839,6 +857,10 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
         || normalized.sourceObjectRequests?.length !== 1
         || normalized.sourceObjectRequests[0].objectId !== "source-object-1"
         || normalized.sourceObjectRequests[0].objectPerson !== normalized.objectPerson))))
+    || (passiveCausative && (normalized.sourceVoice !== "passive" || normalized.sourceObjectRequests?.length !== 1
+      || normalized.sourceSubject !== passiveCausative[0] || normalized.sourceNonactiveOptionId !== passiveCausative[1]
+      || application.controlFrame?.selectedDerivationOptionId !== passiveCausative[2]
+      || application.resultFrame?.derivationOperationFrame?.participantTransformFrame?.causativeSpecificShuntlineRealization !== passiveCausative[3]))
     || (sourceObjects && JSON.stringify(orderedSourceObjects(normalized)) !== JSON.stringify(objectRows))
     || (normalized.sentenceOptions?.introductoryParticle || "") !== values["introductory-particle"]
     || !Object.entries(finiteSentenceOptions).every(([key, value]) => normalized.sentenceOptions?.[key] === value)
