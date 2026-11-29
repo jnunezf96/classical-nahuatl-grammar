@@ -2144,6 +2144,62 @@ export function createClassicalNahuatlSupplementationApi(
     }
     if (targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(sourceFrame) === true) {
       const members = sourceFrame.conjuncts.map(node => node.envelope);
+      const flowerTimes = (() => {
+        if (sourceFrame.operationKind !== "parallel-structure" || sourceFrame.relationFrame?.parallelType !== "rephrasive"
+          || sourceFrame.relationFrame?.rephraseAxis !== "none" || sourceFrame.relationFrame?.boundaryPunctuation !== "comma"
+          || members.length !== 2) return null;
+        const [nightClause, duskClause] = members.map(member => clauseEnvelopeSources.get(member));
+        if (![nightClause, duskClause].every(result => targetObject.isAdverbialAdjunctionResult?.(result) === true
+          && result.ruleProfile?.relation === "place" && result.ruleProfile?.order === "modifier-head")) return null;
+        const pans = [nightClause, duskClause].map(result => result.sourceContract?.adjoined?.issuedResult);
+        const night = nightClause.sourceContract?.principal?.issuedResult;
+        const dusk = duskClause.sourceContract?.principal?.issuedResult;
+        const sunset = clauseEnvelopeSources.get(dusk?.principalClause);
+        const sun = clauseEnvelopeSources.get(dusk?.supplementClause);
+        if (pans[0] === pans[1] || !pans.every(pan =>
+          targetObject.isClassicalNahuatlRelationalResult?.(pan) === true
+          && pan.nncSlotFrame?.slots?.predicate?.stem === "pan" && pan.sourceFrame?.stemId === "pan-surface-time"
+          && pan.sourceFrame?.possessorId === "3sg")
+          || targetObject.isClassicalNahuatlRelationalResult?.(night) !== true
+          || night.sourceFrame?.upstreamSourceCarrier?.ownerResult?.sourceFrame
+            ?.canonicalVncResult?.vncApplicationFrame?.normalizedRequest?.sourceStem !== "yohua"
+          || !isClassicalNahuatlSupplementationFrame(dusk) || dusk.referenceFrame?.headRole !== "subject"
+          || dusk.referenceFrame.referenceIdentityUnified !== true || dusk.adjunctorCustodyFrame?.exactMarkerResult?.particleId !== "l3-in"
+          || targetObject.isClassicalNahuatlOrdinaryNncResult?.(sun) !== true || sun.sourceFrame?.stem !== "tōnatiuh"
+          || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(sunset) !== true
+          || !["calaqui", "cal-aqui"].includes(sunset.vncApplicationFrame?.normalizedRequest?.sourceStem)
+          || sunset.vncApplicationFrame.normalizedRequest.tense !== "preterit"
+          || sunset.vncApplicationFrame.normalizedRequest.sentenceOptions?.directionalPrefix !== "on") return null;
+        return Object.freeze({
+          exactTimeClauses: Object.freeze([nightClause, duskClause]), exactTimeRelations: Object.freeze(pans),
+          exactNight: night, exactSunset: sunset, exactSun: sun, exactSunSupplementation: dusk,
+        });
+      })();
+      if (flowerTimes) {
+        const groupReferenceId = normalizeReferenceId(referenceId || "paired-flower-times");
+        const subjectId = normalizeReferenceId(subjectReferenceId || groupReferenceId);
+        const participant = buildClassicalNahuatlParticipantFrame({
+          role: "subject", agreement: "3common", humanness: "nonhuman", animacy: "nonanimate", referenceId: subjectId,
+        });
+        const projection = {
+          kind: "classical-nahuatl-supplementation-clause-envelope",
+          version: CONTRACT_VERSION, authorizationStatus: "authorized", blockReason: "",
+          unitKind: "nnc", referenceId: groupReferenceId,
+          subject: {id: "subject", category: "3common", referenceId: subjectId,
+            features: parsePersonNumber("3common"), participantFrame: participant},
+          objects: [], possessor: null, contextRecords: [], sentenceKind: "assertion",
+          sourceFrameKind: sourceFrame.kind, canonicalConjunctionResult: sourceFrame, flowerTimes,
+          formulaRealization: sourceFrame.formulaRealization.replaceAll("Ø", "0")
+            .replace("(yohua-c)0-", "(yohua-c)⎕-"),
+          surface: embedSentenceSurface(sourceFrame.surfaceRealization),
+          typedFrameAuthority: true, formulaStringAuthority: false,
+          surfaceStringAuthority: false, callerSuppliedSurfaceAccepted: false,
+        };
+        const issued = issueFrame(issuedClauseEnvelopes, {...projection,
+          canonicalSignature: signValue(projection, "supplementation-clause")});
+        clauseEnvelopeSources.set(issued, sourceFrame);
+        return issued;
+      }
       if (sourceFrame.quailCombined) {
         const motion = sourceFrame.quailCombined.exactPredicates[0];
         const base = buildClassicalNahuatlSupplementationClauseEnvelope(motion, {referenceId, subjectReferenceId});

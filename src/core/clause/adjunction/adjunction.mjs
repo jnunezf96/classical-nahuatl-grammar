@@ -1129,7 +1129,14 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           && relational.sourceFrame?.subjectMode === "adverbialized"
           && relational.sourceFrame.relationalFunction === "means"
           && targetObject.isPlaceGentilicNncFrame?.(sourceOf?.(input.supplementClause)) === true;
-        const unitKind = supportedMeans ? "nnc" : "sentence";
+        const possessorSupplement = sourceOf?.(input.supplementClause);
+        const supportedHome = targetObject.isClassicalNahuatlOrdinaryNncResult?.(relational) === true
+          && relational.sourceFrame?.stem === "chān"
+          && relational.operationFrame?.state === "possessive" && relational.operationFrame.possessor === "3pl"
+          && input.referenceFrame.supplementContactRole === "subject"
+          && targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(possessorSupplement) === true
+          && possessorSupplement.formulaRealization === "#0-0(tla-ht-o-h-0)qu-eh#";
+        const unitKind = supportedMeans || supportedHome ? "nnc" : "sentence";
         return Object.freeze({
           kind: "canonical-adverbial-adjunction-source-unit",
           role: String(role || "unknown"),

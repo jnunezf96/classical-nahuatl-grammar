@@ -1835,6 +1835,30 @@ function resolveOwnerIssuedDerivedSourceCarrier(
       return {diagnostics: [], carrier, normalized: {...normalized,
         sourceVoice: "not-applicable", sourceStem: exact.stem, sourceEmbedStem: exact.stem}};
     }
+    if (normalized.stemId === "co-c-specific-location" && normalized.sourceKind === "patientive-nounstem") {
+      const verb = exact?.sourceFrame?.canonicalVncResult;
+      if (targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(exact) !== true
+        || exact.constructionKind !== "patientive"
+        || exact.canonicalResult?.nncSlotFrame?.slots?.state?.arity !== "vacant"
+        || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(verb) !== true
+        || verb.vncApplicationFrame?.normalizedRequest?.sourceStem !== "yohua"
+        || normalized.option !== OPTION.TWO || normalized.constructionKind !== "relational-nnc"
+        || normalized.state !== STATE.ABSOLUTIVE || normalized.subjectMode !== "adverbialized"
+        || normalized.sourceMode !== "embed-matrix" || normalized.sourceMatrixStem !== "c"
+        || normalized.possessorId || normalized.sourceStem || normalized.sourceEmbedStem
+        || normalized.affective !== "none") {
+        return {diagnostics: ["canonical-night-patientive-location-source-required"], carrier: null, normalized};
+      }
+      const sourceStem = verb.vncApplicationFrame.normalizedRequest.sourceStem;
+      const carrier = freeze({kind: "classical-nahuatl-relational-derived-source-carrier", version: 1,
+        authorizationStatus: "authorized", ownerOperationId: "patientive-specific-location",
+        ownerResult: exact, ownerSource: exact.sourceFrame, sourceKind: "patientive-nounstem",
+        sourceFormation: "can-modified", sourceVoice: "not-applicable", sourceStem,
+        typedSourceAuthority: true, callerSuppliedAuthorityAccepted: false});
+      issuedUpstreamSourceCarriers.add(carrier);
+      return {diagnostics: [], carrier, normalized: {...normalized,
+        sourceKind: "nounstem", sourceStem, sourceEmbedStem: sourceStem, sourceVoice: "not-applicable"}};
+    }
     const projection = targetObject?.getClassicalNahuatlNncContinuationSourceConstituents?.(exact);
     const lexical = projection?.canonicalSourceFrame;
     const blocked = reason => ({diagnostics: [reason], carrier: null, normalized});

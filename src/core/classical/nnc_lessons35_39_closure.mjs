@@ -6631,8 +6631,16 @@ function buildNncTarget(target, sourceFrame, operationFrame, request = {}, decis
   const subjectValues=getDeverbalTargetSubjectValues(sourceFrame,operationFrame,state,animacy);
   const animacyValues=operationFrame.fixedTargetAnimacy?[operationFrame.fixedTargetAnimacy]
     :operationFrame.numberAnimacyFrame?.availableAnimacyReadings||["animate","nonanimate"];
-  const humannessConsumed=Boolean(operationFrame.passivePatientiveFamilyFrame||operationFrame.humanActionReferenceFrame);
-  const humanness=humannessConsumed?normalizeKey(request.humanness||operationFrame.passivePatientiveFamilyFrame?.targetHumanness||"human"):undefined;
+  const signedRulerReference = operationFrame.nominalizationKind === "preterit-agentive"
+    && sourceFrame.sourceCapturedFromExactVncResult === true
+    && sourceFrame.preteritVncCaptureFrame?.sourceStem === "tla-ht-o-h"
+    && subject === "3pl" && animacy === "animate";
+  const humannessConsumed = Boolean(operationFrame.passivePatientiveFamilyFrame
+    || operationFrame.humanActionReferenceFrame || signedRulerReference);
+  const defaultHumanness = signedRulerReference ? "unspecified" : "human";
+  const humanness = humannessConsumed
+    ? normalizeKey(request.humanness || operationFrame.passivePatientiveFamilyFrame?.targetHumanness || defaultHumanness)
+    : undefined;
   const reference={agreement:subject,animacy,...(humannessConsumed?{humanness}:{})};
   const referenceChoices=getClassicalNahuatlParticipantReferenceChoiceOptions(reference,{agreement:subjectValues,animacy:animacyValues,...(operationFrame.humanActionReferenceFrame?{humanness:["human"]}:{})});
   decision?.field("state",operationFrame.allowedStates,state,{fixed:operationFrame.allowedStates.length===1});

@@ -10439,9 +10439,9 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             frame, {}, Object.fromEntries(Object.entries(normalized.sentenceOptions || {})
               .filter(([key]) => !isForbiddenClassicalGrammarAuthorityKey(key))),
           ),
-          // Keep the accepted spelling paired with its legacy class. The
-          // canonical segmentation enters the evaluator under Class C.
-          ...(normalized.sourceStem === "tēmoa" && normalized.verbClass === "A"
+          // These accepted spellings affect class selection or formula segmentation.
+          ...((normalized.sourceStem === "tēmoa" && normalized.verbClass === "A")
+            || (normalized.sourceStem === "calaqui" && normalized.verbClass === "B")
             ? {sourceStem: normalized.sourceStem} : {}),
           impersonalDerivationPath: normalized.impersonalDerivationPath,
           ...(impersonalChoices ? {
@@ -10455,6 +10455,12 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             subjectHumanness: normalized.subjectHumanness,
           } : {}),
         };
+        const fusion = frame.resultFrame.formationSourceMachineryFrame?.tlaFusionRuleFrame;
+        if (!parent && request.tlaFusion === true && fusion?.authorizationStatus === "authorized"
+          && fusion.fused === true && request.sourceStem === fusion.derivedStem
+          && fusion.sourceStemVariant && fusion.sourceStemVariant !== fusion.derivedStem) {
+          request.sourceStem = fusion.sourceStemVariant;
+        }
         if (!normalized.sourceSubjectExplicit) {
           delete request.sourceSubject;
           if (normalized.sourceSubjectHumanness === "nonhuman") {

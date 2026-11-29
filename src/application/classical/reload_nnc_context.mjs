@@ -312,8 +312,12 @@ export function exportNncContextReloadNode(r, value, visit) {
     const locativeModifier = source.upstreamSourceCarrier?.canonicalSourceFrame;
     const issuedLocative = r.isClassicalNahuatlPronominalNncSourceFrame?.(locativeModifier) === true
       && locativeModifier.familyId === "locative-modifier";
-    if (issuedLocative || source.upstreamSourceCarrier?.ownerOperationId === "ordinary-specific-location") {
+    const upstreamOperation = source.upstreamSourceCarrier?.ownerOperationId;
+    if (issuedLocative || ["ordinary-specific-location", "patientive-specific-location"].includes(upstreamOperation)) {
       delete nounstem.sourceEmbedStem;
+    }
+    if (upstreamOperation === "patientive-specific-location") {
+      nounstem.sourceKind = source.upstreamSourceCarrier.sourceKind;
     }
     const sourceTree = (node) =>
       node.embed && node.matrix
