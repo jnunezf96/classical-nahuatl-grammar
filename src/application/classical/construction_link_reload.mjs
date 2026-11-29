@@ -40,11 +40,10 @@ function translateAffectiveNominalLink(nodes, root) {
     semanticReading: "ordinary-affective", subject: ordinary.subject, animacy: ordinary.animacy});
 }
 
-function translateCardinalNominalLink(nodes, root) {
-  if (root !== 1 || nodes.length !== 2) return null;
-  const [source, nominal] = nodes;
-  if (source.constructorId !== "nnc:cardinal-value" || source.arguments.length !== 1
-    || nominal.inputRefs.join() !== "0" || nominal.slots.length) return null;
+function legacyCardinalRequest(source, nominal) {
+  if (source?.constructorId !== "nnc:cardinal-value" || source.arguments.length !== 1
+    || nominal.operationId !== "grammar:nominal-construction"
+    || nominal.inputRefs.length !== 1 || nominal.slots.length) return null;
   const [value] = source.arguments;
   const fields = ["construction-kind", "subject", "animacy"];
   const choices = choicesFor(nominal, [...fields,
@@ -60,10 +59,14 @@ function translateCardinalNominalLink(nodes, root) {
     || (countKind === "gross"
       ? classifier !== "basic" || animacy !== "animate" || subject !== "3pl"
       : subject !== (animacy === "animate" ? "3sg" : "3common"))) return null;
-  return legacyConstructedNominalRecipe({
-    constructionKind: "cardinal-numeral-nnc", value, classifier, countKind, subject, animacy,
-    state: "absolutive",
-  });
+  return {constructionKind: "cardinal-numeral-nnc", value, classifier, countKind, subject, animacy,
+    state: "absolutive"};
+}
+
+function translateCardinalNominalLink(nodes, root) {
+  if (root !== 1 || nodes.length !== 2 || nodes[root].inputRefs.join() !== "0") return null;
+  const request = legacyCardinalRequest(nodes[0], nodes[root]);
+  return request ? legacyConstructedNominalRecipe(request) : null;
 }
 
 function translateTypedCompoundLink(nodes, root) {
@@ -492,11 +495,101 @@ export function translateClassicalConstructionLink(runtime, address) {
   return result ? exportClassicalResultReloadRecipe(runtime, { result }) : null;
 }
 
+function makeLegacyOrdinary(runtime, {source, choices}) {
+  const nounSource = runtime.issueCanonicalNncSourceFrame(source);
+  const nounOperation = runtime.issueCanonicalNncOperationFrame(nounSource, choices);
+  return runtime.classicalPortableMake.make({
+    operationId: "nnc:ordinary", args: [nounSource, nounOperation],
+  })?.canonicalResult;
+}
+
+function replayLegacyCompoundInceptive(runtime, {nodes, root}) {
+  const verb = nodes[root];
+  if (verb.operationId !== "vnc:denominal" || verb.inputRefs.length !== 1 || verb.slots.length) return null;
+  const values = choicesFor(verb, ["formation", "stem-shape", "subject", "tense"]);
+  if (values?.formation !== "inceptive-ti" || values["stem-shape"] !== "plain"
+    || values.subject !== "3sg" || values.tense !== "preterit") return null;
+  const compoundRef = verb.inputRefs[0];
+  if (nodes[compoundRef].operationId !== "grammar:nominal-construction") return null;
+  const recipe = translateTypedCompoundLink(nodes, compoundRef);
+  const engine = runtime.classicalPortableMake;
+  if (!recipe || !engine) return null;
+  const compound = recipe.nodes.at(-1);
+  const results = recipe.nodes.slice(0, -1).map(noun => makeLegacyOrdinary(runtime, noun));
+  if (results.some(result => !result)) return null;
+  const source = {...compound.source};
+  for (const role of ["embed", "matrix"]) {
+    if (compound[role] === undefined) continue;
+    const operand = results[compound[role]];
+    source[`${role}Class`] = operand.sourceFrame.nounClass;
+    source[`${role}Constituent`] = {kind: "ordinary-nnc", stem: source[`${role}Stem`], resultFrame: operand};
+  }
+  const parent = engine.make({operationId: "grammar:nominal-construction",
+    args: [{constructionKind: "compound-nnc", ...compound.choices, source}]})?.canonicalResult;
+  if (!parent) return null;
+  const inventory = runtime.prepareClassicalDenominalVncOperationPathInventory({canonicalNncResult: parent});
+  const path = inventory.pathChoices?.find(choice => choice.operationPath.length === 1
+    && choice.operationId === "inceptive-ti" && choice.finalClassChoice === "A");
+  if (!path) return null;
+  const result = engine.make({operationId: "vnc:denominal",
+    args: [{...path.sourceRequest, operationPath: path.operationPath, classChoices: path.classChoices,
+      pathChoiceId: path.pathChoiceId, subject: "3sg", tense: "preterit", mood: "indicative"}]})?.canonicalResult;
+  return result?.canonicalNncResult === parent && result.operationFrame.targetClass === "A"
+    ? {result, results: [...results, parent, result]} : null;
+}
+
+function replayLegacyNumeralDayLink(runtime, {nodes, root}) {
+  const resultNode = nodes[root];
+  const temporal = resultNode.operationId === "vnc:denominal";
+  const compound = temporal ? nodes[resultNode.inputRefs[0]] : resultNode;
+  if (compound?.operationId !== "grammar:nominal-construction" || compound.inputRefs.length !== 1
+    || compound.slots.length !== 1 || compound.slots[0].roleId !== "matrix"
+    || choicesFor(compound, ["construction-kind"])?.["construction-kind"] !== "numeral-day-compound-nnc") return null;
+  const numeral = nodes[compound.inputRefs[0]];
+  const day = nodes[compound.slots[0].nodeRef];
+  const cardinal = legacyCardinalRequest(nodes[numeral.inputRefs?.[0]], numeral);
+  const ordinary = ordinaryNominalRecipeNode(nodes[day.inputRefs?.[0]], day);
+  if (!cardinal || !ordinary) return null;
+
+  let reading;
+  if (temporal) {
+    const values = choicesFor(resultNode, ["formation", "stem-shape", "subject", "tense", "temporal-reading"]);
+    reading = values?.["temporal-reading"];
+    if (resultNode.inputRefs.length !== 1 || resultNode.slots.length || values?.formation !== "temporal-tia"
+      || values["stem-shape"] !== "" || values.subject !== "3sg" || values.tense !== "present"
+      || !["spend one day in a place", "be one day old"].includes(reading)) return null;
+  }
+  const engine = runtime.classicalPortableMake;
+  if (!engine) return null;
+  const make = (operationId, ...args) => engine.make({operationId, args})?.canonicalResult;
+  const one = make("grammar:nominal-construction", cardinal);
+  const dayNoun = makeLegacyOrdinary(runtime, ordinary);
+  if (!one || !dayNoun) return null;
+  const source = make("grammar:nominal-construction", {
+    constructionKind: "numeral-day-compound-nnc",
+    source: {
+      embedConstituent: {kind: "cardinal-numeral-nnc", resultFrame: one},
+      matrixConstituent: {kind: "ordinary-nnc", resultFrame: dayNoun},
+    },
+  });
+  if (!source || source.operationFrame.exactNumeralResult !== one || source.operationFrame.exactDayResult !== dayNoun) return null;
+  const results = [one, dayNoun, source];
+  if (!temporal) return {result: source, results};
+  if (source.operationFrame.compoundFamily !== "one-day") return null;
+  const result = make("vnc:denominal", {canonicalNncResult: source, operationId: "temporal-tia",
+    subject: "3sg", mood: "indicative", tense: "present", semanticReading: reading});
+  return result?.canonicalNncResult === source && result.operationFrame.semanticReading === reading
+    ? {result, results: [...results, result]} : null;
+}
+
 export function replayLegacyDenominalLink(runtime, address) {
-  if (typeof address !== "string" || address.length > 4096 || !/^24\/[0-9a-v]+$/u.test(address)) return null;
+  if (typeof address !== "string" || address.length > 4096) return null;
   const decoded = decodeClassicalConstructionNumber(address);
   if (decoded.status !== "decoded") return null;
   const {nodes, root} = decoded.blueprint;
+  const newer = replayLegacyNumeralDayLink(runtime, decoded.blueprint)
+    ?? replayLegacyCompoundInceptive(runtime, decoded.blueprint);
+  if (newer || !address.startsWith("24/")) return newer;
   if (root !== 2 || nodes.length !== 3) return null;
   const [source, parent, child] = nodes;
   if (source.constructorId !== "nnc:whole-stem" || source.arguments.length !== 2
