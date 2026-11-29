@@ -141,3 +141,25 @@ test('all five specialized finite issuers expose actual context, fixed recovery 
  }
  const source=o.resolveClassicalNahuatlImperfectiveVncSourceFrame({enteredStem:'mo-ca',valence:'intransitive'}),nav=o.getClassicalGrammarApplicationCapabilityNavigator(source),empty=o.issueClassicalGrammarTypedSourceOperationBindingFrame(nav,'vnc:application',{});const subject=empty.choiceOptionProjection.subject.options.find(x=>x.optionId==='3sg');assert.equal(subject.writeRequestValues.find(x=>x.path[0]==='subjectAnimacy').value,'','an unclaimed third-person reference is not invented');
 });
+
+test('tla fusion follows the exact huel–mati embed and applies assimilation once', () => {
+ const coordinate = {subject: '1sg', mood: 'indicative', tense: 'present'};
+ const parent = o.evaluateClassicalNahuatlVncApplication({
+   ...coordinate,
+   sourceStem: 'huel-mati', sourceSelectionKind: 'embed-matrix',
+   sourceEmbedStem: 'huel', sourceMatrixStem: 'mati',
+   verbClass: 'A', sourceValence: 'projective-nonhuman',
+ });
+ assert.equal(parent.authorizationStatus, 'authorized', parent.blockReason);
+ const selection = {...coordinate, requestedDerivation: 'direct', requestedVoice: 'active', tlaFusion: true};
+ const binding = o.issueClassicalNahuatlVncContinuationBindingFrame('vnc:application', parent.resultFrame, selection);
+ assert.equal(binding.bindingStatus, 'ready', binding.blockReason);
+ const receipt = o.executeClassicalGrammarApplicationRequest({operationId: 'vnc:application', args: binding.executionArgs});
+ assert.equal(receipt.authorizationStatus, 'authorized', receipt.blockReason);
+ const result = receipt.canonicalResult.resultFrame;
+ assert.equal(result.surfaceRealization, 'nihuellamati');
+ assert.equal(result.formulaRealization, '#ni-0(huel-la-mati)0+0-0#');
+ assert.ok(result.selectedMachineryFrame.operationFrame.sourceMachineryFrame === parent.resultFrame.sourceMachineryFrame);
+ const copied = o.issueClassicalNahuatlVncContinuationBindingFrame('vnc:application', {...parent.resultFrame}, selection);
+ assert.notEqual(copied?.bindingStatus, 'ready');
+});

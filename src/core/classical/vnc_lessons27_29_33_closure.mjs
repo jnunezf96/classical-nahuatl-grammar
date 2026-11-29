@@ -6026,22 +6026,31 @@ export function createClassicalNahuatlVncClosureApi(targetObject = globalThis) {
       || sourceMachineryFrame.operationFrame?.targetApplicationFrame
         ?.resultFrame?.selectedMachineryFrame?.citationRuleFrame?.initialVowelKind;
     if (/^[iī]/u.test(sourceStem) && !["real", "supportive"].includes(initialVowelKind)) return null;
+    const sourceSelection = sourceMachineryFrame.sourceSelectionFrame;
+    const isHuelMati = sourceSelection?.selectedSourceKind === "embed-matrix"
+      && sourceSelection.selectedEmbedStem === "huel"
+      && sourceSelection.selectedMatrixStem === "mati";
     const fusion = targetObject.buildClassicalNahuatlTlaFusionRuleFrame(sourceStem, {
       tlaFusion: true, valence: "projective-nonhuman",
       objectKind: consumedObject.objectKind,
       initialVowelKind,
+      ...(isHuelMati ? {
+        sourceSelectionKind: "embed-matrix", sourceEmbedStem: "huel", sourceMatrixStem: "mati",
+        incorporatedAdverb: "huel", adverbPosition: "before-tla",
+      } : {}),
     });
     if (fusion.authorizationStatus !== "authorized" || fusion.fused !== true
       || fusion.sourceStemVariant !== sourceStem
       || fusion.ruleVariables?.targetValence !== "intransitive") return null;
-    return Object.freeze({analysis,sourceTyped,slots,consumedObject,consumedSlot,retainedObjects,targetValence,sourceStem,sourceClass,initialVowelKind,fusion});
+    return Object.freeze({analysis,sourceTyped,slots,consumedObject,consumedSlot,retainedObjects,targetValence,sourceStem,sourceClass,initialVowelKind,fusion,
+      finiteSourceStem: isHuelMati ? "huel-tla-mati" : fusion.derivedStem});
   }
   function buildClassicalNahuatlVncTlaFusionContinuationMachinery(sourceMachineryFrame, choices = {}) {
     const decision=getClassicalNahuatlVncTlaFusionContinuationChoice(sourceMachineryFrame);
     if(!decision)return null;
     const {analysis,sourceTyped,slots,consumedObject,consumedSlot,retainedObjects,targetValence,sourceStem,sourceClass,initialVowelKind,fusion}=decision;
     const targetCoordinate = {subject: choices.subject, mood: choices.mood, tense: choices.tense};
-    const lower = targetObject.buildClassicalNahuatlVerbstemClassFrame(fusion.derivedStem, {
+    const lower = targetObject.buildClassicalNahuatlVerbstemClassFrame(decision.finiteSourceStem, {
       ...choices.sentenceOptions, ...targetCoordinate,
       verbClass: sourceClass, valence: targetValence,
       objectKind: retainedObjects[0]?.objectKind || "none",
