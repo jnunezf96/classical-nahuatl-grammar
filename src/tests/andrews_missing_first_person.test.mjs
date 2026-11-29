@@ -10,6 +10,24 @@ const v=(sourceStem,subject='1sg',extra={})=>{
 const conjunction={relation:'conjunction',coordinationRelation:'unmarked',coordinationType:'additive',clauseLevel:'principal',polarity:'positive',leftContext:'present',rightwardModifier:'none',modifierAdjunctor:'none',sharedModifierScope:'none',sharedModifier:'none',adjoinedFunction:'none'};
 const supplement={relation:'supplementation',supplementationReferenceMode:'shared',supplementationHeadRole:'subject',supplementationContactRole:'subject',supplementationOrder:'principal-first'};
 const controller=(a,b)=>{const c=r.createClassicalClauseRelationController();c.captureCurrentResult('principal',a);c.captureCurrentResult('adjoined',b);return c;};
+const neutralSequence = (left, right) => {
+ const conjuncts = [left, right].map((result, index) =>
+  r.isClassicalNahuatlClauseConjunctionResultFrame(result) ? result
+   : r.buildClassicalNahuatlClauseCompositionSourceFrame(result, {referenceId: `sequence-${index}`}));
+ const request = {operationKind: 'sentence-sequence', conjuncts, options: {boundaryPunctuation: 'comma'}};
+ const sequence = r.evaluateClassicalNahuatlClauseConjunction(request);
+ assert.equal(sequence.authorizationStatus, 'authorized', sequence.blockReason);
+ assert.equal(sequence.kind, 'classical-nahuatl-sentence-sequence-result-frame');
+ assert.equal(r.isClassicalNahuatlClauseConjunctionResultFrame(sequence), true);
+ assert.equal(r.isClassicalNahuatlClauseConjunctionResultFrame({...sequence}), false);
+ assert.equal(Object.hasOwn(sequence, 'balancedRelation'), false);
+ assert.equal(sequence.leastCommonMultiple.selectedValues['balanced-rank'], undefined);
+ const source = node => node.envelope ? r.getClassicalNahuatlSupplementationClauseSourceFrame(node.envelope) : node;
+ assert.equal(source(sequence.conjuncts[0]), left);
+ assert.equal(source(sequence.conjuncts[1]), right);
+ assert.notEqual(r.evaluateClassicalNahuatlClauseConjunction({...request, options: {}}).authorizationStatus, 'authorized');
+ return sequence.surfaceRealization;
+};
 test('57.6 conjunction offers optional later first-person silence while retaining its first-person source',()=>{
  const first=v('cuīca'),later=v('mati'),c=controller(first,later);
  const d=c.buildDecisionContract({...conjunction,contextualSilentFirstPerson:'absent'});
@@ -145,6 +163,7 @@ test('57.6 contest retains silent first plural and forms its independent questio
  const capture = r.captureClassicalGrammarApplicationResult(question, 'contest');
  assert.equal(r.isClassicalGrammarApplicationResultCapture(capture, 'contest'), true);
  assert.equal(capture.canonicalResult, question);
+ assert.equal(neutralSequence(silent.canonicalResult, question), 'Tinehuihuīcān tlamatizqueh, āc yeh tlani huetziz.');
  assert.equal(r.createClassicalClauseRelationController().captureCurrentResult('adjoined',{...later}).authorizationStatus,'blocked');
 });
 
@@ -175,4 +194,5 @@ test('57.6 arrested priests are the first-plural speakers and ca retains overt s
  const ca=make('sentence:particle-adjunction',{particleResultFrame:r.requestClassicalParticleResult('l3-ca'),
   nuclearResultFrame:r.requestClassicalVncSentenceResultFrame(upset)});
  assert.match(ca.sentenceSurfaceDisplay, /ca ōtitlamimiloh/iu);
+ assert.equal(neutralSequence(left.canonicalResult, ca), 'Ōtimitzahciqueh tlamacazqueh, ca ōtitlamimiloh.');
 });

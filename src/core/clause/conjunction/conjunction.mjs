@@ -984,6 +984,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         "adjunctorDistribution",
         "stateRealization"
       ]),
+      "sentence-sequence": Object.freeze(["boundaryPunctuation"]),
       "parallel-structure": Object.freeze([
         "parallelType",
         "rephraseAxis",
@@ -1243,7 +1244,9 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         selectedValues[axisId] = selectedValue;
         ownerSourcePaths[axisId] = ownerSourcePath;
       };
-      select("balanced-rank", "no-head", "balancedRelation.noHead");
+      if (operationKind !== "sentence-sequence") {
+        select("balanced-rank", "no-head", "balancedRelation.noHead");
+      }
       if (operationKind === "conjunction") {
         select(
           "markedness",
@@ -1516,7 +1519,9 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
     function isClassicalNahuatlClauseConjunctionResultFrame(frame = null) {
       if (
         !issuedClassicalNahuatlClauseConjunctionResults.has(frame)
-        || frame?.kind !== "classical-nahuatl-clause-conjunction-result-frame"
+        || frame?.kind !== (frame?.operationKind === "sentence-sequence"
+          ? "classical-nahuatl-sentence-sequence-result-frame"
+          : "classical-nahuatl-clause-conjunction-result-frame")
         || frame.version !== 1
         || frame.authorizationStatus !== "authorized"
         || frame.rank !== "clause-group"
@@ -1876,6 +1881,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
       extra = {},
       formulaSequence = []
     ) {
+      const sentenceSequence = operationKind === "sentence-sequence";
       const normalizedFormulaSequence = Array.from(formulaSequence || [])
         .map(value => String(value || "").trim())
         .filter(Boolean);
@@ -1909,14 +1915,14 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
                 )
               : "",
           relation: relationFrame.relation || "",
-          coordinationType: relationFrame.coordinationType || "",
+          ...(sentenceSequence ? {} : {coordinationType: relationFrame.coordinationType || ""}),
         },
         operationFrames: [{
           operationId: operationKind,
           relation: relationFrame.relation || "",
-          coordinationType: relationFrame.coordinationType || "",
+          ...(sentenceSequence ? {} : {coordinationType: relationFrame.coordinationType || ""}),
         }],
-        source: "typed-clause-composition-node-formulas",
+        source: sentenceSequence ? "typed-sentence-sequence-node-formulas" : "typed-clause-composition-node-formulas",
       });
       const formulaRealizationRecord =
         targetObject.buildGrammarFormulaRealizationRecord({
@@ -1926,27 +1932,27 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           segmentFrames: normalizedFormulaSequence.map(
             (formulaValue, index) => ({
               slot: `constituent-${index + 1}`,
-              role: "conjunction-constituent",
+              role: sentenceSequence ? "sentence-sequence-constituent" : "conjunction-constituent",
               formulaValue,
               surface: surfaceSequence[index] || "",
             })
           ),
           surfaceForms: [surfaceRealization],
-          source: "typed-conjunction-boundary-realization",
+          source: sentenceSequence ? "typed-sentence-sequence-boundary-realization" : "typed-conjunction-boundary-realization",
         });
       const projection = {
-        kind: "classical-nahuatl-clause-conjunction-result-frame",
+        kind: sentenceSequence ? "classical-nahuatl-sentence-sequence-result-frame" : "classical-nahuatl-clause-conjunction-result-frame",
         version: 1,
         operationKind,
         authorizationStatus: "authorized",
         blockReason: "",
         rank: "clause-group",
         conjuncts,
-        balancedRelation: {
+        ...(sentenceSequence ? {} : {balancedRelation: {
           noHead: true,
           sameSyntacticRank: true,
           subordinateRelation: false
-        },
+        }}),
         relationFrame,
         leastCommonMultiple: buildClassicalNahuatlClauseConjunctionSelectedLcmProjection({
           operationKind,
@@ -2145,6 +2151,22 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
       const boundaryMark = ({comma: ",", semicolon: ";", dash: "—"})[boundaryPunctuation] || "";
       if (!conjuncts.every(isClassicalNahuatlClauseCompositionNode)) {
         return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "every-conjunct-must-be-a-signed-canonical-clause-node");
+      }
+      if (operationKind === "sentence-sequence") {
+        if (conjuncts.length < 2 || !["comma", "semicolon"].includes(boundaryPunctuation)
+          || operationRequest.sharedSupplement || operationRequest.conjunctorResult) {
+          return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,
+            "neutral-sentence-sequence-requires-ordered-parents-and-a-clause-boundary");
+        }
+        const sequence = conjuncts.map((node, index) => {
+          const surface = normalizeClassicalNahuatlClauseConjunctionSurface(
+            getClassicalNahuatlClauseCompositionNodeSurface(node)
+          );
+          return surface + (index < conjuncts.length - 1 ? boundaryMark : "");
+        });
+        return finalizeClassicalNahuatlClauseConjunctionResultFrame(operationKind, conjuncts, sequence,
+          {sequenceType: "neutral-ordered", boundaryPunctuation}, {},
+          conjuncts.map(getClassicalNahuatlClauseCompositionNodeFormula));
       }
       if (operationKind === "conjunction") {
         const compositeConjunctorRole = operationRequest.conjunctorResult
