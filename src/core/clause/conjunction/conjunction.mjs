@@ -2031,6 +2031,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             extra.handFootLexicalPair?.inlineSourceSurface, extra.discourseLexicalPair?.inlineSourceSurface,
             extra.prudenceLexicalPair?.inlineSourceSurface, extra.administratorLexicalUnit?.inlineSourceSurface,
             extra.ambassadorLexicalPair?.inlineSourceSurface, extra.goodBreedingLexicalPair?.inlineSourceSurface,
+            extra.carriedCommonerPair?.inlineSourceSurface, extra.bodyPartFellowBeingLexicalPair?.inlineSourceSurface,
             extra.ordinaryLexicalUnit?.inlineSourceSurface, extra.honorificTownLexicalPair?.inlineSourceSurface, extra.diggingStickTumplineLexicalPair?.inlineSourceSurface,
             extra.nearYouLexicalPair?.inlineSourceSurface, extra.marshLexicalPair?.inlineSourceSurface].filter(Boolean),
           source: sentenceSequence ? "typed-sentence-sequence-boundary-realization" : "typed-conjunction-boundary-realization",
@@ -4042,6 +4043,69 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             contextualReadings: Object.freeze(["affliction", "anguish"]),
           });
         })();
+        const carriedCommonerPair = (() => {
+          if (conjuncts.length !== 2 || lexicalType !== "lord-and-master"
+            || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
+            || !conjuncts.every(node => node.subject.category === "3sg"
+              && !node.envelope.possessor)) return null;
+          const exactMembers = conjunctParentResults.map((exactNoun, index) => {
+            const exactFinite = exactNoun?.sourceFrame?.predicateNominalizationVncCaptureFrame?.canonicalVncResult;
+            const request = exactFinite?.vncApplicationFrame?.normalizedRequest;
+            const exactPromotedPatient = exactFinite?.vncApplicationFrame?.resultFrame?.participantProjection?.targetSubject;
+            const stem = ["māma-lō", "itc-ō"][index];
+            if (targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(exactNoun) !== true
+              || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(exactFinite) !== true
+              || request?.sourceStem !== ["māmā", "itqui"][index] || request.verbClass !== ["D", "A"][index]
+              || request.voice !== "passive" || request.tense !== "customary-present"
+              || exactPromotedPatient?.agreement !== "3sg" || exactPromotedPatient.humanness !== "human"
+              || exactNoun.operationFrame?.nominalizationKind !== "customary-patientive"
+              || exactNoun.sourceFrame.sourceStem !== stem || exactNoun.formulaRealization !== `#0-0(${stem}-ni)⎕-0#`) return null;
+            return Object.freeze({exactNoun, exactFinite, exactPromotedPatient, exactSubject: conjuncts[index].subject});
+          });
+          if (!exactMembers.every(Boolean)) return null;
+          return Object.freeze({
+            sourceSection: "52.6.1", exactMembers: Object.freeze(exactMembers),
+            sharedHumanReferenceId: conjuncts[0].subject.referenceId,
+            inlineSourceSurface: exactMembers.map(member => member.exactNoun.wordSurface).join(" "),
+            literalReading: "It is a thing that can be carried on the back and a thing that can be carried.",
+            contextualReadings: Object.freeze(["vassal", "commoner"]),
+          });
+        })();
+        const bodyPartFellowBeingLexicalPair = (() => {
+          if (conjuncts.length !== 2 || lexicalType !== "bread-and-butter"
+            || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
+            || affectiveCoverage !== "none") return null;
+          const possessors = conjuncts.map(node => node.envelope.possessor);
+          const sharedPossessorReferenceId = possessors[0]?.referenceId;
+          if (conjuncts.some(node => node.subject.category !== "3common")
+            || !sharedPossessorReferenceId || possessors.some(possessor =>
+              possessor?.category !== "1sg" || possessor.referenceId !== sharedPossessorReferenceId)) return null;
+          const verbs = ["cot-ō-ni", "huiltequi"];
+          const stems = ["cot-ō-n-ca", "huiltec-ca"];
+          if (!conjunctParentResults.every((member, index) => {
+            const source = member?.sourceFrame;
+            const vnc = targetObject.getClassicalNahuatlVncContinuationSourceConstituents?.(source?.canonicalVncResult);
+            return targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(member) === true
+              && member.operationFrame?.nominalizationKind === "active-action"
+              && member.operationFrame.targetStems?.generalUse === stems[index]
+              && member.canonicalResult?.state === "possessive"
+              && source.sourceStage === "distant-past-predicate" && source.verbClass === "B"
+              && source.sourceSubject === "1sg" && source.sourceObjectPattern === "none"
+              && vnc?.sourceStem === verbs[index] && vnc.sourceValence === "intransitive";
+          })) return null;
+          return Object.freeze({
+            sourceSection: "52.6.2", exactMembers: Object.freeze([...conjunctParentResults]),
+            exactVerbalSources: Object.freeze(conjunctParentResults.map(member => member.sourceFrame.canonicalVncResult)),
+            exactPossessors: Object.freeze(possessors), sharedPossessorReferenceId,
+            sharedSubjectReferenceId: conjuncts[0].subject.referenceId,
+            contextualFellowBeingSubject: Object.freeze({
+              referenceId: conjuncts[0].subject.referenceId, category: "3sg", humanness: "human",
+            }),
+            inlineSourceSurface: sequence.join(" "),
+            literalReading: "It is my means of becoming cut off and my means of becoming severed at the joints.",
+            contextualReadings: Object.freeze(["my body part", "my body parts", "my fellow being"]),
+          });
+        })();
         const associatedOrdinaryUnit = (() => {
           if (lexicalType !== "bread-and-butter"
             || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
@@ -4379,11 +4443,13 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             : administratorLexicalUnit ? "andrews-52.6.2-lap-back-and-arm-crook"
             : ambassadorLexicalPair ? "andrews-52.6.2-eyes-and-ears"
             : goodBreedingLexicalPair ? "andrews-52.6.2-blood-and-redness"
+            : carriedCommonerPair ? "andrews-52.6.1-carried-commoner"
+            : bodyPartFellowBeingLexicalPair ? "andrews-52.6.2-severed-body-parts"
             : associatedOrdinaryUnit ? associatedOrdinaryUnit.source
             : honorificTownLexicalPair ? "andrews-52.6.2-honorific-water-and-hill"
             : diggingStickTumplineLexicalPair ? "andrews-52.6.2-digging-stick-and-tumpline"
             : mealLexicalPair ? "andrews-52.6.2-supper-and-breakfast" : "user-selected-contextual-reading",
-          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedPossessedPair || associatedOwnerhoodUnit || ambassadorLexicalPair || goodBreedingLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair || mealLexicalPair || nearYouLexicalPair || marshLexicalPair),
+          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedPossessedPair || associatedOwnerhoodUnit || ambassadorLexicalPair || goodBreedingLexicalPair || carriedCommonerPair || bodyPartFellowBeingLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair || mealLexicalPair || nearYouLexicalPair || marshLexicalPair),
           sameSubjectReferent: true,
           stateRealization,
           adjunctorDistribution,
@@ -4414,6 +4480,8 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(administratorLexicalUnit ? {administratorLexicalUnit} : {}),
           ...(ambassadorLexicalPair ? {ambassadorLexicalPair} : {}),
           ...(goodBreedingLexicalPair ? {goodBreedingLexicalPair} : {}),
+          ...(carriedCommonerPair ? {carriedCommonerPair} : {}),
+          ...(bodyPartFellowBeingLexicalPair ? {bodyPartFellowBeingLexicalPair} : {}),
           ...(associatedOrdinaryUnit ? {
             ordinaryLexicalUnit: associatedOrdinaryUnit.witness,
             [associatedOrdinaryUnit.resultField]: associatedOrdinaryUnit.witness,
@@ -4421,7 +4489,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(honorificTownLexicalPair ? {honorificTownLexicalPair} : {}),
           ...(diggingStickTumplineLexicalPair ? {diggingStickTumplineLexicalPair} : {}),
           ...(mealLexicalPair ? {mealLexicalPair} : {}),
-          ...(nearYouLexicalPair || mealLexicalPair || marshLexicalPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedPossessedPair || associatedOwnerhoodUnit || ambassadorLexicalPair || goodBreedingLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair ? {conjunctParentResults: Object.freeze(conjunctParentResults)} : {}),
+          ...(nearYouLexicalPair || mealLexicalPair || marshLexicalPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedPossessedPair || associatedOwnerhoodUnit || ambassadorLexicalPair || goodBreedingLexicalPair || carriedCommonerPair || bodyPartFellowBeingLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair ? {conjunctParentResults: Object.freeze(conjunctParentResults)} : {}),
           ...(governingInstrumentsPair ? {governingInstrumentsPair} : {}),
         }, formulaSequence);
       }
