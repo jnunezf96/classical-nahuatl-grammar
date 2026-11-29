@@ -7492,9 +7492,15 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
     ) {
       const transform = derivationOperationFrame?.participantTransformFrame || {};
       const addedObjectId = String(transform.addedObjectRequest?.objectId || "");
+      const fusion = selectedMachineryFrame?.tlaFusionRuleFrame;
+      const fusedTargetVacant = normalizedRequest.derivationType === "direct"
+        && normalizedRequest.tlaFusion === true
+        && selectedMachineryFrame?.authorizationStatus === "authorized"
+        && fusion?.authorizationStatus === "authorized" && fusion.fused === true
+        && getClassicalNahuatlVncApplicationFinalTypedFrame(selectedMachineryFrame)?.valenceArity === "vacant";
       const targetObjectRequests = Array.isArray(transform.targetObjectRequests)
         ? transform.targetObjectRequests
-        : normalizedRequest.sourceObjectRequests || [];
+        : fusedTargetVacant ? [] : normalizedRequest.sourceObjectRequests || [];
       const projectObject = (request = {}, index = 0) => {
         const objectKind = normalizeClassicalNahuatlVncApplicationToken(request.objectKind);
         const objectPerson = normalizeClassicalNahuatlVncApplicationToken(request.objectPerson);

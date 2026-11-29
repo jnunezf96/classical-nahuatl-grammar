@@ -8031,11 +8031,25 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         : null;
       const compoundMatrixClass = compoundMatrixClassFrame?.authorizationStatus === "authorized"
         ? compoundMatrixClassFrame.classId : "";
+      const fusedClassDSourceFrame = tlaFusionRuleFrame.authorizationStatus === "authorized"
+        && tlaFusionRuleFrame.fused === true
+        && sourceSelectionFrame.authorizationStatus === "authorized"
+        && normalizeClassicalNahuatlClassId(options.verbClass || options.stemClass) === "D"
+        ? buildClassicalNahuatlVerbstemClassRuleFrame(normalizedStem, {
+            verbClass: "D", valence: citationRuleFrame.valence,
+          })
+        : null;
+      const fusedSourceClass = fusedClassDSourceFrame?.authorizationStatus === "authorized"
+        && fusedClassDSourceFrame.classId === "D" ? "D" : "";
       const classRuleFrame = buildClassicalNahuatlVerbstemClassRuleFrame(classTargetStem, {
         ...options,
         valence: classTargetValence,
-        canvasHigherLayerClassOverride: obsoleteRootSource ? "A" : lesson11ParadigmPlan?.selectedClassOverride || compoundMatrixClass || ""
+        canvasHigherLayerClassOverride: obsoleteRootSource ? "A" : lesson11ParadigmPlan?.selectedClassOverride || compoundMatrixClass || fusedSourceClass
       });
+      if (fusedSourceClass) {
+        classRuleFrame.fusedClassDSourceFrame = fusedClassDSourceFrame;
+        classRuleFrame.fusedClassDSourceInherited = true;
+      }
       classRuleFrame.compoundMatrixClassFrame = compoundMatrixClassFrame;
       classRuleFrame.compoundMatrixClassInherited = Boolean(compoundMatrixClass);
       classRuleFrame.classTargetStem = classTargetStem;

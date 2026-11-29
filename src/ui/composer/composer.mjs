@@ -11125,8 +11125,14 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       const committedSource = String(
         targetObject.document?.getElementById?.("verb")?.value || ""
       ).trim().replace(/^_$/u, "");
+      const reenteredVncSource = options.deferSourceCommit === true
+        && requestedUnit === CLASSICAL_BASAL_UNIT.vnc
+        && requestedUnit === previousUnit
+        && targetObject.clearClassicalVncResultSourceContinuation?.(
+          "basal-unit-reselected"
+        ) === true;
       const sourceUnitChanged = options.deferSourceCommit === true
-        && requestedUnit !== previousUnit
+        && (requestedUnit !== previousUnit || reenteredVncSource)
         && Boolean(
           hasCommittableClassicalSourceParts(sourceState)
           || committedSource

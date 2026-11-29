@@ -2632,7 +2632,29 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         ? [timeNiman.formulaRealization, timeYe.sentenceFormulaDisplay, carrying.consumedNuclearFormula]
           .join(" + ").replaceAll("Ø", "0") : "";
       const temporalConjunctionWriting = supported && punctuation === "comma" ? conjunctionWriting : null;
-      const conjunctionSurface = temporalConjunctionWriting || locativeConjunctionWriting;
+      const fishingAlternativeTimeWriting = supported
+        && profile.relation === ADVERBIAL_ADJUNCTION_RELATION.time
+        && profile.degree === ADVERBIAL_ADJUNCTION_DEGREE.second
+        && profile.order === ADVERBIAL_ADJUNCTION_ORDER.modifierHead
+        && profile.marking === ADVERBIAL_ADJUNCTION_MARKING.unmarked
+        && targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(principalSource.issuedResult) === true
+        && principalSource.issuedResult.fishingAlternative
+        && targetObject.isClassicalNahuatlRelationalResult?.(adjoinedSource.issuedResult) === true
+        && adjoinedSource.issuedResult.sourceFrame?.stemId === "pa-frequency"
+        && adjoinedSource.issuedResult.sourceFrame?.predicateStemFrame?.sourceEmbedStem === "cem"
+        ? (() => {
+          const group = principalSource.issuedResult;
+          const [initial, ...rest] = group.surfaceRealization.replace(/[.?!]+$/u, "");
+          const embeddedSurface = `${adjoinedSource.surface} ${initial.toLowerCase()}${rest.join("")}`;
+          return Object.freeze({
+            exactAlternative: group, exactOnce: adjoinedSource.issuedResult,
+            scope: "both-alternatives", embeddedSurface,
+            formula: `${adjoinedSource.issuedResult.formula.replaceAll("Ø", "0").replace(")0-", ")⎕-")} + ${group.formulaRealization}`,
+            surface: `${embeddedSurface[0].toUpperCase()}${embeddedSurface.slice(1)}.`,
+            contextualReading: "Once they were fishing or seining.",
+          });
+        })() : null;
+      const conjunctionSurface = fishingAlternativeTimeWriting || temporalConjunctionWriting || locativeConjunctionWriting;
       const earthSupplement = request.principalClause;
       const earthBoundAdverbial = request.adjoinedUnit?.boundAntecessiveAdverbialProjection;
       const earthSourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
@@ -2671,6 +2693,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       const boundarySurface = revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
       const surface = supported ? sharedIntervenerProjection?.surface || wishAdverbialProjection?.surface
         || boundarySurface || composedSentenceSurface : "";
+      const projectedFormula = broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
         adjoinedSource: realizedAdjoinedSource,
@@ -2704,7 +2727,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           intensityAdverbParent: request.adjoinedUnit,
           savedStateCapability: "supported",
         } : {}),
-        ...((broughtOutFormula || exactRapidDrinkingFormula) ? {formula: broughtOutFormula || exactRapidDrinkingFormula} : {}),
+        ...(projectedFormula ? {formula: projectedFormula} : {}),
         formulaRecord: artifacts.formulaRecord,
         formulaRealizationRecord: artifacts.formulaRealizationRecord,
         surfaceSequence: supported ? sharedIntervenerProjection || wishAdverbialProjection || boundarySurface ? [surface] : composed.surfaceSequence : [],
@@ -2713,6 +2736,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         purposeIntroductionProjection,
         ...(mexihcoContent && supported ? { mexihcoContent } : {}),
         temporalConjunctionWriting,
+        fishingAlternativeTimeWriting,
         locativeConjunctionWriting,
         documentaryMannerProjection,
         ...(documentaryMannerProjection ? {surfaceForms: documentaryMannerProjection.surfaceForms} : {}),

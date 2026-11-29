@@ -2460,17 +2460,22 @@ export function createClassicalNahuatlVncClosureApi(targetObject = globalThis) {
       ? targetObject.buildClassicalNahuatlVncDerivationSourceAnalysisFrame?.(baseMachinery) : null;
     const issuedFusion = baseMachinery?.tlaFusionRuleFrame
       || baseMachinery?.operationFrame?.operationFacts?.tlaFusionRuleFrame;
+    const baseIsFused = baseMachinery?.classTargetDerivedFromTlaFusion === true;
+    const fusedTargetValence = baseMachinery?.targetValence
+      || (baseIsFused ? baseMachinery.classTargetValence : "");
+    const fusedTargetObjectCount = baseMachinery?.targetObjectRequests?.length
+      ?? (baseIsFused ? baseResult?.participantProjection?.targetObjects?.length : undefined);
     const authenticatedFusedSource = Boolean(
       targetObject.isClassicalNahuatlVncDerivationSourceAnalysisFrame?.(baseSourceAnalysis)
       && baseSourceAnalysis.sourceMachineryFrame === baseMachinery
       && issuedFusion?.authorizationStatus === "authorized" && issuedFusion.fused === true
       && issuedFusion.derivedStem === baseSourceAnalysis.sourceStem
       && issuedFusion.sourceStemVariant === baseApplicationFrame?.normalizedRequest?.sourceStem
-      && baseSourceAnalysis.sourceValence === baseMachinery.targetValence
+      && baseSourceAnalysis.sourceValence === fusedTargetValence
       && baseSourceAnalysis.sourceClass === text(request.verbClass).toUpperCase()
-      && baseSourceAnalysis.participantSurfaceObjectRequests?.length === baseMachinery.targetObjectRequests?.length
-      && baseTyped.slots?.prePredicate?.length === baseMachinery.targetObjectRequests?.length
-      && text(request.sourceValence || request.valence) === baseMachinery.targetValence
+      && baseSourceAnalysis.participantSurfaceObjectRequests?.length === fusedTargetObjectCount
+      && baseTyped.slots?.prePredicate?.length === fusedTargetObjectCount
+      && text(request.sourceValence || request.valence) === fusedTargetValence
     );
     const sourceCoordinateStem = recursiveEmbedFrame
       ? recursiveEmbedFrame.operationFrame?.targetStem

@@ -2564,6 +2564,44 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           });
         }
         const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+        const fishing = sourceOf?.(first?.envelope);
+        const seining = sourceOf?.(second?.envelope);
+        const fishingClosure = fishing?.lateOperationClosureFrame;
+        const fishingBase = fishingClosure?.baseApplicationFrame;
+        const seiningApp = seining?.vncApplicationFrame;
+        const seiningRequest = seiningApp?.normalizedRequest;
+        const seiningObject = seiningRequest?.sourceObjectRequests;
+        let fishingAlternative = null;
+        if (relation === "unmarked" && coordinationType === "alternative" && level === "principal"
+          && conjuncts.length === 2 && rightwardModifier === "ma-no-zo" && !boundaryMark
+          && modifierAdjunctor === "none" && !sharedSupplement && sharedModifier === "none"
+          && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(fishing) === true
+          && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(seining) === true
+          && fishingClosure?.operationFrame?.operation === "frequentative"
+          && fishingClosure.operationFrame.variant === "tla-short-glottal"
+          && fishingClosure.operationFrame.sourceStem === "tla-mā"
+          && fishingClosure.operationFrame.targetClass === "D"
+          && fishingBase?.resultFrame?.selectedMachineryFrame?.tlaFusionRuleFrame?.fused === true
+          && fishingBase.normalizedRequest.sourceStem === "mā"
+          && seiningRequest?.sourceStem === "mā-tla-hui-ā" && seiningRequest.verbClass === "C"
+          && [fishingBase.normalizedRequest, seiningRequest].every(request =>
+            request.subject === "3pl" && request.mood === "indicative" && request.tense === "imperfect")
+          && seiningObject?.length === 1 && seiningObject[0].objectKind === "nonspecific-nonhuman") {
+          const exactMa = targetObject.requestClassicalParticleResult?.("l3-ma");
+          const exactNoZo = targetObject.requestClassicalParticleResult?.("l3-no-zo");
+          if (targetObject.isClassicalNahuatlParticleResultFrame?.(exactMa) === true
+            && targetObject.isClassicalNahuatlParticleResultFrame?.(exactNoZo) === true) {
+            fishingAlternative = Object.freeze({
+              sourceSection: "52.4.2.a", exactFishing: fishing, exactSeining: seining,
+              exactFishingClosure: fishingClosure, exactFishingFusion: fishingBase,
+              exactSeiningObject: seiningObject[0], exactMa, exactNoZo,
+              exactSubjects: Object.freeze([first.subject, second.subject]),
+              sharedContextualSubject: "3pl", rightMood: "indicative", rightTense: "imperfect",
+              writtenModifier: `${exactMa.surface} ${exactNoZo.surface}`,
+              formulaModifier: `${exactMa.formula} + ${exactNoZo.formula}`,
+            });
+          }
+        }
         const guide = sharedMixed ? sourceOf?.(second.envelope) : null;
         const stand = sharedMixed ? sourceOf?.(first.envelope) : null;
         const guideClosure = guide?.canonicalResultFrame;
@@ -2595,6 +2633,10 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             sharedModifierScope,
             leftContextAbsent
           });
+        if (fishingAlternative) {
+          sequence[1] = fishingAlternative.writtenModifier;
+          formulaSequence[1] = fishingAlternative.formulaModifier;
+        }
         let identicalAdjoinedClauseEllipsisFrame = null;
         const ellipsis = normalizeClassicalNahuatlClauseConjunctionToken(options.identicalAdjoinedClauseEllipsis || "none");
         if (!["none", "first"].includes(ellipsis)) {
@@ -2655,7 +2697,8 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           marker: relation === "marked" ? "auh" : "",
           unmarkedAsyndeton: relation === "unmarked",
           rightwardModifier,
-          rightwardModifierSurface: CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_MODIFIERS[coordinationType][rightwardModifier],
+          rightwardModifierSurface: fishingAlternative?.writtenModifier
+            || CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_MODIFIERS[coordinationType][rightwardModifier],
           modifierIsConjunctor: false,
           modifierAdjunctor,
           ihuanPossessorAntecedent: rightwardModifier.includes("ihuan") ? "leftward-state-of-affairs" : "",
@@ -2681,6 +2724,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(sharedObject ? {sharedObject} : {}),
           ...(sharedMixed ? {sharedMixed} : {}),
           ...(documentaryMotionWriting ? {documentaryMotionWriting} : {}),
+          ...(fishingAlternative ? {fishingAlternative} : {}),
           sharedSupplementNormallyAfterLastConjunct: Boolean(sharedSupplement)
         }, formulaSequence);
       }

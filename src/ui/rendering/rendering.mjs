@@ -51195,18 +51195,21 @@ export function createUiRenderingApi(targetObject = globalThis) {
       if (!writingResult || targetObject.document.getElementById("classical-transcription-source")) {
         card.append(action);
       }
-      const vocativeBinding = targetObject.issueClassicalClauseRelationBindingFrame?.(
+      const addressBinding = targetObject.issueClassicalClauseRelationBindingFrame?.(
         "sentence:supplementation", exactResult, ["principal"]
       );
-      if (targetObject.isClassicalClauseRelationBindingFrame?.(vocativeBinding) === true
-        && vocativeBinding.exactResult === exactResult && vocativeBinding.bindingIds.includes("vocative:principal")) {
+      const addressRole = targetObject.isClassicalClauseRelationBindingFrame?.(addressBinding) === true
+        && addressBinding.exactResult === exactResult
+        ? ["direct-address:principal", "vocative:principal"].find(id => addressBinding.bindingIds.includes(id))
+        : null;
+      if (addressRole) {
         const address = targetObject.document.createElement("button");
         address.type = "button";
         address.className = action.className;
         address.textContent = "Address someone";
         address.addEventListener("click", () => {
           if (ClassicalConstructionSession.position.accepted.result !== exactResult) return;
-          api.stageClassicalCompositionTarget(exactResult, "vocative:principal", {commitSource: true});
+          api.stageClassicalCompositionTarget(exactResult, addressRole, {commitSource: true});
         });
         card.append(address);
       }
