@@ -1481,6 +1481,17 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
       })
     });
     const CLASSICAL_NAHUATL_LESSON7_CLASS_B_SILENT_CAUSATIVE_CARRIER_STEMS = Object.freeze({
+      "it-hu-a": Object.freeze({
+        causativeStem: "it-hu-a",
+        derivationKind: "type-one-causative-a",
+        derivationProcedure: "replacement",
+        sourceSection: "36.3",
+        formationSection: "24.3.1.a",
+        section: "7.3.1",
+        lineStart: 2921,
+        lineEnd: 2928,
+        analyzedOmissionWitness: "the silently-present causative morph will not be indicated"
+      }),
       "tom-a": Object.freeze({
         sourceStem: "tomi",
         causativeStem: "tom-a",

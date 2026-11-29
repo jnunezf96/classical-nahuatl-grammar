@@ -92,6 +92,16 @@ function run(ctx = {}) {
         ["A-2", "ehcō", ["ehcō", "ehco"]]);
     s.eq("Class A-1 retains a single perfective shape", stemShapes("chōca"),
         ["A-1", "chōca", ["chōca"]]);
+    const seeing = ctx.buildClassicalNahuatlVerbstemClassRuleFrame("it-hu-a", { verbClass: "B" });
+    s.eq("the Andrews causative keeps its silent carrier underlying the analyzed stem", [
+        seeing.classBSilentCausativeCarrierWitness?.sourceSection,
+        seeing.perfectiveStem,
+        seeing.analyzedPerfectiveStem,
+        seeing.classBAnalysisPrintsSilentCarrier,
+    ], ["36.3", "it-uh-⎕", "it-uh", false]);
+    const noncausative = ctx.buildClassicalNahuatlVerbstemClassRuleFrame("tomi", { verbClass: "B" });
+    s.no("ordinary Class B vowel loss supplies no silent causative carrier",
+        noncausative.classBSilentCausativeCarrierPresent);
     return s;
 }
 
