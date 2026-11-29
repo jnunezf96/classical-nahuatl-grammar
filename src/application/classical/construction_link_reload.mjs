@@ -1,4 +1,5 @@
-import { decodeClassicalConstructionNumber } from "./construction_number_codec.mjs";
+import { getClassicalConstructionSubgraph } from "./construction_blueprint.mjs";
+import { decodeClassicalConstructionNumber, encodeClassicalConstructionNumber } from "./construction_number_codec.mjs";
 import { decodeBuildRequestSuffix } from "./portable_build_request.mjs";
 import { encodePortableRequestGraph } from "./portable_request_graph.mjs";
 import { exportClassicalResultReloadRecipe } from "./result_reload.mjs";
@@ -630,12 +631,92 @@ function readOrderedSourceObjects(rows) {
   return objects;
 }
 
+function makeLegacyNonactivePatient(runtime, values, patient) {
+  if (Object.keys(values).length !== 9 || values["source-valence"] !== "intransitive"
+    || values["object-kind"] !== "" || values["introductory-particle"] !== ""
+    || !Array.isArray(patient) || patient.length !== 4
+    || !patient.every(value => typeof value === "string" && value)) return null;
+  const [subject, subjectAnimacy, subjectHumanness, patientReferenceId] = patient;
+  const source = runtime.resolveClassicalNahuatlNonactiveCarrierSourceFrame({
+    enteredStem: values["source-stem"], valence: "intransitive",
+  });
+  if (!runtime.isClassicalNahuatlNonactiveCarrierSourceFrame(source)) return null;
+  const navigator = runtime.getClassicalGrammarApplicationCapabilityNavigator(source);
+  const binding = runtime.issueClassicalGrammarTypedSourceOperationBindingFrame(navigator, "vnc:application", {
+    subject, subjectAnimacy, subjectHumanness, patientReferenceId,
+    requestedVoice: "passive", requestedDerivation: "direct", mood: values.mood, tense: values.tense,
+  });
+  if (binding?.bindingStatus !== "ready") return null;
+  const result = runtime.classicalPortableMake.make({typedBinding: binding})?.canonicalResult;
+  const finite = result?.resultFrame?.selectedMachineryFrame;
+  const participant = finite?.subjectParticipantFrame;
+  const normalized = result?.normalizedRequest;
+  return result?.canonicalNonactiveStemRecord === source && finite?.canonicalNonactiveStemRecord === source
+    && runtime.isClassicalNahuatlNonactiveCarrierFiniteFrame(finite)
+    && participant?.category === subject && participant.animacy === subjectAnimacy
+    && participant.humanness === subjectHumanness && participant.referenceId === patientReferenceId
+    && normalized.sourceStem === values["source-stem"] && normalized.verbClass === values["verb-class"]
+    && normalized.subject === values.subject && normalized.mood === values.mood && normalized.tense === values.tense
+    ? result : null;
+}
+
+function replayLegacyApplicative(runtime, blueprint) {
+  const {nodes, root} = blueprint;
+  const terminal = nodes[root];
+  const sentence = terminal.operationId === "vnc:sentence-result" ? terminal : null;
+  if (sentence && (sentence.inputRefs.length !== 1 || sentence.slots.length || sentence.choices.length)) return null;
+  const verb = sentence ? nodes[sentence.inputRefs[0]] : terminal;
+  if (verb.operationId !== "vnc:application" || verb.inputRefs.length !== 1 || verb.slots.length !== 1
+    || verb.slots[0].roleId !== "parent") return null;
+  const fields = ["source-stem", "verb-class", "source-valence", "object-kind",
+    "subject", "mood", "tense", "introductory-particle", "applicative"];
+  const values = choicesFor(verb, [...fields,
+    ...verb.choices.filter(choice => choice.choiceId === "object-person").map(choice => choice.choiceId)]);
+  const option = values?.applicative;
+  const source = nodes[verb.inputRefs[0]];
+  const parentRef = verb.slots[0].nodeRef;
+  if (!Array.isArray(option) || option.length !== 3 || !option.every(value => typeof value === "string")
+    || !option[0] || !option[1] || values["introductory-particle"] !== ""
+    || source.constructorId !== "vnc:whole-stem" || source.arguments.length !== 3
+    || !source.arguments.every((value, index) => value === values[fields[index]])) return null;
+  const parentAddress = encodeClassicalConstructionNumber(getClassicalConstructionSubgraph(blueprint, parentRef));
+  const parentLink = replayLegacyDirectVerbalLink(runtime, parentAddress);
+  if (!parentLink) return null;
+  const parent = parentLink.result;
+  const [derivationOptionId, applicativeObjectKind, applicativeObjectPerson] = option;
+  const binding = runtime.issueClassicalNahuatlVncContinuationBindingFrame("vnc:application", parent, {
+    requestedDerivation: "applicative", requestedVoice: "active", derivationOptionId,
+    applicativeObjectKind, applicativeObjectPerson, subject: values.subject, mood: values.mood, tense: values.tense,
+  });
+  if (binding?.bindingStatus !== "ready") return null;
+  const engine = runtime.classicalPortableMake;
+  const application = engine.make({operationId: "vnc:application", args: binding.executionArgs})?.canonicalResult;
+  const normalized = application?.normalizedRequest;
+  const parents = application && engine.requestFor(application)?.dependencies;
+  const added = application?.resultFrame?.derivationOperationFrame?.targetObjectRequests?.at(-1);
+  if (!normalized || normalized.derivationType !== "applicative" || normalized.voice !== "active"
+    || parents?.length !== 1 || parents[0] !== parent
+    || application.controlFrame?.selectedDerivationOptionId !== derivationOptionId
+    || added?.governor !== "applicative" || added.objectKind !== applicativeObjectKind
+    || (added.objectPerson || "") !== applicativeObjectPerson
+    || ![["sourceStem", "source-stem"], ["verbClass", "verb-class"], ["sourceValence", "source-valence"],
+      ["objectKind", "object-kind"], ["subject", "subject"], ["mood", "mood"], ["tense", "tense"]]
+      .every(([key, field]) => normalized[key] === values[field])
+    || (Object.hasOwn(values, "object-person") && normalized.objectPerson !== values["object-person"])) return null;
+  const results = [...parentLink.results, application];
+  if (!sentence) return {result: application, results};
+  const result = engine.make({operationId: "vnc:sentence-result", args: [application]})?.canonicalResult;
+  return result?.vncApplicationFrame === application ? {result, results: [...results, result]} : null;
+}
+
 export function replayLegacyDirectVerbalLink(runtime, address) {
   if (typeof address !== "string" || address.length > 4096) return null;
   const decoded = decodeClassicalConstructionNumber(address);
   if (decoded.status !== "decoded") return null;
   const {nodes, root} = decoded.blueprint;
-  if (![1, 2].includes(root) || nodes.length !== root + 1) return null;
+  if (![1, 2].includes(root) || nodes.length !== root + 1 || nodes.some(node => node.slots?.length)) {
+    return replayLegacyApplicative(runtime, decoded.blueprint);
+  }
   const [source, finite, sentence] = nodes;
   if (source.constructorId !== "vnc:whole-stem" || source.arguments.length !== 3
     || finite.operationId !== "vnc:application" || finite.inputRefs.join() !== "0" || finite.slots.length) return null;
@@ -646,8 +727,8 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
   const finiteMarkers = new Map([["directional-prefix", "directionalPrefix"],
     ["admonitive-plural-ending", "admonitivePluralEnding"]]);
   const values = choicesFor(finite, [...required,
-    ...finite.choices.map(choice => choice.choiceId).filter(id => optional.has(id) || finiteMarkers.has(id) || ["finite-impersonal", "finite-passive", "causative", "subject-animacy", "subject-humanness", "ordered-source-objects"].includes(id))]);
-  if (!values || !Object.entries(values).every(([id, value]) => ["finite-passive", "causative", "ordered-source-objects"].includes(id) || typeof value === "string")
+    ...finite.choices.map(choice => choice.choiceId).filter(id => optional.has(id) || finiteMarkers.has(id) || ["finite-impersonal", "finite-passive", "causative", "subject-animacy", "subject-humanness", "ordered-source-objects", "nonactive-patient"].includes(id))]);
+  if (!values || !Object.entries(values).every(([id, value]) => ["finite-passive", "causative", "ordered-source-objects", "nonactive-patient"].includes(id) || typeof value === "string")
     || !["", "mā", "tlā"].includes(values["introductory-particle"])
     || (Object.hasOwn(values, "directional-prefix") && !["on", "huāl"].includes(values["directional-prefix"]))
     || (Object.hasOwn(values, "admonitive-plural-ending") && values["admonitive-plural-ending"] !== "ih")
@@ -707,7 +788,9 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
     .filter(([id]) => values[id]).map(([id, property]) => [property, values[id]]));
   const engine = runtime.classicalPortableMake;
   if (!engine) return null;
-  const application = classIndependent ? makeLegacyImperfective(runtime, source, finite) : engine.make({operationId: "vnc:application", args: [{
+  const patient = values["nonactive-patient"];
+  const application = patient !== undefined ? makeLegacyNonactivePatient(runtime, values, patient)
+    : classIndependent ? makeLegacyImperfective(runtime, source, finite) : engine.make({operationId: "vnc:application", args: [{
     sourceStem, verbClass, sourceValence, objectKind: values["object-kind"], subject, mood, tense,
     ...(sourceObjects ? {sourceObjectRequests: sourceObjects} : {}),
     ...(commonSubject ? {sourceSubject: "3common", sourceSubjectAnimacy: animacy,
@@ -722,7 +805,7 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
   }]})?.canonicalResult;
   const normalized = application?.normalizedRequest;
   if (!normalized) return null;
-  if (!classIndependent && (normalized.derivationType !== (causative ? "causative" : "direct")
+  if (!classIndependent && patient === undefined && (normalized.derivationType !== (causative ? "causative" : "direct")
     || normalized.voice !== (impersonal ? "impersonal" : passive ? "passive" : "active")
     || (commonSubject && (normalized.sourceSubjectFrame?.category !== "3common"
       || normalized.sourceSubjectFrame.animacy !== animacy || normalized.sourceSubjectFrame.humanness !== humanness
