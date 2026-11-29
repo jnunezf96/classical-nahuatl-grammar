@@ -2348,7 +2348,8 @@ export function createClassicalClauseRelationControllerGlobals(
         const sequence = relation === "sentence-sequence";
         const documentaryProfile = sequence ? normalizeToken(selectionObject.documentarySequenceProfile) : "";
         if (documentaryProfile) operationSelections.documentarySequenceProfile = documentaryProfile;
-        const punctuationValues = ["andrews-57-1-revival-content", "andrews-57-1-revival-report", "andrews-57-4-brought-out-sequence"].includes(documentaryProfile)
+        const punctuationValues = ["andrews-57-1-revival-content", "andrews-57-1-revival-report", "andrews-57-4-brought-out-sequence",
+          "andrews-57-4-tehuica"].includes(documentaryProfile)
           ? ["preserve-terminal"] : sequence ? ["comma", "semicolon"] : ["none", "comma", "semicolon"];
         const boundaryPunctuation = normalizeToken(selectionObject.boundaryPunctuation || (sequence ? "" : "none"));
         decisions.push(buildDecision({id:"boundary-punctuation",values:punctuationValues,selectedValue:boundaryPunctuation,reason:"Writing punctuation between the captured clauses"}));
@@ -3603,6 +3604,7 @@ export function createClassicalClauseRelationControllerGlobals(
               getValidatedCapture("principal")?.canonicalResult || null,
             adjoinedUnit:
               getValidatedCapture("adjoined")?.canonicalResult || null,
+            markerUnit: getValidatedCapture("marker")?.canonicalResult || null,
           })
           : null;
       const adjunctionAvailabilityVerified = Boolean(
@@ -3613,6 +3615,8 @@ export function createClassicalClauseRelationControllerGlobals(
         )
         && adjunctionAvailability.authorizationStatus === "authorized",
       );
+      const causalDemonstrative = adjunctionAvailabilityVerified
+        && adjunctionAvailability.causalDemonstrativeExhortation;
       const ownerAvailableAdverbialRelations = new Set(
         adjunctionAvailabilityVerified
           ? adjunctionAvailability.availableRelations
@@ -3732,6 +3736,7 @@ export function createClassicalClauseRelationControllerGlobals(
         if (
           adverbial
           && relation === "reason"
+          && !causalDemonstrative
           && getSourceUnit("adjoined")?.unitType !== "sentence"
         ) {
           return buildRelationAvailabilityOption({
@@ -3757,6 +3762,7 @@ export function createClassicalClauseRelationControllerGlobals(
         if (
           adverbial
           && relation === "reason"
+          && !causalDemonstrative
           && marker.markerProfile !== "ca"
         ) {
           return buildRelationAvailabilityOption({
@@ -4454,8 +4460,10 @@ export function createClassicalClauseRelationControllerGlobals(
       const derivedMarkerProfile = markerCapture
         ? getOwnerTypedMarkerProfile(markerCapture.canonicalResult)
         : "unmarked";
+      const causalDemonstrative = relation === "reason" && adjunctionAvailabilityVerified
+        && adjunctionAvailability.causalDemonstrativeExhortation;
       const markerProfileValues = markerCapture
-        ? structureProfile === "adverbial-principal"
+        ? structureProfile === "adverbial-principal" || causalDemonstrative
           ? ["in"]
           : getActiveMarkerProfilesForRelation(relation)
         : ["unmarked"];
@@ -4521,8 +4529,14 @@ export function createClassicalClauseRelationControllerGlobals(
         ? adjunctionAvailability.publicAppearance : null;
       const childhoodLaziness = relation === "condition" && adjunctionAvailabilityVerified
         && adjunctionAvailability.childhoodLazinessCondition;
-      const punctuationValues = mexico || temporal || publicAppearance || childhoodLaziness ? ["comma"] : nomati ? ["none", "period"] : conjunctionWriting ? ["none", "comma"] : ["none"];
-      if (mexico || nomati || temporal || conjunctionWriting || publicAppearance || childhoodLaziness) decisions.push(buildDecision({
+      const alternativeCondition = relation === "condition" && adjunctionAvailabilityVerified
+        && adjunctionAvailability.alternativeConditionBoundary;
+      const rainProgressive = relation === "time" && adjunctionAvailabilityVerified
+        && adjunctionAvailability.rainProgressive;
+      const fourYearArrival = relation === "time" && adjunctionAvailabilityVerified
+        && adjunctionAvailability.fourYearArrival;
+      const punctuationValues = mexico || temporal || publicAppearance || childhoodLaziness || alternativeCondition || causalDemonstrative || rainProgressive || fourYearArrival ? ["comma"] : nomati ? ["none", "period"] : conjunctionWriting ? ["none", "comma"] : ["none"];
+      if (mexico || nomati || temporal || conjunctionWriting || publicAppearance || childhoodLaziness || alternativeCondition || causalDemonstrative || rainProgressive || fourYearArrival) decisions.push(buildDecision({
         id: "boundary-punctuation", values: punctuationValues, selectedValue: boundaryPunctuation,
         reason: "writing punctuation for the captured clauses",
       }));

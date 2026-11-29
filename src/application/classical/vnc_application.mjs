@@ -10446,6 +10446,9 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         };
         if (!normalized.sourceSubjectExplicit) {
           delete request.sourceSubject;
+          if (normalized.sourceSubjectHumanness === "nonhuman") {
+            request.sourceSubjectHumanness = normalized.sourceSubjectHumanness;
+          }
         } else {
           for (const key of ["sourceSubjectPerson", "sourceSubjectAnimacy",
             "sourceSubjectHumanness", "sourceSubjectNumber"]) {

@@ -45,7 +45,7 @@ const CONJUNCTION_FACT_KEYS = ["semanticGroup", "shortPronominal", "collectiveRe
 const CONJUNCTION_OPTION_KEYS = ["contextualSilentFirstPerson", "relation", "coordinationType", "level", "polarity", "rightwardModifier",
   "modifierAdjunctor", "sharedModifierScope", "sharedModifier", "leftContextAbsent", "markedAdjoinedException",
   "adjoinedFunction", "identicalAdjoinedClauseEllipsis", "boundaryPunctuation", "correlationType", "pattern",
-  "lexicalType", "adjunctorDistribution", "stateRealization", "parallelType", "rephraseAxis", "appositiveType"];
+  "lexicalType", "adjunctorDistribution", "stateRealization", "parallelType", "rephraseAxis", "appositiveType", "documentarySequenceProfile"];
 const NNC_SENTENCE_KEYS = ["sentenceType", "polarity", "negativePrefix", "predicateKind"];
 const pick = (value, keys) => Object.fromEntries(keys.filter(key =>
   ["string", "boolean", "number"].includes(typeof value?.[key])).map(key => [key, value[key]]));
@@ -99,6 +99,11 @@ function directLateInputs(input, connective) {
     || key === "outsidePrefixes" && Array.isArray(value) && value.length <= 12 && value.every(scalar)
     || key === "sourceObjectRequests" && Array.isArray(value) && value.length <= 12
       && value.every(object => exact(object,DIRECT_SOURCE_OBJECT_KEYS) && Object.values(object).every(scalar))
+    || key === "honorificFormationAnalysis" && input.lateOperation === "honorific"
+      && exact(value,["lexicalStatus","sourceStem","availableFormations","preferredFormation"])
+      && Object.entries(value).every(([field,choice]) => field === "availableFormations"
+        ? Array.isArray(choice) && choice.length <= 4 && choice.every(item => typeof item === "string" && scalar(item))
+        : typeof choice === "string" && scalar(choice))
     || key === "compoundLexicalizationAnalysis" && exact(value,COMPOUND_LEXICALIZATION_KEYS)
       && Object.entries(value).every(([field,choice]) => field === "availableStructures"
         ? Array.isArray(choice) && choice.length <= 2 && choice.every(item => typeof item === "string" && scalar(item))

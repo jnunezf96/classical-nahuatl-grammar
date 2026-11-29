@@ -436,6 +436,8 @@ export function installPortableMake(runtime) {
         ? runtime.deriveClassicalNahuatlNonactiveStemRecord(...args) : null],
     ["vnc:restricted-containing-source", args => args.length === 1
         ? runtime.resolveClassicalNahuatlRestrictedContainingVncSourceFrame(args[0]) : null],
+    ['nnc:sentence-context', args => args.length === 2
+      ? runtime.buildClassicalNahuatlNncSentenceSurfaceFrame(...args) : null],
     ['nnc:ordinary-source', args => args.length === 1
       ? runtime.buildClassicalNahuatlOrdinaryNncSourceFrame(args[0]) : null],
     ['nnc:pronominal-source', args => args.length === 1 ? runtime.buildClassicalNahuatlPronominalNncSourceFrame(args[0]) : null],

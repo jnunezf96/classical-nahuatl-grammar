@@ -70,7 +70,7 @@ export function exportClauseContextReloadNode(r,v,visit) {
     return {type:'clause:envelope',source:visit(source),facts:pick(v.callerDerivedFacts,FACTS),
       referenceId:v.referenceId,subjectReferenceId:v.subject?.referenceId||'',
       objectReferenceIds:Object.fromEntries(v.objects.map(x=>[x.id,x.referenceId])),
-      possessorReferenceId:v.possessor?.referenceId||'',contexts:v.contextRecords.map(visit)};
+      possessorReferenceId:v.embeddedPossessor?.referenceId||v.possessor?.referenceId||'',contexts:v.contextRecords.map(visit)};
   }
   if(r.isClassicalNahuatlSupplementationFrame?.(v)===true) {
     const inputs=r.getClassicalNahuatlSupplementationReloadInputs(v);need(inputs&&exact(inputs.options,RELATION));
@@ -158,7 +158,7 @@ export function replayClauseContextReloadNode(r,n,prior) {
       return r.buildClassicalNahuatlClauseCompositionSourceFrame(source,{...pick(envelope.callerDerivedFacts,FACTS),
         referenceId:envelope.referenceId,subjectReferenceId:envelope.subject?.referenceId||'',
         objectReferenceIds:n.objectReferenceIds,
-        possessorReferenceId:envelope.possessor?.referenceId||'',contextRecords:envelope.contextRecords});
+        possessorReferenceId:envelope.embeddedPossessor?.referenceId||envelope.possessor?.referenceId||'',contextRecords:envelope.contextRecords});
     }
     if(n?.type==='clause:supplementation') {
       need(exact(n,['type','principal','supplement','options'])&&prior(n.principal)&&prior(n.supplement)&&exact(n.options,RELATION));

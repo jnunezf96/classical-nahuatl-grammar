@@ -3279,8 +3279,10 @@ export function createClassicalNahuatlNncLayerEvaluatorApi(targetObject = global
           : ["cn-l15-153-sentence-structure"])
       },nncSlotFrame,options,contextualRequirement,lesson16InformationQuestion);
       if (authorized) {
+        const sentenceOptions = Object.freeze({...options});
+        recordPortableSource(frame, "nnc:sentence-context", [nncSlotFrame, sentenceOptions]);
         issuedNncSentenceSurfaceFrames.set(frame, Object.freeze({
-          sentenceOptions: Object.freeze({...options}),
+          sentenceOptions,
           sourceNncSlotFrame: frame.sourceNncSlotFrame,
           baseNncFormula: frame.baseNncFormula,
           canonicalNuclearWrittenResult:

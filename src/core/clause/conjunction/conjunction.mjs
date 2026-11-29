@@ -1614,6 +1614,55 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         ? normalizeClassicalNahuatlClauseConjunctionSurface(frame.surfaceRealization)
         : "";
     }
+    function getClassicalNahuatlExclusiveMotionSequenceWriting(conjuncts, boundaryPunctuation) {
+      if (conjuncts.length !== 2 || boundaryPunctuation !== "semicolon") return null;
+      const [alone, group] = conjuncts;
+      if (targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(alone) !== true
+        || alone.operationKind !== "subject-complement"
+        || alone.relationFrame?.contactKind !== "embedded-possessor-cel"
+        || !isClassicalNahuatlClauseConjunctionResultFrame(group)
+        || group.operationKind !== "conjunction" || group.conjuncts.length !== 2
+        || group.relationFrame?.relation !== "unmarked" || group.relationFrame?.level !== "principal"
+        || group.relationFrame?.coordinationType !== "additive" || group.relationFrame?.polarity !== "negative"
+        || group.relationFrame?.boundaryPunctuation !== "comma" || group.relationFrame?.rightwardModifier) return null;
+      const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+      const exactZan = sourceOf?.(alone.complementClause.envelope);
+      const exactIn = sourceOf?.(alone.principalClause.envelope);
+      if (![exactZan, exactIn].every(frame => targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(frame) === true)
+        || exactZan.particleResultFrame?.particleId !== "l3-zan"
+        || exactIn.particleResultFrame?.particleId !== "l3-in"
+        || exactIn.canonicalInputFrame?.vncApplicationFrame?.normalizedRequest?.sourceStem !== "neh-nemi") return null;
+      const [negativePairs, negativeThrees] = group.conjuncts.map(node => sourceOf?.(node.envelope));
+      if (![negativePairs, negativeThrees].every(frame => {
+        const negative = frame?.sourceContract?.adjoined?.issuedResult;
+        return targetObject.isAdverbialAdjunctionResult?.(frame) === true
+          && negative?.canonicalSourceResult?.sourceFrame?.stem === "mō"
+          && negative.operationFrame?.contextFrame?.negativeParticle === "ah";
+      })) return null;
+      const exactNō = negativeThrees.sourceContract.principal.issuedResult;
+      if (targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(exactNō) !== true
+        || exactNō.particleResultFrame?.particleId !== "l3-no-adverbial") return null;
+      const pairs = negativePairs.sourceContract.principal.issuedResult;
+      const threes = exactNō.canonicalInputFrame;
+      if (![[pairs, "ōn-te-mani", "B"], [threes, "yeh-ē-te-ye", "A"]].every(([frame, stem, verbClass]) => {
+        const closure = frame?.lateOperationClosureFrame;
+        const request = closure?.baseApplicationFrame?.normalizedRequest;
+        return targetObject.isClassicalNahuatlVncSentenceResultFrame?.(frame) === true
+          && closure?.operationFrame?.operation === "compound" && closure.operationFrame.variant === "connective-t"
+          && closure.operationFrame.operationFacts?.matrixStem === "nemi"
+          && request?.sourceStem === stem && request.verbClass === verbClass && request.subject === "3sg";
+      })) return null;
+      const canonicalNegativeGroup = getClassicalNahuatlClauseCompositionNodeSurface(group);
+      const writtenNegativeGroup = canonicalNegativeGroup.replace(/^Ahmō /u, "ahmō ");
+      if (writtenNegativeGroup === canonicalNegativeGroup) return null;
+      return Object.freeze({
+        sourceSection: "52.4.1.a", exactAlone: alone, exactNegativeGroup: group,
+        exactZan, exactIn, exactNō, exactPairs: pairs, exactThrees: threes,
+        exactNegativePairs: negativePairs, exactNegativeThrees: negativeThrees,
+        canonicalNegativeGroup, writtenNegativeGroup,
+        contextualReading: "It goes about only alone; it does not go about in pairs nor in threes.",
+      });
+    }
     function getClassicalNahuatlClauseCompositionNodeFormula(frame = null) {
       if (typeof targetObject.isClassicalNahuatlClauseCompositionSourceFrame === "function"
         && targetObject.isClassicalNahuatlClauseCompositionSourceFrame(frame)) {
@@ -2183,6 +2232,55 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "every-conjunct-must-be-a-signed-canonical-clause-node");
       }
       if (operationKind === "sentence-sequence") {
+        if (options.documentarySequenceProfile === "andrews-57-4-tehuica") {
+          const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+          const [ancestry, locus] = conjuncts.map(node => sourceOf?.(node.envelope));
+          const predicate = ancestry?.resultFrame;
+          const object = predicate?.participantProjection?.targetObjects?.[0];
+          const locative = locus?.canonicalInputFrame;
+          const destination = locative?.sourceContract?.adjoined?.issuedResult;
+          const death = locative?.sourceContract?.principal?.issuedResult;
+          const deathRequest = death?.vncApplicationFrame?.normalizedRequest;
+          const domain = death?.vncApplicationFrame?.resultFrame?.participantProjection?.targetSubject;
+          if (boundaryPunctuation !== "preserve-terminal" || conjuncts.length !== 2
+            || targetObject.isClassicalNahuatlVncApplicationIssuedFrame?.(ancestry) !== true
+            || ancestry.normalizedRequest?.sourceStem !== "huīca"
+            || predicate.selectedVoiceOperation !== "active"
+            || predicate.formulaRealization !== "#0-0+tē(huīca)0+0-0#"
+            || object?.specificity !== "nonspecific" || object.humanness !== "human"
+            || targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(locus) !== true
+            || locus.requestedParticleId !== "l3-in"
+            || targetObject.isAdverbialAdjunctionResult?.(locative) !== true
+            || locative.ruleProfile?.relation !== "place" || locative.ruleProfile?.order !== "modifier-head"
+            || targetObject.isClassicalNahuatlRelationalResult?.(destination) !== true
+            || destination.sourceFrame?.stemId !== "pa-direction"
+            || destination.sourceFrame?.predicateStemFrame?.sourceEmbedStem !== "ōm"
+            || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(death) !== true
+            || deathRequest?.sourceStem !== "miqui" || deathRequest.tense !== "future"
+            || domain?.category !== "3pl") {
+            return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,
+              "exact-andrews-57-4-tehuica-context-required");
+          }
+          const impersonalFormation = Object.freeze({
+            sourceApplication: ancestry,
+            sourceVoice: "active",
+            sourceValence: "projective-human",
+            selectedVoice: "impersonal",
+            nonactiveMarker: "0",
+            subjectReferential: false,
+            nonspecificObject: object,
+            particularizingSubject: domain,
+            particularizingClause: locus,
+            formulaRealization: predicate.formulaRealization,
+          });
+          const documentaryDialogue = Object.freeze({parents: Object.freeze([ancestry, locus]),
+            surface: `Tēhuīca ${locus.sentenceSurfaceDisplay.replace(/^In /u, "in ")}`});
+          const locusFormula = [`${locus.particleResultFrame.formula} ${destination.formula.replaceAll("Ø", "0")}`,
+            death.sentenceFormulaDisplay].join(" + ");
+          return finalizeClassicalNahuatlClauseConjunctionResultFrame(operationKind, conjuncts,
+            [documentaryDialogue.surface], {sequenceType: "andrews-57-4-tehuica", boundaryPunctuation},
+            {documentaryDialogue, impersonalFormation}, [predicate.formulaRealization, locusFormula]);
+        }
         if (["andrews-57-4-brought-out", "andrews-57-4-brought-out-sequence"].includes(options.documentarySequenceProfile)) {
           const profile = options.documentarySequenceProfile;
           const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
@@ -2286,8 +2384,11 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         });
         const smokeWriting = getSmokeSequenceWriting(conjuncts, boundaryPunctuation);
         if (smokeWriting) sequence[0] = smokeWriting + boundaryMark;
+        const exclusiveMotionWriting = getClassicalNahuatlExclusiveMotionSequenceWriting(conjuncts, boundaryPunctuation);
+        if (exclusiveMotionWriting) sequence[1] = exclusiveMotionWriting.writtenNegativeGroup;
         return finalizeClassicalNahuatlClauseConjunctionResultFrame(operationKind, conjuncts, sequence,
-          {sequenceType: "neutral-ordered", boundaryPunctuation}, {},
+          {sequenceType: "neutral-ordered", boundaryPunctuation},
+          exclusiveMotionWriting ? {exclusiveMotionWriting} : {},
           conjuncts.map(getClassicalNahuatlClauseCompositionNodeFormula));
       }
       if (operationKind === "conjunction") {
@@ -2595,6 +2696,190 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           });
         }
         const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+        const causalExhortation = leftContextAbsent
+          ? sourceOf?.(first?.envelope)?.causalDemonstrativeExhortationWriting : null;
+        if (causalExhortation) sequence[sequence.length - 1] = causalExhortation.embeddedSurface;
+        const leftCommand = sourceOf?.(first?.envelope);
+        const rightNeeded = sourceOf?.(second?.envelope);
+        const bringing = sourceOf?.(leftCommand?.principalClause);
+        const listParent = leftCommand?.supplementClause?.canonicalConjunctionResult;
+        const neededPhrase = rightNeeded?.canonicalInputFrame;
+        const neededPredicate = neededPhrase?.selectedClauses?.[1]?.sourceResult;
+        const needsIhuanProxy = relation === "unmarked" && coordinationType === "additive"
+          && level === "principal" && conjuncts.length === 2 && rightwardModifier === "ihuan"
+          && !sharedSupplementRole && modifierAdjunctor === "none" && boundaryPunctuation === "comma"
+          && targetObject.isClassicalNahuatlSupplementationFrame?.(leftCommand) === true
+          && leftCommand.referenceFrame?.headRole === "object"
+          && isClassicalNahuatlClauseConjunctionResultFrame(listParent)
+          && listParent.relationFrame?.adjoinedFunction === "supplementary-object" && listParent.conjuncts.length === 2
+          && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(bringing) === true
+          && bringing.vncApplicationFrame?.normalizedRequest?.sourceStem === "cui"
+          && bringing.vncApplicationFrame.normalizedRequest.subject === "2pl"
+          && bringing.sentenceSurfaceDisplay === "Xichuālcuicān."
+          && targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(rightNeeded) === true
+          && rightNeeded.particleResultFrame?.particleId === "l3-in"
+          && targetObject.isClassicalNahuatlResultFrame?.(neededPhrase) === true
+          && neededPhrase.selectedClauses?.[0]?.sourceResult?.sourceFrame?.stem === "ix-qui-ch"
+          && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(neededPredicate) === true
+          && neededPredicate.vncApplicationFrame?.normalizedRequest?.sourceStem === "nequi"
+          && neededPredicate.sentenceSurfaceDisplay === "Monequi";
+        let ihuanProxyPrincipal = null;
+        if (needsIhuanProxy) {
+          const exactModifier = sourceOf?.(sharedSupplement?.envelope);
+          if (targetObject.isClassicalNahuatlRelationalResult?.(exactModifier) !== true
+            || exactModifier.sourceFrame?.stemId !== "huan-company"
+            || exactModifier.sourceFrame.state !== "possessive"
+            || exactModifier.sourceFrame.possessorId !== "3sg"
+            || exactModifier.sourceFrame.subjectMode !== "adverbialized") {
+            return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,
+              "proxy-principal-requires-exact-possessive-adverbial-ihuan");
+          }
+          ihuanProxyPrincipal = Object.freeze({
+            sourceSection: "52.4.1.a", exactModifier, exactModifierNode: sharedSupplement,
+            exactAntecedent: leftCommand, exactRightSupplement: rightNeeded,
+            exactLeftObjects: listParent, exactSilentBringing: bringing, exactNeededPredicate: neededPredicate,
+            contextualReading: "Bring food and fresh water, and therewith bring everything that is needed.",
+            possessorAntecedent: "leftward-state-of-affairs", silentPredicateCarrier: "⎕",
+          });
+        }
+        const negativeAssertion = sourceOf?.(first?.envelope);
+        const negativeManner = negativeAssertion?.canonicalInputFrame;
+        const knowing = negativeManner?.sourceContract?.principal?.issuedResult;
+        const negativeMō = negativeManner?.sourceContract?.adjoined?.issuedResult;
+        const wanting = sourceOf?.(second?.envelope);
+        const wantingClosure = wanting?.lateOperationClosureFrame;
+        const rightBase = wantingClosure?.baseApplicationFrame?.normalizedRequest;
+        const leftBase = knowing?.vncApplicationFrame?.normalizedRequest;
+        const needsNegativeAdditiveLiaison = relation === "unmarked" && coordinationType === "additive"
+          && level === "principal" && polarity === "negative" && conjuncts.length === 2
+          && ["no-zo-eh", "ma-no-zo-eh"].includes(rightwardModifier)
+          && boundaryPunctuation === "comma" && modifierAdjunctor === "none" && !sharedSupplementRole
+          && targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(negativeAssertion) === true
+          && negativeAssertion.particleResultFrame?.particleId === "l3-ca"
+          && targetObject.isAdverbialAdjunctionResult?.(negativeManner) === true
+          && negativeMō?.canonicalSourceResult?.sourceFrame?.stem === "mō"
+          && negativeMō?.operationFrame?.contextFrame?.negativeParticle === "ah"
+          && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(knowing) === true
+          && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(wanting) === true
+          && wantingClosure?.operationFrame?.operation === "compound"
+          && wantingClosure.operationFrame.variant === "future-embed"
+          && wantingClosure.operationFrame.operationFacts?.matrixStem === "nequi"
+          && leftBase?.tense === "present" && rightBase?.tense === "future"
+          && [leftBase, rightBase].every(request => request.sourceStem === "mati"
+            && request.subject === "3sg" && request.mood === "indicative"
+            && request.objectPerson === "3common" && request.objectKind === "specific-projective");
+        let negativeAdditiveLiaison = null;
+        if (needsNegativeAdditiveLiaison) {
+          const exactPronoun = sourceOf?.(sharedSupplement?.envelope);
+          const exactNoZo = targetObject.requestClassicalParticleResult?.("l3-no-zo");
+          const exactMa = rightwardModifier === "ma-no-zo-eh"
+            ? targetObject.requestClassicalParticleResult?.("l3-ma") : null;
+          if (targetObject.isClassicalNahuatlPronominalNncResult?.(exactPronoun) !== true
+            || exactPronoun.sourceFrame?.stem !== "eh" || exactPronoun.operationFrame?.subject !== "3common"
+            || targetObject.isClassicalNahuatlParticleResultFrame?.(exactNoZo) !== true
+            || exactNoZo.particleId !== "l3-no-zo"
+            || rightwardModifier === "ma-no-zo-eh"
+              && (targetObject.isClassicalNahuatlParticleResultFrame?.(exactMa) !== true
+                || exactMa.particleId !== "l3-ma")) {
+            return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,
+              "negative-additive-liaison-requires-exact-pronominal-eh");
+          }
+          negativeAdditiveLiaison = Object.freeze({
+            sourceSection: "52.4.1.a", exactNegativeAssertion: negativeAssertion,
+            exactKnowing: knowing, exactWanting: wanting, exactPronoun, exactPronounNode: sharedSupplement,
+            exactNoZo, exactMa, writtenModifier: exactMa ? "mā no ceh" : "no ceh",
+            formula: [exactMa?.formula, exactNoZo.formula, exactPronoun.formulaRealization].filter(Boolean).join(" + "),
+            negativeScope: "right-principal", rightPrincipalMood: "indicative",
+            contextualReading: "He does not know it, nor does he want to know it.",
+          });
+        }
+        const [firstCuix, secondCuix] = [first, second].map(node => sourceOf?.(node?.envelope));
+        const plainDrinking = firstCuix?.canonicalInputFrame;
+        const causingDrinking = secondCuix?.canonicalInputFrame;
+        const plainApplication = plainDrinking?.vncApplicationFrame;
+        const causingApplication = causingDrinking?.vncApplicationFrame;
+        const causee = causingApplication?.resultFrame?.derivationOperationFrame
+          ?.participantTransformFrame?.targetObjectRequests;
+        const pairedDrinkingQuestions = relation === "unmarked" && coordinationType === "alternative"
+          && level === "principal" && polarity === "positive" && conjuncts.length === 2
+          && ["no-zo", "no-zo-eh"].includes(rightwardModifier)
+          && modifierAdjunctor === "none" && boundaryPunctuation === "comma" && !sharedSupplementRole
+          && [firstCuix, secondCuix].every(question =>
+            targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(question) === true
+            && question.particleResultFrame?.particleId === "l3-cuix")
+          && [plainDrinking, causingDrinking].every(sentence =>
+            targetObject.isClassicalNahuatlVncSentenceResultFrame?.(sentence) === true
+            && sentence.sentenceSurfaceFrame?.finalPunctuation === "?"
+            && sentence.vncApplicationFrame?.normalizedRequest?.sourceStem === "tlāhu-āna"
+            && sentence.vncApplicationFrame.normalizedRequest.subject === "2sg"
+            && sentence.vncApplicationFrame.normalizedRequest.tense === "preterit")
+          && plainApplication.normalizedRequest.requestedDerivation === "direct"
+          && causingApplication.normalizedRequest.requestedDerivation === "causative"
+          && causingApplication.resultFrame.sourceMachineryFrame?.nonactiveStemRecord?.nonactiveStem === "tlāhu-āna-lō"
+          && causee?.length === 1 && causee[0].objectKind === "nonspecific-human";
+        let drinkingQuestionAlternative = null;
+        if (pairedDrinkingQuestions) {
+          const hasLiaison = rightwardModifier === "no-zo-eh";
+          const exactPronoun = sourceOf?.(sharedSupplement?.envelope);
+          const exactNoZo = targetObject.requestClassicalParticleResult?.("l3-no-zo");
+          if (targetObject.isClassicalNahuatlParticleResultFrame?.(exactNoZo) !== true
+            || exactNoZo.particleId !== "l3-no-zo"
+            || (hasLiaison
+              ? targetObject.isClassicalNahuatlPronominalNncResult?.(exactPronoun) !== true
+                || exactPronoun.sourceFrame?.stem !== "eh" || exactPronoun.operationFrame?.subject !== "3common"
+              : sharedSupplement != null)) {
+            return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,
+              "drinking-question-alternative-requires-exact-no-zo-and-selected-liaison");
+          }
+          drinkingQuestionAlternative = Object.freeze({
+            sourceSection: "52.4.2.a", exactFirstQuestion: firstCuix, exactSecondQuestion: secondCuix,
+            exactPlainDrinking: plainDrinking, exactCausingDrinking: causingDrinking,
+            exactCausee: causee[0], exactNoZo, exactPronoun: exactPronoun || null,
+            exactPronounNode: sharedSupplement || null,
+            writtenModifier: hasLiaison ? "no ceh" : "no zo",
+            modifierFormula: [exactNoZo.formula, exactPronoun?.formulaRealization].filter(Boolean).join(" + "),
+            intensity: hasLiaison ? "stronger" : "ordinary",
+            contextualReading: "Did you get drunk or did you get someone else drunk?",
+          });
+        }
+        const conditions = [first, second].map(node => sourceOf?.(node?.envelope));
+        const conditionCommands = conditions.map(condition => condition?.canonicalInputFrame);
+        const alternativeConditionParents = relation === "unmarked" && coordinationType === "alternative"
+          && level === "adjoined" && polarity === "positive" && conjuncts.length === 2
+          && rightwardModifier === "no-zo-eh" && modifierAdjunctor === "none"
+          && boundaryPunctuation === "comma" && adjoinedFunction === "adverbial-adjunct" && !sharedSupplementRole
+          && conditions.every((condition, index) =>
+            targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(condition) === true
+            && condition.particleResultFrame?.particleId === ["l3-in-tla", "l3-in-tla-no-zo"][index])
+          && conditionCommands.every(command => {
+            const go = command?.sourceContract?.principal?.issuedResult;
+            const nipa = command?.sourceContract?.adjoined?.issuedResult;
+            const request = go?.vncApplicationFrame?.normalizedRequest;
+            return targetObject.isAdverbialAdjunctionResult?.(command) === true
+              && command.ruleProfile?.relation === "place"
+              && targetObject.isClassicalNahuatlRelationalResult?.(nipa) === true
+              && nipa.sourceFrame?.stemId === "pa-direction"
+              && nipa.sourceFrame?.predicateStemFrame?.sourceEmbedStem === "ni"
+              && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(go) === true
+              && request?.sourceStem === "ya-uh" && request.subject === "2sg"
+              && request.mood === "optative" && request.tense === "nonpast";
+          });
+        let alternativeConditionGroup = null;
+        if (alternativeConditionParents) {
+          const exactPronoun = sourceOf?.(sharedSupplement?.envelope);
+          if (targetObject.isClassicalNahuatlPronominalNncResult?.(exactPronoun) !== true
+            || exactPronoun.sourceFrame?.stem !== "eh" || exactPronoun.operationFrame?.subject !== "3common") {
+            return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,
+              "alternative-condition-group-requires-exact-pronominal-eh");
+          }
+          alternativeConditionGroup = Object.freeze({
+            sourceSection: "52.4.2.a", exactConditions: Object.freeze(conditions),
+            exactCommands: Object.freeze(conditionCommands), exactPronoun, exactPronounNode: sharedSupplement,
+            exactMarkers: Object.freeze(conditions.map(condition => condition.particleResultFrame)),
+            subjectCategory: "2sg", contextualDirections: Object.freeze(["over here", "over there"]),
+            writtenModifier: "no ceh",
+          });
+        }
         const fishing = sourceOf?.(first?.envelope);
         const seining = sourceOf?.(second?.envelope);
         const fishingClosure = fishing?.lateOperationClosureFrame;
@@ -2664,6 +2949,15 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             sharedModifierScope,
             leftContextAbsent
           });
+        if (ihuanProxyPrincipal) {
+          sequence[1] = ihuanProxyPrincipal.exactModifier.surface;
+          formulaSequence[1] = `${ihuanProxyPrincipal.exactModifier.formula.replaceAll("Ø", "0")} + ${ihuanProxyPrincipal.silentPredicateCarrier}`;
+        }
+        if (negativeAdditiveLiaison) {
+          sequence[1] = negativeAdditiveLiaison.writtenModifier;
+          formulaSequence[0] = `${negativeAssertion.particleResultFrame.formula} ${negativeMō.formulaRealization} + ${knowing.sentenceFormulaDisplay}`;
+          formulaSequence[1] = negativeAdditiveLiaison.formula;
+        }
         if (fishingAlternative) {
           sequence[1] = fishingAlternative.writtenModifier;
           formulaSequence[1] = fishingAlternative.formulaModifier;
@@ -2753,8 +3047,26 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           const last = formulaSequence.length - 1;
           formulaSequence[last] = formulaSequence[last].replaceAll("Ø", "0");
         }
-        if (sharedSupplement) sequence.push(getClassicalNahuatlClauseCompositionNodeSurface(sharedSupplement));
-        if (sharedSupplement) {
+        if (alternativeConditionGroup) {
+          sequence.splice(1, 2, sequence[2].replace(/^in tlā no zo /u, "in tlā no ceh "));
+          const commandFormulas = alternativeConditionGroup.exactCommands.map(command => [
+            command.sourceContract.adjoined.issuedResult.formula.replaceAll("Ø", "0"),
+            command.sourceContract.principal.issuedResult.sentenceFormulaDisplay.replace(/[.?!]+$/u, ""),
+          ].join(" + "));
+          const [firstMarker, secondMarker] = alternativeConditionGroup.exactMarkers;
+          formulaSequence.splice(0, 3, `${firstMarker.formula} ${commandFormulas[0]}`,
+            `${secondMarker.formula} + ${alternativeConditionGroup.exactPronoun.formulaRealization} + ${commandFormulas[1]}`);
+        }
+        if (drinkingQuestionAlternative) {
+          sequence.splice(1, 2, sequence[2].replace(/^cuix /u,
+            `cuix ${drinkingQuestionAlternative.writtenModifier} `));
+          formulaSequence.splice(1, 2,
+            `cuix + ${drinkingQuestionAlternative.modifierFormula} + ${getClassicalNahuatlClauseCompositionNodeFormula(second).replace(/^cuix /u, "")}`);
+        }
+        const trailingSupplement = ihuanProxyPrincipal || negativeAdditiveLiaison
+          || drinkingQuestionAlternative || alternativeConditionGroup ? null : sharedSupplement;
+        if (trailingSupplement) {
+          sequence.push(getClassicalNahuatlClauseCompositionNodeSurface(trailingSupplement));
           formulaSequence.push(
             getClassicalNahuatlClauseCompositionNodeFormula(
               sharedSupplement
@@ -2769,8 +3081,10 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           marker: relation === "marked" ? "auh" : "",
           unmarkedAsyndeton: relation === "unmarked",
           rightwardModifier,
-          rightwardModifierSurface: fishingAlternative?.writtenModifier
-            || CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_MODIFIERS[coordinationType][rightwardModifier],
+          rightwardModifierSurface: negativeAdditiveLiaison?.writtenModifier
+            ?? drinkingQuestionAlternative?.writtenModifier ?? alternativeConditionGroup?.writtenModifier
+            ?? fishingAlternative?.writtenModifier
+            ?? CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_MODIFIERS[coordinationType][rightwardModifier],
           modifierIsConjunctor: false,
           modifierAdjunctor,
           ihuanPossessorAntecedent: rightwardModifier.includes("ihuan") ? "leftward-state-of-affairs" : "",
@@ -2791,14 +3105,18 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(identicalAdjoinedClauseEllipsisFrame ? {identicalAdjoinedClauseEllipsisFrame} : {}),
           ...(compositeConjunctorRole ? {conjunctorResult: operationRequest.conjunctorResult,
             compositeConjunctorRole} : {}),
-          sharedSupplement: sharedSupplement || null,
+          sharedSupplement: trailingSupplement || null,
+          ...(ihuanProxyPrincipal ? {ihuanProxyPrincipal} : {}),
+          ...(negativeAdditiveLiaison ? {negativeAdditiveLiaison} : {}),
+          ...(drinkingQuestionAlternative ? {drinkingQuestionAlternative} : {}),
+          ...(alternativeConditionGroup ? {alternativeConditionGroup, conditionalCuePresent: true} : {}),
           ...(sharedPossessor ? {sharedPossessor} : {}),
           ...(sharedObject ? {sharedObject} : {}),
           ...(sharedMixed ? {sharedMixed} : {}),
           ...(documentaryMotionWriting ? {documentaryMotionWriting} : {}),
           ...(ropeSnakeSize ? {ropeSnakeSize} : {}),
           ...(fishingAlternative ? {fishingAlternative} : {}),
-          sharedSupplementNormallyAfterLastConjunct: Boolean(sharedSupplement)
+          sharedSupplementNormallyAfterLastConjunct: Boolean(trailingSupplement)
         }, formulaSequence);
       }
       if (operationKind === "correlative-conjunction") {
