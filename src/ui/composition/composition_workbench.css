@@ -1144,6 +1144,61 @@ body.is-language-classical #classical-workbench .classical-four-panel-navigation
 
 body.is-language-classical #classical-workbench .classical-four-panel-navigation > button[data-classical-panel-jump="classical-result-panel"] {--recurring-action-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%203h10l5%205v13H5ZM15%203v5h5m-12%207%203%203%206-7%22%2F%3E%3C%2Fsvg%3E")}
 
+/* Secondary actions use fixed control identities so labels can change independently. */
+body.is-language-classical #classical-workbench :is(
+  #verb-entry-clear,
+  #classical-grammar-workspace-history-fork,
+  #classical-grammar-workspace-history-compare,
+  #classical-grammar-workspace-history-continue,
+  [data-classical-session-recorder-action="start"],
+  [data-classical-session-recorder-action="stop"],
+  [data-classical-session-recorder-action="download"],
+  [data-classical-session-recorder-action="discard"]
+)::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 7px;
+  vertical-align: -0.18em;
+  background: currentColor;
+  -webkit-mask: var(--recurring-action-icon) center / contain no-repeat;
+  mask: var(--recurring-action-icon) center / contain no-repeat;
+  forced-color-adjust: none;
+}
+
+body.is-language-classical #classical-workbench #verb-entry-clear {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%206%2018%2018%20M18%206%206%2018%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench #classical-grammar-workspace-history-fork {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%205v6a5%205%200%200%200%205%205h5%20M17%2013l3%203-3%203%20M7%205h.01%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench #classical-grammar-workspace-history-compare {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%206h7v12H4z%20M13%206h7v12h-7z%20M11%2012h2%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench #classical-grammar-workspace-history-continue {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%205v14l11-7z%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench [data-classical-session-recorder-action="start"] {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%205a7%207%200%201%200%200%2014%207%207%200%200%200%200-14Z%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench [data-classical-session-recorder-action="stop"] {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%206h12v12H6z%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench [data-classical-session-recorder-action="download"] {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203v11%20M7.5%2010.5%2012%2015l4.5-4.5%20M5%2020h14%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench [data-classical-session-recorder-action="discard"] {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%206h12%20M9%206V4h6v2%20M8%209v7%20M12%209v7%20M16%209v7%20M6%206l1%2014h10l1-14%22%2F%3E%3C%2Fsvg%3E");
+}
+
 /* Intent cues use the existing decorative action style. Native labels,
    option values and owner-issued readiness remain the interaction contract. */
 body.is-language-classical #classical-workbench {
