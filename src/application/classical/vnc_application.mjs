@@ -11190,7 +11190,9 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       const inherent=source.sourceAnalysis.sourceVoice==="inherent-impersonal"
         && r.getClassicalNahuatlInherentImpersonalSourceAnalysis(source.sourceStem).inherentImpersonalFixedByKnownLexicon===true;
       const fixedContext=inherent?{subject:"3sg",subjectAnimacy:"unspecified",subjectHumanness:"unspecified",requestedVoice:"impersonal"}:{};
-      const allowed=["subject","subjectAnimacy","subjectHumanness","mood","tense","requestedVoice","requestedDerivation","sentenceOptions",...(transitive?["objectSelection"]:[])];
+      const directionalCell = !transitive && !inherent && source.sourceStem === "aqui";
+      const allowed=["subject","subjectAnimacy","subjectHumanness","mood","tense","requestedVoice","requestedDerivation","sentenceOptions",
+        ...(transitive?["objectSelection"]:[]), ...(directionalCell?["directionalPrefix"]:[])];
       const caller=deepFreezeClassicalNahuatlVncApplicationValue(cloneClassicalNahuatlVncApplicationCompactValue(selections||{}));
       const fixedObjectSelection=source.sourceAnalysis.containedObjectKind ? source.sourceAnalysis.containedObjectKind+":" : "";
       const targetFixed={requestedVoice:inherent?"impersonal":"active",requestedDerivation:"direct",...fixedContext,...(fixedObjectSelection?{objectSelection:fixedObjectSelection}:{})};
@@ -11211,14 +11213,25 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           ...(source.sourceAnalysis.classIndependentObjectKinds||[]).filter(kind=>kind!=="specific-projective").map(kind=>kind+":")])]
           .map(optionId=>({optionId,label:optionId.split(":")[0].replaceAll("-"," ")}))
       ].map(option=>Object.freeze({...option,choiceId:"objectSelection",inventoryFieldRef:"id:classical-rule-logic-object",availabilityStatus:"available",ownerOptionProjected:true,grammarAuthority:false})));
-      const required=Object.keys(projection).filter(k=>k!=="requestedDerivation" && (typeof selections?.[k]!=="string"||!selections[k]));
+      if (directionalCell) projection.directionalPrefix = Object.freeze(["none", "on"].map(optionId =>
+        Object.freeze({choiceId:"directionalPrefix",optionId,label:optionId,
+          availabilityStatus:"available",ownerOptionProjected:true,grammarAuthority:false})));
+      const required=Object.keys(projection).filter(k=>k!=="requestedDerivation" && k!=="directionalPrefix" && (typeof selections?.[k]!=="string"||!selections[k]));
       const envelope=selections?.sentenceOptions;
       let reason=!selections||typeof selections!=="object"||Array.isArray(selections)||Object.keys(selections).some(k=>!allowed.includes(k))
         ||Object.entries(projection).some(([id,options])=>Object.hasOwn(selections,id)&&selections[id]&&!options.some(x=>x.optionId===selections[id]))
         ||fixedObjectSelection && Object.hasOwn(selections,"objectSelection") && selections.objectSelection!==fixedObjectSelection
         ||inherent && Object.entries(fixedContext).some(([k,v])=>Object.hasOwn(selections,k)&&selections[k]!==v)
         ?"imperfective-vnc-selection-not-supported":Object.entries(targetFixed).some(([key,value])=>effective[key]!==value)?"imperfective-vnc-class-independent-active-direct-required":"";
-      const envelopeDecision=buildRestrictedFiniteEnvelopeDecision(envelope,{directionalFixed:false});
+      const direction = caller.directionalPrefix ?? envelope?.directionalPrefix ?? "";
+      const markedDirection = direction !== "" && direction !== "none";
+      if (!reason && ((caller.directionalPrefix !== undefined && envelope?.directionalPrefix !== undefined
+        && caller.directionalPrefix !== envelope.directionalPrefix)
+        || (markedDirection && (!directionalCell || direction !== "on" || (!required.length
+          && (effective.subject !== "3sg" || effective.mood !== "indicative" || effective.tense !== "present")))))) {
+        reason = "imperfective-vnc-directional-outside-attested-finite-cell";
+      }
+      const envelopeDecision=buildRestrictedFiniteEnvelopeDecision(envelope,{directionalFixed:!directionalCell});
       if(!reason&&envelopeDecision.blocked)reason="imperfective-vnc-envelope-outside-admitted-context";
       if(!reason&&!required.length&&!isImperfectiveFiniteContextAdmitted(source,effective))reason="imperfective-vnc-attested-finite-cell-context-required";
       const referenceCompatible=projectSpecializedFiniteReferenceChoices(projection,effective,{hasReferent:!inherent});
@@ -11242,7 +11255,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             if(!transitiveMachinery)reason="imperfective-vnc-issued-transitive-machinery-required";
           }
         }else{
-        finite=r.buildClassicalNahuatlFiniteVncResult(source.sourceStem,{subject:participant.morphologicalAgreement,mood:selections.mood,tense:selections.tense});
+        finite=r.buildClassicalNahuatlFiniteVncResult(source.sourceStem,{subject:participant.morphologicalAgreement,mood:selections.mood,tense:selections.tense,
+          directionalPrefix:markedDirection ? direction : ""});
         if(inherent)finite.vncSlotFrame.slots.subject.participantFrame=participant;
         // Freeze the genuine issued slot in place. Its finite-source receipt
         // remains exact; semantic participant context is carried separately.
@@ -11282,7 +11296,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         subject:c.effective.subject,subjectFrame:participant,sourceSubject:c.inherent?"":participant.morphologicalAgreement,sourceSubjectFrame:sourceParticipant,
         sourceSubjectPerson:participant.person,sourceSubjectAnimacy:participant.animacy,sourceSubjectHumanness:participant.humanness,sourceSubjectNumber:participant.number,sourceObjectRequests:objects,
         ...(objects.length?{objectKind:objects[0].objectKind,objectPerson:objects[0].objectPerson}:{}),
-        voice:sourceVoice,sourceVoice,targetVoiceOperation:sourceVoice,derivationType:"direct",...(c.inherent?{inherentImpersonal:true}:{}),mood:c.effective.mood,tense:c.effective.tense,sentenceOptions:Object.freeze({...c.effective.sentenceOptions})});
+        voice:sourceVoice,sourceVoice,targetVoiceOperation:sourceVoice,derivationType:"direct",...(c.inherent?{inherentImpersonal:true}:{}),mood:c.effective.mood,tense:c.effective.tense,sentenceOptions:Object.freeze({...c.effective.sentenceOptions,
+          ...(finite?.source.directionalPrefix ? {directionalPrefix: finite.source.directionalPrefix} : {})})});
       const result=Object.freeze({kind:"classical-nahuatl-vnc-application-result-frame",version:CLASSICAL_NAHUATL_VNC_APPLICATION_VERSION,authorizationStatus:"authorized",blockReason:"",
         canonicalImperfectiveSourceFrame:c.source,...custody,sourceMachineryFrame:c.source,selectedMachineryFrame:machinery,finalTypedVncSlotFrame:typed,
         selectedSourceVoice:sourceVoice,selectedVoice:sourceVoice,selectedVoiceOperation:sourceVoice,selectedDerivation:"direct",subjectParticipantFrame:participant,

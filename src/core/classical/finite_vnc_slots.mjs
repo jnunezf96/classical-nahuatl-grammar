@@ -654,6 +654,9 @@ export function createClassicalNahuatlFiniteVncRuntime(
       tense,
       verbClass,
       transitivity: "intransitive",
+      ...(options.directionalPrefix === "on" && normalizedStem === "aqui"
+        && !verbClass && subject === "3sg" && mood === "indicative" && tense === "present"
+        ? {directionalPrefix: "on"} : {}),
       admonitivePluralEnding: normalizeToken(options.admonitivePluralEnding),
       finiteSingularConnector: normalizeToken(options.finiteSingularConnector),
     });
@@ -759,6 +762,16 @@ export function createClassicalNahuatlFiniteVncRuntime(
         formulaArtifact: result.formula,
       })
       : null;
+    if (source.directionalPrefix) {
+      const boundary = targetObject?.realizeClassicalNahuatlVncSlotFrameAtFinalBoundary?.({
+        vncSlotFrame: result.vncSlotFrame,
+        expandedVncBoundaryFrame: {directionalPrefix: source.directionalPrefix},
+      });
+      if (boundary?.authorizationStatus !== "authorized") throw new Error(PREREQUISITE_INVALID);
+      result.vncSlotFrame = boundary.typedSlotFrame;
+      result.formulaRealization = result.formula = boundary.formulaRealization;
+      result.written = source.directionalPrefix + result.written;
+    }
     const frozenResult = frozen(result);
     issuedResults.add(frozenResult);
     if (frozenResult.vncSlotFrame && frozenResult.authorizationStatus === "authorized") {
