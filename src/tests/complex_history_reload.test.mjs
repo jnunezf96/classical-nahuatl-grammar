@@ -27,13 +27,32 @@ test('one replay graph preserves accepted Result identity in History and rejects
  const fresh=await runtime(),roots=replayGraph(fresh,structuredClone(graph));assert(restore(fresh,history,{[node.nodeId]:roots.historyEntry0}));assert.equal(fresh.recoverClassicalGrammarWorkspaceResult(node.nodeId).canonicalResult,roots.result);
  assert.equal(restore(fresh,history,{[node.nodeId]:{...roots.result}}),false);assert.equal(restore(fresh,history,{wrong:roots.result}),false);
 });
-test('History graph budget cannot evict supported accepted work',async()=>{
- const {readFileSync}=await import('node:fs'),vm=await import('node:vm');
- const {exportClassicalResultReloadRecipe:exportGraph}=await import('../application/classical/result_reload.mjs');
- const r=await runtime(),current=numeral(r,1),historyRoots={};for(let i=0;i<128;i++)historyRoots[`historyEntry${i}`]=numeral(r,2);
- assert(exportGraph(r,historyRoots));assert.equal(exportGraph(r,{result:current,...historyRoots}),null);
- const code=readFileSync(new URL('../ui/rendering/rendering.mjs',import.meta.url),'utf8');const a=code.indexOf('          const coreRoots = { result: current'),b=code.indexOf('\n          if (mixedRecipe) {',a);
- const ctx=vm.createContext({targetObject:r,exportClassicalResultReloadRecipe:exportGraph,current,source:null,captures:{},operandRoots:{},historyRoots,history:{status:'supported'},historyGraphRoots:{},historyEntries:Array(128)});
- const result=vm.runInContext(code.slice(a,b)+'\n({mixedRecipe,mixedHistory,mixedHistoryRoots})',ctx);
- assert(result.mixedRecipe);assert.equal(result.mixedHistory.status,'unsupported');assert.equal(result.mixedHistory.reason,'combined-graph-limit');assert.equal(result.mixedHistoryRoots,undefined);assert.deepEqual(Object.keys(result.mixedRecipe.roots),['result']);
+test('History graph budget cannot evict supported accepted work', async () => {
+ const {readFileSync} = await import('node:fs');
+ const vm = await import('node:vm');
+ const {MAX_RESULT_LINK_NODES} = await import('../application/classical/compact_result_link.mjs');
+ const {exportClassicalResultReloadRecipe: exportGraph} = await import('../application/classical/result_reload.mjs');
+ const r = await runtime();
+ const current = numeral(r, 1);
+ const historyRoots = Object.fromEntries(Array.from({length: MAX_RESULT_LINK_NODES}, (_, index) => [
+  `historyEntry${index}`, numeral(r, 2),
+ ]));
+ assert.equal(exportGraph(r, historyRoots)?.nodes.length, MAX_RESULT_LINK_NODES);
+ assert.equal(exportGraph(r, {result: current, ...historyRoots}), null);
+
+ const code = readFileSync(new URL('../ui/rendering/rendering.mjs', import.meta.url), 'utf8');
+ const start = code.indexOf('          const coreRoots = { result: current');
+ const end = code.indexOf('          // A portable Result already supplies the edit root', start);
+ assert.ok(start >= 0 && end > start, 'combined History export fallback is present');
+ const ctx = vm.createContext({
+  targetObject: r, exportClassicalResultReloadRecipe: exportGraph, current,
+  source: null, captures: {}, operandRoots: {}, historyRoots, history: {status: 'supported'},
+  historyGraphRoots: {}, historyEntries: Object.keys(historyRoots),
+ });
+ const result = vm.runInContext(code.slice(start, end) + '\n({mixedRecipe,mixedHistory,mixedHistoryRoots})', ctx);
+ assert.ok(result.mixedRecipe);
+ assert.equal(result.mixedHistory.status, 'unsupported');
+ assert.equal(result.mixedHistory.reason, 'combined-graph-limit');
+ assert.equal(result.mixedHistoryRoots, undefined);
+ assert.deepEqual(Object.keys(result.mixedRecipe.roots), ['result']);
 });
