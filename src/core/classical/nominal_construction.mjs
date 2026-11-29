@@ -6719,9 +6719,16 @@ function evaluateNominalEmbedConstruction(request, target, sourceAuthorizationFr
     || canonicalResult?.surfaceRealization
     || "";
   let nominalWritingProjection = null;
-  if (authorized && lexicalFacts.capturedExactOrdinaryNncPredicateFrame && similarityPrefixFrame) {
+  const compoundVelarJunction = relation === "adverb" && route === "direct-adverb"
+    && lexicalFacts.capturedMatrixVncResult
+    && embedShape.selectedVariant === "ordinary" && !similarityPrefixFrame
+    && /(?<!u)c$/u.test(boundaryRealizedEmbed) && /^[eēiī]/u.test(matrixStem);
+  if (authorized && (compoundVelarJunction
+    || (lexicalFacts.capturedExactOrdinaryNncPredicateFrame && similarityPrefixFrame))) {
     const requiredWritingCapabilities = [
-      "buildClassicalNahuatlDerivationalBoundarySpellingFrame",
+      compoundVelarJunction
+        ? "buildClassicalNahuatlOpenTransitionFrame"
+        : "buildClassicalNahuatlDerivationalBoundarySpellingFrame",
       "isClassicalNahuatlVncSlotFrame",
       "realizeClassicalNahuatlLesson25TypedVncWord",
     ];
@@ -6741,13 +6748,17 @@ function evaluateNominalEmbedConstruction(request, target, sourceAuthorizationFr
     }
     const exactEmbed = lexicalFacts.capturedExactOrdinaryNncPredicateFrame;
     const followingMatrix = predicateStem.slice(embedBoundary.length);
-    const boundarySpellingFrame = target.buildClassicalNahuatlDerivationalBoundarySpellingFrame({
-      sourceStem: exactEmbed.predicateStem,
-      retainedStem: boundaryRealizedEmbed,
-      followingMorpheme: followingMatrix,
-      sourceFollowingVowel: exactEmbed.sourceStemOperation
-        ? exactEmbed.useStemFrame?.ephemeralFinalVowel || "" : "",
-    });
+    const boundarySpellingFrame = compoundVelarJunction
+      ? target.buildClassicalNahuatlOpenTransitionFrame({
+        boundaryType: "compound", stemFinalPhoneme: "/k/", followingVowel: followingMatrix[0],
+      })
+      : target.buildClassicalNahuatlDerivationalBoundarySpellingFrame({
+        sourceStem: exactEmbed.predicateStem,
+        retainedStem: boundaryRealizedEmbed,
+        followingMorpheme: followingMatrix,
+        sourceFollowingVowel: exactEmbed.sourceStemOperation
+          ? exactEmbed.useStemFrame?.ephemeralFinalVowel || "" : "",
+      });
     if (boundarySpellingFrame?.authorizationStatus !== "authorized") {
       return buildBlockedFrame("nominal-embed-vnc", boundarySpellingFrame?.blockReason || "nominal-embed-exact-boundary-spelling-required", request);
     }
@@ -6756,7 +6767,10 @@ function evaluateNominalEmbedConstruction(request, target, sourceAuthorizationFr
     // changes spelling; all pre-existing internal source boundaries stay intact.
     const targetTypedSlotFrame = deepClone(sourceTypedSlotFrame);
     targetTypedSlotFrame.slots.predicate.stem = joinStemParts([
-      boundarySpellingFrame.realizedRetainedStem, followingMatrix,
+      compoundVelarJunction
+        ? boundaryRealizedEmbed.slice(0, -1) + boundarySpellingFrame.outputSpelling
+        : boundarySpellingFrame.realizedRetainedStem,
+      followingMatrix,
     ]);
     if (target.isClassicalNahuatlVncSlotFrame(targetTypedSlotFrame) !== true) {
       return buildBlockedFrame("nominal-embed-vnc", "nominal-embed-exact-writing-target-invalid", request);
