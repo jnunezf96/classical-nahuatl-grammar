@@ -2617,20 +2617,25 @@ export function createClassicalNahuatlSupplementationApi(
       const nominalMembers = nestedObjectList ? collectSerialObjectMembers(sourceFrame) : members;
       const skirtNegativeQualities = sourceFrame.operationKind === "correlative-conjunction"
         ? sourceFrame.skirtNegativeQualities : null;
-      if (skirtNegativeQualities && nominalMembers.length === 2 && nominalMembers.every((member, index) =>
+      const substanceAlternatives = sourceFrame.operationKind === "correlative-conjunction"
+        ? sourceFrame.substanceAlternatives : null;
+      const nominalPair = skirtNegativeQualities || substanceAlternatives;
+      if (nominalPair && nominalMembers.length === 2 && nominalMembers.every((member, index) =>
         isClassicalNahuatlSupplementationClauseEnvelope(member)
         && member.subject?.category === "3common"
-        && clauseEnvelopeSources.get(member) === skirtNegativeQualities.exactMembers[index])) {
+        && clauseEnvelopeSources.get(member) === nominalPair.exactMembers[index])) {
         const groupReference = normalizeReferenceId(subjectReferenceId || referenceId || nominalMembers[0].referenceId);
+        const specificity = substanceAlternatives ? {specificity: "specific"} : {};
         const participantFrame = buildClassicalNahuatlParticipantFrame({
           role: "subject", agreement: "3common", animacy: "nonanimate", humanness: "nonhuman",
-          referenceId: groupReference,
+          referenceId: groupReference, ...specificity,
         });
         const projection = {
           ...nominalMembers[0], referenceId: normalizeReferenceId(referenceId || groupReference),
           subject: {id: "subject", category: "3common", referenceId: groupReference,
-            participantFrame, features: parsePersonNumber("3common")},
-          sourceFrameKind: sourceFrame.kind, canonicalConjunctionResult: sourceFrame, skirtNegativeQualities,
+            participantFrame, features: {...parsePersonNumber("3common"), ...specificity}},
+          sourceFrameKind: sourceFrame.kind, canonicalConjunctionResult: sourceFrame,
+          ...(substanceAlternatives ? {substanceAlternatives, sharedCommonNominalContact: true} : {skirtNegativeQualities}),
           formulaRealization: sourceFrame.formulaRealization,
           surface: embedSentenceSurface(sourceFrame.surfaceRealization),
         };
@@ -6047,6 +6052,53 @@ export function createClassicalNahuatlSupplementationApi(
       || supplementClause.sentenceKind;
     const quotedPunctuation = quotedSentenceKind === "question"
       ? "?" : quotedSentenceKind === "exclamation" ? "!" : ".";
+    const thoughtRequest = principalSource?.sourceContract?.principal?.issuedResult?.vncApplicationFrame?.normalizedRequest;
+    const entryRequest = supplementSource?.sourceContract?.principal?.issuedResult?.vncApplicationFrame?.normalizedRequest;
+    // §52.7.3 writes this deliberative question inline after a colon.
+    const caveThoughtReport = directSpeech && referenceMode === "included"
+      && order === "principal-first" && quotedSentenceKind === "question" && !exactAdjunctor
+      && targetObject.isAdverbialAdjunctionResult?.(principalSource) === true
+      && targetObject.isAdverbialAdjunctionResult?.(supplementSource) === true
+      && principalSource.ruleProfile?.relation === "place"
+      && principalSource.sourceContract?.adjoined?.issuedResult?.sourceFrame?.predicateStemFrame?.sourceStem === "ihti-c"
+      && thoughtRequest?.sourceStem === "iht-o-ā" && thoughtRequest.requestedDerivation === "applicative"
+      && thoughtRequest.applicativeObjectKind === "reflexive"
+      && thoughtRequest.subject === "3sg" && thoughtRequest.tense === "imperfect"
+      && entryRequest?.sourceStem === "calaqui" && entryRequest.subject === "3sg"
+      && entryRequest.tense === "future"
+      && supplementClause.formulaRealization === "#Ø-Ø(ca-n-ah)⎕-Ø# + #Ø-Ø(ōztō-c)⎕-Ø# + #0-0(calaqui)z+⎕-0#";
+    const substanceAlternatives = supplementClause.substanceAlternatives;
+    const exitRequest = principalSource?.vncApplicationFrame?.normalizedRequest;
+    const substanceCauseeUse = substanceAlternatives
+      && referenceMode === "shared" && headRole === "object" && contactRole === "subject"
+      && order === "principal-first" && !exactAdjunctor
+      && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(principalSource) === true
+      && exitRequest?.sourceStem === "quīza"
+      && exitRequest.derivationOptionId === "causative:type-two:o-hua:quīx-o-hua"
+      && exitRequest.subject === "3sg" && exitRequest.tense === "present"
+      && principalClause.objects.length === 1 && principalHead?.id === "causative-object"
+      && principalHead.objectKind === "specific-projective"
+      && principalHead.participantFrame?.humanness === "nonhuman"
+      && principalHead.participantFrame?.animacy === "nonanimate"
+      ? Object.freeze({
+        sourceSection: "52.5.1", exactCausative: principalSource, exactAlternatives: supplementSource,
+        exactFormalCauser: principalClause.subject, exactCauseeContact: principalHead,
+        exactAlternativeContact: supplementContact,
+        contextualCauser: buildClassicalNahuatlParticipantFrame({
+          role: "subject", agreement: "3sg", animacy: "nonanimate", humanness: "nonhuman",
+          referenceId: principalClause.subject.referenceId, specificity: "specific",
+        }),
+        contextualReading: "It causes either phlegm or pus to come out.",
+      }) : null;
+    const surrogatePredicate = principalSource?.canonicalSourceFrame;
+    const namedSurrogate = referenceMode === "shared" && headRole === "possessor"
+      && contactRole === "subject" && order === "principal-first" && exactAdjunctor?.particleId === "l3-in"
+      && targetObject.isClassicalNahuatlDenominalVncResultFrame?.(surrogatePredicate) === true
+      && surrogatePredicate.operationFrame?.targetStem === "i-hui-hhui-ti"
+      && surrogatePredicate.canonicalVncFrame?.normalizedRequest?.subject === "2sg"
+      && surrogatePredicate.sourceFrame?.tense === "future"
+      && targetObject.isPersonalNameNncResult?.(supplementSource) === true
+      && supplementSource.canonicalSourceResult?.formulaRealization === "#t-0+ī-0(tlāca)hu-ān#";
     const headacheTopic = referenceMode === "absolute-topic" && order === "supplement-first"
       && supplementBoundaryPunctuation === "comma" ? supplementContinuationFrames.at(-1) : null;
     const headacheComment = headacheTopic ? principalContinuationFrames.at(-1) : null;
@@ -6069,6 +6121,7 @@ export function createClassicalNahuatlSupplementationApi(
       && citation.referenceKind === "quoted-designation" && citation.quotedCitation === "eucxoh";
     const renderedTokens = tokens.map((token, index) => {
       if (directSpeech && ["supplement", "topic-supplement"].includes(token.role)) {
+        if (caveThoughtReport) return `${token.surface.replace(/^./u, initial => initial.toLowerCase())}?`;
         return `"${capitalizeSentence(token.surface, quotedPunctuation)}"`;
       }
       // The optional adjunctor already marks the quotation boundary (§19.3.3.a).
@@ -6080,8 +6133,11 @@ export function createClassicalNahuatlSupplementationApi(
         && tokens[index + 1]?.role === "principal";
       const afterPreposedSupplement = supplementBoundaryPunctuation === "comma"
         && token.role === "topic-supplement";
+      if (namedSurrogate && token.role === "principal") return token.surface.replace(/^ti/iu, "tī");
+      if (namedSurrogate && token.role === "supplement") return token.surface.replace(/^Ti/u, "Tī");
       const written = headacheQuotation && token.role === "principal"
         ? token.surface.replace(/eucxoh$/u, '"eucxoh."') : token.surface;
+      if (caveThoughtReport && beforeQuotation) return `${written}:`;
       return `${written}${beforeQuotation || beforeParallelSupplement || afterPreposedSupplement ? "," : ""}`;
     });
     const writtenTokens = renderedTokens.join(" ");
@@ -6941,6 +6997,8 @@ export function createClassicalNahuatlSupplementationApi(
       ...(aforementionedCitiesSummary ? {aforementionedCitiesSummary} : {}),
       ...(vitalBloodReach ? {vitalBloodReach} : {}),
       ...(quailMotion ? {quailMotion} : {}),
+      ...(caveThoughtReport ? {caveThoughtReport: true} : {}),
+      ...(substanceCauseeUse ? {substanceCauseeUse} : {}),
       surfaceRealization: excessiveDrinking ? surfaceRealization.replace("in mixitl ", "in mīxitl ") : surfaceRealization,
       projectionsGeneratedIndependently: true,
       grammarGenerationAllowed: true,

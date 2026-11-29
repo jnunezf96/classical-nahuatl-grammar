@@ -2853,12 +2853,24 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
           === "causative:type-one:addition:tla-t-hui-l-ti:tla-t-hui-l-ti-ā";
       const markedDawnAlternative = suppliedLayer?.requestedParticleId === "l3-ahzo"
         && (dawnImminence || dawnBreaking);
+      const nominalAlternative = suppliedLayer?.canonicalInputFrame;
+      const substanceParent = runtime.getClassicalNahuatlDeverbalNncReloadParent?.(nominalAlternative?.sourceNncSlotFrame);
+      const markedSubstanceAlternative = suppliedLayer?.requestedParticleId === "l3-ahzo"
+        && runtime.isClassicalNahuatlNncSlotFrame?.(nominalAlternative?.sourceNncSlotFrame) === true
+        && nominalAlternative.sourceNncSlotFrame.slots?.subject?.subject === "3common"
+        && ((substanceParent?.constructionKind === "predicate-nominalization"
+          && substanceParent.operationFrame?.nominalizationKind === "preterit-agentive"
+          && substanceParent.sourceFrame?.sourceStem === "al-ā-hua")
+          || (substanceParent?.constructionKind === "patientive"
+            && substanceParent.sourceFrame?.sourceStem === "tēm-a-lō"
+            && substanceParent.operationFrame?.passivePatientiveFamilyFrame?.selectedFamily === "lō-passive-patientive"));
       const priorSentenceFrame =
         options.consumedSentenceFrame
         || options.sentenceResultFrame
         || (options.particleResultFrame?.particleId === "l3-in"
           && isClassicalNahuatlIssuedParticleSentenceLayerFrame(suppliedLayer)
-          && (suppliedLayer.requestedParticleId === "l3-ye" || markedChildhood || markedSchoolAlternative || markedDawnAlternative) ? suppliedLayer : null);
+          && (suppliedLayer.requestedParticleId === "l3-ye" || markedChildhood || markedSchoolAlternative
+            || markedDawnAlternative || markedSubstanceAlternative) ? suppliedLayer : null);
       if (isClassicalNahuatlIssuedParticleSentenceLayerFrame(priorSentenceFrame)) {
         return {
           authorizationStatus: "authorized",

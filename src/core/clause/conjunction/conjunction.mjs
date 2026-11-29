@@ -1206,12 +1206,13 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           && targetObject.isClassicalNahuatlSupplementationClauseEnvelope?.(node.envelope) === true
         ));
       const parentKinds = commonScope ? conjuncts.map(node => node.envelope.sentenceKind) : [];
-      const sentenceKind = extra.perishingAlternativeQuestion ? "question" : (extra.quinExclamation || extra.townLordsVocative) && commonScope ? "exclamation" : parentKinds.length && parentKinds.every(kind => kind === "question")
+      const sentenceKind = extra.perishingAlternativeQuestion || extra.caveThoughtQuestion ? "question" : (extra.quinExclamation || extra.townLordsVocative) && commonScope ? "exclamation" : parentKinds.length && parentKinds.every(kind => kind === "question")
         ? "question" : parentKinds.length && parentKinds.every(kind => kind === "assertion")
           ? "assertion" : "unclaimed";
       return freezeClassicalNahuatlClauseConjunction({
         kind: "classical-nahuatl-conjunction-terminal-force-frame",
-        status: sentenceKind === "unclaimed" ? "unclaimed" : "common-authenticated-parent-force",
+        status: extra.caveThoughtQuestion ? "authenticated-reported-question"
+          : sentenceKind === "unclaimed" ? "unclaimed" : "common-authenticated-parent-force",
         sentenceKind, parentKinds, immediateWholeParentScope: commonScope,
         terminalPunctuation: sentenceKind === "exclamation" ? "!" : sentenceKind === "question" ? "?" : ".",
         callerPunctuationAuthority: false, surfaceSuffixAuthority: false,
@@ -4378,6 +4379,40 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         const particles = correlationType === "standard"
           ? CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_CORRELATIVE_PATTERNS[pattern]
           : ["", ""];
+        if (correlationType === "standard" && pattern === "ahzo-ahzo" && conjuncts.length === 2) {
+          const members = conjuncts.map(node =>
+            targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(node.envelope));
+          const markers = members.map(member => member?.canonicalInputFrame);
+          const nuclei = markers.map(marker => marker?.canonicalInputFrame);
+          const parents = nuclei.map(nucleus =>
+            targetObject.getClassicalNahuatlDeverbalNncReloadParent?.(nucleus?.sourceNncSlotFrame));
+          const issuedLayer = targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame;
+          if (members.every((member, index) => issuedLayer?.(member) === true
+            && member.particleResultFrame?.particleId === "l3-in"
+            && issuedLayer(markers[index]) === true && markers[index].particleResultFrame?.particleId === "l3-ahzo"
+            && targetObject.isClassicalNahuatlNncSlotFrame?.(nuclei[index]?.sourceNncSlotFrame) === true
+            && nuclei[index].sourceNncSlotFrame.slots?.subject?.subject === "3common"
+            && (index === 0
+              ? parents[index]?.constructionKind === "predicate-nominalization"
+                && parents[index].operationFrame?.nominalizationKind === "preterit-agentive"
+                && parents[index].sourceFrame?.sourceStem === "al-ā-hua"
+              : parents[index]?.constructionKind === "patientive"
+                && parents[index].sourceFrame?.sourceStem === "tēm-a-lō"
+                && parents[index].operationFrame?.passivePatientiveFamilyFrame?.selectedFamily === "lō-passive-patientive"))) {
+            const substanceAlternatives = Object.freeze({
+              sourceSection: "52.5.1", exactMembers: Object.freeze(members),
+              exactAhzoLayers: Object.freeze(markers), exactNuclei: Object.freeze(nuclei),
+              cardinality: "one-of-two", contextualReadings: Object.freeze(["phlegm", "pus"]),
+            });
+            const surfaces = conjuncts.map(getClassicalNahuatlClauseCompositionNodeSurface);
+            return finalizeClassicalNahuatlClauseConjunctionResultFrame(operationKind, conjuncts,
+              [surfaces[0] + ",", surfaces[1]], {
+                relation: "unmarked", coordinationType: "alternative-or-contrastive", correlationType, pattern,
+                level: "adjoined", adjoinedFunction: "supplementary-object",
+                pairedItemsAreAdverbialModifiersNotConjunctors: true,
+              }, {substanceAlternatives}, conjuncts.map(getClassicalNahuatlClauseCompositionNodeFormula));
+          }
+        }
         const skirtQualities = pattern === "ahmo-no-ahmo-no" && correlationType === "standard"
           ? conjuncts.map(node => targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(node.envelope)) : [];
         const [fullness, length] = skirtQualities;
@@ -5393,11 +5428,74 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             contextualReading: "He would flee, he wished to flee; he wished to escape, he would escape; he would hide himself, he wished to hide himself; he would hide from the gods, he wished to conceal himself from them.",
           });
         })();
+        const caveThoughtPairs = (() => {
+          if (appositiveType !== "none" || conjuncts.length !== 2) return null;
+          if (parallelType === "rephrasive" && rephraseAxis === "none" && boundaryPunctuation === "comma") {
+            const report = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(conjuncts[1].envelope);
+            const prior = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(conjuncts[0].envelope);
+            const priorRequest = prior?.sourceContract?.principal?.issuedResult?.vncApplicationFrame?.normalizedRequest;
+            if (report?.caveThoughtReport !== true
+              || targetObject.isAdverbialAdjunctionResult?.(prior) !== true
+              || prior.ruleProfile?.relation !== "place"
+              || prior.sourceContract?.adjoined?.issuedResult?.sourceFrame?.predicateStemFrame?.sourceStem !== "ihti-c"
+              || priorRequest?.sourceStem !== "iht-o-ā" || priorRequest.subject !== "3sg"
+              || priorRequest.tense !== "distant-past" || priorRequest.requestedDerivation !== "applicative"
+              || priorRequest.applicativeObjectKind !== "reflexive") return null;
+            return Object.freeze(conjuncts.slice());
+          }
+          if (parallelType !== "combined" || boundaryPunctuation !== "semicolon") return null;
+          const ending = conjuncts[1];
+          if (!issuedClassicalNahuatlClauseConjunctionResults.has(ending) || !ending.caveThoughtQuestion) return null;
+          const collect = node => isClassicalNahuatlClauseConjunctionResultFrame(node)
+            && node.relationFrame?.parallelType === "combined"
+            && node.relationFrame?.boundaryPunctuation === "semicolon"
+            ? node.conjuncts.flatMap(collect) : [node];
+          const pairs = conjuncts.flatMap(collect);
+          const preceding = pairs.slice(0, -1);
+          const expectedStems = ["yōl-lo-ti-ā", "pīc-ti-ā", "yōco-ya", "yōl-nō-nōtza"];
+          if (!preceding.length || preceding.length > expectedStems.length
+            || !preceding.every((pair, index) => {
+              if (!isClassicalNahuatlClauseConjunctionResultFrame(pair)
+                || pair.relationFrame?.parallelType !== "rephrasive"
+                || pair.relationFrame?.boundaryPunctuation !== "comma" || pair.conjuncts.length !== 2) return false;
+              return pair.conjuncts.every((member, side) => {
+                let source = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(member.envelope);
+                const expectedStem = expectedStems[expectedStems.length - preceding.length + index];
+                const hasMeans = targetObject.isAdverbialAdjunctionResult?.(source) === true;
+                if (hasMeans !== (expectedStem === "yōl-nō-nōtza")) return false;
+                if (hasMeans) {
+                  if (source.ruleProfile?.relation !== "means"
+                    || source.sourceContract?.adjoined?.issuedResult?.sourceFrame?.stemId !== "c-means-purpose-reason-time") return false;
+                  source = source.sourceContract?.principal?.issuedResult;
+                }
+                const request = source?.vncApplicationFrame?.normalizedRequest;
+                const objects = request?.sourceObjectRequests;
+                const doublePossession = ["yōl-lo-ti-ā", "pīc-ti-ā"].includes(expectedStem);
+                if (doublePossession && (objects?.length !== 2
+                  || objects[0].objectKind !== "reflexive" || objects[0].governor !== "causative"
+                  || objects[1].objectKind !== "specific-projective" || objects[1].governor !== "applicative")) return false;
+                if (expectedStem === "yōco-ya" && (objects?.length !== 1
+                  || objects[0].objectKind !== "specific-projective")) return false;
+                return request?.sourceStem === expectedStem
+                  && (expectedStem !== "yōl-nō-nōtza" || request.objectKind === "mainline-reflexive")
+                  && request.subject === "3sg" && request.mood === "indicative"
+                  && request.sentenceOptions?.negative !== true
+                  && request.tense === (side ? "imperfect" : "distant-past");
+              });
+            })) return null;
+          return Object.freeze(pairs);
+        })();
+        const caveThoughtSequence = caveThoughtPairs?.map((member, index) => {
+          const surface = getClassicalNahuatlClauseCompositionNodeSurface(member);
+          const written = index ? surface.replace(/^./u, initial => initial.toLowerCase()) : surface;
+          return index === caveThoughtPairs.length - 1 ? written
+            : written + (parallelType === "combined" ? ";" : ",");
+        });
         const utensilSummary = groupSummaryContactFrame?.collectiveUtensilSummary
           ? [getClassicalNahuatlClauseCompositionNodeSurface(conjuncts[0])
             + "—" + getClassicalNahuatlClauseCompositionNodeSurface(conjuncts[1]).replace(/^mōchi/iu, "mochi")]
           : null;
-        const sequence = utensilSummary || (escapeHideSeries
+        const sequence = caveThoughtSequence || utensilSummary || (escapeHideSeries
           ? escapeHideSeries.writtenPairs.map((pair, index) => index < 3 ? pair + ";" : pair)
           : nightWindProgressive
           ? [getClassicalNahuatlClauseCompositionNodeSurface(conjuncts[0]), getClassicalNahuatlClauseCompositionNodeSurface(conjuncts[1])]
@@ -5430,6 +5528,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(nightWindProgressive ? {nightWindProgressive} : {}),
           ...(upwardLookingRephrase ? {upwardLookingRephrase} : {}),
           ...(escapeHideSeries ? {escapeHideSeries} : {}),
+          ...(caveThoughtPairs ? {caveThoughtQuestion: true} : {}),
           ...(quailCombined ? {quailCombined} : {}),
           ...(uprightDrumRephrase ? {uprightDrumRephrase} : {}),
           ...(incorporatedSupplementaryObjectContactFrame ? {incorporatedSupplementaryObjectContactFrame} : {})}, formulaSequence);

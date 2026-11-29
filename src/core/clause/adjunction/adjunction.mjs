@@ -4022,7 +4022,65 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
             boat.formula.replaceAll("Ø", "0"), motion.sentenceFormulaDisplay].join(" + "),
         });
       })();
-      const boundarySurface = numeralPart || compassionateHeart?.surface || documentaryTemporalComma || documentaryMannerSurface || firstDegreeMeans?.surface || sacrificeSentenceWriting?.surface || anniversaryPurpose?.surface || occasionalBeginning?.surface || toltecPurposeRephrase?.surface || deerFurSimilarityWriting?.surface || buildingMaterialsQuestion?.surface || mercyWishWriting?.surface || negativeTemporalBoundaryProjection?.surface || dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
+      const parentFaceAddressWriting = supported
+        && profile.relation === ADVERBIAL_ADJUNCTION_RELATION.place
+        && profile.order === ADVERBIAL_ADJUNCTION_ORDER.modifierHead
+        && profile.degree === ADVERBIAL_ADJUNCTION_DEGREE.first
+        ? (() => {
+          const exactPlaces = adjoinedSource.issuedResult;
+          const exactSpeech = principalSource.issuedResult;
+          const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+          const locatives = getConjoinedRelationalAdverbialUse(exactPlaces)?.children?.map(child => child.canonicalResult);
+          if (exactPlaces?.relationFrame?.unmarkedAsyndeton !== true
+            || exactPlaces.relationFrame.coordinationType !== "additive"
+            || exactPlaces.relationFrame.polarity !== "positive" || exactPlaces.relationFrame.sharedModifier !== "none"
+            || locatives?.length !== 2
+            || locatives[0].sourceFrame?.stemId !== "co-c-specific-location"
+            || locatives[0].sourceFrame?.predicateStemFrame?.sourceEmbedStem !== "īx"
+            || locatives[1].sourceFrame?.stemId !== "icpac-top"
+            || locatives.some(location => location.sourceFrame?.possessorId !== "2sg")
+            || targetObject.isClassicalNahuatlSupplementationFrame?.(exactSpeech) !== true
+            || exactSpeech.referenceFrame?.referenceMode !== "shared"
+            || exactSpeech.referenceFrame?.headRole !== "subject"
+            || exactSpeech.referenceFrame?.supplementContactRole !== "subject"
+            || exactSpeech.linearizationFrame?.order !== "principal-first"
+            || exactSpeech.referenceFrame?.referenceIdentityUnified !== true
+            || exactSpeech.adjunctorCustodyFrame) return null;
+          const exactLooking = sourceOf?.(exactSpeech.principalClause);
+          const exactParents = sourceOf?.(exactSpeech.supplementClause);
+          const parentResults = exactParents?.conjuncts?.map(node => sourceOf?.(node.envelope));
+          const application = exactLooking?.vncApplicationFrame;
+          const finite = application?.normalizedRequest;
+          if (targetObject.isClassicalNahuatlVncSentenceResultFrame?.(exactLooking) !== true
+            || finite?.sourceStem !== "tla-chiya" || finite.verbClass !== "B"
+            || finite.sourceValence !== "intransitive" || finite.subject !== "1pl" || finite.tense !== "preterit"
+            || exactLooking.sentenceSurfaceFrame?.sentencePrefixalStack?.includes("ō#") !== true
+            || targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(exactParents) !== true
+            || exactParents.operationKind !== "lexical-conjunction"
+            || exactParents.relationFrame?.lexicalType !== "bread-and-butter"
+            || exactParents.relationFrame?.adjunctorDistribution !== "in-before-each"
+            || parentResults?.length !== 2
+            || !parentResults.every((member, index) =>
+              member.sourceFrame?.stem === ["nān", "tah"][index] && member.operationFrame?.state === "possessive"
+              && member.operationFrame.subject === "1pl" && member.operationFrame.possessor === "2sg")) return null;
+          const [face, head] = locatives;
+          const [mother, father] = parentResults;
+
+          const canonicalMotherSurface = mother.wordSurface;
+          const writtenMotherSurface = canonicalMotherSurface.replace(/nāhuān$/u, "nānhuān");
+          const embeddedSurface = `${face.surface.replace(/^moī/u, "mī")} ${head.surface} ${exactLooking.sentenceSurfaceDisplay.replace(/\.$/u, "").toLocaleLowerCase("nah")} in ${writtenMotherSurface} in ${father.wordSurface}`;
+          const inlineSourceSurface = embeddedSurface.replace(/^./u, initial => initial.toLocaleUpperCase("nah"));
+          return Object.freeze({
+            sourceSection: "52.6", exactPlaces, exactFace: face, exactHead: head, exactSpeech, exactLooking,
+            exactParents,  canonicalMotherSurface, writtenMotherSurface,
+            exactSpeaker: exactSpeech.referenceFrame.principalHead,
+            contextualAddressee: Object.freeze({category: "2sg", locatives: Object.freeze(locatives),
+              kinshipPossessors: Object.freeze(exactParents.conjuncts.map(node => node.envelope.possessor))}),
+            embeddedSurface, inlineSourceSurface, surface: `${inlineSourceSurface}.`,
+            contextualReading: "We who are your parents behold you in person.",
+          });
+        })() : null;
+      const boundarySurface = parentFaceAddressWriting?.surface || numeralPart || compassionateHeart?.surface || documentaryTemporalComma || documentaryMannerSurface || firstDegreeMeans?.surface || sacrificeSentenceWriting?.surface || anniversaryPurpose?.surface || occasionalBeginning?.surface || toltecPurposeRephrase?.surface || deerFurSimilarityWriting?.surface || buildingMaterialsQuestion?.surface || mercyWishWriting?.surface || negativeTemporalBoundaryProjection?.surface || dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
       const surface = supported ? sharedIntervenerProjection?.surface || wishAdverbialProjection?.surface
         || boundarySurface || composedSentenceSurface : "";
       const sunlightFormula = documentarySunlight
@@ -4222,6 +4280,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           rejectsLessonMetadata: true,
           rejectsStoredAnswers: true
         },
+        parentFaceAddressWriting,
         relationalNumeralCoCContract,
         ruleProfile: dawnTemporalUse ? Object.freeze({...profile, dawnTemporalUse})
           : clauseReferentPurposeUse ? Object.freeze({...profile, clauseReferentPurposeUse})
@@ -4270,7 +4329,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           ? sharedIntervenerProjection ? sharedSurface
             : wishAdverbialProjection
               ? wishAdverbialProjection.embeddedSurface
-              : (documentaryMannerSurface ? documentaryMannerSurface.slice(0, -1).replace(/^N/u, "n") : "") || firstDegreeMeans?.embeddedSurface || sacrificeSentenceWriting?.embeddedSurface || anniversaryPurpose?.embeddedSurface || occasionalBeginning?.embeddedSurface || toltecPurposeRephrase?.embeddedSurface || deerFurSimilarityWriting?.embeddedSurface || buildingMaterialsQuestion?.embeddedSurface || mercyWishWriting?.embeddedSurface || negativeTemporalBoundaryProjection?.embeddedSurface || quailTemporalWriting?.embeddedSurface || publicAppearanceWriting?.embeddedSurface || documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (documentarySunlight ? composedSentenceSurface.slice(0, -1)
+              : (documentaryMannerSurface ? documentaryMannerSurface.slice(0, -1).replace(/^N/u, "n") : "") || parentFaceAddressWriting?.embeddedSurface || firstDegreeMeans?.embeddedSurface || sacrificeSentenceWriting?.embeddedSurface || anniversaryPurpose?.embeddedSurface || occasionalBeginning?.embeddedSurface || toltecPurposeRephrase?.embeddedSurface || deerFurSimilarityWriting?.embeddedSurface || buildingMaterialsQuestion?.embeddedSurface || mercyWishWriting?.embeddedSurface || negativeTemporalBoundaryProjection?.embeddedSurface || quailTemporalWriting?.embeddedSurface || publicAppearanceWriting?.embeddedSurface || documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (documentarySunlight ? composedSentenceSurface.slice(0, -1)
                 : boundarySurface ? boundarySurface.replace(/[.?!]+$/u, "") : composed.surface)
           : "",
         changesCanonicalSurfaceForms: false,

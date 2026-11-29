@@ -720,11 +720,13 @@ function buildClassicalLesson2OwnedWriting(
   const documentaryDirectional = applicationSlots?.slots?.prePredicate?.findIndex(
     slot => slot.retainsDocumentaryDirectionalSpelling === true,
   ) ?? -1;
+  const impersonalReflexive = writingCandidate?.resultFrame?.selectedVoice === "impersonal"
+    && applicationSlots?.slots?.prePredicate?.some(slot => slot.role === "va" && slot.carrier === "ne");
   const finalVncSlots = nominalVnc
     ? writingCandidate.nominalWritingProjection?.targetTypedSlotFrame
       || writingCandidate.canonicalResult?.resultFrame?.finalTypedVncSlotFrame
     : lateVnc ? writingCandidate.finalTypedVncSlotFrame
-      : documentaryDirectional >= 0 ? applicationSlots : null;
+      : documentaryDirectional >= 0 || impersonalReflexive ? applicationSlots : null;
   if (targetObject.isClassicalNahuatlVncSlotFrame?.(finalVncSlots) === true) {
     const typed = finalVncSlots.slots;
     const resolvedCarrier = carrier => String(carrier || "").split("-")
