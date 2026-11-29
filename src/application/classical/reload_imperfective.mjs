@@ -1,5 +1,5 @@
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>keys.includes(k));
-const keys=['subject','subjectAnimacy','subjectHumanness','mood','tense','requestedVoice','requestedDerivation','objectSelection','sentenceOptions'];
+const keys=['subject','subjectAnimacy','subjectHumanness','mood','tense','requestedVoice','requestedDerivation','objectSelection','directionalPrefix','sentenceOptions'];
 const sentence=['sentenceType','negative','exclamatory','punctuation','punctuationMode','introductoryParticle','introductoryModifier','prefaceParticle','directionalPrefix','antecessive','sentenceAntecessive'];
 function selections(v){
  if(!exact(v,keys))throw Error('unknown imperfective choices');

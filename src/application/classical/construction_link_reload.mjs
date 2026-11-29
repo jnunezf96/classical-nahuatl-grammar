@@ -52,6 +52,37 @@ function translateDirectionalLocation(runtime, { root, nodes }) {
   return exportClassicalResultReloadRecipe(runtime, { result });
 }
 
+function translateLegacyImperfective(runtime, [source, finite]) {
+  if (source.constructorId !== "vnc:whole-stem" || source.arguments.length !== 3
+    || finite.operationId !== "vnc:application" || finite.inputRefs.join() !== "0"
+    || finite.slots.length) return null;
+  const optional = ["directional-prefix"].filter(key =>
+    finite.choices.some(choice => choice.choiceId === key));
+  const values = choicesFor(finite, ["source-stem", "verb-class", "source-valence",
+    "object-kind", "subject", "mood", "tense", "introductory-particle",
+    "subject-animacy", "subject-humanness", ...optional]);
+  if (!values || values["verb-class"] !== "" || values["object-kind"] !== ""
+    || values["introductory-particle"] !== ""
+    || !["source-stem", "verb-class", "source-valence"].every((key, index) =>
+      values[key] === source.arguments[index])) return null;
+  const stem = runtime.resolveClassicalNahuatlImperfectiveVncSourceFrame({
+    enteredStem: values["source-stem"], valence: values["source-valence"],
+  });
+  if (!stem) return null;
+  const navigator = runtime.getClassicalGrammarApplicationCapabilityNavigator(stem);
+  const binding = runtime.issueClassicalGrammarTypedSourceOperationBindingFrame(navigator, "vnc:application", {
+    subject: values.subject, mood: values.mood, tense: values.tense,
+    subjectAnimacy: values["subject-animacy"], subjectHumanness: values["subject-humanness"],
+    ...(optional.length ? {directionalPrefix: values["directional-prefix"]} : {}),
+  });
+  if (binding?.bindingStatus !== "ready") return null;
+  const result = runtime.classicalPortableMake?.make({typedBinding: binding})?.canonicalResult;
+  if (!result || result.canonicalImperfectiveSourceFrame !== stem
+    || result.normalizedRequest.sourceSubjectAnimacy !== values["subject-animacy"]
+    || result.normalizedRequest.sourceSubjectHumanness !== values["subject-humanness"]) return null;
+  return exportClassicalResultReloadRecipe(runtime, {result});
+}
+
 function translateInternalPreterit(runtime, { root, nodes }, ordinary) {
   if (root !== 1 || nodes.length !== 2) return null;
   const [source, nominal] = nodes;
@@ -178,6 +209,7 @@ export function translateClassicalConstructionLink(runtime, address) {
     return translateLegacyDerivation(runtime, decoded.blueprint, family);
   }
   if (root === 1 && nodes.length === 2) {
+    if (address.startsWith("11/")) return translateLegacyImperfective(runtime, nodes);
     if (/^4[56]\//u.test(address)) {
       return translateInternalPreterit(runtime, decoded.blueprint, address.startsWith("46/"));
     }

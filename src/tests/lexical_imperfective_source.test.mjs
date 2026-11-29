@@ -1,3 +1,6 @@
+import {encodeClassicalConstructionNumber} from '../application/classical/construction_number_codec.mjs';
+import {translateClassicalConstructionLink} from '../application/classical/construction_link_reload.mjs';
+import {replayClassicalResultReloadRecipe} from '../application/classical/result_reload.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createRuntimeInstance} from '../runtime/create_runtime.mjs';
@@ -68,6 +71,30 @@ test('§49.2a issues directional aqui without assigning a perfective class', asy
  assert.equal(replayed.resultFrame.formulaRealization,application.resultFrame.formulaRealization);
  assert.equal(replayed.canonicalImperfectiveSourceFrame,
   fresh.resolveClassicalNahuatlImperfectiveVncSourceFrame({enteredStem:'aqui',valence:'intransitive'}));
+
+ const legacyChoices = {
+  'source-stem':'aqui', 'verb-class':'', 'source-valence':'intransitive', 'object-kind':'',
+  subject:'3sg', mood:'indicative', tense:'present', 'introductory-particle':'',
+  'directional-prefix':'on', 'subject-animacy':'animate', 'subject-humanness':'human',
+ };
+ const legacy = {kind:'classical-construction-blueprint', version:1, root:1, nodes:[
+  {nodeKind:'source', constructorId:'vnc:whole-stem', arguments:['aqui','','intransitive']},
+  {nodeKind:'application', operationId:'vnc:application', inputRefs:[0], slots:[],
+   choices:Object.entries(legacyChoices).map(([choiceId,value])=>({choiceId,value}))},
+ ]};
+ const number=encodeClassicalConstructionNumber(legacy);
+ assert.match(number,/^11\//u);
+ const recipe=translateClassicalConstructionLink(fresh,number);
+ assert.ok(recipe);
+ const restored=replayClassicalResultReloadRecipe(fresh,recipe,{recordPortableRequests:true})?.result;
+ assert.ok(restored);
+ assert.ok(fresh.isClassicalGrammarApplicationResultCapture(fresh.captureClassicalGrammarApplicationResult(restored,"reload-inputs"),"reload-inputs"));
+ assert.ok(restored.canonicalImperfectiveSourceFrame === replayed.canonicalImperfectiveSourceFrame);
+ assert.equal(restored.normalizedRequest.sourceSubjectAnimacy,'animate');
+ assert.equal(restored.normalizedRequest.sourceSubjectHumanness,'human');
+ assert.equal(restored.resultFrame.formulaRealization,application.resultFrame.formulaRealization);
+ legacy.nodes[1].choices.find(choice=>choice.choiceId==='tense').value='future';
+ assert.equal(translateClassicalConstructionLink(fresh,encodeClassicalConstructionNumber(legacy)),null);
 
  const sentence=r.issueClassicalNahuatlVncContinuationBindingFrame('vnc:sentence-result',application,{});
  assert.equal(sentence.bindingStatus,'ready',sentence.blockReason);
