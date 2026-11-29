@@ -2752,6 +2752,10 @@ function buildSourceFrame(
         sourcePredicate: predicateSourceStem,
         derivation: constructionKind,
       };
+  const battleEdgeLocative = stem.stemId === "pan-surface-time"
+    && option === OPTION.TWO && normalized.sourceKind === "compound-nounstem"
+    && normalized.formationId === "plain-nounstem" && normalized.affective === "none"
+    && ["teōā-tēm", "tlahchinōl-tēm"].includes(sourceEmbedStem);
   const predicateStemFrame = freeze({
     kind: "classical-nahuatl-relational-nnc-predicate-source-frame",
     contractKind: "classical-nahuatl-relational-nnc-predicate-source-frame",
@@ -2806,7 +2810,7 @@ function buildSourceFrame(
       adverbializationDegree: constructionKind === "relational-nnc"
         && normalized.subjectMode === "adverbialized"
           ? state === STATE.POSSESSIVE ? "first"
-            : stem.absolutiveAdverbialDegree || ""
+            : battleEdgeLocative ? "second" : stem.absolutiveAdverbialDegree || ""
           : "",
       subjectId: normalized.subjectId,
       requestedSubjectId: normalized.requestedSubjectId || normalized.subjectId,
