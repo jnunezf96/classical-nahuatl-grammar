@@ -57,3 +57,27 @@ For this imported link, [workspace History](../../src/application/classical/gram
 ## Earlier Ninihtoa trace
 
 The November 27 trace on the experimental `feature/owner-construction-blueprints` checkout opened **Ninihtoa** from a real-initial-*i* reflexive verbal Source. The recorded Linear and Diagram identified the same Source and Result after Make, History selection, and fresh address replay. This observation belongs to that checkout. The integration checkout uses the [portable request graph](../../src/application/classical/portable_request_graph.mjs), which has its own published address format.
+
+## Browser evidence from the November 27 checkout
+
+These observations were recorded on Grammar OS v1.2.7, on `feature/owner-construction-blueprints` at base `50a3cbd` with local changes.
+
+### Three-object History across refreshes
+
+All six History rows matched before and after refresh. Each stage had a verb-clause row and a sentence row, in the order **Niccochītia → Niccochītilia → Nictēcochītililia**. Rows 1–5 retained their dependency roles. Row 6 remained the temporal step on Branch 1. From the refreshed History I reopened the earlier **Niccochītia** sentence and then the final **Nictēcochītililia** sentence. Their formulas showed the original causative and the final three-object core respectively. The focused construction regression from that checkout also confirmed exact parent identity at each link and rejected a changed parent without replacing existing History. Ten focused construction and reload checks passed.
+
+**Refresh after an unrelated Make.** In Chrome, I imported the same six steps, cleared only the active Result, entered Class A intransitive `chōca`, and clicked **Make Result**. The app added **Nichōca** as row 7. A real same-tab refresh restored all seven IDs, forms, roles, and dependency links. Rows 6 and 7 remained in chronological order on Branch 1. Row 7 remained current and had no grammatical dependency on row 6. I used the restored History controls to reopen **Niccochītia** (row 2), **Nictēcochītililia** (row 6, still showing `+c-0+⎕-0+tē`), and **Nichōca** (row 7). The mixed-history regression and the focused Owner protocol, History, and reload checks passed.
+
+**Refresh after a second import.** With those seven rows present, I opened the independent **Chōca** sentence address in the same Chrome tab. The import added its finite clause as row 8 and its sentence as row 9 on Branch 2. A real refresh restored all nine rows with the same IDs, forms, roles, branch links, and grammatical dependencies. Row 9 stayed current. Branch 2 was anchored chronologically at **Nichōca** (row 7), while its sentence depended grammatically on row 8 alone. From refreshed History I reopened **Niccochītia**, **Nictēcochītililia** with all three object positions, **Nichōca**, and **Chōca**. The focused construction tests verified that each imported sentence retains the exact parent recorded in its own graph.
+
+### Retained initial i in Ninihtoa
+
+[Andrews §2.6 Note 1](../../ANDREWS_TRANSCRIPTION_CANVAS.md) illustrates the retained initial *i* with **mihtoa** after a reflexive prefix. **Ninihtoa** is the app's first-person application of that analysis. The [Source stem inventory](../../src/core/classical/source_stem_inventory.mjs) supplies the contextual initial-*i* rule. The [earlier topology entry](andrews-grammar-os-topology-map.md) records the real/supportive distinction and prior address evidence.
+
+| Step | Live Chrome observation on loopback port 8194 |
+| --- | --- |
+| Source | In Analysis, entered `iht-o-ā` as a verbal stem, chose mainline reflexive/reciprocal valence and **Real i**, then clicked **Use this Source**. |
+| Grammar | Selected **Make a verb clause** before pressing Make. |
+| Make Result | Staging left the URL at the root. Clicking **Make Result** recorded build 1, **Ninihtoa · Make a verb clause · Branch 1**, and published a v15 address carrying a `p1` request. Linear showed `#ni-0+n-⎕(iht-o-a)0+0-0#`. Diagram showed Subject, Core `+n-⎕(iht-o-a)`, and Tense. |
+| History | Opened History and used build 1 as Source. The settled Source showed **Ninihtoa**. Both Analysis formats matched the text captured after Make. |
+| Fresh replay | Opened the exact URL emitted by this Make in a clean Chrome context. Replay reported `complete`. **Ninihtoa**, Linear, and Diagram matched the Make and History observations. |
