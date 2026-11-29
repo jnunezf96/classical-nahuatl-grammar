@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRuntimeInstance} from '../runtime/create_runtime.mjs';
@@ -68,4 +69,33 @@ test('the existing distinctive reflexive standalone silence remains available',(
   assert.equal(made.authorizationStatus,'authorized',made.blockReason);
   assert.equal(made.principalClause.subject.features.person,'1');
  }
+});
+
+test('57.6 three first-singular predicates retain both reflexives under contextual silence',()=>{
+ const first=v('xoco-hcihui','1sg',{verbClass:'B',objectKind:'none'});
+ const reflexive={sourceValence:'mainline-reflexive',objectKind:'reflexive'};
+ const salivate=v('iztlac-mēya','1sg',{...reflexive,verbClass:'B',sourceInitialISelection:'supportive'});
+ const sour=v('xoco-liā','1sg',{...reflexive,verbClass:'C'});
+ assert.equal(salivate.resultFrame.formulaRealization,'#ni-0+n-o(ztlac-mēya)0+0-0#');
+ const c=controller(first,salivate);
+ assert.equal(c.captureCurrentResult('dependent',sour).authorizationStatus,'authorized');
+ const choices={...conjunction,boundaryPunctuation:'comma',contextualSilentFirstPerson:'present'};
+ const preview=c.buildDecisionContract(choices);
+ assert.equal(preview.authorizationStatus,'authorized',preview.blockReason);
+ assert.equal(r.isClassicalGrammarApplicationResult(preview),false);
+ const result=c.compose(choices);
+ assert.equal(result.authorizationStatus,'authorized',result.blockReason);
+ assert.equal(result.presentation.surface,'Nixocohcihui, noztlacmēya, noxocolia.');
+ assert.match(result.presentation.formula,/#0-0\+n-o\(ztlac-mēya\).*#0-0\+n-o\(xoco-lia\)/u);
+ const projections=result.canonicalResult.contextualFirstPersonProjections;
+ for (const index of [1,2]) {
+  assert.equal(projections[index].sourceTypedSlotFrame.slots.subject.pers1,'ni');
+  assert.equal(projections[index].contextualTypedSlotFrame.slots.subject.pers1,'0');
+  assert.equal(result.canonicalResult.conjuncts[index].subject.features.person,'1');
+ }
+ assert.equal(c.compose({...choices,contextualSilentFirstPerson:'absent'}).presentation.surface,'Nixocohcihui, ninoztlacmēya, ninoxocolia.');
+ const incompatible=v('iztlac-mēya','3sg',{...reflexive,verbClass:'B',sourceInitialISelection:'supportive'});
+ assert.equal(controller(first,incompatible).compose(choices).authorizationStatus,'blocked');
+ const canvas=readFileSync(new URL('../../ANDREWS_TRANSCRIPTION_CANVAS.md',import.meta.url),'utf8');
+ assert.ok(canvas.includes(result.presentation.surface));
 });
