@@ -7426,6 +7426,11 @@ export function createClassicalNahuatlVncClosureApi(targetObject = globalThis) {
         callerSurfaceAuthorityAccepted: false
       }),
       baseApplicationFrame,
+      ...(authorized && honorificDerived && lateVariant === "causative"
+        && sourceApplicationFrame && sourceApplicationFrame === honorificSourceApplicationFrame ? {
+          exactHonorificCausativeSource: sourceApplicationFrame,
+          honorificCausativeFormationId: baseApplicationFrame.controlFrame?.selectedDerivationOptionId || "",
+        } : {}),
       compoundPredicateSourceFrame,
       matrixApplicationFrame,
       operationFrame,

@@ -84,6 +84,8 @@ test('construction replay reissues the honorific causative from the exact neutra
     assert.equal(binding.bindingStatus, 'ready');
     const honorific = make(operationId, binding.executionArgs);
     assert.equal(honorific.surfaceRealization, surface);
+    assert.ok(honorific.exactHonorificCausativeSource === parent);
+    assert.equal(honorific.honorificCausativeFormationId, formation);
     const capture = owner.requestFor(honorific);
     assert.ok(capture);
     assert.equal(capture.dependencies[0], parent);
@@ -96,6 +98,8 @@ test('construction replay reissues the honorific causative from the exact neutra
     assert.equal(result.normalizedRequest.tense, tense);
     const [replayedParent] = fresh.classicalPortableMake.requestFor(result).dependencies;
     assert.equal(replayedParent.normalizedRequest.tense, 'present');
+    assert.ok(result.exactHonorificCausativeSource === replayedParent);
+    assert.equal(result.honorificCausativeFormationId, formation);
     assert.equal(fresh.classicalPortableMake.requestFor(replayedParent).serialized,
       owner.requestFor(parent).serialized);
     assert.ok(fresh.classicalPortableMake.requestFor(result).serialized.includes(formation));
