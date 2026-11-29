@@ -7719,8 +7719,8 @@ input[type="submit"]:hover {
 }
 
 .error {
-  border: 2px solid #c9453b;
-  box-shadow: 0 0 0 3px rgba(201, 69, 59, 0.15);
+  border: 1px solid var(--workbench-invalid-line);
+  background: var(--workbench-invalid-soft);
 }
 
 .shake {
@@ -8154,6 +8154,12 @@ input[type="submit"]:hover {
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
+}
+
+.conjugation-value--no-output.conjugation-input-error {
+  background: var(--workbench-invalid-soft);
+  border-color: var(--workbench-invalid-line);
+  color: var(--workbench-invalid);
 }
 
 .tense-grid {
@@ -15634,6 +15640,12 @@ body.is-language-classical #classical-authority-panel .classical-relational-nnc-
 /* Classical Nahuatl Workbench surface.
    This layer owns presentation and navigation only. Canonical Source,
    Grammar, and Result authority remains in the existing typed runtime. */
+:root {
+  --workbench-invalid: #84372f;
+  --workbench-invalid-line: #a94a3e;
+  --workbench-invalid-soft: #fff5f2;
+}
+
 body.is-language-classical {
   --workbench-canvas: #f2f0e8;
   --workbench-paper: #fffef9;
@@ -15648,9 +15660,6 @@ body.is-language-classical {
   --workbench-focus: #b84d25;
   --workbench-pending: #8a4b12;
   --workbench-pending-soft: #fff2de;
-  --workbench-invalid: #84372f;
-  --workbench-invalid-line: #a94a3e;
-  --workbench-invalid-soft: #fff5f2;
   --workbench-control-height: 42px;
   --workbench-control-radius: 8px;
   --workbench-panel-radius: 14px;
@@ -15719,6 +15728,8 @@ body.is-language-classical .classical-bootstrap-status[hidden] {
   display: none;
 }
 
+body.is-language-classical .classical-source-parts__field:not(.is-conflicting) .classical-source-parts__input[aria-invalid="true"],
+body.is-language-classical #classical-transcription-source-input[aria-invalid="true"],
 body.is-language-classical .classical-bootstrap-status.is-error {
   border-color: var(--workbench-invalid-line);
   background: var(--workbench-invalid-soft);
