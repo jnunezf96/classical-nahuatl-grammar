@@ -76,6 +76,11 @@ export function exportClauseContextReloadNode(r,v,visit) {
     return {type: "clause:guard-order", visible: visit(v.visiblePrincipalClause),
       quote: visit(v.supplementClause), speechDirectness: v.speechDirectness};
   }
+  if (r.isClassicalNahuatlDeletedPrincipalFrame?.(v) === true && v.capitanQuote === true) {
+    return {type: "clause:capitan-quote", visible: visit(v.visiblePrincipalClause),
+      deleted: visit(v.deletedPrincipalClause), quote: visit(v.supplementClause),
+      relation: visit(v.deletedSupplementationFrame)};
+  }
   if(r.isClassicalNahuatlSupplementationFrame?.(v)===true) {
     const inputs=r.getClassicalNahuatlSupplementationReloadInputs(v);need(inputs&&exact(inputs.options,RELATION));
     return {type:'clause:supplementation',principal:visit(inputs.principalClause),supplement:visit(inputs.supplementClause),
@@ -172,6 +177,17 @@ export function replayClauseContextReloadNode(r,n,prior) {
       const request = {operationKind: "deleted-principal", visiblePrincipalClause, supplementClause,
         options: {deletionKind: `${n.speechDirectness}-guard-ambiguous-head`, speechDirectness: n.speechDirectness}};
       return r.executeClassicalGrammarApplicationRequest({operationId: "sentence:supplementation", args: [request]})?.canonicalResult;
+    }
+    if (n?.type === "clause:capitan-quote") {
+      need(exact(n, ["type", "visible", "deleted", "quote", "relation"]));
+      const request = {operationKind: "deleted-principal", visiblePrincipalClause: prior(n.visible),
+        deletedPrincipalClause: prior(n.deleted), supplementClause: prior(n.quote),
+        options: {deletionKind: "saying", speechDirectness: "direct",
+          deletedSupplementationFrame: prior(n.relation)}};
+      const result = r.executeClassicalGrammarApplicationRequest({
+        operationId: "sentence:supplementation", args: [request],
+      })?.canonicalResult;
+      return result?.capitanQuote === true ? result : null;
     }
     if(n?.type==='clause:supplementation') {
       need(exact(n,['type','principal','supplement','options'])&&prior(n.principal)&&prior(n.supplement)&&exact(n.options,RELATION));

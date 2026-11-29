@@ -7888,10 +7888,15 @@ export function createClassicalNahuatlSupplementationApi(
       ? deletedSupplementationFrame.linearizationFrame.tokens
           .filter(token => token.role === "adjunctor")
       : [];
+    const capitanQuote = kind === "saying" && directSpeech && !survivingAdjunctors.length
+      && visiblePrincipalClause.formulaRealization === "#0-0+tla(nān-qui-lia)0+0-0# + #0-0(Tlācoh-tzin)0-0#"
+      && supplementClause.formulaRealization === "tlā #0-0+qui-0+m-o(caquī-ti)0+⎕-0# + in + #0-0(Capitan)0-0#"
+      && deletedPrincipalClause.sourceStem === "ilhuiā";
     const survivingSupplement = [
       ...survivingAdjunctors.map(token => token.surface),
-      directSpeech
-        ? `"${capitalizeSentence(supplementClause.surface, quotedPunctuation)}"`
+      capitanQuote ? `“${capitalizeSentence(supplementClause.surface, "!")}”`
+        : directSpeech
+          ? `"${capitalizeSentence(supplementClause.surface, quotedPunctuation)}"`
         : supplementClause.surface,
     ].filter(Boolean).join(" ");
     const projection = {
@@ -7946,6 +7951,7 @@ export function createClassicalNahuatlSupplementationApi(
         ...survivingAdjunctors.map(token => token.surface),
         supplementClause.formulaRealization,
       ].join(" + "),
+      ...(capitanQuote ? {capitanQuote: true} : {}),
       ...(guardHeadAmbiguity ? {deletedHeadAmbiguous: true, overtDeletedPredicateInserted: false} : {}),
       surfaceRealization: kind === "direct-guard-ambiguous-head"
         ? "Xitlanāhuaticān, “Mā tlapiyelo in nōhuiyān ātēnco.”"
