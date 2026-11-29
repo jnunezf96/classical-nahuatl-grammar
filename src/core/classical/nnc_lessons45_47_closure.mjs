@@ -1090,7 +1090,8 @@ function buildRelationalPredicate(targetObject, sourceFrame) {
   const sourceStem = sourceFrame.predicateStemFrame.sourceEmbedStem
     || sourceFrame.predicateStemFrame.sourceStem;
   const targetStem = sourceFrame.predicateStemFrame.downstreamTargetStem;
-  const matrix = stem.classicalMatrix;
+  const matrix = sourceFrame.predicateStemFrame.sourceMatrixStem === "tlān" && stem.stemId === "tlan-bottom"
+    ? "tlān" : stem.classicalMatrix;
 
   if (constructionKind === "compound-embed") {
     if (sourceFrame.huanYolquiAbsolutiveLexicalization === true) {
@@ -1348,10 +1349,15 @@ function buildRelationalPredicate(targetObject, sourceFrame) {
     operationTrace.push("embed-relational-stem-in-affective", "validate-adverbiality-with-final-co");
   }
 
+  const firstOccasion = stem.stemId === "pa-frequency" && option === OPTION.TWO
+    && sourceFrame.sourceKind === "quantitive" && sourceStem === "ach-to"
+    && sourceFrame.subjectMode === "adverbialized" && sourceFrame.state === STATE.ABSOLUTIVE
+    && affective === "none";
   return buildPredicateRecord({
     predicateSegments,
     operationId,
     operationTrace,
+    ...(firstOccasion ? {nounConnector: "⎕"} : {}),
   });
 }
 
@@ -2608,11 +2614,19 @@ function buildSourceFrame(
     if (option !== OPTION.ONE && sourceMode !== "embed-matrix") {
       return { diagnostics: ["relational-compound-source-requires-embed-matrix"], normalized, stem };
     }
-    if (
+    const foot = upstreamSourceCarrier?.ownerResult;
+    const licensedLongUnderfootMatrix = stem.stemId === "tlan-bottom" && option === OPTION.TWO
+      && normalized.state === STATE.ABSOLUTIVE && normalized.subjectMode === "adverbialized"
+      && sourceMatrixStem === "tlān" && !sourceCompositionFrame
+      && upstreamSourceCarrier?.ownerOperationId === "nnc:ordinary"
+      && targetObject.isClassicalNahuatlOrdinaryNncResult?.(foot) === true
+      && foot.sourceFrame.stem === "icxi" && foot.sourceFrame.sourceClass === "tl-1-b"
+      && foot.sourceFrame.supportiveInitialI === true;
+    if (!licensedLongUnderfootMatrix && (
       sourceCompositionFrame
         ? sourceCompositionFrame.root.matrix.headStem !== expectedMatrixStem
         : sourceMatrixStem !== expectedMatrixStem
-    ) {
+    )) {
       return { diagnostics: ["relational-source-matrix-mismatch"], normalized, stem };
     }
     if (option !== OPTION.ONE && !sourceEmbedStem && normalized.sourceKind !== "interrogative-empty") {

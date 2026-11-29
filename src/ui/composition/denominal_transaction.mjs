@@ -51,7 +51,20 @@ export function issueDenominalSnapshot(scope,{ingress,binding=null,request,sourc
   declared=immutable(request,refs);
   inventory=owner.getClassicalNahuatlDenominalVncOperationPathInventory(inventoryRequest);
   if(owner.isClassicalNahuatlDenominalVncOperationPathInventory?.(inventory)!==true)return null;
-  if(binding){const path=inventory.pathChoices.find(p=>p.pathChoiceId===binding.selectedOwnerChoices?.['classical-denominal-vnc-operation-path']);if(!path||path.operationId!==binding.selectedOwnerChoices?.['classical-denominal-vnc-operation']||!same(path.operationPath,declared.operationPath)||!same(path.classChoices,declared.classChoices)||declared.classChoice&&path.finalClassChoice!==declared.classChoice||declared.operationId&&declared.operationId!==path.operationId)return null;}
+  if (binding) {
+   const operationKey = 'classical-denominal-vnc-operation';
+   const pathKey = 'classical-denominal-vnc-operation-path';
+   const ownerOperation = binding.selectedOwnerChoices?.[operationKey] || '';
+   const ownerPath = binding.selectedOwnerChoices?.[pathKey] || '';
+   if (ownerPath) {
+    const path = inventory.pathChoices.find(candidate => candidate.pathChoiceId === ownerPath);
+    if (!path || path.operationId !== ownerOperation || !same(path.operationPath,declared.operationPath)
+     || !same(path.classChoices,declared.classChoices) || declared.classChoice && path.finalClassChoice !== declared.classChoice
+     || declared.operationId && declared.operationId !== path.operationId) return null;
+   } else if (declared.operationPath?.length || declared.classChoice || Object.keys(declared.classChoices || {}).length
+    || declared.operationId && (declared.operationId !== ownerOperation
+     || !inventory.operationOptions.some(option => option.operationId === ownerOperation))) return null;
+  }
   const selectedPath=inventory.pathChoices.find(path=>
    same(path.operationPath,declared.operationPath)&&(!declared.operationId||path.operationId===declared.operationId)
    &&(!declared.classChoice||path.finalClassChoice===declared.classChoice)
@@ -61,7 +74,8 @@ export function issueDenominalSnapshot(scope,{ingress,binding=null,request,sourc
  }catch{return null;}
  if(binding&&preview.authorizationStatus==='authorized'&&preview.sourceFrame?.canonicalNncResult!==scope.source)return null;
  const retained=owner.isClassicalNahuatlDenominalVncResultFrame?.(preview)===true?owner.getClassicalNahuatlDenominalReloadInputs?.(preview):null;
- const ready=Boolean(retained&&preview.authorizationStatus==='authorized');
+ const ready=Boolean(retained&&preview.authorizationStatus==='authorized'
+  && (!binding || binding.selectedOwnerChoices?.['classical-denominal-vnc-operation-path']));
  if(ready){
   const seed={};for(const [i,value] of (retained.objectPeople||[]).entries())if(i<2)seed[`classical-denominal-vnc-result-object-${i+1}`]=value;
   if(retained.verbalStemPreparationFrame)seed['classical-denominal-vnc-stem-shape']=retained.verbalStemPreparationFrame.stemShape;

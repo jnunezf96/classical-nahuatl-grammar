@@ -160,6 +160,58 @@ const RELATIONAL_O_A_TRANSITIVE_STEMS = Object.freeze([
   "cal-pan",
   "tequi-pan",
 ]);
+const RELATIONAL_CARRY_AND_CONTACT_OPERATIONS = Object.freeze(["relational-o-a-transitive", "relational-huia"]);
+
+const SIGNED_RELATIONAL_VERBALIZATION_PROFILES = deepFreeze({
+  "quech-pan": {
+    embedStem: "quech", embedClass: "tli-1",
+    operations: RELATIONAL_CARRY_AND_CONTACT_OPERATIONS,
+    objectKind: "non-specific-nonhuman", reading: "carry something on the shoulders",
+  },
+  "tequi-pan": {
+    embedStem: "tequi", embedClass: "tl-1-a",
+    operations: ["relational-o-a-intransitive", "relational-o-a-transitive"], objectKind: "", reading: "work",
+    transitive: {
+      objectKind: "non-specific-nonhuman", reading: "work on something", governor: "applicative",
+      alternateObjectKind: "non-specific-human", alternateReading: "work for someone",
+    },
+  },
+  "icxi-pan": {
+    embedStem: "icxi", embedClass: "tl-1-b", initialI: "supportive", documentaryNounConnector: "0",
+    operations: ["relational-huia"],
+    objectKind: "non-specific-nonhuman", reading: "walk on something on foot; go on foot",
+  },
+  "icxi-tlān": {
+    embedStem: "icxi", embedClass: "tl-1-b", initialI: "supportive", stemId: "tlan-bottom",
+    operations: ["relational-huia"], terminalStem: "icxi-tlan",
+    objectKind: "non-specific-human", reading: "trip someone",
+  },
+  "ach-to-pa": {
+    embedStem: "ach-to", stemId: "pa-frequency", sourceConnector: "⎕",
+    operations: ["relational-huia"],
+    objectKind: "non-specific-nonhuman", reading: "be the first to do something",
+  },
+  "cuauh-t-icpa-c": {
+    embedStem: "cuahui", embedClass: "tl-2-b-i", stemId: "icpac-top", option: "option-three",
+    operations: ["relational-huia"],
+    objectKind: "non-specific-human", reading: "knock someone down out of a tree",
+  },
+  "cal-pan": {
+    embedStem: "cal", embedClass: "tli-1",
+    operations: ["relational-o-a-transitive"],
+    objectKind: "non-specific-human", reading: "go from house to house",
+  },
+});
+
+function getRelationalVerbalizationChoices(profile, operationId) {
+  if (!profile?.operations.includes(operationId)) return null;
+  if (operationId === "relational-o-a-intransitive") return {readings: {"": profile.reading}};
+  const coordinate = operationId === "relational-o-a-transitive" ? profile.transitive || profile : profile;
+  const governor = coordinate.governor || (operationId === "relational-huia" ? "applicative" : "directive");
+  const readings = {[coordinate.objectKind]: coordinate.reading};
+  if (coordinate.alternateObjectKind) readings[coordinate.alternateObjectKind] = coordinate.alternateReading;
+  return {readings, governor};
+}
 const RELATIONAL_O_A_INTRANSITIVE_STEMS = Object.freeze(["tequi-pan"]);
 const RELATIONAL_HUIA_STEMS = Object.freeze([
   "quech-pan",
@@ -649,6 +701,9 @@ function normalizeSourceRequest(request = {}, exactNncBinding = null) {
   const exact = exactNncBinding?.authorizationStatus === "authorized";
   const exactPossessor = exact ? exactNncBinding.possessor : request.possessor;
   const possessorPerson = normalizePerson(exactPossessor);
+  const relationalChoices = getRelationalVerbalizationChoices(
+    exactNncBinding?.canonicalNncSourceProjection?.relationalVerbalizationProfile,
+    request.operationId || request.operationPath?.[0]);
   return deepFreeze({
     nounStem: exact
       ? exactNncBinding.nounStem
@@ -709,7 +764,15 @@ function normalizeSourceRequest(request = {}, exactNncBinding = null) {
       : normalizePerson(request.sourceSubject) || "3sg",
     mood: key(request.mood || "indicative"),
     tense: key(request.tense || "present"),
-    objectPeople: Array.isArray(request.objectPeople)
+    objectPeople: relationalChoices
+      && !request.objectPerson && !request.secondObjectPerson && !request.objectPeople?.length
+      ? Object.keys(relationalChoices.readings).slice(0, 1).filter(Boolean)
+      : exactNncBinding?.canonicalNncSourceProjection?.cuitlaHuiaCarrier
+      && (request.operationId === "applicative-huia-double-object"
+        || request.operationPath?.[0] === "applicative-huia-double-object")
+      && !request.objectPerson && !request.secondObjectPerson && (request.objectPeople?.length || 0) <= 1
+      ? [key(request.objectPeople?.[0] || "non-specific-nonhuman"), "reflexive"]
+      : Array.isArray(request.objectPeople)
       ? request.objectPeople.map(key)
       : [key(request.objectPerson || "3sg"), key(request.secondObjectPerson || "3sg")],
     outputScope: key(request.outputScope || "single"),
@@ -1033,19 +1096,22 @@ function isOperationApplicable(spec, sourceFrame) {
         && sourceFrame.sourceState === "possessive"
         && sourceFrame.possessorPerson
         && sourceFrame.sourceSubject
-        && nounStem === "cuitla";
+        && Boolean(sourceFrame.canonicalNncSourceProjection?.cuitlaHuiaCarrier || nounStem === "cuitla");
     case "adverbial-huia":
       return sourceFrame.sourceKind === "adverbial-nounstem"
         && ADVERBIAL_HUIA_STEMS.includes(nounStem);
     case "relational-o-a-transitive":
       return sourceFrame.sourceKind === "relational-compound-or-predicate"
-        && RELATIONAL_O_A_TRANSITIVE_STEMS.includes(nounStem);
+        && (sourceFrame.canonicalNncSourceProjection?.relationalVerbalizationProfile?.operations.includes(spec.id)
+          || RELATIONAL_O_A_TRANSITIVE_STEMS.includes(nounStem));
     case "relational-o-a-intransitive":
       return sourceFrame.sourceKind === "relational-compound-or-predicate"
-        && RELATIONAL_O_A_INTRANSITIVE_STEMS.includes(nounStem);
+        && (sourceFrame.canonicalNncSourceProjection?.relationalVerbalizationProfile?.operations.includes(spec.id)
+          || RELATIONAL_O_A_INTRANSITIVE_STEMS.includes(nounStem));
     case "relational-huia":
       return sourceFrame.sourceKind === "relational-compound-or-predicate"
-        && RELATIONAL_HUIA_STEMS.includes(nounStem);
+        && (sourceFrame.canonicalNncSourceProjection?.relationalVerbalizationProfile?.operations.includes(spec.id)
+          || RELATIONAL_HUIA_STEMS.includes(nounStem));
     case "transitive-i-a":
       return (sourceFrame.sourceKind === "nounstem-plus-stock-i"
         || sourceFrame.canonicalNncSourceProjection?.signedTransitiveStockI === true)
@@ -1125,10 +1191,12 @@ function buildTargetStem(spec, sourceFrame, huiBoundaryFrame = null) {
       return join(nounStem, "o", "ā");
     case "applicative-huia-use":
     case "applicative-huia-produce":
+      return join(nounStem, "huiā");
     case "applicative-huia-double-object":
+      return join(sourceFrame.canonicalNncSourceProjection?.cuitlaHuiaCarrier || nounStem, "huiā");
     case "adverbial-huia":
     case "relational-huia":
-      return join(nounStem, "huiā");
+      return join(sourceFrame.canonicalNncSourceProjection?.relationalVerbalizationProfile?.terminalStem || nounStem, "huiā");
     case "o-a-to-i-l-huia":
       return join(stripFinalMorpheme(stripFinalMorpheme(priorStem, "ā"), "o"), "i", "l", "huiā");
     case "o-a-to-a-l-huia":
@@ -1214,6 +1282,20 @@ function getDenominalSingleObjectValues(spec,sourceFrame) {
 }
 function buildObjectRequests(spec, source, sourceFrame = null) {
   const people = source.objectPeople;
+  const relational = getRelationalVerbalizationChoices(
+    sourceFrame?.canonicalNncSourceProjection?.relationalVerbalizationProfile, spec.id);
+  if (relational) {
+    return relational.governor ? [{objectId: "denominal-object-1", objectKind: people[0], objectPerson: "",
+      governor: relational.governor, derivationalLevel: 1}] : [];
+  }
+  if (spec.id === "applicative-huia-double-object" && sourceFrame?.canonicalNncSourceProjection?.cuitlaHuiaCarrier) {
+    return [
+      {objectId: "source-object-1", objectKind: people[0], objectPerson: "",
+        governor: "directive", derivationalLevel: 1},
+      {objectId: "source-object-2", objectKind: "reflexive", objectPerson: source.subject,
+        governor: "applicative", derivationalLevel: 2},
+    ];
+  }
   if (!spec.objectCount) return [];
   if (spec.objectCount === 1) {
     const reflexive = people[0] === "reflexive";
@@ -1277,7 +1359,13 @@ function buildObjectRequests(spec, source, sourceFrame = null) {
 }
 
 function buildFiniteRequest(operationFrame, source, generatedPossessorInitialI = false) {
-  const sourceObjectRequests = operationFrame.objectRequests;
+  const exactCuitla = operationFrame.operationId === "applicative-huia-double-object"
+    && operationFrame.sourceFrame.canonicalNncSourceProjection?.cuitlaHuiaCarrier;
+  const sourceObjectRequests = exactCuitla
+    ? operationFrame.objectRequests.map((object, index) => index === 0
+      ? {...object, objectKind: object.objectKind.replace("non-specific-", "nonspecific-")}
+      : object)
+    : operationFrame.objectRequests;
   const singleReflexiveObject = sourceObjectRequests.length === 1
     && sourceObjectRequests[0].objectKind === "reflexive";
   const nominal = operationFrame.sourceFrame.canonicalNncSourceProjection;
@@ -1294,6 +1382,7 @@ function buildFiniteRequest(operationFrame, source, generatedPossessorInitialI =
     verbClass: operationFrame.targetClass,
     sourceValence: singleReflexiveObject
       ? "mainline-reflexive"
+      : exactCuitla ? "multiple-object"
       : sourceObjectRequests.length === 1
         && sourceObjectRequests[0].objectKind === "non-specific-nonhuman"
         ? "projective-nonhuman"
@@ -1308,6 +1397,9 @@ function buildFiniteRequest(operationFrame, source, generatedPossessorInitialI =
       ? sourceObjectRequests[0].objectPerson
       : "",
     sourceObjectRequests,
+    ...(nominal?.relationalVerbalizationProfile
+      && nominal.predicateStem === "icxi-pan" && operationFrame.operationId === "relational-huia"
+      ? {tlaFusion: true} : {}),
     sourceInitialISelection: includedPossessorInitialI || generatedPossessorInitialI
       ? "real" : source.sourceInitialISelection,
     // This Source is the newly formed verb, not the nominal Source whose
@@ -1444,7 +1536,8 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
       subject: options(["1sg", "2sg", "3sg", "1pl", "2pl", "3pl"]),
       mood: options(CLASSICAL_NAHUATL_VNC_SEMANTIC_MOODS),
       tense: options(CLASSICAL_NAHUATL_VNC_SEMANTIC_TENSES_BY_MOOD[selections?.mood || "indicative"] || []),
-      ...(selected?.controlRequirements.resultObjectPeople ? {objectPerson: options([...selected.controlRequirements.resultObjectKinds, "1sg", "2sg", "3sg", "1pl", "2pl", "3pl"])} : {})};
+      ...(selected?.controlRequirements.resultObjectPeople
+        ? {objectPerson: options(selected.controlRequirements.resultObjectValues)} : {})};
     const mismatch = Object.entries(selections || {}).find(([field, value]) =>
       !projection[field]?.some(option => option.optionId === value));
     const requiredChoiceIds = validSource && !invalid && !mismatch
@@ -1618,6 +1711,39 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
       compoundContinuationProjections.set(result, projection);
       return projection;
     }
+    const carrier = result?.sourceFrame?.upstreamSourceCarrier;
+    const embed = carrier?.ownerResult;
+    const stem = result?.typedSlotFrame?.slots?.predicate?.stem;
+    const profile = SIGNED_RELATIONAL_VERBALIZATION_PROFILES[stem];
+    if (profile && targetObject.isClassicalNahuatlRelationalResult?.(result) === true
+      && result.stemId === (profile.stemId || "pan-surface-time") && result.option === (profile.option || "option-two")
+      && result.predicateState === "absolutive" && result.formulaSlots?.subjectMode === "adverbialized"
+      && (profile.sourceConnector ? result.typedSlotFrame.slots.number.num1 === profile.sourceConnector
+        : ["0", "Ø"].includes(result.typedSlotFrame.slots.number.num1))
+      && (profile.stemId === "pa-frequency"
+        ? result.sourceFrame.sourceKind === "quantitive"
+          && result.sourceFrame.predicateStemFrame?.sourceEmbedStem === profile.embedStem
+        : carrier?.ownerOperationId === "nnc:ordinary"
+          && targetObject.isClassicalNahuatlOrdinaryNncResult?.(embed) === true
+          && embed.sourceFrame?.stem === profile.embedStem && embed.sourceFrame?.sourceClass === profile.embedClass
+          && (!profile.initialI || embed.sourceFrame.supportiveInitialI === true))) {
+      const previous = compoundContinuationProjections.get(result);
+      if (previous) return previous;
+      const projection = deepFreeze({
+        nncType: "relational-verbalization", relationalVerbalizationProfile: profile,
+        canonicalResultFrame: result, canonicalSourceFrame: result.sourceFrame,
+        canonicalOperationFrame: result.operationFrame, typedSlotFrame: result.typedSlotFrame,
+        predicateStem: result.typedSlotFrame.slots.predicate.stem,
+        subjectParticipantFrame: result.typedSlotFrame.slots.subject.participantFrame,
+        subjectAgreement: result.typedSlotFrame.slots.subject.subject,
+        exactRelationalSourceCarrier: carrier, documentaryNounConnector: profile.documentaryNounConnector || "⎕",
+        sourceInitialISelection: profile.initialI || "",
+        sourceKind: "relational-compound-or-predicate", sourceNounClass: "zero", state: "absolutive",
+        projectionRole: "read-only-source-constituents", continuationMode: "licensed-operation-only",
+      });
+      compoundContinuationProjections.set(result, projection);
+      return projection;
+    }
     const ordinary = targetObject.getClassicalNahuatlNncContinuationSourceConstituents?.(result);
     if (ordinary?.nncType === "ordinary" && ordinary.state === "absolutive"
       && ordinary.stemOperation?.predicateFormation === "source-stem"
@@ -1625,6 +1751,15 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
       const previous = compoundContinuationProjections.get(result);
       if (previous) return previous;
       const projection = deepFreeze({...ordinary, signedTransitiveStockI: true, sourceInitialISelection: "supportive"});
+      compoundContinuationProjections.set(result, projection);
+      return projection;
+    }
+    if (ordinary?.nncType === "ordinary" && ordinary.state === "possessive"
+      && ordinary.canonicalSourceFrame?.stem === "cuitla"
+      && ordinary.canonicalSourceFrame.sourceClass === "tl-2-b-a" && ordinary.predicateStem === "cuitl") {
+      const previous = compoundContinuationProjections.get(result);
+      if (previous) return previous;
+      const projection = deepFreeze({...ordinary, cuitlaHuiaCarrier: ordinary.canonicalSourceFrame.stem});
       compoundContinuationProjections.set(result, projection);
       return projection;
     }
@@ -1741,7 +1876,7 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
       });
     }
     const temporal = projection.nncType === "temporal-segment-compound";
-    if (projection.nncType !== "ordinary" && !temporal) {
+    if (projection.nncType !== "ordinary" && !temporal && !projection.relationalVerbalizationProfile) {
       return deepFreeze({
         authorizationStatus: "blocked",
         blockReason: "denominal-exact-nnc-source-rank-not-supported",
@@ -1763,9 +1898,10 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
       ? sourceKind === "possessive-nnc-predicate"
       : ["nounstem", "nounroot-or-stem-as-root", ...(projection.sourceKind === "deverbal-yo-nounstem" ? ["deverbal-yo-nounstem"] : []),
         ...(projection.signedTransitiveStockI ? ["nounstem-plus-stock-i"] : []),
-        ...(temporal ? ["temporal-compound-nounstem"] : [])].includes(sourceKind);
+        ...(temporal ? ["temporal-compound-nounstem"] : []),
+        ...(projection.relationalVerbalizationProfile ? ["relational-compound-or-predicate"] : [])].includes(sourceKind);
     const sourceSubject = normalizePerson(
-      projection.subjectParticipantFrame?.agreement
+      projection.subjectParticipantFrame?.agreement || projection.subjectAgreement
     );
     if (!nounStem || !baseSourceKind || !sourceKindSupported || !sourceSubject) {
       return deepFreeze({
@@ -2112,6 +2248,22 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
         { sourceFrame: inventory.sourceFrame, selectedOperationId: operationId }
       );
     }
+    const relationalProfile = inventory.sourceFrame.canonicalNncSourceProjection?.relationalVerbalizationProfile;
+    const relational = getRelationalVerbalizationChoices(relationalProfile, spec.id);
+    const relationalObject = source.objectPeople[0] || "";
+    if (relationalProfile && (!relational || !Object.hasOwn(relational.readings, relationalObject)
+      || source.objectPeople.length !== (relational.governor ? 1 : 0))) {
+      return blocked("classical-nahuatl-denominal-vnc-operation-frame",
+        "relational-verbalization-object-mismatch", {sourceFrame: inventory.sourceFrame});
+    }
+    const exactCuitla = spec.id === "applicative-huia-double-object"
+      && inventory.sourceFrame.canonicalNncSourceProjection?.cuitlaHuiaCarrier;
+    if (exactCuitla && (source.possessorPerson !== source.subject || source.objectPeople.length !== 2
+      || !["non-specific-nonhuman", "non-specific-human"].includes(source.objectPeople[0])
+      || source.objectPeople[1] !== "reflexive")) {
+      return blocked("classical-nahuatl-denominal-vnc-operation-frame",
+        "cuitla-huia-requires-reflexive-holder-and-nonspecific-object", {sourceFrame: inventory.sourceFrame});
+    }
     if ((spec.id === "applicative-huia-double-object" || spec.family.startsWith("ti-a-causative-double-"))
       && source.objectPeople[1] === "reflexive"
       && source.possessorPerson !== source.subject) {
@@ -2165,7 +2317,12 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
           ? "one-derived-object-function"
           : "no-object-function",
       classPolicy: spec.classPolicy,
-      semanticReading: getCausativeTlaReadings(spec, inventory.sourceFrame)?.[objectRequests[0]?.objectKind]
+      semanticReading: relational
+        ? relational.readings[relationalObject]
+        : exactCuitla
+        ? (objectRequests[0].objectKind === "non-specific-human"
+          ? "take care or charge of someone" : "take care or charge of something")
+        : getCausativeTlaReadings(spec, inventory.sourceFrame)?.[objectRequests[0]?.objectKind]
         || (selected.semanticReadings.length === 1
           ? selected.semanticReadings[0]
           : key(request.semanticReading)),
@@ -2276,6 +2433,8 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
     function buildRootRequest(spec) {
       const temporalSource = exactNncBinding?.sourceKind === "temporal-compound-nounstem";
       if (temporalSource && spec.id !== "temporal-tia") return null;
+      const relationalProfile = exactNncBinding?.canonicalNncSourceProjection?.relationalVerbalizationProfile;
+      if (relationalProfile && !relationalProfile.operations.includes(spec.id)) return null;
       if (exactNncBinding?.canonicalBoundNominalSourceFrame
         && !exactNncBinding.canonicalBoundNominalSourceFrame.lexicalAnalysis.initialOperationIds.includes(spec.id)) return null;
       if (exactNncBinding?.verbalStemPreparationFrame && spec.id !== exactNncBinding.verbalStemPreparationFrame.operationId) return null;
@@ -2290,7 +2449,8 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
             exactNncBinding.sourceState === "absolutive"
             && !["nounstem", "nounroot-or-stem-as-root", ...(exactNncBinding.sourceKind === "deverbal-yo-nounstem" ? ["deverbal-yo-nounstem"] : []),
               ...(exactNncBinding.canonicalNncSourceProjection?.signedTransitiveStockI ? ["nounstem-plus-stock-i"] : []),
-              ...(temporalSource ? ["temporal-compound-nounstem"] : [])].includes(
+              ...(temporalSource ? ["temporal-compound-nounstem"] : []),
+              ...(relationalProfile ? ["relational-compound-or-predicate"] : [])].includes(
               spec.sourceKind
             )
           )
@@ -2430,8 +2590,14 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
       const includedPossessor = operationPath.includes(
         "included-possessor-ti"
       );
+      const exactCuitla = operationFrame.operationId === "applicative-huia-double-object"
+        && operationFrame.sourceFrame.canonicalNncSourceProjection?.cuitlaHuiaCarrier;
+      const relational = getRelationalVerbalizationChoices(
+        operationFrame.sourceFrame.canonicalNncSourceProjection?.relationalVerbalizationProfile, operationFrame.operationId);
+      const relationalKinds = relational?.governor ? Object.keys(relational.readings) : null;
+      const fixedObjectKinds = exactCuitla ? ["non-specific-nonhuman", "non-specific-human"] : relationalKinds;
       const sourceProjectedDoubleObject =
-        SOURCE_PROJECTED_DOUBLE_OBJECT_OPERATION_IDS.includes(
+        !exactCuitla && SOURCE_PROJECTED_DOUBLE_OBJECT_OPERATION_IDS.includes(
           operationSpecRecord.id
         );
       const causativeTlaReadings = getCausativeTlaReadings(operationSpecRecord, operationFrame.sourceFrame);
@@ -2450,7 +2616,8 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
         includedPossessorSourceFacts,
         includedPossessorFiniteContext: includedPossessor && operationFrame.operationId === "included-possessor-ti",
         resultSubject: true,
-        resultObjectKinds: operationFrame.objectCount === 1
+        ...(exactCuitla ? {resultSubjectFixed: operationFrame.sourceFrame.possessorPerson} : {}),
+        resultObjectKinds: fixedObjectKinds || (operationFrame.objectCount === 1
           ? causativeTlaReadings
             ? Object.keys(causativeTlaReadings)
             : operationSpecRecord.id === "applicative-huia-use" || operationFrame.causativeFormationFrame
@@ -2461,9 +2628,10 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
             : (operationSpecRecord.id === "intransitive-tla-ti-a-causative" && isBoundFireTlaContinuation(operationFrame.sourceFrame))
               || hasBoundRootLiaObject(operationSpecRecord, operationFrame.sourceFrame)
               ? ["non-specific-nonhuman"] : operationFrame.sourceFrame.affectiveMatrixSourceFrame?.causativeObjectKinds || []
-          : [],
-        resultObjectValues: operationFrame.objectCount === 1 ? getDenominalSingleObjectValues(operationSpecRecord,operationFrame.sourceFrame) : ["1sg","2sg","3sg","1pl","2pl","3pl"],
-        resultObjectPeople: sourceProjectedDoubleObject
+          : []),
+        resultObjectKindsOnly: Boolean(fixedObjectKinds),
+        resultObjectValues: fixedObjectKinds || (operationFrame.objectCount === 1 ? getDenominalSingleObjectValues(operationSpecRecord,operationFrame.sourceFrame) : ["1sg","2sg","3sg","1pl","2pl","3pl"]),
+        resultObjectPeople: exactCuitla ? 1 : relational ? Number(relationalKinds?.length > 1) : sourceProjectedDoubleObject
           ? 0
           : operationSpecRecord.objectCount,
         resultPossessorRelation: sourceProjectedDoubleObject,
@@ -3193,6 +3361,10 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
     for(const key of ["subject","mood","tense"])if(finite?.[key])fields[key]={...finite[key],requestPath:[key],authoredValue:request[key],selectedValue:request[key]||finite[key].selectedValue};
     const requirements=path?.controlRequirements;
     if(requirements){
+      if (requirements.resultSubjectFixed) {
+        fields.subject = denominalChoice(request, "subject", [requirements.resultSubjectFixed],
+          requirements.resultSubjectFixed, {editable: false});
+      }
       if(requirements.includedPossessorFiniteContext){
         const facts=includedPossessorFactsForSource(normalizeSourceRequest(request,resolveClassicalNahuatlDenominalExactNncBinding(request)));
         if(facts.authorizationStatus==="authorized"){
@@ -3206,7 +3378,12 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
       }
       if(requirements.sourcePossessor)fields.possessor=denominalChoice(request,"possessor",requirements.sourcePossessorValues,result.sourceFrame?.possessor);
       if(requirements.sourceSubject)fields.sourceSubject=denominalChoice(request,"sourceSubject",["1sg","2sg","3sg","1pl","2pl","3pl","3common"],result.sourceFrame?.sourceSubject);
-      for(let i=0;i<requirements.resultObjectPeople;i++)fields[`object${i+1}`]=denominalChoice(request,`object${i+1}`,requirements.resultObjectValues,request.objectPeople?.[i]||"3sg",{requestPath:["objectPeople",i]});
+      const defaultObject = requirements.resultObjectKindsOnly ? requirements.resultObjectValues[0] : "3sg";
+      for (let i = 0; i < requirements.resultObjectPeople; i++) {
+        fields[`object${i + 1}`] = denominalChoice(request, `object${i + 1}`,
+          requirements.resultObjectValues, request.objectPeople?.[i] || defaultObject,
+          {requestPath: ["objectPeople", i]});
+      }
       if(requirements.resultPossessorRelation)fields.object2=denominalChoice(request,"object2",requirements.resultPossessorRelationOptions,request.objectPeople?.[1]||"source-possessor",{requestPath:["objectPeople",1]});
     }
     for(const key of ["object1","object2"])if(fields[key])fields[key].options=fields[key].options.map(option=>{

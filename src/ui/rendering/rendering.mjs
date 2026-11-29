@@ -25783,7 +25783,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         exclamatory:exclamationControl?.checked===true};
     }
 
-    function syncClassicalDenominalNonspecificObjectOptions(control, allowedKinds = []) {
+    function syncClassicalDenominalNonspecificObjectOptions(control, allowedKinds = [], kindsOnly = false) {
       if (!control) return;
       for (const [value, label] of [["3common", "3 · nonanimate/common"], ["non-specific-human", "human nonspecific · tē"], ["non-specific-nonhuman", "nonhuman nonspecific · tla"], ["reflexive", "Same person as the subject"]]) {
         let option = Array.from(control.options || []).find(item => item.value === value);
@@ -25799,6 +25799,18 @@ export function createUiRenderingApi(targetObject = globalThis) {
           if (selected) {const invalid=targetObject.document.createElement("option");invalid.value=value;invalid.textContent=value;invalid.disabled=true;control.appendChild(invalid);control.value=value;}
         }
       }
+      for (const option of control.options) {
+        if (kindsOnly && !allowedKinds.includes(option.value) && !option.disabled && !option.hidden) {
+          option.disabled = true;
+          option.hidden = true;
+          option.dataset.denominalObjectKindFiltered = "true";
+        } else if (!kindsOnly && option.dataset.denominalObjectKindFiltered) {
+          option.disabled = false;
+          option.hidden = false;
+          delete option.dataset.denominalObjectKindFiltered;
+        }
+      }
+      if (kindsOnly && !allowedKinds.includes(control.value)) control.value = allowedKinds[0] || "";
     }
     function syncClassicalDenominalVerbalStemShape(selectedPathChoice = null) {
       const control = targetObject.document?.getElementById("classical-denominal-vnc-stem-shape");
@@ -26026,8 +26038,11 @@ export function createUiRenderingApi(targetObject = globalThis) {
       const objectControl = targetObject.document?.getElementById?.(
         "classical-denominal-vnc-result-object-1"
       );
-      if (Number(controlRequirements.resultObjectPeople || 0) > 0) syncClassicalDenominalNonspecificObjectOptions(objectControl,
-        controlRequirements.resultObjectValues || []);
+      if (Number(controlRequirements.resultObjectPeople || 0) > 0
+        || objectControl?.querySelector("option[data-denominal-object-kind-filtered]")) {
+        syncClassicalDenominalNonspecificObjectOptions(objectControl,
+          controlRequirements.resultObjectValues || [], controlRequirements.resultObjectKindsOnly === true);
+      }
       const possessorRelation = controlRequirements.resultPossessorRelation === true;
       const secondObjectControl = targetObject.document?.getElementById?.("classical-denominal-vnc-result-object-2");
       const secondObjectLabel = secondObjectControl?.closest("label")?.querySelector(".classical-rule-control__label");
@@ -29325,8 +29340,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
     }
     function getClassicalNominalConstructionDraftKind(binding) {
       if (binding?.operationId === "nnc:personal-name" && binding.exactResult) return "personal-name-nnc";
-      if (binding?.operationId === "vnc:denominal"
-        && binding.exactResult?.kind === "classical-nahuatl-numeral-day-compound-result") return "denominal-vnc";
+      if (binding?.operationId === "vnc:denominal" && binding.exactResult) return "denominal-vnc";
       return getClassicalNominalConstructionControlValue("classical-construction-operation", "none");
     }
     function collectClassicalNominalConstructionUiRequest(binding=null) {
@@ -31185,11 +31199,13 @@ export function createUiRenderingApi(targetObject = globalThis) {
             : "",
           }),
           objectPeople,
-          subject,
-          subjectPerson: getClassicalNominalConstructionControlValue("classical-rule-logic-vnc-subject-person", subject[0]),
-          subjectAnimacy: getClassicalNominalConstructionControlValue("classical-rule-logic-vnc-subject-animacy", "animate"),
-          subjectHumanness: getClassicalNominalConstructionControlValue("classical-rule-logic-vnc-subject-humanness", "human"),
-          subjectNumber: getClassicalNominalConstructionControlValue("classical-rule-logic-vnc-subject-number", subject.endsWith("pl") ? "plural" : "singular"),
+          ...(controlRequirements.resultSubjectFixed ? {subject: controlRequirements.resultSubjectFixed} : {
+            subject,
+            subjectPerson: getClassicalNominalConstructionControlValue("classical-rule-logic-vnc-subject-person", subject[0]),
+            subjectAnimacy: getClassicalNominalConstructionControlValue("classical-rule-logic-vnc-subject-animacy", "animate"),
+            subjectHumanness: getClassicalNominalConstructionControlValue("classical-rule-logic-vnc-subject-humanness", "human"),
+            subjectNumber: getClassicalNominalConstructionControlValue("classical-rule-logic-vnc-subject-number", subject.endsWith("pl") ? "plural" : "singular"),
+          }),
           mood: getClassicalNominalConstructionControlValue("classical-rule-logic-mood", "indicative"),
           tense: getClassicalNominalConstructionControlValue("classical-rule-logic-tense", "present"),
           outputScope: vncOutputScope,
@@ -45164,11 +45180,12 @@ export function createUiRenderingApi(targetObject = globalThis) {
       const stagedVncSelections = ["vnc:sentence-result", "vnc:application", "vnc:derivational-operation"].includes(current.operationId)
         ? vncSelections || getClassicalVncContinuationBindingSelections(current, {editedControl}) : null;
       stageClassicalRelationalResultBindingChoicePrompts(current);
-      if (current.operationId === "vnc:denominal"
-        && current.exactResult?.kind === "classical-nahuatl-numeral-day-compound-result") {
+      if (current.operationId === "vnc:denominal" && current.exactResult) {
         const construction = targetObject.document.getElementById("classical-construction-operation");
-        if (construction) construction.value = "denominal-vnc";
-        syncClassicalNominalConstructionControlVisibility("denominal-vnc");
+        if (construction?.value !== "denominal-vnc") {
+          if (construction) construction.value = "denominal-vnc";
+          syncClassicalNominalConstructionControlVisibility("denominal-vnc");
+        }
       }
       if (
         current.operationId === "vnc:denominal"
