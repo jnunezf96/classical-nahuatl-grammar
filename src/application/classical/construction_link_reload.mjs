@@ -9,12 +9,56 @@ function choicesFor(node, expected) {
   return expected.every(key => Object.hasOwn(choices, key)) ? choices : null;
 }
 
+function translateDirectionalLocation(runtime, { root, nodes }) {
+  if (root !== 1 || nodes.length !== 2) return null;
+  const [location, direction] = nodes;
+  if (nodes.some(node => node.operationId !== "nnc:relational" || node.inputRefs.length)
+    || location.slots.length || direction.slots.length !== 1
+    || direction.slots[0].roleId !== "location-parent" || direction.slots[0].nodeRef !== 0) return null;
+  const keys = ["stem-id", "possessor", "subject", "sentence-position"];
+  const read = (node, extra) => {
+    const profile = node.choices.some(choice => choice.choiceId === "source-profile");
+    const values = choicesFor(node, [...keys, ...extra, ...(profile ? ["source-profile"] : [])]);
+    return values && (!profile || values["source-profile"] === "typed") ? values : null;
+  };
+  const inner = read(location, ["location-stems"]);
+  const outer = read(direction, []);
+  const stems = inner?.["location-stems"];
+  if (inner?.["stem-id"] !== "co-c-specific-location" || outer?.["stem-id"] !== "pa-direction"
+    || !Array.isArray(stems) || ![2, 3].includes(stems.length)
+    || typeof stems[0] !== "string" || !stems[0] || !["c", "co"].includes(stems[1])
+    || (stems.length === 3 && stems[2] !== "body-part-stem")) return null;
+  const make = (values, source) => {
+    const request = {
+      state: "possessive", subjectMode: "adverbialized",
+      possessorId: values.possessor, subjectId: values.subject,
+      sentencePosition: values["sentence-position"],
+      nounstem: { kind: "classical-nahuatl-nnc-nounstem-request", operation: "relational-nnc",
+        stemId: values["stem-id"], formation: "option-two", sourceMode: "embed-matrix", ...source },
+    };
+    if (![values.possessor, values.subject].every(value => typeof value === "string" && value)
+      || !["initial", "noninitial"].includes(request.sentencePosition)) return null;
+    const input = values["source-profile"] === "typed"
+      ? runtime.buildClassicalNahuatlRelationalNncTypedSourceFrame(request) : request;
+    const receipt = runtime.executeClassicalGrammarApplicationRequest({ operationId: "nnc:relational", args: [input] });
+    return receipt?.authorizationStatus === "authorized" ? receipt.canonicalResult : null;
+  };
+  const sourceKind = stems[2] || "nounstem";
+  const parent = make(inner, { sourceKind, sourceFormation: "plain-nounstem",
+    sourceEmbedStem: stems[0], sourceMatrixStem: stems[1] });
+  if (parent?.sourceFrame?.sourceKind !== sourceKind) return null;
+  const result = make(outer, { sourceFormation: "relational-nnc-predicate", upstreamResult: parent });
+  if (result?.sourceFrame?.upstreamSourceCarrier?.ownerResult !== parent) return null;
+  return exportClassicalResultReloadRecipe(runtime, { result });
+}
+
 // The published runtime can reissue this construction with its existing owners.
 // Other blueprint families need their own compatibility adapters.
 export function translateClassicalConstructionLink(runtime, address) {
   if (typeof address !== "string" || address.length > 4096) return null;
   const decoded = decodeClassicalConstructionNumber(address);
   if (decoded.status !== "decoded") return null;
+  if (address.startsWith("58/")) return translateDirectionalLocation(runtime, decoded.blueprint);
   const { root, nodes } = decoded.blueprint;
   if (root !== 4 || nodes.length !== 5) return null;
   const [source, finite, sentence, pronoun, whole] = nodes;

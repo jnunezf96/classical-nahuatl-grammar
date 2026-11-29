@@ -92,3 +92,28 @@ test('portable directional pa retains the location analysis, parent and diagram'
  assert.deepEqual(restored.diagrammaticProjection.rows.filter(row => row.role.startsWith('Location '))
    .map(({role, expression}) => [role, expression]), [['Location embed', 'mā'], ['Location matrix', 'c']]);
 });
+
+test('legacy directional location numbers reopen with their exact body-part analysis', async () => {
+ const {encodeClassicalConstructionNumber} = await import('../application/classical/construction_number_codec.mjs');
+ const {translateClassicalConstructionLink} = await import('../application/classical/construction_link_reload.mjs');
+ const {replayClassicalResultReloadRecipe} = await import('../application/classical/result_reload.mjs');
+ const node = (stem, extra, slots = []) => ({
+   nodeKind: 'application', operationId: 'nnc:relational', inputRefs: [], slots,
+   choices: Object.entries({'stem-id': stem, possessor: '1pl', subject: '3common',
+     'sentence-position': 'noninitial', 'source-profile': 'typed', ...extra})
+     .map(([choiceId, value]) => ({choiceId, value})),
+ });
+ const blueprint = {kind: 'classical-construction-blueprint', version: 1, root: 1, nodes: [
+   node('co-c-specific-location', {'location-stems': ['mā', 'c', 'body-part-stem']}),
+   node('pa-direction', {}, [{roleId: 'location-parent', nodeRef: 0}]),
+ ]};
+ const address = encodeClassicalConstructionNumber(blueprint);
+ assert.match(address, /^58\//u);
+ const recipe = translateClassicalConstructionLink(r, address);
+ assert.ok(recipe);
+ const result = replayClassicalResultReloadRecipe(r, recipe)?.result;
+ assert.equal(result?.surface, 'tomācpa');
+ assert.equal(result.sourceFrame.upstreamSourceCarrier.ownerResult.sourceFrame.sourceKind, 'body-part-stem');
+ blueprint.nodes[1].choices.find(choice => choice.choiceId === 'possessor').value = '2pl';
+ assert.equal(translateClassicalConstructionLink(r, encodeClassicalConstructionNumber(blueprint)), null);
+});
