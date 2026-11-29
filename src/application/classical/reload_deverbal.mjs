@@ -1,6 +1,6 @@
 // Persist only caller inputs and exact operand edges. Every object with
 // grammatical identity is reissued by its own owner in the new runtime.
-const operands = new Set(('canonicalVncResult canonicalNncResult canonicalPatientiveNncResult canonicalPatientiveNncGrammarFrame canonicalNncSourceFrame canonicalPatientiveCoreSourceFrame canonicalSupplementationResult canonicalInstrumentiveAbsolutiveVncResult canonicalInstrumentivePossessiveVncResult principalNncResult supplementNncResult').split(' '));
+const operands = new Set(('canonicalVncResult canonicalNncResult canonicalPatientiveNncResult canonicalPatientiveNncGrammarFrame canonicalNncSourceFrame canonicalPatientiveCoreSourceFrame canonicalSupplementationResult canonicalInstrumentiveAbsolutiveVncResult canonicalInstrumentivePossessiveVncResult principalNncResult supplementNncResult rootStockCompoundEmbedResult').split(' '));
 const realizationChoices=new Set(['finalIRealization','characteristicMatrixRealization','passiveHumanObjectRealization']);
 const forbidden=/(?:surface|realization|authorization|authority|machinery|typedSlot|preflight|bindingStatus|targetStem|__proto__|constructor|prototype)/i;
 const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(key=>keys.includes(key));
@@ -16,6 +16,7 @@ function inputs(value,edge,key='',depth=0){
  const result={};
  for(const [name,item]of Object.entries(value)){
   if(item===undefined)continue;
+  if(key==='embedConstituent'&&name==='kind'&&item==='ordinary-nnc'){result[name]=item;continue;}
   if(forbidden.test(name)&&!realizationChoices.has(name)||['kind','version','resultRef','bridgeFrame'].includes(name)||name.startsWith('canonical')&&!operands.has(name))throw Error(`derived deverbal input: ${key}.${name}`);
   result[name]=inputs(item,edge,name,depth+1);
  }

@@ -2027,7 +2027,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ),
           surfaceForms: [surfaceRealization, extra.governingInstrumentsPair?.inlineSourceSurface,
             extra.nearFutureCalendar?.inlineSourceSurface, extra.mealLexicalPair?.inlineSourceSurface,
-            extra.afflictionLexicalPair?.inlineSourceSurface, extra.battleEdgeLexicalPair?.inlineSourceSurface,
+            extra.lieLexicalPair?.inlineSourceSurface, extra.afflictionLexicalPair?.inlineSourceSurface, extra.battleEdgeLexicalPair?.inlineSourceSurface,
             extra.handFootLexicalPair?.inlineSourceSurface, extra.discourseLexicalPair?.inlineSourceSurface,
             extra.prudenceLexicalPair?.inlineSourceSurface, extra.administratorLexicalUnit?.inlineSourceSurface,
             extra.ambassadorLexicalPair?.inlineSourceSurface, extra.goodBreedingLexicalPair?.inlineSourceSurface,
@@ -3987,6 +3987,32 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             contextualReadings: Object.freeze(["in a/the marsh"]),
           });
         })();
+        const lieLexicalPair = (() => {
+          if (conjuncts.length !== 2 || lexicalType !== "bread-and-butter"
+            || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
+            || affectiveCoverage !== "none" || conjuncts.some(node =>
+              node.subject.category !== "3common" || node.envelope.possessor)) return null;
+          const [saliva, slobber] = conjunctParentResults;
+          const compound = slobber?.operationFrame?.patientiveMatrixCompoundFrame;
+          const matrixSource = compound?.canonicalPatientiveSourceFrame;
+          const embed = matrixSource?.lexicalAuthorizationFrame?.rootStockAuthorization?.rootStockCompoundEmbedResult;
+          if (targetObject.isClassicalNahuatlOrdinaryNncResult?.(saliva) !== true
+            || saliva.sourceFrame?.stem !== "iztlac" || saliva.sourceFrame.sourceClass !== "tli-1"
+            || saliva.operationFrame?.state !== "absolutive"
+            || targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(slobber) !== true
+            || slobber.constructionKind !== "patientive-matrix-continuation"
+            || compound?.matrixStem !== "cual-a-c" || compound.embedStem !== "tēn"
+            || matrixSource?.sourceStem !== "cual-ā-ni" || !embed) return null;
+          return Object.freeze({
+            sourceSection: "52.6.2", exactMembers: Object.freeze([saliva, slobber]),
+            exactCompoundEmbed: embed, exactPatientiveMatrix: compound.canonicalPatientiveNncResult,
+            exactVerbalSource: compound.canonicalVncResult,
+            sharedSubjectReferenceId: conjuncts[0].subject.referenceId,
+            inlineSourceSurface: sequence.join(" "),
+            literalReading: "It is saliva and it is slobber.",
+            contextualReadings: Object.freeze(["lie"]),
+          });
+        })();
         const battleEdgeLexicalPair = (() => {
           if (conjuncts.length !== 2 || lexicalType !== "bread-and-butter"
             || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "in-before-each"
@@ -4434,6 +4460,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             ? "andrews-52.6.1-governing-instruments"
             : nearYouLexicalPair ? "andrews-52.6.1-paired-proximity"
             : marshLexicalPair ? "andrews-52.6.1-paired-marsh"
+            : lieLexicalPair ? "andrews-52.6.2-saliva-and-slobber"
             : afflictionLexicalPair ? "andrews-52.6.2-sad-and-painful"
             : battleEdgeLexicalPair ? "andrews-52.6.2-battle-edge-locatives"
             : handFootLexicalPair ? "andrews-52.6.2-hand-and-foot"
@@ -4449,7 +4476,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             : honorificTownLexicalPair ? "andrews-52.6.2-honorific-water-and-hill"
             : diggingStickTumplineLexicalPair ? "andrews-52.6.2-digging-stick-and-tumpline"
             : mealLexicalPair ? "andrews-52.6.2-supper-and-breakfast" : "user-selected-contextual-reading",
-          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedPossessedPair || associatedOwnerhoodUnit || ambassadorLexicalPair || goodBreedingLexicalPair || carriedCommonerPair || bodyPartFellowBeingLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair || mealLexicalPair || nearYouLexicalPair || marshLexicalPair),
+          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair || lieLexicalPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedPossessedPair || associatedOwnerhoodUnit || ambassadorLexicalPair || goodBreedingLexicalPair || carriedCommonerPair || bodyPartFellowBeingLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair || mealLexicalPair || nearYouLexicalPair || marshLexicalPair),
           sameSubjectReferent: true,
           stateRealization,
           adjunctorDistribution,
@@ -4471,6 +4498,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           lexicalUnit: true,
           ...(nearYouLexicalPair ? {nearYouLexicalPair} : {}),
           ...(marshLexicalPair ? {marshLexicalPair} : {}),
+          ...(lieLexicalPair ? {lieLexicalPair} : {}),
           ...(afflictionLexicalPair ? {afflictionLexicalPair} : {}),
           ...(battleEdgeLexicalPair ? {battleEdgeLexicalPair, markerFrames: battleEdgeLexicalPair.exactMarkers} : {}),
           ...(handFootLexicalPair ? {handFootLexicalPair} : {}),
@@ -4489,7 +4517,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(honorificTownLexicalPair ? {honorificTownLexicalPair} : {}),
           ...(diggingStickTumplineLexicalPair ? {diggingStickTumplineLexicalPair} : {}),
           ...(mealLexicalPair ? {mealLexicalPair} : {}),
-          ...(nearYouLexicalPair || mealLexicalPair || marshLexicalPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedPossessedPair || associatedOwnerhoodUnit || ambassadorLexicalPair || goodBreedingLexicalPair || carriedCommonerPair || bodyPartFellowBeingLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair ? {conjunctParentResults: Object.freeze(conjunctParentResults)} : {}),
+          ...(nearYouLexicalPair || mealLexicalPair || marshLexicalPair || lieLexicalPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedPossessedPair || associatedOwnerhoodUnit || ambassadorLexicalPair || goodBreedingLexicalPair || carriedCommonerPair || bodyPartFellowBeingLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair ? {conjunctParentResults: Object.freeze(conjunctParentResults)} : {}),
           ...(governingInstrumentsPair ? {governingInstrumentsPair} : {}),
         }, formulaSequence);
       }

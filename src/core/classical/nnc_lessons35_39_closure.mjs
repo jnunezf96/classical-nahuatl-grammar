@@ -1811,6 +1811,7 @@ function buildLexicalAuthorizationFrame({
   impersonalPatientiveFactStem = "",
   actionCompoundMatrixStem = "",
   patientiveCompoundMatrixStem = "",
+  rootStockCompoundEmbedResult = null,
 } = {}) {
   const lexicalSourceIdentity = normalizeStem(lexicalFactStem) || sourceStem;
   const facts = LEXICAL_SOURCE_FACTS[lexicalSourceIdentity] || {};
@@ -1819,10 +1820,15 @@ function buildLexicalAuthorizationFrame({
   const patientiveContrastProfile =
     getPatientiveSourceFact(PATIENTIVE_CONTRAST_FACTS,
       normalizeStem(patientiveContrastFactStem) || lexicalSourceIdentity);
-  const rootStock = deriveRootStockAuthorization({
+  const rootStockBase = deriveRootStockAuthorization({
     sourceStem,
     sourceStage,
   });
+  const rootStock = rootStockBase && rootStockCompoundEmbedResult
+    ? deepFreeze({ ...rootStockBase, allomorphs: ["c"], defaultAllomorph: "c",
+      rootStockCompoundEmbedResult,
+      witnessedReadingFact: { ...rootStockBase.witnessedReadingFact, documentedAllomorphs: ["c"] } })
+    : rootStockBase;
   const preteritAgentiveVariants = (sourceObjectPattern === "reflexive"
     ? facts.preteritAgentiveReflexiveVariants : null)
     || facts.preteritAgentiveVariants
@@ -1932,6 +1938,8 @@ function buildLexicalAuthorizationFrame({
         ?.impersonalPatientiveRetainsActiveFinalW === true,
     rootStockAuthorization: rootStock
       ? {
+        ...(rootStock.rootStockCompoundEmbedResult
+          ? { rootStockCompoundEmbedResult: rootStock.rootStockCompoundEmbedResult } : {}),
         stockKind: rootStock.stockKind,
         stockKindByAllomorph: rootStock.stockKindByAllomorph,
         targetBase: rootStock.targetBase,
@@ -5877,7 +5885,8 @@ function buildSourceFrame(
   request = {},
   expectedStage = "",
   preparedSourceFrame = null,
-  canonicalStageDerivationFrame = null
+  canonicalStageDerivationFrame = null,
+  rootStockCompoundEmbedResult = null
 ) {
   if (preparedSourceFrame) {
     if (
@@ -6094,6 +6103,7 @@ function buildSourceFrame(
       sourceVoice,
       sourceValence,
       sourceObjectPattern,
+      rootStockCompoundEmbedResult,
       lexicalFactStem:
         (deverbalActionVncCaptureFrame?.sourceVoice === "active"
           ? deverbalActionVncCaptureFrame.lexicalSourceStem : "")
@@ -12369,7 +12379,17 @@ function buildPatientiveOperation(
     }};
   }
   const expectedStage = structuralContract.sourceStage;
-  const sourceFrame = buildSourceFrame(request, expectedStage, preparedSourceFrame);
+  const compoundEmbed = request.rootStockCompoundEmbedResult;
+  const exactRootStockCompoundEmbed = sourceFamily === "root-or-stock"
+    && normalizeKey(request.rootStockAllomorph) === "c"
+    && normalizeStem(request.source?.sourceStem) === "cual-ā-ni"
+    && normalizeKey(request.source?.verbClass) === "b"
+    && isClassicalNahuatlRootStockPatientiveVncCaptureFrame(request.source?.rootStockPatientiveVncCaptureFrame)
+    && target.isClassicalNahuatlOrdinaryNncResult?.(compoundEmbed) === true
+    && compoundEmbed.sourceFrame?.stem === "tēn" && compoundEmbed.sourceFrame.sourceClass === "tli-1"
+    && compoundEmbed.operationFrame?.state === "absolutive" ? compoundEmbed : null;
+  const sourceFrame = buildSourceFrame(request, expectedStage, preparedSourceFrame,
+    null, exactRootStockCompoundEmbed);
   if (sourceFrame.authorizationStatus !== "authorized") {
     return { sourceFrame, operationFrame: null, blockReason: sourceFrame.blockReason };
   }
@@ -13521,6 +13541,8 @@ function buildPatientiveOperation(
     imperfectivePatientiveFrame,
     imperfectiveImpersonalPatientiveFrame,
     rootStockPatientiveFrame,
+    ...(sourceFrame.lexicalAuthorizationFrame?.rootStockAuthorization?.rootStockCompoundEmbedResult
+      ? { boundMaterialOnly: true } : {}),
     patientiveUseFrame,
     impersonalPatientiveFoundationFrame:
       sourceFamily === "impersonal-core"
@@ -14529,6 +14551,8 @@ function capturePatientiveNncResultForMatrixContinuation(
       ?.canonicalActivePreteritVncResult
     || operation?.characteristicPreteritAgentiveFrame
       ?.canonicalPredicateNominalizationSourceFrame?.canonicalVncResult
+    || (context.sourceFrame?.lexicalAuthorizationFrame?.rootStockAuthorization?.rootStockCompoundEmbedResult
+      ? context.sourceFrame.rootStockPatientiveVncCaptureFrame?.canonicalVncResult : null)
     || null;
   const canonicalPatientiveCoreSourceFrame =
     ISSUED_PATIENTIVE_CORE_SOURCES.has(context.sourceFrame?.patientiveCoreSourceFrame)
@@ -14732,6 +14756,13 @@ function buildPatientiveMatrixContinuationOperation(
   const embedRole = normalizeKey(
     request.embedRole || source.embedRole || ""
   );
+  const boundRootStockEmbed = capture.canonicalPatientiveSourceFrame
+    ?.lexicalAuthorizationFrame?.rootStockAuthorization?.rootStockCompoundEmbedResult;
+  if (boundRootStockEmbed && (source.embedConstituent?.resultFrame !== boundRootStockEmbed
+    || embedStem !== "tēn" || embedSourceClass !== "tli-1" || embedRole !== "pertinence")) {
+    return { sourceFrame: null, operationFrame: null, canonicalResult: null,
+      blockReason: "52.6.2-exact-root-stock-compound-embed-required" };
+  }
   let embedClassAlternatives = source.embedClassAlternatives;
   let embedClassFormGuidanceFrame = null;
   if (embedStem && !embedSourceClass && embedClassAlternatives === undefined) {
@@ -14823,6 +14854,7 @@ function buildPatientiveMatrixContinuationOperation(
       embedClass,
       embedSourceClass,
       ...(constrainedEmbedSource ? { embedClassAlternatives } : {}),
+      ...(boundRootStockEmbed ? {embedConstituent: {kind: "ordinary-nnc", stem: embedStem, resultFrame: boundRootStockEmbed}} : {}),
       matrixStem,
       matrixClass,
       matrixSourceClass,
