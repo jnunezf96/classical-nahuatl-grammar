@@ -93,6 +93,47 @@ function translateInternalPreterit(runtime, { root, nodes }, ordinary) {
   return exportClassicalResultReloadRecipe(runtime, { result });
 }
 
+function translateHonorificCausative(runtime, { nodes }) {
+  const [source, finite, honorific] = nodes;
+  if (source.constructorId !== "vnc:whole-stem" || source.arguments.length !== 3
+    || finite.operationId !== "vnc:application" || finite.inputRefs.join() !== "0" || finite.slots.length
+    || honorific.operationId !== "vnc:derivational-operation"
+    || honorific.inputRefs.join() !== "1" || honorific.slots.length) return null;
+  const optional = ["object-person", "source-initial-i"].filter(key =>
+    finite.choices.some(choice => choice.choiceId === key));
+  const choices = choicesFor(finite, ["source-stem", "verb-class", "source-valence",
+    "object-kind", "subject", "mood", "tense", "introductory-particle", ...optional]);
+  const hasTense = honorific.choices.some(choice => choice.choiceId === "honorific-tense");
+  const variant = choicesFor(honorific, ["honorific-participant", "honorific-formation",
+    ...(hasTense ? ["honorific-tense"] : [])]);
+  if (!choices || !variant || !variant["honorific-participant"] || !variant["honorific-formation"]
+    || (hasTense && !variant["honorific-tense"]) || choices["introductory-particle"] !== ""
+    || !["source-stem", "verb-class", "source-valence"].every((key, index) =>
+      source.arguments[index] === choices[key])) return null;
+  const engine = runtime.classicalPortableMake;
+  const parent = engine?.make({ operationId: "vnc:application", args: [{
+    sourceStem: choices["source-stem"], verbClass: choices["verb-class"],
+    sourceValence: choices["source-valence"], objectKind: choices["object-kind"],
+    objectPerson: choices["object-person"] || "", sourceInitialISelection: choices["source-initial-i"] || "",
+    subject: choices.subject, mood: choices.mood, tense: choices.tense,
+  }] })?.canonicalResult;
+  if (!parent) return null;
+  const operationId = "vnc:derivational-operation";
+  const binding = runtime.issueClassicalNahuatlVncContinuationBindingFrame(operationId, parent, {
+    lateOperation: "honorific", lateVariant: "causative",
+    honoredParticipant: variant["honorific-participant"],
+    honorificDerivationOptionId: variant["honorific-formation"],
+    ...(hasTense ? { tense: variant["honorific-tense"] } : {}),
+  });
+  if (binding?.bindingStatus !== "ready") return null;
+  const result = engine.make({ operationId, args: binding.executionArgs })?.canonicalResult;
+  if (result?.exactHonorificCausativeSource !== parent
+    || result.honorificCausativeFormationId !== variant["honorific-formation"]
+    || result.operationFrame.operationFacts.honoredParticipant !== variant["honorific-participant"]
+    || result.normalizedRequest.tense !== (variant["honorific-tense"] ?? choices.tense)) return null;
+  return exportClassicalResultReloadRecipe(runtime, { result });
+}
+
 // The published runtime can reissue this construction with its existing owners.
 // Other blueprint families need their own compatibility adapters.
 export function translateClassicalConstructionLink(runtime, address) {
@@ -100,6 +141,9 @@ export function translateClassicalConstructionLink(runtime, address) {
   const decoded = decodeClassicalConstructionNumber(address);
   if (decoded.status !== "decoded") return null;
   const { root, nodes } = decoded.blueprint;
+  if (root === 2 && nodes.length === 3 && /^4[12]\//u.test(address)) {
+    return translateHonorificCausative(runtime, decoded.blueprint);
+  }
   if (root === 1 && nodes.length === 2) {
     if (/^4[56]\//u.test(address)) {
       return translateInternalPreterit(runtime, decoded.blueprint, address.startsWith("46/"));

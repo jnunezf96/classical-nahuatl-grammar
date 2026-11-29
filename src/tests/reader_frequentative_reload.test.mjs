@@ -140,3 +140,38 @@ test('construction replay preserves either target of the same pejorative form', 
   }
   assert.equal(numbers.size, 2);
 });
+
+test('legacy honorific construction numbers retain their formation and optional tense', async () => {
+  const {encodeClassicalConstructionNumber: encode} = await import('../application/classical/construction_number_codec.mjs');
+  const {translateClassicalConstructionLink} = await import('../application/classical/construction_link_reload.mjs');
+  const runtime = await bootPortableRuntime();
+  const [sourceStem, verbClass, sourceValence] = ['calaqui', 'B', 'intransitive'];
+  const node = (operationId, input, choices) => ({
+    nodeKind: 'application', operationId, inputRefs: [input], slots: [],
+    choices: Object.entries(choices).map(([choiceId, value]) => ({choiceId, value})),
+  });
+  for (const [tense, expected, version] of [['', 'mocalaquia', '41/'], ['future', 'mocalaquīz', '42/']]) {
+    const blueprint = {kind: 'classical-construction-blueprint', version: 1, root: 2, nodes: [
+      {nodeKind: 'source', constructorId: 'vnc:whole-stem', arguments: [sourceStem, verbClass, sourceValence]},
+      node('vnc:application', 0, {'source-stem': sourceStem, 'verb-class': verbClass,
+        'source-valence': sourceValence, 'object-kind': 'none',
+        subject: '3sg', mood: 'indicative', tense: 'present', 'introductory-particle': ''}),
+      node('vnc:derivational-operation', 1, {
+        'honorific-participant': 'subject',
+        'honorific-formation': 'causative:type-one:addition:cal-aqui:cal-aqui-ā',
+        ...(tense ? {'honorific-tense': tense} : {}),
+      }),
+    ]};
+    const address = encode(blueprint);
+    assert.equal(address?.split("/")[0], version.slice(0, -1));
+    const recipe = translateClassicalConstructionLink(runtime, address);
+    assert.ok(recipe);
+    const restored = replayClassicalResultReloadRecipe(runtime, recipe)?.result;
+    assert.equal(restored?.surfaceRealization, expected);
+    assert.equal(restored.normalizedRequest.tense, tense || 'present');
+    const formation = blueprint.nodes[2].choices.find(({choiceId}) => choiceId === 'honorific-formation');
+    assert.equal(restored.honorificCausativeFormationId, formation.value);
+    formation.value = 'unlicensed-formation';
+    assert.equal(translateClassicalConstructionLink(runtime, encode(blueprint)), null);
+  }
+});
