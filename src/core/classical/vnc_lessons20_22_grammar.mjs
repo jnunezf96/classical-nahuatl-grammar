@@ -234,6 +234,7 @@ export const CLASSICAL_NAHUATL_LESSON22_INHERENT_IMPERSONAL_SOURCES =
     // retains its nonreferential subject in the applicative continuation.
     "ce-huetzi": Object.freeze({ semanticClass: "meteorological-freezing" }),
     "te-c-i-hui": Object.freeze({ semanticClass: "meteorological-hail" }),
+    "ce-pāy-a-hui": Object.freeze({ semanticClass: "meteorological-snow" }),
     "āy-a-hui": Object.freeze({ semanticClass: "meteorological-fog" }),
     "yohua": Object.freeze({ semanticClass: "meteorological-nightfall" }),
   });
@@ -242,6 +243,9 @@ export const CLASSICAL_NAHUATL_LESSON22_TLA_IMPERSONAL_SOURCES =
   Object.freeze({
     "huā-qui": Object.freeze({ realizationRuleId: "prefix-tla", semanticClass: "inchoative", subjectDomain: "general-nonhuman", availableReadings: Object.freeze(["general-drying", "drought"]) }),
     "pol-i-hui": Object.freeze({ realizationRuleId: "prefix-tla", semanticClass: "inchoative", subjectDomain: "general-nonhuman", availableReadings: Object.freeze([]) }),
+    // §54.2.1 applies the §22.6 weather/time rule to this denominal inceptive.
+    "cua-l-cā-n-ti": Object.freeze({ realizationRuleId: "prefix-tla", semanticClass: "inchoative", subjectDomain: "general-nonhuman", availableReadings: Object.freeze(["become-good-weather", "become-an-opportune-time"]) }),
+    "xō-pan-tlah-ti": Object.freeze({ realizationRuleId: "prefix-tla", semanticClass: "inchoative", subjectDomain: "general-nonhuman", availableReadings: Object.freeze(["become-the-time-of-the-rainy-season"]) }),
     "cel-i-ya": Object.freeze({ realizationRuleId: "prefix-tla", semanticClass: "inchoative", subjectDomain: "general-nonhuman", availableReadings: Object.freeze([]) }),
     "ihyā-ya": Object.freeze({ realizationRuleId: "prefix-tla", semanticClass: "stative", subjectDomain: "general-nonhuman", availableReadings: Object.freeze([]) }),
     "cah-ca-h": Object.freeze({ realizationRuleId: "prefix-tla", semanticClass: "stative", subjectDomain: "general-nonhuman", availableReadings: Object.freeze([]) }),

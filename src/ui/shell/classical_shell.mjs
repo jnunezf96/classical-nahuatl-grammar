@@ -5461,8 +5461,8 @@ ${renderClassicalResultOutputScopeOptions("vnc")}
             ? `Enter a Source. Using ${sourceInUse}`
             : "Enter a Source."
           : sourceInUse
-            ? `Edits not applied. Using ${sourceInUse}`
-            : "Apply this Source.";
+            ? `Use this Source to apply your edits. Using ${sourceInUse}`
+            : "Use this Source.";
       } else if (retainedSource) {
         badge.textContent = "Result source";
         message.textContent = `Using ${retainedSource}`;

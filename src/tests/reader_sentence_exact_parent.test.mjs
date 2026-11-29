@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {getClassicalNahuatlInherentImpersonalSourceAnalysis, getClassicalNahuatlTlaImpersonalSourceAnalysis} from '../core/classical/vnc_lessons20_22_grammar.mjs';
 import {createRuntimeInstance} from '../runtime/create_runtime.mjs';
 
 const {runtimeObject:r}=await createRuntimeInstance({documentObject:{getElementById:()=>null,addEventListener(){}}});
@@ -184,6 +185,20 @@ test('tla-impersonal sentence consumes the exact derived clause and realizes its
  assert.equal(made.authorizationStatus,'authorized',made.blockReason);
  assert.equal(made.canonicalResult.sentenceSurfaceDisplay,'Ōtlanēz.');
  assert(made.canonicalResult.canonicalSourceFrame===clause);
+});
+
+test('weather Sources retain their attested impersonal analysis and reading choices', () => {
+ const snow = getClassicalNahuatlInherentImpersonalSourceAnalysis('ce-pāy-a-hu-i');
+ assert.equal(snow.semanticClass, 'meteorological-snow');
+ assert.equal(snow.inherentImpersonalFixedByKnownLexicon, true);
+ const opportunity = getClassicalNahuatlTlaImpersonalSourceAnalysis('cua-l-cā-n-ti');
+ assert.equal(opportunity.derivedTargetStem, 'tla-cua-l-cā-n-ti');
+ assert.equal(opportunity.readingSelectionIsUserChoice, true);
+ assert.deepEqual(opportunity.availableReadings, ['become-good-weather', 'become-an-opportune-time']);
+ const rainySeason = getClassicalNahuatlTlaImpersonalSourceAnalysis('xō-pan-tlah-ti');
+ assert.equal(rainySeason.derivedTargetStem, 'tla-xō-pan-tlah-ti');
+ assert.equal(rainySeason.canvasExampleMatch, true);
+ assert.deepEqual(rainySeason.availableReadings, ['become-the-time-of-the-rainy-season']);
 });
 
 test('inherently impersonal sentence does not require a referential finite Source recapture',()=>{
