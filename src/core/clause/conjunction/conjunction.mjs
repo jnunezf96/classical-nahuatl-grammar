@@ -2028,7 +2028,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           surfaceForms: [surfaceRealization, extra.governingInstrumentsPair?.inlineSourceSurface,
             extra.nearFutureCalendar?.inlineSourceSurface, extra.mealLexicalPair?.inlineSourceSurface,
             extra.afflictionLexicalPair?.inlineSourceSurface, extra.battleEdgeLexicalPair?.inlineSourceSurface,
-            extra.tailWingsLexicalPair?.inlineSourceSurface, extra.honorificTownLexicalPair?.inlineSourceSurface, extra.diggingStickTumplineLexicalPair?.inlineSourceSurface,
+            extra.ordinaryLexicalUnit?.inlineSourceSurface, extra.honorificTownLexicalPair?.inlineSourceSurface, extra.diggingStickTumplineLexicalPair?.inlineSourceSurface,
             extra.nearYouLexicalPair?.inlineSourceSurface, extra.marshLexicalPair?.inlineSourceSurface].filter(Boolean),
           source: sentenceSequence ? "typed-sentence-sequence-boundary-realization" : "typed-conjunction-boundary-realization",
         });
@@ -4039,29 +4039,67 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             contextualReadings: Object.freeze(["affliction", "anguish"]),
           });
         })();
-        const tailWingsLexicalPair = (() => {
-          if (conjuncts.length !== 2 || lexicalType !== "bread-and-butter"
+        const associatedOrdinaryUnit = (() => {
+          if (lexicalType !== "bread-and-butter"
             || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
             || affectiveCoverage !== "none") return null;
-          const stems = ["cuitlapil", "ah-tla-pa-l"];
           if (!conjunctParentResults.every((member, index) =>
             targetObject.isClassicalNahuatlOrdinaryNncResult?.(member) === true
             && member.operationFrame?.state === "absolutive"
-            && member.sourceFrame?.stem === stems[index] && member.sourceFrame.sourceClass === "tli-1"
             && !conjuncts[index].envelope.possessor
-            && conjuncts[index].subject.category === "3common"
-            && conjuncts[index].subject.participantFrame?.humanness === "nonhuman"
           )) return null;
-          const sharedSubjectReferenceId = conjuncts[0].subject.referenceId;
-          return Object.freeze({
-            kind: "tail-and-wings",
+          const profiles = [
+            { kind: "writing", resultField: "writingLexicalPair", readingId: "ink-and-color",
+              members: [["tlīl", "tli-1"], ["tlapal", "tli-1"]],
+              literal: "It is black ink and it is color.", contextual: ["(indigenous) writing"] },
+            { kind: "battle", resultField: "battleLexicalPair", readingId: "arrow-and-shield",
+              members: [["mī", "tl-1-a"], ["chīmal", "tli-1"]],
+              literal: "It is an arrow and it is a shield.", contextual: ["battle", "war"] },
+            { kind: "poem", resultField: "poemLexicalPair", readingId: "flower-and-song",
+              members: [["xōchi", "tl-1-b"], ["cuīca", "tl-1-a"]],
+              literal: "It is a flower and it is a song.", contextual: ["poem"] },
+            { kind: "child", resultField: "childLexicalPair", readingId: "necklace-and-feather",
+              members: [["cōzca", "tl-1-a"], ["quetzal", "tli-1"]],
+              subjectCategory: "3sg", humanness: "human",
+              literal: "He or she is a bead or necklace and a valuable long green feather.",
+              contextual: ["one’s child"] },
+            { kind: "disaster", resultField: "disasterLexicalPair", readingId: "river-and-precipice",
+              members: [["ā-tōy-a", "tl-1-a"], ["tepe-hxi", "tl-1-a"]],
+              literal: "It is a river and it is a precipice.", contextual: ["destruction", "disaster"] },
+            { kind: "burnt-field", resultField: "burntFieldLexicalPair", readingId: "water-and-burnt-field",
+              members: [["ā", "tl-1-a"], ["tlahchinōl", "tli-1"]],
+              literal: "It is water and it is a burnt-over field.", contextual: ["war", "battle"] },
+            { kind: "tail-and-wings", resultField: "tailWingsLexicalPair", readingId: "tail-and-wings",
+              members: [["cuitlapil", "tli-1"], ["ah-tla-pa-l", "tli-1"]],
+              literal: "They are a tail and they are wings.", contextual: ["commoners", "subjects", "vassals"],
+              contextualSubjectCategory: "3pl", contextualSubjectHumanness: "human" },
+            { kind: "good-advice", resultField: "goodAdviceLexicalUnit", readingId: "feather-dye-and-clay",
+              members: [["ihhui", "tl-1-a"], ["tlapal", "tli-1"], ["tīza", "tl-1-a"]],
+              literal: "It is a feather and it is a dye and it is a white clay.",
+              contextual: ["good example", "good advice"] },
+          ];
+          const profile = profiles.find(({members, subjectCategory = "3common", humanness = "nonhuman"}) =>
+            members.length === conjunctParentResults.length && members.every(([stem, sourceClass], index) => {
+            const source = conjunctParentResults[index].sourceFrame;
+            return source.stem === stem && source.sourceClass === sourceClass
+              && conjuncts[index].subject.category === subjectCategory
+              && conjuncts[index].subject.participantFrame?.humanness === humanness;
+          }));
+          if (!profile) return null;
+          const witness = Object.freeze({
+            kind: profile.kind,
             sourceSection: "52.6.2", exactMembers: Object.freeze([...conjunctParentResults]),
-            sharedSubjectReferenceId,
-            contextualSubject: Object.freeze({ referenceId: sharedSubjectReferenceId, category: "3pl", humanness: "human" }),
+            sharedSubjectReferenceId: conjuncts[0].subject.referenceId,
+            ...(profile.contextualSubjectCategory ? { contextualSubject: Object.freeze({
+              referenceId: conjuncts[0].subject.referenceId,
+              category: profile.contextualSubjectCategory,
+              humanness: profile.contextualSubjectHumanness,
+            }) } : {}),
             inlineSourceSurface: sequence.join(" "),
-            literalReading: "They are a tail and they are wings.",
-            contextualReadings: Object.freeze(["commoners", "subjects", "vassals"]),
+            literalReading: profile.literal,
+            contextualReadings: Object.freeze(profile.contextual),
           });
+          return {witness, resultField: profile.resultField, source: `andrews-52.6.2-${profile.readingId}`};
         })();
         const honorificTownLexicalPair = (() => {
           if (conjuncts.length !== 2 || lexicalType !== "bread-and-butter"
@@ -4183,11 +4221,11 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             : marshLexicalPair ? "andrews-52.6.1-paired-marsh"
             : afflictionLexicalPair ? "andrews-52.6.2-sad-and-painful"
             : battleEdgeLexicalPair ? "andrews-52.6.2-battle-edge-locatives"
-            : tailWingsLexicalPair ? "andrews-52.6.2-tail-and-wings"
+            : associatedOrdinaryUnit ? associatedOrdinaryUnit.source
             : honorificTownLexicalPair ? "andrews-52.6.2-honorific-water-and-hill"
             : diggingStickTumplineLexicalPair ? "andrews-52.6.2-digging-stick-and-tumpline"
             : mealLexicalPair ? "andrews-52.6.2-supper-and-breakfast" : "user-selected-contextual-reading",
-          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair || afflictionLexicalPair || battleEdgeLexicalPair || tailWingsLexicalPair || honorificTownLexicalPair || diggingStickTumplineLexicalPair || mealLexicalPair || nearYouLexicalPair || marshLexicalPair),
+          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair || mealLexicalPair || nearYouLexicalPair || marshLexicalPair),
           sameSubjectReferent: true,
           stateRealization,
           adjunctorDistribution,
@@ -4211,11 +4249,14 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(marshLexicalPair ? {marshLexicalPair} : {}),
           ...(afflictionLexicalPair ? {afflictionLexicalPair} : {}),
           ...(battleEdgeLexicalPair ? {battleEdgeLexicalPair, markerFrames: battleEdgeLexicalPair.exactMarkers} : {}),
-          ...(tailWingsLexicalPair ? {tailWingsLexicalPair} : {}),
+          ...(associatedOrdinaryUnit ? {
+            ordinaryLexicalUnit: associatedOrdinaryUnit.witness,
+            [associatedOrdinaryUnit.resultField]: associatedOrdinaryUnit.witness,
+          } : {}),
           ...(honorificTownLexicalPair ? {honorificTownLexicalPair} : {}),
           ...(diggingStickTumplineLexicalPair ? {diggingStickTumplineLexicalPair} : {}),
           ...(mealLexicalPair ? {mealLexicalPair} : {}),
-          ...(nearYouLexicalPair || mealLexicalPair || marshLexicalPair || afflictionLexicalPair || battleEdgeLexicalPair || tailWingsLexicalPair || honorificTownLexicalPair || diggingStickTumplineLexicalPair ? {conjunctParentResults: Object.freeze(conjunctParentResults)} : {}),
+          ...(nearYouLexicalPair || mealLexicalPair || marshLexicalPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair ? {conjunctParentResults: Object.freeze(conjunctParentResults)} : {}),
           ...(governingInstrumentsPair ? {governingInstrumentsPair} : {}),
         }, formulaSequence);
       }
