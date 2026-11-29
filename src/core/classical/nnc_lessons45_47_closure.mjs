@@ -1098,6 +1098,19 @@ function buildRelationalPredicate(targetObject, sourceFrame) {
   const matrix = sourceFrame.predicateStemFrame.sourceMatrixStem === "tlān" && stem.stemId === "tlan-bottom"
     ? "tlān" : stem.classicalMatrix;
 
+  if (constructionKind === "indefinite-relational-compound") {
+    return buildPredicateRecord({
+      predicateSegments: [
+        buildPredicateSegment({morpheme: "ca", role: "downgraded-can-base",
+          contextualRuleId: "can-long-a-shortens-before-ah-matrix"}),
+        buildPredicateSegment({morpheme: "n", role: "retained-locative-matrix"}),
+        buildPredicateSegment({morpheme: "ah", role: "indefinite-matrix"}),
+      ],
+      operationId: "can-indefinite-ah-compound",
+      operationTrace: ["retain-exact-can-relational-parent", "downgrade-can-result-to-embed",
+        "remove-can-vowel-length-before-ah-matrix", "attach-indefinite-ah-matrix"],
+    });
+  }
   if (constructionKind === "compound-embed") {
     if (sourceFrame.huanYolquiAbsolutiveLexicalization === true) {
       const innerPossessor = POSSESSOR_PREFIXES[sourceFrame.possessorId] || "";
@@ -1693,6 +1706,31 @@ function resolveOwnerIssuedDerivedSourceCarrier(
     issuedUpstreamSourceCarriers.add(carrier);
     return {diagnostics: [], carrier, normalized: {...normalized,
       sourceStem, sourceEmbedStem: sourceStem, sourceVoice: "not-applicable"}};
+  }
+  if (normalized.formationId === "ordinary-specific-location"
+    && normalized.stemId === "co-c-specific-location" && normalized.option === OPTION.TWO
+    && normalized.sourceMatrixStem === "c") {
+    const exact = normalized.upstreamResult;
+    if (targetObject.isClassicalNahuatlOrdinaryNncResult?.(exact) === true
+      && exact.sourceFrame?.stem === "yāō" && exact.sourceFrame.sourceClass === "tl-1-a"
+      && exact.operationFrame?.state === STATE.POSSESSIVE && exact.operationFrame.possessor === "1sg"
+      && normalized.constructionKind === "relational-nnc" && normalized.state === STATE.ABSOLUTIVE
+      && normalized.subjectMode === "adverbialized" && !normalized.possessorId
+      && normalized.sourceKind === "nounstem" && normalized.sourceMode === "embed-matrix"
+      && !normalized.sourceStem && !normalized.sourceEmbedStem && normalized.affective === "none") {
+      const sourceStem = exact.sourceFrame.stem;
+      const carrier = freeze({
+        kind: "classical-nahuatl-relational-derived-source-carrier", version: 1,
+        authorizationStatus: "authorized", ownerOperationId: "ordinary-specific-location",
+        ownerResult: exact, ownerSource: exact.sourceFrame, exactOrdinaryNncResult: exact,
+        sourceKind: "nounstem", sourceFormation: "ordinary-specific-location",
+        sourceVoice: "not-applicable", sourceStem,
+        typedSourceAuthority: true, callerSuppliedAuthorityAccepted: false,
+      });
+      issuedUpstreamSourceCarriers.add(carrier);
+      return {diagnostics: [], carrier, normalized: {...normalized,
+        sourceStem, sourceEmbedStem: sourceStem, sourceVoice: "not-applicable"}};
+    }
   }
   if (normalized.formationId === "ordinary-specific-location") {
     const exact = normalized.upstreamResult;
@@ -2470,6 +2508,31 @@ function buildSourceFrame(
     return { diagnostics: ["nounstem-request-required"], normalized };
   }
   const documentaryId = normalizeToken(request.nounstem.documentaryWritingProfileId);
+  if (normalized.constructionKind === "indefinite-relational-compound") {
+    const parent = request.nounstem.canonicalRelationalResult;
+    const source = parent?.sourceFrame;
+    if (targetObject.isClassicalNahuatlRelationalResult?.(parent) !== true
+      || source?.stemId !== "n-locative" || source.option !== OPTION.TWO
+      || source.formationId !== "can-interrogative" || source.state !== STATE.ABSOLUTIVE
+      || source.subjectMode !== "adverbialized" || source.negative || parent.surface !== "cān") {
+      return {diagnostics: ["exact-interrogative-can-parent-required"], normalized};
+    }
+    if (normalized.stemId !== source.stemId || normalized.option !== source.option
+      || normalized.sourceKind !== "relational-result" || normalized.sourceMode !== "embed-matrix"
+      || normalized.formationId !== "downgraded-relational-embed-ah-matrix"
+      || normalized.state !== STATE.ABSOLUTIVE || normalized.subjectMode !== "adverbialized"
+      || normalized.possessorId || normalized.affective !== "none" || documentaryId
+      || normalized.sourceStem || normalized.sourceEmbedStem || normalized.sourceMatrixStem
+      || normalized.upstreamResult || normalized.sourceCompositionSupplied || normalized.negative
+      || normalized.adjunctorIn || normalized.dependentClausePresent) {
+      return {diagnostics: ["can-indefinite-ah-compound-shape-required"], normalized};
+    }
+    return {diagnostics: [], normalized, stem: source.stem, sourceFrame: freeze({
+      ...source, constructionKind: normalized.constructionKind, sourceKind: normalized.sourceKind,
+      formationId: normalized.formationId, sentencePosition: normalized.sentencePosition,
+      adverbializationDegree: "second", canonicalRelationalResult: parent,
+    })};
+  }
   if (normalized.constructionKind === "relational-ordinal-composition") {
     const ordinal = request.nounstem.canonicalRelationalResult;
     const numeral = request.nounstem.canonicalNumeralResult;

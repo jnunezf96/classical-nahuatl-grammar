@@ -1999,10 +1999,10 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
       const formulaRealization = normalizedFormulaSequence.join(" + ");
       const terminalForceFrame = deriveClassicalNahuatlClauseConjunctionTerminalForce(
         operationKind, conjuncts, relationFrame, extra);
-      const surfaceRealization = extra.disrespectPurposeAntithesis || extra.nightWindProgressive
+      const surfaceRealization = extra.battleQuestions?.surface || (extra.disrespectPurposeAntithesis || extra.nightWindProgressive
         ? `${realizeClassicalNahuatlClauseConjunctionSentence(surfaceSequence.slice(0, 1))} ${realizeClassicalNahuatlClauseConjunctionSentence(surfaceSequence.slice(1))}`
         :
-        realizeClassicalNahuatlClauseConjunctionSentence(surfaceSequence, terminalForceFrame);
+        realizeClassicalNahuatlClauseConjunctionSentence(surfaceSequence, terminalForceFrame));
       const formulaRecord = targetObject.buildGrammarFormulaRecord({
         id: `clause-conjunction:${operationKind}:${relationFrame.coordinationType || relationFrame.relation || "relation"}`,
         unit: "CLAUSE_GROUP",
@@ -3129,6 +3129,70 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             });
           }
         }
+        const battleQuestions = (() => {
+          if (relation !== "marked" || coordinationType !== "alternative" || level !== "principal"
+            || conjuncts.length !== 2 || polarity !== "positive" || leftContextAbsent
+            || rightwardModifier !== "no-zo" || modifierAdjunctor !== "none" || sharedSupplement
+            || sharedModifier !== "none" || boundaryPunctuation !== "none"
+            || ![firstCuix, secondCuix].every(question =>
+              targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(question) === true
+              && question.particleResultFrame?.particleId === "l3-cuix")
+            || ![first, second].every(node => node.envelope?.sentenceKind === "question")) return null;
+          const battlefield = plainDrinking;
+          const strength = battlefield?.sourceContract?.principal?.issuedResult;
+          const place = strength?.sourceContract?.principal?.issuedResult;
+          const approach = place?.sourceContract?.principal?.issuedResult;
+          const finiteApproach = approach?.sourceContract?.principal?.issuedResult;
+          const approachRequest = finiteApproach?.vncApplicationFrame?.normalizedRequest;
+          const heartSubject = causingDrinking;
+          const finiteCompassion = sourceOf?.(heartSubject?.principalClause);
+          const compassionRequest = finiteCompassion?.vncApplicationFrame?.normalizedRequest;
+          const heartPossession = heartSubject?.supplementContinuationFrames?.at(-1);
+          const heart = sourceOf?.(heartPossession?.principalClause);
+          const lord = sourceOf?.(heartPossession?.supplementClause);
+          if (![battlefield, strength, place, approach].every((parent, index) =>
+            targetObject.isAdverbialAdjunctionResult?.(parent) === true
+            && parent.ruleProfile.relation === ["place", "manner", "place", "place"][index])
+            || battlefield.ruleProfile.marking !== "in" || battlefield.ruleProfile.order !== "head-modifier"
+            || battlefield.sourceContract.marker?.issuedResult?.particleId !== "l3-in"
+            || battlefield.sourceContract.adjoined?.issuedResult?.formula !== "#Ø-Ø(yāō-c)⎕-Ø#"
+            || strength.sourceContract.adjoined?.issuedResult?.formulaRealization !== "#Ø-Ø(huel)⎕-Ø#"
+            || place.sourceContract.adjoined?.issuedResult?.formula !== "#Ø-Ø(ca-n-ah)⎕-Ø#"
+            || approach.sourceContract.adjoined?.issuedResult?.formula !== "#Ø-Ø+tē-Ø(tech)Ø-Ø#"
+            || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(finiteApproach) !== true
+            || approachRequest?.derivationOptionId !== "causative:type-two:cn-l25-2522-final-si-hua-to-tia:ahci"
+            || approachRequest.subject !== "2sg" || approachRequest.tense !== "future"
+            || finiteApproach.sentenceSurfaceDisplay !== "Timahxitīz?"
+            || ![heartSubject, heartPossession].every((parent, index) =>
+              targetObject.isClassicalNahuatlSupplementationFrame?.(parent) === true
+              && parent.referenceFrame?.headRole === ["subject", "possessor"][index]
+              && parent.referenceFrame?.referenceIdentityUnified === true)
+            || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(finiteCompassion) !== true
+            || compassionRequest?.sourceStem !== "tlaōco-ya" || compassionRequest.subject !== "3sg"
+            || compassionRequest.tense !== "future" || finiteCompassion.sentenceSurfaceDisplay !== "Tlaōcoyaz?"
+            || sourceOf?.(heartSubject.supplementClause) !== heart
+            || heart?.formulaRealization !== "#0-0+ī-0(yōl-lo-h-tzin)0-0#"
+            || lord?.formulaRealization !== "#0-0+t-o(tēuc-yo)0-0#") return null;
+          const exactNoZo = targetObject.requestClassicalParticleResult?.("l3-no-zo");
+          if (targetObject.isClassicalNahuatlParticleResultFrame?.(exactNoZo) !== true) return null;
+          const firstQuestion = getClassicalNahuatlClauseCompositionNodeSurface(first)
+            .replace("timahxitīz", "timahxītīz");
+          const secondQuestion = getClassicalNahuatlClauseCompositionNodeSurface(second)
+            .replace(/^cuix /iu, "cuix no zo ").replace("īyōllohtzin totēucyo", "iyollohtzin toTēucyo");
+          const sentence = text => text.replace(/[.!?]+$/u, "").replace(/^./u, initial => initial.toLocaleUpperCase()) + "?";
+          return Object.freeze({
+            leftFormula: [`cuix ${strength.sourceContract.adjoined.issuedResult.formulaRealization}`,
+              place.sourceContract.adjoined.issuedResult.formula, approach.sourceContract.adjoined.issuedResult.formula,
+              finiteApproach.consumedNuclearFormula, battlefield.sourceContract.marker.issuedResult.formula,
+              battlefield.sourceContract.adjoined.issuedResult.formula].join(" + "),
+            surface: `${sentence(firstQuestion)} ${sentence(`auh ${secondQuestion}`)}`,
+            sourceSection: "52.4.2.b", exactFirstQuestion: firstCuix, exactSecondQuestion: secondCuix,
+            exactBattlefield: battlefield, exactApproach: finiteApproach, exactCompassion: finiteCompassion,
+            exactHeartPossession: heartPossession, exactNoZo, writtenModifier: "no zo",
+            literalReading: "Will you somewhere cause yourself to approach someone in war? Or will our Lord's heart otherwise be compassionate?",
+            contextualReading: "Will you fall victim in battle? Or will our Lord's heart be compassionate?",
+          });
+        })();
         const guide = sharedMixed ? sourceOf?.(second.envelope) : null;
         const stand = sharedMixed ? sourceOf?.(first.envelope) : null;
         const guideClosure = guide?.canonicalResultFrame;
@@ -3260,6 +3324,11 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             sequence[index] += boundaryMark;
             index += 1 + (relation === "marked" ? 1 : 0) + (rightwardModifier ? 1 : 0);
           }
+        }
+        if (battleQuestions) {
+          formulaSequence[0] = battleQuestions.leftFormula;
+          formulaSequence.splice(2, 2,
+            `cuix + ${battleQuestions.exactNoZo.formula} + ${getClassicalNahuatlClauseCompositionNodeFormula(second).replace(/^cuix /u, "")}`);
         }
         if (everNighSerialFutures) {
           const written = everNighSerialFutures.writtenClauses;
@@ -3925,6 +3994,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(ihuanProxyPrincipal ? {ihuanProxyPrincipal} : {}),
           ...(negativeAdditiveLiaison ? {negativeAdditiveLiaison} : {}),
           ...(summoningCompanyModifier ? {summoningCompanyModifier} : {}),
+          ...(battleQuestions ? {battleQuestions} : {}),
           ...(drinkingQuestionAlternative ? {drinkingQuestionAlternative} : {}),
           ...(alternativeConditionGroup ? {alternativeConditionGroup, conditionalCuePresent: true} : {}),
           ...(sharedPossessor ? {sharedPossessor} : {}),

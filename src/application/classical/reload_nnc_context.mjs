@@ -310,6 +310,16 @@ export function exportNncContextReloadNode(r, value, visit) {
     // Flat relational spelling is derived from its source constituents.
     // Other nominal operations retain an independently entered source stem.
     if (source.constructionKind === "relational-nnc") delete nounstem.sourceStem;
+    const indefiniteParent = source.constructionKind === "indefinite-relational-compound"
+      ? source.canonicalRelationalResult : null;
+    if (indefiniteParent) {
+      nounstem.operation = source.constructionKind;
+      nounstem.sourceKind = source.sourceKind;
+      nounstem.sourceFormation = source.formationId;
+      delete nounstem.sourceStem;
+      delete nounstem.sourceEmbedStem;
+      delete nounstem.sourceMatrixStem;
+    }
     const locativeModifier = source.upstreamSourceCarrier?.canonicalSourceFrame;
     const issuedLocative = r.isClassicalNahuatlPronominalNncSourceFrame?.(locativeModifier) === true
       && locativeModifier.familyId === "locative-modifier";
@@ -326,6 +336,7 @@ export function exportNncContextReloadNode(r, value, visit) {
         : { stem: node.stem };
     return {
       type: "nnc:relational",
+      ...(indefiniteParent ? {indefiniteParent: visit(indefiniteParent)} : {}),
       nounstem,
       ...(r.isClassicalNahuatlRelationalNncTypedSourceFrame?.(value.navigatorSourceFrame)
         && value.navigatorSourceFrame.sourceFrame === source ? { typedSource: true } : {}),
@@ -645,6 +656,7 @@ export function replayNncContextReloadNode(r, node, prior) {
           "locativeModifier",
           "selected",
           "typedSource",
+          "indefiniteParent",
         ]) ||
         !scalar(node.nounstem, RELATIONAL_NOUN) ||
         !scalar(node.clause, RELATIONAL_CLAUSE) ||
@@ -655,6 +667,11 @@ export function replayNncContextReloadNode(r, node, prior) {
         kind: "classical-nahuatl-nnc-nounstem-request",
         ...node.nounstem,
       };
+      if (node.indefiniteParent !== undefined) {
+        if (nounstem.operation !== "indefinite-relational-compound"
+          || !r.isClassicalNahuatlRelationalResult?.(prior(node.indefiniteParent))) return null;
+        nounstem.canonicalRelationalResult = prior(node.indefiniteParent);
+      }
       if (node.selected !== undefined) {
         if (
           !r.isClassicalNahuatlSelectedImperfectPredicateSourceFrame?.(
