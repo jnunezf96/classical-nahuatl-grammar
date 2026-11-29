@@ -1,6 +1,7 @@
 // Keep the owner's elements and closures. Group by Result identity and purpose,
 // never by spelling: two different Results can have the same visible surface.
 export function createResultInformation(doc) {
+  const continuationSelector = '[data-classical-result-continuation-kind="exact-result-to-source"], [data-classical-result-continuation-kind="writing-source-edit"], [data-classical-result-continuation-kind="shared-intervener"]';
   const openState=new Map();
   const savedLimitationOwners=new WeakMap();
   const continuationOwners=new WeakMap();
@@ -10,7 +11,9 @@ export function createResultInformation(doc) {
       node=doc.createElement('details');node.className='composition-disclosure composition-result-information';
       node.dataset.compositionInformation=key;node.open=openState.get(key)===true;
       const summary=doc.createElement('summary');summary.textContent=label;node.append(summary);parent.append(node);
-      node.addEventListener('toggle',()=>openState.set(key,node.open));
+      node.addEventListener('toggle',()=>{
+        if (!node.dataset.compositionAlwaysOpen) openState.set(key,node.open);
+      });
     }
     return node;
   }
@@ -20,7 +23,7 @@ export function createResultInformation(doc) {
     parent.append(node);
     if(previous?.classList.contains('composition-disclosure') && !previous.dataset.compositionInformation && previous.children.length===1)previous.remove();
   }
-  return ({card,action,getIdentity,isCurrentComposition})=>{
+  return ({card,action,getIdentity,isCurrentComposition,syncAnalysisDisclosure})=>{
     if(card) {
       const phase=action ? 'accepted' : 'single';
       if(card.dataset.compositionResultPhase!==phase)card.dataset.compositionResultPhase=phase;
@@ -31,7 +34,7 @@ export function createResultInformation(doc) {
     for(const ownerCard of surface?.querySelectorAll('.classical-result-continuation-card') || []) {
       const identity=getIdentity(ownerCard);
       if(!identity)continue;
-      for(const continuation of ownerCard.querySelectorAll('[data-classical-result-continuation-kind="exact-result-to-source"], [data-classical-result-continuation-kind="writing-source-edit"]'))
+      for(const continuation of ownerCard.querySelectorAll(continuationSelector))
         if(!continuationOwners.has(continuation))continuationOwners.set(continuation,{identity,card:ownerCard});
     }
     if(surface && surface.dataset.compositionResultOrganized!==String(Boolean(exact)))surface.dataset.compositionResultOrganized=String(Boolean(exact));
@@ -41,6 +44,7 @@ export function createResultInformation(doc) {
     }
     if(exact) {
       const analysis=host(menu,'analysis','Analysis');
+      syncAnalysisDisclosure?.(analysis);
       for(const primary of surface.querySelectorAll('.classical-rule-surface__single-vnc,.classical-rule-surface__single-nnc,.classical-rule-surface__single-result')) {
         // This node was projected by the owner renderer for the native card's
         // exact Result. Preserve that identity when its analysis is demoted.
@@ -87,7 +91,7 @@ export function createResultInformation(doc) {
         if(content&&content.nextElementSibling!==tools)content.after(tools);
         else if(!content)move(tools,nativeCard);
       }
-      for(const continuation of surface.querySelectorAll('[data-classical-result-continuation-kind="exact-result-to-source"], [data-classical-result-continuation-kind="writing-source-edit"]')) {
+      for(const continuation of surface.querySelectorAll(continuationSelector)) {
         const owner=continuationOwners.get(continuation);
         if(owner?.identity===exact) {
           // The next step belongs beside this exact Result, outside optional

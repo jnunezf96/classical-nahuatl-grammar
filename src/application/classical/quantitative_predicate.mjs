@@ -1,3 +1,4 @@
+import {recordPortableSource} from './portable_build_request.mjs';
 // Whole quantitative Source material is a citation, not a nounstem analysis.
 // Its use declaration authorizes only the unchanged predicate and its reference.
 // No class, stem boundary, or absent morph is inferred from the cited spelling.
@@ -37,6 +38,7 @@ export function createClassicalQuantitativePredicateApi() {
       permittedUse:'unchanged-quantitative-predicate', ordinaryNounCapabilities:false,
       typedSourceAuthority:true,callerSuppliedAuthorityAccepted:false,formulaStringAuthority:false,surfaceStringAuthority:false});
     sources.add(frame);
+    recordPortableSource(frame, 'nnc:quantitative-source', [input]);
     return frame;
   }
   function isClassicalNahuatlQuantitativePredicateSourceFrame(frame) {
@@ -49,6 +51,7 @@ export function createClassicalQuantitativePredicateApi() {
       use:'unchanged-quantitative-predicate',referenceConstitution:sourceFrame.referenceConstitution,
       nounClass:'',classStatus:'unclaimed',decompositionStatus:'unclaimed',callerSuppliedAuthorityAccepted:false});
     operations.add(frame);
+    recordPortableSource(frame, 'nnc:quantitative-operation', [sourceFrame, selections]);
     return frame;
   }
   function isClassicalNahuatlQuantitativePredicateOperationFrame(frame) {
@@ -68,7 +71,7 @@ export function createClassicalQuantitativePredicateApi() {
       wordSurface, surfaceRealization,sentenceSurface:surfaceRealization,embeddedSurface:wordSurface,formulaRealization,sentencePunctuation:'.',
       formulaProjection:{projectionSource:'whole-citation-with-unclaimed-decomposition',formulaRealization},
       writtenProjection:{projectionSource:'exact-whole-quantitative-citation',surfaceRealization},
-      savedStateCapability:'deliberately-unsupported',savedStateNote:'Session only',
+      savedStateCapability:'supported',
       typedFrameAuthority:true,formulaStringAuthority:false,surfaceStringAuthority:false,callerSuppliedAuthorityAccepted:false});
     results.add(frame);
     return frame;
@@ -83,6 +86,7 @@ export function createClassicalQuantitativePredicateApi() {
     if (!isClassicalNahuatlQuantitativePredicateOperationFrame(operation)) return blocked('classical-nahuatl-quantitative-predicate-binding-frame',operation.blockReason);
     const frame = freeze({kind:'classical-nahuatl-quantitative-predicate-binding-frame',authorizationStatus:'authorized',
       bindingStatus:'ready',blockReason:'',exactSourceFrame,requiredChoiceIds:[],choiceOptionProjection:{},
+      callerSelections:{...selections},effectiveSelections:{},
       executionArgs:[exactSourceFrame,operation],callerSuppliedAuthorityAccepted:false});
     bindings.add(frame);
     return frame;

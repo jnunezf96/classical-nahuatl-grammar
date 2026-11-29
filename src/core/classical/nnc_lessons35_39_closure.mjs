@@ -1,3 +1,4 @@
+import {recordPortableSource} from "../../application/classical/portable_build_request.mjs";
 // Canonical Andrews-only nominalization and deverbal closure for Lessons 35-39.
 //
 // Production owns executable grammar only. Canvas source spans, dispositions,
@@ -9,14 +10,19 @@ import {
 } from "../grammar/grammatical_rhyme_space.mjs?v=20260826-relational-role-340";
 import {
   buildClassicalNahuatlParticipantRoleTransitionFrame,
-} from "./participant_frame.mjs?v=20260823-passive-formation-continuity-238";
+  getClassicalNahuatlParticipantAgreementValues,
+  buildClassicalNahuatlParticipantFrame,
+  isClassicalNahuatlParticipantReferenceSelectionCompatible,
+  getClassicalNahuatlParticipantReferenceChoiceOptions,
+} from "./participant_frame.mjs?v=20260823-passive-formation-continuity-238&ownerDecision=20261031-2";
 
 import { projectClassicalNahuatlRetainedReflexiveShuntline }
-  from "./vnc_derivation_evaluator.mjs?v=20261008-reader-40-9-190";
+  from "./vnc_derivation_evaluator.mjs?v=20261008-reader-40-9-190&andrewsRelease=20261024-1&ownerDecision=20261031-2";
 
 const VERSION = 1;
 const ISSUED_SOURCE_FRAMES = new WeakSet();
 const ISSUED_PATIENTIVE_CORE_SOURCES = new WeakSet();
+const PATIENTIVE_CORE_RELOAD_INPUTS = new WeakMap();
 const ISSUED_ADVERBIAL_NOMINAL_CORES = new WeakSet();
 const ISSUED_ADVERBIAL_NOMINAL_PREDICATES = new WeakSet();
 const ISSUED_CHARACTERISTIC_NOUN_SOURCES = new WeakSet();
@@ -39,10 +45,29 @@ const ISSUED_PATIENTIVE_NNC_CONTINUATION_CAPTURE_FRAMES = new WeakSet();
 const ISSUED_INSTRUMENTIVE_SOURCE_PAIR_FRAMES = new WeakSet();
 const ISSUED_INSTRUMENTIVE_CITATION_CAPTURES = new WeakSet();
 const ISSUED_NNC_SLOT_FRAMES = new WeakSet();
+const ISSUED_NNC_TARGET_FRAMES = new WeakSet();
 const ISSUED_NNC_EXTERNAL_OBJECTS = new WeakMap();
 const PRETERIT_NNC_SLOT_PARENTS = new WeakMap();
 const CUSTOMARY_NNC_SLOT_PARENTS = new WeakMap();
 const ISSUED_GRAMMAR_FRAMES = new WeakSet();
+const DEVERBAL_RELOAD_INPUTS = new WeakMap();
+const DEVERBAL_RELOAD_NNC_PARENTS = new WeakMap();
+function cloneDeverbalReloadInputs(value, target = null) {
+  // Frozen caller containers are not issued grammar. Copy them too, retaining
+  // identity only for objects authenticated by their actual canonical owner.
+  if (!value || typeof value !== "object") return value;
+  if (ISSUED_GRAMMAR_FRAMES.has(value) || ISSUED_PATIENTIVE_CORE_SOURCES.has(value)
+    || ISSUED_NNC_SLOT_FRAMES.has(value)
+    || ["isClassicalNahuatlVncApplicationFrame", "isClassicalNahuatlVncApplicationResultFrame",
+      "isClassicalNahuatlVncSentenceResultFrame", "isClassicalNahuatlClosureFrame",
+      "isClassicalNahuatlNominalConstructionResult", "isClassicalNahuatlOrdinaryNncResult",
+      "isClassicalNahuatlOrdinaryNncSourceFrame", "isClassicalNahuatlSupplementationFrame",
+      "isClassicalNahuatlIssuedNncSentenceSurfaceFrame", "isClassicalNahuatlDenominalVncGrammarFrame"]
+      .some(name => target?.[name]?.(value) === true)) return value;
+  if (Array.isArray(value)) return value.map(item => cloneDeverbalReloadInputs(item,target));
+  return Object.fromEntries(Object.entries(value).map(([key, item]) =>
+    [key, cloneDeverbalReloadInputs(item,target)]));
+}
 const ISSUED_PARADIGM_PLANS = new WeakSet();
 const ISSUED_PARADIGM_COORDINATES = new WeakSet();
 const PARADIGM_PLAN_CONTEXTS = new WeakMap();
@@ -764,6 +789,11 @@ const LEXICAL_SOURCE_FACTS = deepFreeze({
   "yancui-ya": {
     actionStemAnalysis: "root-plus-ya",
     actionStemVariants: ["root-plus-ya-delete"],
+  },
+  // Andrews §54.2.3a lists ce-ya-liz with the full suffix.
+  "ce-ya": {
+    actionStemAnalysis: "root-plus-ya",
+    actionStemVariants: ["none"],
   },
   "huē-i-ya": {
     actionStemAnalysis: "root-plus-ya",
@@ -2160,6 +2190,31 @@ function getExactVncResultSourceProjection(result = null, target = globalThis) {
   });
 }
 
+// Nominalization consumes the current finite predicate. In a passive, its
+// subject is the promoted patient; the active actor remains only in ancestry.
+function getNominalizedPredicateSubject(result, projection, target) {
+  if (normalizeKey(result?.selectedVoice || projection?.sourceVoice) !== "passive")
+    return normalizeSubject(projection?.sourceSubject || "");
+  const slots = result?.finalTypedVncSlotFrame;
+  if (target?.isClassicalNahuatlVncSlotFrame?.(slots) !== true) return "";
+  const subject = slots.slots?.subject;
+  if (subject?.participantFrame?.impersonal === true) return "";
+  const current = normalizeSubject(subject?.participantFrame?.category
+    || subject?.subjectCategory || subject?.subject || "");
+  if (current) return current;
+  const participant = result?.participantProjection?.targetSubject;
+  if (participant?.impersonal !== true) {
+    const projected = normalizeSubject(participant?.category || participant?.agreement || "");
+    if (projected) return projected;
+  }
+  // Older issued zero-person slots have no participant annotation. The exact
+  // selected voice owner still records its promoted subject; never substitute
+  // the ancestral active subject or an invented default.
+  const voice = result?.selectedMachineryFrame?.voiceTransformationFrame;
+  return voice?.promotedObjectBecomesSubject === true
+    ? normalizeSubject(voice.targetSubject || "") : "";
+}
+
 function captureRootStockPatientiveVncResult(result = null, target = globalThis) {
   const wholeParent = result;
   if (target.isClassicalNahuatlVncSentenceResultFrame?.(result) === true) {
@@ -2418,6 +2473,9 @@ function capturePreteritVncResult(result = null, target = globalThis, sourceAnal
     denominalParent && !obsoleteRootPreteritAnalysis ? denominalParent : result, target
   );
   const typedSlotFrame = result?.finalTypedVncSlotFrame || null;
+  if (projection && normalizeKey(result?.selectedVoice) === "passive"
+    && !getNominalizedPredicateSubject(result, projection, target))
+    return buildBlockedFrameForObsoleteRoot("owner-issued-passive-subject-required");
   const predicateStem = normalizeStem(typedSlotFrame?.slots?.predicate?.stem);
   const tense = getVncResultTense(result);
   if (!projection || !predicateStem || tense !== "preterit") {
@@ -2473,7 +2531,7 @@ function capturePreteritVncResult(result = null, target = globalThis, sourceAnal
     ),
     sourceValence,
     sourceObjectPattern,
-    sourceSubject: normalizeSubject(projection.sourceSubject || "3sg"),
+    sourceSubject: getNominalizedPredicateSubject(result, projection, target),
     sourceObjectRequests: projection.sourceObjectRequests || [],
     morphologicalTense: tense,
     projectionRole: "read-only-preterit-vnc-result-to-nnc-source",
@@ -2582,6 +2640,10 @@ function capturePerfectivePatientiveVncResult(
   // the complete nominal compound remains the exact patientive parent.
   if (nominalWhole) result = nominalWhole.canonicalResult.resultFrame;
   let wrappedVncApplication = null;
+  if (target?.isClassicalNahuatlVncApplicationFrame?.(result) === true) {
+    wrappedVncApplication = result;
+    result = wrappedVncApplication.resultFrame;
+  }
   if (target?.isClassicalNahuatlVncSentenceResultFrame?.(result) === true) {
     if (target?.isClassicalNahuatlVncApplicationFrame?.(result.vncApplicationFrame) === true) {
       wrappedVncApplication = result.vncApplicationFrame;
@@ -2742,6 +2804,10 @@ function captureImperfectivePatientiveVncResult(
 ) {
   const exactInputResult = result;
   let wrappedVncApplication = null;
+  if (target?.isClassicalNahuatlVncApplicationFrame?.(result) === true) {
+    wrappedVncApplication = result;
+    result = wrappedVncApplication.resultFrame;
+  }
   if (target?.isClassicalNahuatlNominalConstructionResult?.(result) === true
     && result.constructionKind === "nominal-embed-vnc"
     && target?.isClassicalNahuatlVncApplicationFrame?.(result.canonicalResult) === true) {
@@ -3027,9 +3093,7 @@ function buildPredicateNominalizationVncCaptureContext(result, target) {
   if (target?.isClassicalNahuatlVncSentenceResultFrame?.(result) === true) {
     result = result.canonicalResultFrame;
   }
-  if (target?.isClassicalNahuatlVncApplicationFrame?.(result) === true
-    && target.getClassicalNahuatlVncContinuationSourceConstituents?.(result)
-      ?.canonicalApplicationFrame === result) {
+  if (target?.isClassicalNahuatlVncApplicationFrame?.(result) === true) {
     result = result.resultFrame;
   }
   // An issued nominal compound retains its whole parent in a sentence. Its
@@ -3047,7 +3111,7 @@ function buildPredicateNominalizationVncCaptureContext(result, target) {
   const sourceObjectPattern = sourceObjectPatternFromVncProjection(projection);
   const sourceValence = nominalValenceFromVncProjection(projection);
   return {exactInputResult, result, projection, typedSlotFrame, predicateStem,
-    tense, sourceObjectPattern, sourceValence, activationComputed: false,
+    tense, sourceObjectPattern, sourceValence, sourceSubject: getNominalizedPredicateSubject(result, projection, target), activationComputed: false,
     incorporatedComplementActivationFrame: null};
 }
 
@@ -3055,14 +3119,29 @@ function capturePredicateNominalizationVncResultFromContext(
   context, nominalizationKind, state, target,
 ) {
   const {exactInputResult, result, projection, typedSlotFrame, predicateStem,
-    tense, sourceObjectPattern, sourceValence} = context;
+    tense, sourceObjectPattern, sourceValence, sourceSubject} = context;
   const spec = predicateNominalizationCaptureSpec(
     nominalizationKind,
     state
   );
-  const fullInstrumentiveVoiceAllowed = normalizeKey(nominalizationKind) !== "instrumentive-full"
-    || ["impersonal", "nonactive"].includes(normalizeKey(
-      result?.selectedVoice || projection?.sourceVoice || "active"));
+  // Capture is the public role admission boundary. Apply the same source-voice
+  // requirements used by the nominalization owner before offering a role.
+  const kind = normalizeKey(nominalizationKind);
+  const voice = normalizeKey(result?.selectedVoice || projection?.sourceVoice || "active");
+  const requestedState = normalizeKey(state || "absolutive");
+  let voiceBlock = "";
+  if (["customary-agentive-reanalysis", "customary-agentive-full",
+    "present-agentive", "future-agentive"].includes(kind)
+      && voice !== "active") voiceBlock = `${kind}-requires-active-source`;
+  else if (kind === "customary-patientive" && !["passive", "nonactive"].includes(voice))
+    voiceBlock = "customary-patientive-requires-passive-source";
+  else if (kind === "instrumentive-full" && !["impersonal", "nonactive"].includes(voice))
+    voiceBlock = "full-instrumentive-requires-customary-impersonal-source";
+  else if (kind === "instrumentive" && requestedState === "absolutive"
+      && !["impersonal", "nonactive"].includes(voice))
+    voiceBlock = "absolutive-instrumentive-requires-customary-impersonal-source";
+  else if (kind === "instrumentive" && requestedState === "possessive" && voice !== "active")
+    voiceBlock = "possessive-instrumentive-requires-imperfect-active-source";
   const actionSourceBlock = actionNominalizationSourceBlockReason(normalizeKey(nominalizationKind), {
     sourceVoice: normalizeKey(result?.selectedVoice || projection?.sourceVoice || "active"),
     sourceValence, sourceObjectPattern,
@@ -3072,8 +3151,9 @@ function capturePredicateNominalizationVncResultFromContext(
     && projection
     && predicateStem
     && tense === spec.tense
-    && fullInstrumentiveVoiceAllowed
+    && !voiceBlock
     && !actionSourceBlock
+    && sourceSubject
   );
   if (!authorized) {
     return deepFreeze({
@@ -3087,15 +3167,23 @@ function capturePredicateNominalizationVncResultFromContext(
           ? "exact-owner-issued-vnc-result-required"
           : tense !== spec.tense
             ? `${spec.tense}-vnc-result-required`
-            : !fullInstrumentiveVoiceAllowed
-              ? "full-instrumentive-requires-customary-impersonal-source"
+            : voiceBlock
+              ? voiceBlock
             : actionSourceBlock
               ? actionSourceBlock
+              : !sourceSubject ? "owner-issued-predicate-subject-required"
             : "typed-vnc-predicate-stem-required",
       formulaStringAuthority: false,
       surfaceStringAuthority: false,
     });
   }
+  // Passive continuation can expose no surviving projective objects. The
+  // habitual patientive still realizes its Owner-issued secondary reflexive as ne-.
+  const sourceApplication = kind === "customary-patientive" && voice === "passive"
+    && sourceObjectPattern === "none"
+    ? target.getClassicalNahuatlVncApplicationReloadParent?.(result) : null;
+  const retainedReflexive = sourceApplication?.normalizedRequest?.sourceObjectRequests?.find(request =>
+    request.objectKind === "reflexive" && request.derivationalLevel > 1);
   if (!context.activationComputed) {
     context.incorporatedComplementActivationFrame =
       capturePatientiveComplementActivation(result, target);
@@ -3120,9 +3208,9 @@ function capturePredicateNominalizationVncResultFromContext(
       result.selectedVoice || projection.sourceVoice || "active"
     ),
     sourceValence,
-    sourceObjectPattern,
-    sourceSubject: normalizeSubject(projection.sourceSubject || "3sg"),
-    sourceObjectRequests: projection.sourceObjectRequests || [],
+    sourceObjectPattern: retainedReflexive ? "reflexive" : sourceObjectPattern,
+    sourceSubject,
+    sourceObjectRequests: retainedReflexive ? [retainedReflexive] : projection.sourceObjectRequests || [],
     incorporatedComplementActivationFrame:
       context.incorporatedComplementActivationFrame,
     morphologicalTense: tense,
@@ -3245,6 +3333,11 @@ function captureDeverbalActionVncResult(
   const exactInputResult = result;
   if (target?.isClassicalNahuatlVncSentenceResultFrame?.(result) === true) {
     result = result.canonicalResultFrame;
+  }
+  // Keep the exact application parent; its authenticated nucleus owns the
+  // future core slots, separately from finite subject and tense morphology.
+  if (target?.isClassicalNahuatlVncApplicationFrame?.(result) === true) {
+    result = result.resultFrame;
   }
   const canonicalCompoundResult = target?.isClassicalNahuatlNominalConstructionResult?.(result) === true
     && result.constructionKind === "nominal-embed-vnc"
@@ -3828,6 +3921,10 @@ function captureImpersonalPatientiveVncResult(
   // finite child. The whole remains the exact patientive parent.
   if (nominalWhole) result = nominalWhole.canonicalResult.resultFrame;
   let wrappedVncApplication = null;
+  if (target?.isClassicalNahuatlVncApplicationFrame?.(result) === true) {
+    wrappedVncApplication = result;
+    result = wrappedVncApplication.resultFrame;
+  }
   let nominalCoordinate = null;
   const lateNucleus = target?.isClassicalNahuatlVncSentenceResultFrame?.(result) === true
     ? result.lateOperationClosureFrame : result;
@@ -4283,22 +4380,70 @@ function findHostileAuthorityPath(
   predicateCaptureContext = path === "request"
     && normalizeKey(value?.constructionKind) === "predicate-nominalization"
       ? {kind: normalizeKey(value.nominalizationKind), state: normalizeKey(value.state || "absolutive"),
-        sourceAnalysis: normalizeKey(value.preteritSourceAnalysis || "ordinary")}
-      : null
+        sourceAnalysis: normalizeKey(value.nominalizationKind) === "preterit-agentive"
+          ? normalizeKey(value.preteritSourceAnalysis || "ordinary") : "ordinary",
+        instrumentivePair: normalizeKey(value.nominalizationKind) === "instrumentive"
+          && value.canonicalInstrumentiveAbsolutiveVncResult && value.canonicalInstrumentivePossessiveVncResult
+          ? buildInstrumentiveSourcePairFrame(value, target) : null}
+      : null,
+  allowActionParent = path === "request"
+    && normalizeKey(value?.constructionKind) === "deverbal-action",
+  patientiveParentFamily = path === "request"
+    && normalizeKey(value?.constructionKind) === "patientive"
+      ? normalizeKey(value.patientiveSourceFamily) : ""
 ) {
   if (!value || typeof value !== "object") return "";
-  if (predicateCaptureContext && path.endsWith(".canonicalVncResult")
+  if (allowActionParent && path === "request.canonicalVncResult"
+    && target?.isClassicalNahuatlVncApplicationFrame?.(value) === true
+    && isClassicalNahuatlDeverbalActionVncCaptureFrame(
+      captureDeverbalActionVncResult(value, target))) {
+    // Only the exact future application's owner-derived fields retain custody.
+    return "";
+  }
+  // The matching capture authenticates the complete parent; derived fields
+  // elsewhere in the request still remain caller-supplied authority.
+  if (patientiveParentFamily && path === "request.canonicalVncResult"
+    && target?.isClassicalNahuatlVncApplicationFrame?.(value) === true) {
+    const capture = patientiveParentFamily === "imperfective-active-core"
+      ? captureImperfectivePatientiveVncResult(value, target)
+      : patientiveParentFamily === "perfective-active-core"
+        ? capturePerfectivePatientiveVncResult(value, target)
+        : patientiveParentFamily === "impersonal-core"
+          ? captureImpersonalPatientiveVncResult(value, target) : null;
+    if (capture?.authorizationStatus === "authorized"
+      && capture.canonicalVncResult === value) return "";
+  }
+  const instrumentiveParentState = predicateCaptureContext?.kind === "instrumentive"
+    ? path === "request.canonicalInstrumentiveAbsolutiveVncResult" ? "absolutive"
+      : path === "request.canonicalInstrumentivePossessiveVncResult" ? "possessive" : ""
+    : "";
+  if (instrumentiveParentState
     && target?.isClassicalNahuatlVncApplicationFrame?.(value) === true
     && target.getClassicalNahuatlVncContinuationSourceConstituents?.(value)
       ?.canonicalApplicationFrame === value
+    && isClassicalNahuatlPredicateNominalizationVncCaptureFrame(
+      capturePredicateNominalizationVncResult(value, "instrumentive", instrumentiveParentState, target))) {
+    // Each authentic parent retains its own state's capture; pair compatibility
+    // is still checked by the instrumentive owner. Copies retain the scan.
+    return "";
+  }
+  if (predicateCaptureContext && path.endsWith(".canonicalVncResult")
+    && target?.isClassicalNahuatlVncApplicationFrame?.(value) === true
+    && (target.isClassicalNahuatlVncApplicationIssuedFrame?.(value) === true
+      || target.getClassicalNahuatlVncContinuationSourceConstituents?.(value)
+        ?.canonicalApplicationFrame === value)
     && (isClassicalNahuatlPredicateNominalizationVncCaptureFrame(
       capturePredicateNominalizationVncResult(value,
         predicateCaptureContext.kind, predicateCaptureContext.state, target))
+      || isClassicalNahuatlInstrumentiveSourcePairFrame(predicateCaptureContext.instrumentivePair)
+        && [predicateCaptureContext.instrumentivePair.customaryImpersonal.canonicalVncResult,
+          predicateCaptureContext.instrumentivePair.imperfectActive.canonicalVncResult].includes(value)
       || ["preterit-agentive", "preterit-patientive"].includes(predicateCaptureContext.kind)
         && isClassicalNahuatlPreteritVncNominalizationCaptureFrame(
           capturePreteritVncResult(value, target, predicateCaptureContext.sourceAnalysis)))) {
-    // The private wrapper lookup and this consuming owner's exact capture
-    // establish custody. A copied wrapper still undergoes the hostile scan.
+    // The issuer receipt (or private continuation lookup) and this consuming
+    // owner's capture establish custody, even without a separate Source mirror.
+    // A copied wrapper still undergoes the hostile scan.
     return "";
   }
   if (allowRootStockParent && path.endsWith(".canonicalVncResult")
@@ -4352,7 +4497,7 @@ function findHostileAuthorityPath(
       return nextPath;
     }
     if (item && typeof item === "object") {
-      const nested = findHostileAuthorityPath(item, nextPath, target, allowRootStockParent, predicateCaptureContext);
+      const nested = findHostileAuthorityPath(item, nextPath, target, allowRootStockParent, predicateCaptureContext, allowActionParent, patientiveParentFamily);
       if (nested) return nested;
     }
   }
@@ -5443,8 +5588,56 @@ function buildOldPersonAnalysisFrame({
   });
 }
 
-function buildBlockedFrame(blockReason, request = {}, extra = {}) {
-  const result = deepFreeze({
+function createDeverbalDecision(request) {
+  const fields = {};
+  const decision = {fields, field(choiceId, values, effectiveValue, {path=[choiceId],applicable=true,fixed=false,required=false}={}) {
+    const authoredValue=path.reduce((node,key)=>node?.[key],request);
+    const selectedValue=authoredValue === undefined || authoredValue === "" ? effectiveValue : authoredValue;
+    const field={choiceId,inputKind:"enum",valueKind:typeof effectiveValue === "boolean"?"boolean":"string",requestPath:path,
+      authoredValue,selectedValue,effectiveValue,applicable,required,
+      editable:applicable&&(!fixed&&values.length>1||!values.some(value=>(typeof value === "object"?value.optionId:value)===selectedValue)),
+      options:applicable?values.map(value=>typeof value === "object"?value:{optionId:value,availabilityStatus:"available"}):[]};
+    fields[choiceId]=field;return field;
+  }};
+  // Request coordinates are covered even when this operation does not consume
+  // them. Empty domains are explicit nonapplicability, never a DOM fallback.
+  if (CONSTRUCTION_KINDS.includes(normalizeKey(request.constructionKind))) {
+    for(const key of ["subject","state","animacy","humanness","possessor","actionKind","actionSuffix","actionReference",
+      "actionStemVariant","supportiveInitialIVariant","patientiveNounVowelVariant","activatedObjectPerson","numberConnector","affinity",
+      "preteritSourceAnalysis","nominalSpelling","preteritAgentiveBoundarySpelling","preteritAgentiveVariant","finalIBoundary",
+      "characteristicReading","patientiveStemFormation","patientiveAnalogy","passiveHumanObjectRealization","patientiveContrastRealization",
+      "patientiveCompoundRelation","rootStockAllomorph","rootStockSourceAnalysis","rootStockNounClass","patientiveNounSourceClass",
+      "ownerhoodPatientiveReading","ownerhoodMatrix","ownerhoodBoundaryVariant","characteristicMatrixRealization",
+      "relation","compoundTargetKind","embedRole","possessorOrientation","adverbRole","orientation","complementKind","complementTargetReferenceId",
+      "embedPossessorCorefersWithSubject","mood","tense","voice","nonactiveOptionId","hToYVariant"])
+      decision.field(key,[],undefined,{applicable:false});
+  }
+  return decision;
+}
+// A continuation admits only the receiving coordinates it actually forwards.
+// Keep the receiving owner's options and correlated edits; translate paths, not
+// grammatical permissions, and never expose an unconsumed receiving field.
+function inheritDeverbalReceivingChoices(decision, result, request, mapping) {
+  if(!decision||!result?.choiceOptionProjection)return;
+  const translated=new Map(Object.entries(mapping));
+  const pathFor=path=>Array.isArray(path)&&path.length===1&&translated.has(path[0])?[translated.get(path[0])]:null;
+  for(const [receivingId,choiceId] of translated){
+    const field=result.choiceOptionProjection[receivingId];if(!field)continue;
+    const authoredValue=request[choiceId];
+    decision.fields[choiceId]={...field,choiceId,requestPath:[choiceId],authoredValue,
+      selectedValue:authoredValue===undefined||authoredValue===""?field.selectedValue:authoredValue,
+      options:field.options.map(option=>({...option,
+        ...(option.writeRequestValues?{writeRequestValues:option.writeRequestValues.flatMap(write=>{const path=pathFor(write.path);return path?[{...write,path}]:[];})}:{}),
+        ...(option.withdrawRequestPaths?{withdrawRequestPaths:option.withdrawRequestPaths.map(pathFor).filter(Boolean)}:{})}))};
+  }
+}
+function freezeDeverbalDecision(record,choices={}) {
+  Object.defineProperty(record,"choiceOptionProjection",{value:deepFreeze(choices),enumerable:false});
+  return deepFreeze(record);
+}
+
+function buildBlockedFrame(blockReason, request = {}, extra = {}, choices = {}) {
+  const result = freezeDeverbalDecision({
     kind: "classical-nahuatl-deverbal-nnc-grammar-frame",
     version: VERSION,
     constructionKind: normalizeKey(request.constructionKind),
@@ -5457,7 +5650,7 @@ function buildBlockedFrame(blockReason, request = {}, extra = {}) {
     formulaStringAuthority: false,
     surfaceStringAuthority: false,
     ...extra,
-  });
+  },choices);
   ISSUED_GRAMMAR_FRAMES.add(result);
   return result;
 }
@@ -5567,7 +5760,10 @@ function buildPatientiveCoreSource(request = {}, target = globalThis) {
     sourceIsCompound:false,compoundVncSourceFrame:null,
     finiteSubjectAsserted:false,grammarAuthority:false,callerSuppliedAuthorityAccepted:false,
     formulaStringAuthority:false,surfaceStringAuthority:false});
-  ISSUED_PATIENTIVE_CORE_SOURCES.add(frame); return frame;
+  ISSUED_PATIENTIVE_CORE_SOURCES.add(frame);
+  PATIENTIVE_CORE_RELOAD_INPUTS.set(frame, deepFreeze(cloneDeverbalReloadInputs(request)));
+  recordPortableSource(frame, "nnc:patientive-core-source", [request]);
+  return frame;
 }
 
 function buildSourceFrame(
@@ -5969,14 +6165,7 @@ function buildGrammaticalRhymeCoordinateFrame({
   });
 }
 
-function buildDeverbalNounstemAxisFrame({
-  sourceFrame = null,
-  structuralContractId = "",
-  formationFamily = "",
-  allowedStates = [],
-} = {}) {
-  const sourceMorphemes = normalizeStem(sourceFrame?.sourceStem)
-    .split("-").filter(Boolean);
+function getDeverbalNounstemSourceAxisFacts(sourceFrame,structuralContractId) {
   const sourceEvidenceKind = sourceFrame?.sourceCapturedFromExactVncResult
     ? "owner-issued-vnc-result"
     : sourceFrame?.sourceCapturedFromExactCoreSource
@@ -5989,9 +6178,6 @@ function buildDeverbalNounstemAxisFrame({
   const contract = DEVERBAL_NOUNSTEM_SOURCE_CONTRACTS[
     normalizeKey(structuralContractId)
   ] || null;
-  const normalizedStates = [...new Set(
-    allowedStates.map(normalizeKey).filter(Boolean)
-  )];
   const sourceFrameIsCanonical = Boolean(
     ISSUED_SOURCE_FRAMES.has(sourceFrame)
     && sourceFrame?.authorizationStatus === "authorized"
@@ -6005,6 +6191,19 @@ function buildDeverbalNounstemAxisFrame({
   const sourceEvidenceMatches = Boolean(
     contract && contract.sourceEvidenceKinds.includes(sourceEvidenceKind)
   );
+  return {sourceEvidenceKind,contract,sourceFrameIsCanonical,sourceStageMatches,sourceVoiceMatches,sourceEvidenceMatches};
+}
+
+function buildDeverbalNounstemAxisFrame({
+  sourceFrame = null,
+  structuralContractId = "",
+  formationFamily = "",
+  allowedStates = [],
+} = {}) {
+  const sourceMorphemes = normalizeStem(sourceFrame?.sourceStem)
+    .split("-").filter(Boolean);
+  const {sourceEvidenceKind,contract,sourceFrameIsCanonical,sourceStageMatches,sourceVoiceMatches,sourceEvidenceMatches}=getDeverbalNounstemSourceAxisFacts(sourceFrame,structuralContractId);
+  const normalizedStates=[...new Set(allowedStates.map(normalizeKey).filter(Boolean))];
   const statesAreRecognized = Boolean(
     normalizedStates.length > 0
     && normalizedStates.every(state => [
@@ -6274,7 +6473,19 @@ function resolveOperationNumberFrame(operationFrame, {
   });
 }
 
-function buildNncTarget(target, sourceFrame, operationFrame, request = {}) {
+function getDeverbalTargetSubjectValues(sourceFrame,operationFrame,state) {
+  if(operationFrame.humanActionReferenceFrame)return getClassicalNahuatlParticipantAgreementValues().filter(subject=>subject!=="3common");
+  if(operationFrame.fixedTargetSubject)return [operationFrame.fixedTargetSubject];
+  const profile=operationFrame.semanticProfile;
+  const restricted=state === "absolutive" && profile?.stateStemDistribution?.absolutive?.stemRole === "restricted-use"
+    && profile?.predicateToNounstemReanalysis?.sourceSubjectNumberCarriedIntoNnc === true
+    && sourceFrame.sourceCapturedFromExactVncResult === true;
+  if(!restricted)return getClassicalNahuatlParticipantAgreementValues();
+  const sourceSubject=sourceFrame.sourceSubject;
+  return sourceSubject === "3sg" || sourceSubject === "3common" ? ["3sg","3common"] : [sourceSubject];
+}
+
+function buildNncTarget(target, sourceFrame, operationFrame, request = {}, decision = null) {
   if (
     typeof target.buildClassicalNahuatlNncSubjectPersonFrame !== "function"
     || typeof target.buildClassicalNahuatlNncSlotFrame !== "function"
@@ -6296,15 +6507,35 @@ function buildNncTarget(target, sourceFrame, operationFrame, request = {}) {
         || operationFrame.transformedPossessor
         || "3sg"
   );
-  const animacy = normalizeKey(
-    operationFrame.fixedTargetAnimacy
-      || request.animacy
-      || operationFrame.defaultAnimacy
-      || "animate"
-  );
+  const animacy = normalizeKey(operationFrame.fixedTargetAnimacy || request.animacy
+    || (subject === "3common" ? "nonanimate" : operationFrame.defaultAnimacy || "animate"));
+  const subjectValues=getDeverbalTargetSubjectValues(sourceFrame,operationFrame,state);
+  const animacyValues=operationFrame.fixedTargetAnimacy?[operationFrame.fixedTargetAnimacy]
+    :operationFrame.numberAnimacyFrame?.availableAnimacyReadings||["animate","nonanimate"];
+  const humannessConsumed=Boolean(operationFrame.passivePatientiveFamilyFrame||operationFrame.humanActionReferenceFrame);
+  const humanness=humannessConsumed?normalizeKey(request.humanness||operationFrame.passivePatientiveFamilyFrame?.targetHumanness||"human"):undefined;
+  const reference={agreement:subject,animacy,...(humannessConsumed?{humanness}:{})};
+  const referenceChoices=getClassicalNahuatlParticipantReferenceChoiceOptions(reference,{agreement:subjectValues,animacy:animacyValues,...(operationFrame.humanActionReferenceFrame?{humanness:["human"]}:{})});
+  decision?.field("state",operationFrame.allowedStates,state,{fixed:operationFrame.allowedStates.length===1});
+  const subjectField=decision?.field("subject",referenceChoices.agreement.map(choice=>choice.value),subject,{fixed:subjectValues.length===1});
+  if(subjectField)subjectField.options=subjectField.options.map(option=>{
+    const selected=referenceChoices.agreement.find(choice=>choice.value===option.optionId).selections;
+    return {...option,writeRequestValues:[{path:["animacy"],value:selected.animacy},...(humannessConsumed?[{path:["humanness"],value:selected.humanness}]:[])]};
+  });
+  const animacyField=decision?.field("animacy",referenceChoices.animacy.map(choice=>choice.value),animacy,{fixed:Boolean(operationFrame.fixedTargetAnimacy)});
+  if(animacyField&&humannessConsumed)animacyField.options=animacyField.options.map(option=>({...option,writeRequestValues:[{path:["humanness"],value:referenceChoices.animacy.find(choice=>choice.value===option.optionId).selections.humanness}]}));
+  const humanField=decision?.field("humanness",humannessConsumed?referenceChoices.humanness.map(choice=>choice.value):[],humanness,{applicable:humannessConsumed,fixed:Boolean(operationFrame.humanActionReferenceFrame)});
+  if(humanField&&humannessConsumed)humanField.options=humanField.options.map(option=>({...option,writeRequestValues:[{path:["animacy"],value:referenceChoices.humanness.find(choice=>choice.value===option.optionId).selections.animacy}]}));
+  decision?.field("possessor",[],possessor,{applicable:false});
+  if (operationFrame.constructionKind === "predicate-citation"
+    && (request.subject && request.subject !== operationFrame.fixedTargetSubject
+      || request.animacy && request.animacy !== operationFrame.fixedTargetAnimacy))
+    return deepFreeze({authorizationStatus:"blocked",blockReason:"36.6-citation-fixed-target-required"});
   if (!subject) {
     return deepFreeze({ authorizationStatus: "blocked", blockReason: "unknown-nnc-subject" });
   }
+  if(!subjectValues.includes(subject))return deepFreeze({authorizationStatus:"blocked",blockReason:"35.3-restricted-reanalysis-source-subject-required"});
+  if(!isClassicalNahuatlParticipantReferenceSelectionCompatible(reference))return deepFreeze({authorizationStatus:"blocked",blockReason:"deverbal-target-participant-reference-contradiction"});
   if (!operationFrame.allowedStates.includes(state)) {
     return deepFreeze({
       authorizationStatus: "blocked",
@@ -6345,12 +6576,19 @@ function buildNncTarget(target, sourceFrame, operationFrame, request = {}) {
       arity: "vacant",
       slots: [],
     });
+  decision?.field("possessor",operationFrame.possessorFixedBySourceSubject?[operationFrame.transformedPossessor]:stateFrame.possessorChoices||[],possessor,{applicable:state==="possessive",fixed:operationFrame.possessorFixedBySourceSubject===true});
+  const connectorValues=state === "absolutive" && !subject.endsWith("pl")
+    && ["preterit-agentive","fully-nominal-tl"].includes(operationFrame.connectorProfile)
+    ? operationFrame.singularConnectorOptions || [] : [];
+  decision?.field("numberConnector",connectorValues,operationFrame.singularConnectorChoice,{applicable:connectorValues.length>0,fixed:connectorValues.length===1});
   const followingStateMaterial = stateFrame.slots
     ?.map(slot => slot.carrier)
     .filter(Boolean)
     .join("-") || "";
   const personFrame = target.buildClassicalNahuatlNncSubjectPersonFrame({
     subject,
+    animacy,
+    ...(humannessConsumed?{humanness}:{}),
     followingMaterial: followingStateMaterial || stem,
   });
   const numberFrame = resolveOperationNumberFrame(operationFrame, {
@@ -6435,10 +6673,11 @@ function buildNncTarget(target, sourceFrame, operationFrame, request = {}) {
       nncSlotFrame.slots.subject.pers2,
       ...nncSlotFrame.slots.participant.slots.map(slot => slot.carrier),
       ...nncSlotFrame.slots.state.slots.map(slot => slot.carrier),
-      // Nominal continuation introduces declared internal morph contacts.
+      // Nominal continuation and the entire double-nucleus embed introduce
+      // declared internal contacts, including the junction between nuclei.
       // Keep their underlying stem in the slots, but let Lesson 2 realize
       // those contacts before the carrier realizer erases the separators.
-      ...(operationFrame.constructionKind === "nominal-continuation"
+      ...(["nominal-continuation", "double-nucleus-ownerhood"].includes(operationFrame.constructionKind)
         ? nncSlotFrame.slots.predicate.stem.split("-")
         : [nncSlotFrame.slots.predicate.stem]),
       nncSlotFrame.slots.number.num1,
@@ -6452,7 +6691,7 @@ function buildNncTarget(target, sourceFrame, operationFrame, request = {}) {
     ? target.realizeClassicalNahuatlNncSurfaceCarriers(carriers, {
         boundaryKind: ["preterit-agentive", "preterit-patientive"].includes(operationFrame.nominalizationKind)
           ? "typed-ordered-morphemes"
-          : operationFrame.constructionKind === "nominal-continuation" ? "typed-nnc-slots" : "",
+          : ["nominal-continuation", "double-nucleus-ownerhood"].includes(operationFrame.constructionKind) ? "typed-nnc-slots" : "",
       })
     : carriers.map(realize).join("");
   const boundMaterialOnly = operationFrame.boundMaterialOnly === true;
@@ -6507,11 +6746,19 @@ function buildNncTarget(target, sourceFrame, operationFrame, request = {}) {
     formulaStringAuthority: false,
     surfaceStringAuthority: false,
   });
+  if (authorized) ISSUED_NNC_TARGET_FRAMES.add(result);
   if (authorized && boundMaterialOnly) {
     BOUND_CUSTOMARY_AGENTIVE_NNC_MATERIAL.add(result);
     BOUND_CUSTOMARY_AGENTIVE_NNC_MATERIAL.add(nncSlotFrame);
   }
   return result;
+}
+
+function isClassicalNahuatlIssuedDeverbalNncDecision(frame = null) {
+  return ISSUED_GRAMMAR_FRAMES.has(frame)
+    && frame.kind === "classical-nahuatl-deverbal-nnc-grammar-frame"
+    && frame.version === VERSION && Object.isFrozen(frame)
+    && ["authorized", "blocked"].includes(frame.authorizationStatus);
 }
 
 function isClassicalNahuatlDeverbalNncGrammarFrame(frame = null) {
@@ -7081,6 +7328,7 @@ function buildClassicalNahuatlCustomaryAgentiveBoundaryConstituent(
     selectedRealization, selectedStem, standaloneNncAuthorized: false,
   });
   CUSTOMARY_AGENTIVE_BOUNDARY_CONSTITUENT_RECEIPTS.set(bridge, {result, facts, selectedRealization, selectedStem});
+  recordPortableSource(bridge, "nnc:customary-agentive-boundary", [result, {useKind, finalIRealization: selectedRealization}]);
   return bridge;
 }
 
@@ -7539,6 +7787,7 @@ function buildLexicalizedPresentNncSource(result, target) {
   });
   LEXICALIZED_PRESENT_NNC_SOURCES.set(result, source);
   LEXICALIZED_PRESENT_NNC_PARENTS.set(source, parent);
+  recordPortableSource(source, "nnc:lexicalized-present-source", [result]);
   return source;
 }
 
@@ -7569,6 +7818,7 @@ function captureFutureAgentiveRestrictedEmbed(result, target) {
   });
   FUTURE_RESTRICTED_EMBED_RECEIPTS.set(result, receipt);
   ISSUED_FUTURE_RESTRICTED_EMBEDS.add(receipt);
+  recordPortableSource(receipt, "nnc:future-agentive-restricted-embed", [result]);
   return receipt;
 }
 
@@ -7669,10 +7919,16 @@ function isAdverbialNominalPredicateSource(frame = null) {
     && frame.finiteSubjectAsserted === false && frame.ordinaryNncResult === null);
 }
 
+function getPredicateFinalIBoundaries({nominalizationKind,lexicalFrame,restrictedUse,state,pluralSubject}) {
+  if(!["customary-agentive-reanalysis","customary-agentive-full"].includes(nominalizationKind)||!/ni$/u.test(restrictedUse))return [];
+  return [...(lexicalFrame.finalIRealizations.includes("drop")?["compound","vocative"]:[]),
+    ...(nominalizationKind==="customary-agentive-reanalysis"&&lexicalFrame.rarePossessiveReanalysis&&state==="possessive"&&!pluralSubject?["possessive-singular"]:[])];
+}
 function buildPredicateNominalizationOperation(
   request = {},
   preparedSourceFrame = null,
-  target = globalThis
+  target = globalThis,
+  decision = null
 ) {
   const nominalizationKind = normalizeKey(request.nominalizationKind);
   if (!PREDICATE_NOMINALIZATION_KINDS.includes(nominalizationKind)) {
@@ -7721,7 +7977,15 @@ function buildPredicateNominalizationOperation(
             .canonicalVncResult,
     };
   }
+  let preteritSourceAnalysisOptions=["ordinary"];
   if (request.canonicalVncResult) {
+    if(nominalizationKind === "preterit-agentive") {
+      const ordinary=capturePreteritVncResult(request.canonicalVncResult,target,"ordinary");
+      if(isClassicalNahuatlPreteritVncNominalizationCaptureFrame(ordinary)) {
+        if(capturePreteritVncResult(request.canonicalVncResult,target,"obsolete-root").authorizationStatus === "authorized")preteritSourceAnalysisOptions.push("obsolete-root");
+        decision?.field("preteritSourceAnalysis",preteritSourceAnalysisOptions,normalizeKey(request.preteritSourceAnalysis||"ordinary"));
+      }
+    }
     const preteritNominalization = [
       "preterit-agentive",
       "preterit-patientive",
@@ -7805,6 +8069,7 @@ function buildPredicateNominalizationOperation(
   const nominalSpellingOptions = retainedWhiteSpellingAvailable
     ? ["productive", "retained-lexical"] : ["productive"];
   const nominalSpelling = normalizeKey(request.nominalSpelling || "productive");
+  decision?.field("nominalSpelling",nominalSpellingOptions,nominalSpelling);
   if (!nominalSpellingOptions.includes(nominalSpelling)) return {
     sourceFrame, operationFrame: null, blockReason: "nominal-spelling-not-source-licensed",
   };
@@ -7846,6 +8111,11 @@ function buildPredicateNominalizationOperation(
   ].includes(nominalizationKind) && (availableActivationRequests.length
     ? availableActivationChoices.length === 1
     : ["nonspecific-human", "nonspecific-nonhuman"].includes(sourceFrame.sourceObjectPattern));
+  const activationField=decision?.field("activatedObjectPerson",supplementaryObjectActivationAvailable?["",...getClassicalNahuatlParticipantAgreementValues()]:[""],request.activatedObjectPerson||"",{fixed:!supplementaryObjectActivationAvailable});
+  if(activationField)activationField.options=activationField.options.map(option=>({...option,
+    ...(option.optionId?{writeRequestValues:[{path:["supplementaryObjectRelation"],value:"supplementary-object"},
+      {path:["supplementaryObjectReferentId"],value:request.supplementaryObjectReferentId||`supplementary-object:${option.optionId}`}]}:
+      {withdrawRequestPaths:[["supplementaryObjectRelation"],["supplementaryObjectReferentId"]]})}));
   const activationCandidates = exactInternalObjectRequests.filter(object =>
     ["nonspecific-human", "nonspecific-nonhuman"].includes(object.objectKind)
   );
@@ -7870,14 +8140,7 @@ function buildPredicateNominalizationOperation(
     activationRequested
     && (
       !activatedObjectPerson
-      || ["customary-patientive", "instrumentive", "instrumentive-full"].includes(
-        nominalizationKind
-      )
-      || (exactInternalObjectRequests.length
-        ? activationChoices.length !== 1
-        : !["nonspecific-human", "nonspecific-nonhuman"].includes(
-          sourceFrame.sourceObjectPattern
-        ))
+      || !supplementaryObjectActivationAvailable
       || supplementaryObjectRelation !== "supplementary-object"
       || !supplementaryObjectReferentId
     )
@@ -7947,6 +8210,7 @@ function buildPredicateNominalizationOperation(
         nominalBoundary: nominalizationKind === "passive-action"
           && sourceFrame.sourceCapturedFromExactVncResult === true,
       }) : null;
+  if (supportiveInitialIBoundaryFrame) decision?.field("supportiveInitialIVariant",supportiveInitialIBoundaryFrame.options?.length?supportiveInitialIBoundaryFrame.options:[""],supportiveInitialIBoundaryFrame.selectedVariant||"",{applicable:Boolean(supportiveInitialIBoundaryFrame.options?.length||request.supportiveInitialIVariant)});
   if (supportiveInitialIBoundaryFrame
     && (supportiveInitialIBoundaryFrame.authorizationStatus !== "authorized"
       || (request.supportiveInitialIVariant && !supportiveInitialIBoundaryFrame.options.includes(
@@ -7957,6 +8221,7 @@ function buildPredicateNominalizationOperation(
   const affinityRequirement = lexicalFrame.affinityRequirement || "none";
   const affinityRequested = request.affinity === true;
   const pluralSubject = subject.endsWith("pl");
+  decision?.field("affinity",pluralSubject&&affinityRequirement!=="none"?[false,true]:[false],affinityRequested,{fixed:!pluralSubject||affinityRequirement==="none"});
   if (
     affinityRequested
     && (!pluralSubject || affinityRequirement === "none")
@@ -8031,6 +8296,7 @@ function buildPredicateNominalizationOperation(
   );
 
   if (["preterit-agentive", "preterit-patientive"].includes(nominalizationKind)) {
+    decision?.field("preteritAgentiveVariant",nominalizationKind === "preterit-agentive"?lexicalFrame.preteritAgentiveVariants:["ordinary"],preteritAgentiveVariant);
     if (
       nominalizationKind !== "preterit-agentive"
       && preteritAgentiveVariant !== "ordinary"
@@ -8433,7 +8699,17 @@ function buildPredicateNominalizationOperation(
       actionCore = actionCore.replace(/^i/u, "");
       rules.push("36.11-active-action-supportive-initial-i-deletion");
     }
+    const actionReferenceValues=!passive&&normalizeKey(request.state)==="possessive"?["action","human-metaphor"]:["action"];
+    const referenceField=decision?.field("actionReference",actionReferenceValues,request.actionReference||"action");
+    if(referenceField)referenceField.options=referenceField.options.map(option=>({...option,writeRequestValues:option.optionId==="human-metaphor"?[{path:["animacy"],value:"animate"},{path:["humanness"],value:"human"}]:[]}));
     const humanActionMetaphor = !passive && request.actionReference === "human-metaphor";
+    if(humanActionMetaphor){
+      decision?.field("subject",getClassicalNahuatlParticipantAgreementValues().filter(value=>value!=="3common"),request.subject);
+      decision?.field("humanness",["human"],"human",{fixed:true});
+      decision?.field("animacy",["animate"],"animate",{fixed:true});
+      decision?.field("state",["possessive"],"possessive",{fixed:true});
+    }
+
     if (humanActionMetaphor && (normalizeKey(request.state) !== "possessive"
       || normalizeKey(request.animacy) !== "animate"
       || normalizeKey(request.humanness || "human") !== "human"
@@ -8554,29 +8830,16 @@ function buildPredicateNominalizationOperation(
   ) {
     rules.push("36.2-note-2-activated-projective-object-hybrid");
   }
-  const possessiveSingularFinalILossLicensed = Boolean(
-    nominalizationKind === "customary-agentive-reanalysis"
-    && lexicalFrame.rarePossessiveReanalysis
-    && normalizeKey(request.state || "absolutive") === "possessive"
-    && !pluralSubject
-  );
+  const finalIBoundaries=getPredicateFinalIBoundaries({nominalizationKind,lexicalFrame,restrictedUse,state:normalizeKey(request.state||"absolutive"),pluralSubject});
+  const possessiveSingularFinalILossLicensed=finalIBoundaries.includes("possessive-singular");
+  const selectedFinalIBoundary=finalIRealization === "preserve"?"preserve":`drop-${boundaryContext}`;
+  const finalIChoices=[{optionId:"preserve",availabilityStatus:"available",writeRequestValues:[{path:["finalIRealization"],value:"preserve"},{path:["boundaryContext"],value:"ordinary-nnc"}]},
+    ...finalIBoundaries.map(boundary=>({optionId:`drop-${boundary}`,availabilityStatus:"available",writeRequestValues:[{path:["finalIRealization"],value:"drop"},{path:["boundaryContext"],value:boundary}]}))];
+  const finalIField=decision?.field("finalIBoundary",finalIChoices,selectedFinalIBoundary,{path:["finalIRealization"]});
+  if(finalIField){finalIField.selectedValue=selectedFinalIBoundary;finalIField.authoredValue=request.finalIRealization?selectedFinalIBoundary:undefined;finalIField.editable=finalIChoices.length>1||!finalIChoices.some(option=>option.optionId===selectedFinalIBoundary);}
   if (finalIRealization === "drop") {
-    const ordinaryPossessiveLoss = boundaryContext === "possessive-singular"
-      && possessiveSingularFinalILossLicensed;
-    const followingBoundaryLoss = lexicalFrame.finalIRealizations.includes("drop")
-      && ["compound", "vocative"].includes(boundaryContext);
-    if (
-      !(ordinaryPossessiveLoss || followingBoundaryLoss)
-      || !["customary-agentive-reanalysis", "customary-agentive-full"].includes(
-        nominalizationKind
-      )
-      || !/ni$/u.test(restrictedUse)
-    ) {
-      return {
-        sourceFrame,
-        operationFrame: null,
-        blockReason: "36.2-real-final-i-loss-boundary-license-required",
-      };
+    if (!finalIBoundaries.includes(boundaryContext)) {
+      return {sourceFrame,operationFrame:null,blockReason:"36.2-real-final-i-loss-boundary-license-required"};
     }
     restrictedUse = restrictedUse.replace(/ni$/u, "n");
     if (generalUse) generalUse = generalUse.replace(/ni$/u, "n");
@@ -8601,6 +8864,7 @@ function buildPredicateNominalizationOperation(
   );
   const fullNominalNumberOptions = nominalizationKind === "customary-patientive"
     ? ["silent"] : ["silent", "tl"];
+  decision?.field("numberConnector",connectorProfile === "preterit-agentive"?preteritAgentiveNumberOptions:connectorProfile === "fully-nominal-tl"?fullNominalNumberOptions:[],requestedNumberConnector|| (connectorProfile === "preterit-agentive"?preteritAgentiveNumberOptions[0]:"silent"),{applicable:["preterit-agentive","fully-nominal-tl"].includes(connectorProfile)&&!pluralSubject});
   if (
     connectorProfile === "preterit-agentive"
     && !pluralSubject
@@ -8633,6 +8897,7 @@ function buildPredicateNominalizationOperation(
     && (pluralSubject || singularConnectorChoice === "qui");
   const boundarySpellingOptions = exposedKwAgentiveBoundary
     ? ["regular", "delabialized"] : ["regular"];
+  decision?.field("preteritAgentiveBoundarySpelling",boundarySpellingOptions,preteritAgentiveBoundarySpelling);
   if (!boundarySpellingOptions.includes(preteritAgentiveBoundarySpelling)) {
     return { sourceFrame, operationFrame: null,
       blockReason: "agentive-delabialization-boundary-required" };
@@ -8670,6 +8935,7 @@ function buildPredicateNominalizationOperation(
       || ["animate", "nonanimate"]
     : [defaultAnimacy];
   const requestedAnimacy = normalizeKey(request.animacy || defaultAnimacy);
+  if (connectorProfile === "preterit-agentive") decision?.field("animacy",selectedAnimacyOptions,requestedAnimacy);
   if (
     connectorProfile === "preterit-agentive"
     && requestedAnimacy
@@ -8741,6 +9007,7 @@ function buildPredicateNominalizationOperation(
       surfaceStringAuthority: false,
     })
     : null;
+  decision?.field("affinity",affinityRequirement === "plural-optional" && pluralSubject?[false,true]:[affinitySelected],affinitySelected,{fixed:affinityRequirement !== "plural-optional" || !pluralSubject});
   const affinityFrame = deepFreeze({
     kind: "classical-nahuatl-preterit-agentive-affinity-frame",
     version: VERSION,
@@ -8931,11 +9198,7 @@ function buildPredicateNominalizationOperation(
     preteritAgentiveVariant,
     preteritSourceAnalysis: normalizeKey(request.preteritSourceAnalysis || "ordinary"),
     nominalSpelling, nominalSpellingOptions, nominalSpellingFrame,
-    preteritSourceAnalysisOptions: nominalizationKind === "preterit-agentive"
-      && request.canonicalVncResult
-      && capturePreteritVncResult(request.canonicalVncResult, target, "obsolete-root")
-        .authorizationStatus === "authorized"
-      ? ["ordinary", "obsolete-root"] : ["ordinary"],
+    preteritSourceAnalysisOptions,
     boundaryVariant,
     boundaryContext,
     boundMaterialOnly: boundaryVariant === "drop-real-final-i"
@@ -8992,7 +9255,7 @@ function selectOwnedActionStemRule(
       }
       : {
         authorizationStatus: "blocked",
-        stemRule: "",
+        stemRule: "",options:allowed,choiceRequired:allowed.length>1,
         blockReason:
           "37.3-action-stem-variant-not-authorized-by-typed-source-analysis",
       };
@@ -9003,7 +9266,7 @@ function selectOwnedActionStemRule(
       return ruled.authorized && /i$/u.test(ruled.stem);
     });
     if (compatible) {
-      return { authorizationStatus: "authorized", stemRule: compatible };
+      return { authorizationStatus: "authorized", stemRule: compatible,options:allowed,choiceRequired:allowed.length>1 };
     }
   }
   return {
@@ -9145,6 +9408,7 @@ function applySupportiveInitialIActionBoundary({
           ? retainedStem.replace(/^i/u, "")
           : retainedStem,
         rule: `${selected}-after-ne`,
+        selectedVariant: selected,
         options,
         choiceRequired: true,
       };
@@ -9190,10 +9454,22 @@ function applySupportiveInitialIActionBoundary({
   };
 }
 
+const DEVERBAL_ACTION_SUFFIXES=Object.freeze(["z","liz"]);
+function isDeverbalPotentialPatientSource(sourceFrame) {
+  return sourceFrame.sourceValence === "intransitive" || ["nonspecific-human","nonspecific-nonhuman","human-and-nonhuman","reflexive","reciprocal"].includes(sourceFrame.sourceObjectPattern);
+}
+function getDeverbalActionKinds(sourceFrame) {
+  return Object.keys(DEVERBAL_NOUNSTEM_SOURCE_CONTRACTS).filter(id=>id.startsWith("deverbal-action:")).filter(id=>{
+    const facts=getDeverbalNounstemSourceAxisFacts(sourceFrame,id);
+    return facts.sourceFrameIsCanonical&&facts.sourceStageMatches&&facts.sourceVoiceMatches&&facts.sourceEvidenceMatches
+      && (id!=="deverbal-action:potential-patient"||isDeverbalPotentialPatientSource(sourceFrame));
+  }).map(id=>id.slice("deverbal-action:".length));
+}
 function buildDeverbalActionOperation(
   request = {},
   preparedSourceFrame = null,
-  target = globalThis
+  target = globalThis,
+  decision = null
 ) {
   if (request.canonicalVncResult) {
     const captureFrame = captureDeverbalActionVncResult(
@@ -9231,10 +9507,13 @@ function buildDeverbalActionOperation(
   }
   const actionKind = normalizeKey(request.actionKind || "active-action");
   const suffix = normalizeKey(request.actionSuffix || "liz");
-  if (!["active-action", "potential-patient", "impersonal-general-action"].includes(actionKind)) {
+  const actionKinds=getDeverbalActionKinds(sourceFrame);
+  decision?.field("actionKind",actionKinds,actionKind);
+  decision?.field("actionSuffix",DEVERBAL_ACTION_SUFFIXES,suffix);
+  if (!actionKinds.includes(actionKind)) {
     return { sourceFrame, operationFrame: null, blockReason: "deverbal-action-kind-not-recognized" };
   }
-  if (!["z", "liz"].includes(suffix)) {
+  if (!DEVERBAL_ACTION_SUFFIXES.includes(suffix)) {
     return { sourceFrame, operationFrame: null, blockReason: "z-or-liz-action-suffix-required" };
   }
   const deverbalNounstemAxisFrame = buildDeverbalNounstemAxisFrame({
@@ -9271,14 +9550,7 @@ function buildDeverbalActionOperation(
     : activeActionObjectPrefix;
   if (
     actionKind === "potential-patient"
-    && sourceFrame.sourceValence !== "intransitive"
-    && ![
-      "nonspecific-human",
-      "nonspecific-nonhuman",
-      "human-and-nonhuman",
-      "reflexive",
-      "reciprocal",
-    ].includes(sourceFrame.sourceObjectPattern)
+    && !isDeverbalPotentialPatientSource(sourceFrame)
   ) {
     return {
       sourceFrame,
@@ -9301,6 +9573,7 @@ function buildDeverbalActionOperation(
         ? ""
         : request.actionStemVariant
     );
+  decision?.field("actionStemVariant",stemSelection.options||[],normalizeKey(request.actionStemVariant)||stemSelection.stemRule||"none");
   if (stemSelection.authorizationStatus !== "authorized") {
     return {
       sourceFrame,
@@ -9329,6 +9602,7 @@ function buildDeverbalActionOperation(
       ? request.actionStemVariant
       : "",
   });
+  if(supportiveBoundary.options?.length)decision?.field("actionStemVariant",supportiveBoundary.options,supportiveBoundary.selectedVariant);
   if (supportiveBoundary.authorizationStatus !== "authorized") {
     return {
       sourceFrame,
@@ -9804,10 +10078,8 @@ function buildPassivePatientiveFamilyFrame({
     capture.continuationProjection?.sourceStem || coreSource?.activeSourceStem
   );
   const targetAnimacy = normalizeKey(request.animacy || "animate");
-  const targetHumanness = normalizeKey(
-    request.humanness
-      || (targetAnimacy === "nonanimate" ? "nonhuman" : "unspecified")
-  );
+  const targetReference={agreement:normalizeSubject(request.subject||"3sg"),animacy:targetAnimacy,...(request.humanness?{humanness:normalizeKey(request.humanness)}:{})};
+  const targetHumanness = normalizeKey(request.humanness || buildClassicalNahuatlParticipantFrame(targetReference).humanness);
   const reflexive = capture.sourceObjectPattern === "reflexive"
     && capture.shuntlineReflexiveEvidencePreserved === true;
   const doubleObject = capture.sourceValence === "double-object";
@@ -11113,9 +11385,9 @@ function isClassicalNahuatlCharacteristicPatientiveNncCaptureFrame(
   );
 }
 
-function assimilateCharacteristicYō(embedStem = "", matrixVowel = "ō") {
+function assimilateCharacteristicYō(embedStem = "", matrixVowel = "ō", boundaryFinal = "") {
   const stem = normalizeStem(embedStem);
-  const final = finalUnit(stem);
+  const final = boundaryFinal || finalUnit(stem);
   const assimilated = ({
     l: `l${matrixVowel}`,
     z: `z${matrixVowel}`,
@@ -11346,7 +11618,8 @@ function buildPreteritAgentiveCharacteristicFrame({
 function buildPatientiveOperation(
   request = {},
   preparedSourceFrame = null,
-  target = globalThis
+  target = globalThis,
+  decision = null
 ) {
   const patientiveKind = normalizeKey(request.patientiveKind || "ordinary");
   if (normalizeKey(request.rootStockNounClass)
@@ -11408,7 +11681,9 @@ function buildPatientiveOperation(
       return { sourceFrame, operationFrame: null, blockReason: sourceFrame.blockReason };
     }
     const reading = normalizeKey(request.characteristicReading || "inherent-quality");
-    if (!["inherent-quality", "pertaining-to", "intrinsic-aspect", "organic-possession"].includes(reading)) {
+    const readingValues=["inherent-quality","pertaining-to","intrinsic-aspect",...(captureFrame.preteritAgentiveSource?[]:["organic-possession"])];
+    decision?.field("characteristicReading",readingValues,reading);
+    if (!readingValues.includes(reading)) {
       return { sourceFrame, operationFrame: null, blockReason: "39.3-characteristic-reading-required" };
     }
     const deverbalNounstemAxisFrame = buildDeverbalNounstemAxisFrame({
@@ -11427,6 +11702,7 @@ function buildPatientiveOperation(
       };
     }
     const state = normalizeKey(request.state || "absolutive");
+    decision?.field("state",reading === "organic-possession"?["possessive"]:["absolutive","possessive"],state,{fixed:reading === "organic-possession"});
     if (
       captureFrame.preteritAgentiveSource
       && reading === "organic-possession"
@@ -11446,6 +11722,8 @@ function buildPatientiveOperation(
       reading === "organic-possession"
       && (!possessor || possessor === "none")
     ) {
+      const stateFrame=target.buildClassicalNahuatlPossessiveStateFrame?.({possessor,subject:normalizeSubject(request.subject||"3sg"),stem:sourceFrame.sourceStem,nounstemRelationKind:"nonrelational"});
+      decision?.field("possessor",stateFrame?.possessorChoices||[],possessor,{required:true});
       return {
         sourceFrame,
         operationFrame: null,
@@ -11894,29 +12172,11 @@ function buildPatientiveOperation(
   const passiveHumanObjectRealization = normalizeKey(
     request.passiveHumanObjectRealization || "retain"
   );
-  if (!["retain", "delete"].includes(passiveHumanObjectRealization)) {
-    return {
-      sourceFrame,
-      operationFrame: null,
-      blockReason: "37.9.3-passive-human-object-realization-not-recognized",
-    };
-  }
-  if (
-    passiveHumanObjectRealization === "delete"
-    && (
-      sourceFamily !== "passive-core"
-      || sourceFrame.sourceValence !== "double-object"
-      || sourceFrame.sourceObjectPattern !== "nonspecific-human"
-      || sourceFrame.passivePatientiveVncCaptureFrame
-        ?.retainedObjectEvidence?.length !== 1
-    )
-  ) {
-    return {
-      sourceFrame,
-      operationFrame: null,
-      blockReason: "37.9.3-human-object-deletion-lexical-license-required",
-    };
-  }
+  const passiveHumanObjectValues=sourceFamily==="passive-core"&&sourceFrame.sourceValence==="double-object"
+    &&sourceFrame.sourceObjectPattern==="nonspecific-human"&&sourceFrame.passivePatientiveVncCaptureFrame?.retainedObjectEvidence?.length===1?["retain","delete"]:["retain"];
+  decision?.field("passiveHumanObjectRealization",passiveHumanObjectValues,passiveHumanObjectRealization);
+  if(!passiveHumanObjectValues.includes(passiveHumanObjectRealization))return {sourceFrame,operationFrame:null,
+    blockReason:passiveHumanObjectRealization==="delete"?"37.9.3-human-object-deletion-lexical-license-required":"37.9.3-passive-human-object-realization-not-recognized"};
   let targetCore = "";
   let patientiveSupportiveInitialIBoundaryFrame = null;
   let patientiveStemFormationFrame = null;
@@ -11944,6 +12204,8 @@ function buildPatientiveOperation(
   const patientiveNounVowelVariant = normalizeKey(
     request.patientiveNounVowelVariant || patientiveNounVowelVariantOptions[0] || ""
   );
+  decision?.field("patientiveNounVowelVariant",patientiveNounVowelVariantOptions,patientiveNounVowelVariant,{applicable:patientiveNounVowelVariantOptions.length>0});
+  decision?.field("patientiveCompoundRelation",compoundSource?.relationOptions||[],compoundRelation,{applicable:Boolean(compoundSource),required:Boolean(compoundSource)});
   if (Object.hasOwn(request, "patientiveNounVowelVariant")
     && !patientiveNounVowelVariantOptions.includes(patientiveNounVowelVariant)) {
     return { sourceFrame, operationFrame: null,
@@ -12070,9 +12332,8 @@ function buildPatientiveOperation(
       sourceValence: impersonalCapture?.activeSourceValence,
       ...(impersonalCapture ? {canonicalVncResult: impersonalCapture.canonicalVncResult} : {}),
     }, target);
-    const requestedContrastReading = normalizeKey(
-      request.patientiveContrastRealization || ""
-    );
+    const requestedContrastReading = normalizeKey(request.patientiveContrastRealization || "");
+    decision?.field("patientiveContrastRealization",patientiveContrastInventory.options,requestedContrastReading||patientiveContrastInventory.automaticReading,{applicable:patientiveContrastInventory.options.length>0,required:patientiveContrastInventory.choiceRequired});
     if (sourceFamily === "impersonal-core"
       && impersonalCapture?.activeSourceValence === "projective-human"
       && requestedContrastReading === "regular-human-tla"
@@ -12317,6 +12578,7 @@ function buildPatientiveOperation(
         lexicalSourceStem: sourceCapture?.activeSourceStem,
         requestedVariant: request.supportiveInitialIVariant,
       });
+      decision?.field("supportiveInitialIVariant",boundary.options||[],boundary.selectedVariant,{applicable:Boolean(boundary.options?.length)});
       if (boundary.authorizationStatus !== "authorized") {
         return { sourceFrame, operationFrame: null, blockReason: boundary.blockReason };
       }
@@ -12419,6 +12681,7 @@ function buildPatientiveOperation(
     const ownerhoodSource = sourceFrame.perfectivePatientiveVncCaptureFrame?.ownerhoodPerfectiveSourceFrame;
     if (ownerhoodSource) {
       const reading = normalizeKey(request.ownerhoodPatientiveReading || ownerhoodSource.automaticReading);
+      decision?.field("ownerhoodPatientiveReading",ownerhoodSource.readingOptions,reading,{required:ownerhoodSource.contextualReadingRequired});
       if (!ownerhoodSource.readingOptions.includes(reading)) return {
         sourceFrame, operationFrame: null,
         blockReason: "39.1-ownerhood-patientive-acquired-reading-required",
@@ -12433,7 +12696,9 @@ function buildPatientiveOperation(
       return { sourceFrame, operationFrame: null, blockReason: "39.1-perfective-source-ending-not-licensed" };
     }
     const analogy = normalizeKey(request.patientiveAnalogy || "impersonal");
-    if (!["passive", "impersonal"].includes(analogy)) {
+    const analogyValues=sourceFrame.sourceValence === "intransitive"?["impersonal"]:["passive","impersonal"];
+    decision?.field("patientiveAnalogy",analogyValues,analogy);
+    if (!analogyValues.includes(analogy)) {
       return { sourceFrame, operationFrame: null, blockReason: "39.1-perfective-patientive-analogy-required" };
     }
     if (
@@ -12474,7 +12739,9 @@ function buildPatientiveOperation(
     );
   } else if (sourceFamily === "imperfective-active-core") {
     const analogy = normalizeKey(request.patientiveAnalogy || "impersonal");
-    if (!["passive", "impersonal"].includes(analogy)) {
+    const analogyValues=sourceFrame.sourceValence === "intransitive"?["impersonal"]:["passive","impersonal"];
+    decision?.field("patientiveAnalogy",analogyValues,analogy);
+    if (!analogyValues.includes(analogy)) {
       return { sourceFrame, operationFrame: null, blockReason: "39.2-imperfective-patientive-analogy-required" };
     }
     if (
@@ -12533,6 +12800,7 @@ function buildPatientiveOperation(
     const allomorph = normalizeKey(
       request.rootStockAllomorph || rootStock.defaultAllomorph
     );
+    decision?.field("rootStockAllomorph",rootStock.allomorphs,allomorph,{required:rootStock.allomorphChoiceRequired});
     if (!allomorph && rootStock.allomorphChoiceRequired) {
       return {
         sourceFrame,
@@ -12550,6 +12818,7 @@ function buildPatientiveOperation(
     }
     rootStockFormationProfile = selectRootStockFormationProfile(rootStock, allomorph);
     const requestedClass = normalizeKey(request.rootStockNounClass);
+    decision?.field("rootStockNounClass",rootStockFormationProfile.availableNounClasses,requestedClass||rootStockFormationProfile.defaultNounClass);
     if (requestedClass && !rootStockFormationProfile.availableNounClasses.includes(requestedClass)) {
       return {sourceFrame,operationFrame:null,blockReason:"39.4-root-stock-noun-class-not-licensed"};
     }
@@ -12561,6 +12830,7 @@ function buildPatientiveOperation(
     rootStockSourceAnalysis = normalizeKey(
       request.rootStockSourceAnalysis || defaultSourceAnalysis
     );
+    decision?.field("rootStockSourceAnalysis",sourceAnalysisOptions,rootStockSourceAnalysis,{applicable:sourceAnalysisOptions.length>0,required:sourceAnalysisOptions.length>1});
     if (
       sourceAnalysisOptions.length > 1
       && !rootStockSourceAnalysis
@@ -12611,6 +12881,7 @@ function buildPatientiveOperation(
       }) : null;
   const patientiveStemFormationOptions = affinityStemCandidate?.authorizationStatus === "authorized"
     ? ["plain", "affinity"] : ["plain"];
+  decision?.field("patientiveStemFormation",patientiveStemFormationOptions,patientiveStemFormation);
   if (patientiveStemFormation !== "plain") {
     if (sourceFamily !== "passive-core" || patientiveStemFormation !== "affinity"
       || typeof target.buildClassicalNahuatlDerivedStemFrame !== "function") {
@@ -12943,6 +13214,7 @@ function buildPatientiveOperation(
     ? getImperfectivePatientiveNounClassAnalyses(targetCore, target) : [];
   const requestedNounSourceClass = normalizeKey(request.patientiveNounSourceClass);
   const selectedNounClassAnalysis = nounClassAnalyses.find(a => a.sourceClass === requestedNounSourceClass) || null;
+  decision?.field("patientiveNounSourceClass",nounClassAnalyses.map(analysis=>analysis.sourceClass),requestedNounSourceClass,{applicable:nounClassAnalyses.length>0});
   if (requestedNounSourceClass && !selectedNounClassAnalysis) return {
     sourceFrame, operationFrame: null, blockReason: "39.2-patientive-noun-class-analysis-not-licensed",
   };
@@ -13361,6 +13633,7 @@ function buildOwnerhoodNounGeneralUse(source = {}, target = globalThis, prepared
   return { sourceStem, generalUseSourceStem, nounGeneralUseFrame };
 }
 
+const ISSUED_OWNERHOOD_SOURCE_ANALYSES = new WeakSet();
 function buildOwnerhoodSourceAnalysisFrame(source = {}, sourceShape = null, characteristicSource = null) {
   characteristicSource ||= deriveOwnerhoodCharacteristicSource(source);
   if (characteristicSource && !ISSUED_OWNERHOOD_CHARACTERISTIC_SOURCE_FRAMES.has(characteristicSource)) {
@@ -13401,7 +13674,7 @@ function buildOwnerhoodSourceAnalysisFrame(source = {}, sourceShape = null, char
   const matrixOptions = lexicalFacts?.matrixOptions
     ? [...lexicalFacts.matrixOptions]
     : structuralMatrices;
-  return deepFreeze({
+  const frame=deepFreeze({
     kind: "classical-nahuatl-lesson35-ownerhood-source-analysis-frame",
     version: VERSION,
     authorizationStatus: sourceStem && nounClass && characteristicSource?.authorizationStatus !== "blocked"
@@ -13445,6 +13718,7 @@ function buildOwnerhoodSourceAnalysisFrame(source = {}, sourceShape = null, char
     formulaStringAuthority: false,
     surfaceStringAuthority: false,
   });
+  ISSUED_OWNERHOOD_SOURCE_ANALYSES.add(frame);return frame;
 }
 
 function getOwnerhoodSourceAnalysis(source = {}, target = globalThis) {
@@ -13456,19 +13730,61 @@ function getOwnerhoodSourceAnalysis(source = {}, target = globalThis) {
   return buildOwnerhoodSourceAnalysisFrame(source, buildOwnerhoodNounGeneralUse(source, target), characteristic);
 }
 
-function ownerhoodMatrixForSource(source = {}, analysisFrame = null) {
-  const requested = normalizeKey(source.ownerhoodMatrix || "")
-    .replace("yo-a", "yō-ā");
-  if (requested === "yō-ā") return requested;
-  const analysis = analysisFrame || buildOwnerhoodSourceAnalysisFrame(source);
-  if (analysis.matrixOptions.includes(requested)) return requested;
-  if (!requested && analysis.matrixOptions.length === 1) {
-    return analysis.matrixOptions[0];
-  }
-  return "";
+function getOwnerhoodSourceClassDecision({sourceStem="",sourceClass=""} = {},target = globalThis) {
+  // These are Source declarations consumed by the existing ownerhood grammar,
+  // not permission from the inventory. Every offered record retains the same
+  // actual general-use/characteristic Source analysis used by realization.
+  const records=(target.getClassicalNahuatlOpenNncSourceClassInventory?.() || []).map(record=>({
+    sourceClass:record.sourceClass,nounClass:record.nounClass,nounSubclass:normalizeOwnerhoodSubclass(record.subclass)}));
+  const broadOne=normalizeOwnerhoodSubclass("1");
+  records.push({sourceClass:`tl-${broadOne}`,nounClass:normalizeNounClass("tl"),nounSubclass:broadOne});
+  const options=records.map(record=>({...record,sourceAnalysis:getOwnerhoodSourceAnalysis({sourceStem,
+    nounClass:record.nounClass,nounSubclass:record.nounSubclass},target)}))
+    .filter(record=>record.sourceAnalysis.authorizationStatus === "authorized");
+  const selected=options.find(record=>record.sourceClass===sourceClass);
+  return deepFreeze({kind:"classical-nahuatl-ownerhood-source-class-decision",sourceStem,requestedSourceClass:sourceClass,
+    authorizationStatus:selected?"authorized":"blocked",blockReason:selected?"":"typed-ownerhood-source-class-required",
+    options,sourceAnalysis:selected?.sourceAnalysis || null});
 }
 
-function buildOwnerhoodOperation(request = {}, preparedSourceFrame = null, target = globalThis) {
+function getOwnerhoodMatrixValues(analysis) {
+  return [...analysis.matrixOptions,"yō-ā"];
+}
+function ownerhoodMatrixForSource(source = {}, analysisFrame = null) {
+  const requested=normalizeKey(source.ownerhoodMatrix||"").replace("yo-a","yō-ā");
+  const analysis=analysisFrame||buildOwnerhoodSourceAnalysisFrame(source);
+  if(getOwnerhoodMatrixValues(analysis).includes(requested))return requested;
+  return !requested&&analysis.matrixOptions.length===1?analysis.matrixOptions[0]:"";
+}
+
+function buildAbundantOwnerhoodBoundary(sourceStem, boundaryVariant, target) {
+  // Null inner morphemes remain in the typed Source; they do not intervene
+  // in the actual consonant contact with the abundant-ownerhood matrix.
+  const edgeStem = normalizeStem(sourceStem).replace(/(?:-(?:0|Ø|⎕))+$/u, "");
+  const final = finalUnit(edgeStem);
+  let incorporated = assimilateCharacteristicYō(sourceStem, "o", final);
+  const boundaryPhoneFrames = [];
+  if (["l", "z", "x", "ch", "tz"].includes(final)) {
+    const assimilation = target.buildClassicalNahuatlAssimilationFrame?.({
+      leftConsonant: final, rightConsonant: "y", grammaticalConstruction: true,
+      sourceLeftMorpheme: edgeStem, sourceRightMorpheme: "yo",
+    });
+    const length = target.buildClassicalNahuatlConsonantalLengthFrame?.({
+      leftConsonant: final, rightConsonant: final, grammaticalConstruction: true,
+    });
+    if (![assimilation, length].every(frame =>
+      target.isClassicalNahuatlTranscriptionAnalysisFrame?.(frame)
+      && frame.authorizationStatus === "authorized")) return {
+        authorizationStatus: "blocked", blockReason: "35.10-assimilation-owner-required",
+      };
+    boundaryPhoneFrames.push(assimilation, length);
+    if (boundaryVariant === "single-writing") incorporated = joinMorphs([sourceStem, "o"]);
+  }
+  return {authorizationStatus: "authorized", blockReason: "",
+    restrictedUse: joinMorphs([incorporated, "h", "0"]), boundaryPhoneFrames};
+}
+
+function buildOwnerhoodOperation(request = {}, preparedSourceFrame = null, target = globalThis, decision = null, acceptedSourceAnalysis = null) {
   const declaredSource = request.source && typeof request.source === "object" ? request.source : request;
   const hasExactParent = Object.prototype.hasOwnProperty.call(request, "canonicalNncResult");
   const ownerhoodSourceCaptureFrame = hasExactParent
@@ -13491,6 +13807,7 @@ function buildOwnerhoodOperation(request = {}, preparedSourceFrame = null, targe
   const ownerhoodCharacteristicSourceFrame = deriveOwnerhoodCharacteristicSource(source, ownerhoodSourceCaptureFrame);
   const requestedCharacteristicRealization = normalizeKey(request.characteristicMatrixRealization
     || source.characteristicMatrixRealization);
+  decision?.field("characteristicMatrixRealization",ownerhoodCharacteristicSourceFrame?.realizationOptions||[],requestedCharacteristicRealization||"full",{applicable:ownerhoodCharacteristicSourceFrame?.authorizationStatus==="authorized"});
   if (ownerhoodCharacteristicSourceFrame?.authorizationStatus === "blocked"
     || requestedCharacteristicRealization && !ownerhoodCharacteristicSourceFrame
     || requestedCharacteristicRealization && !["full", "omitted"].includes(requestedCharacteristicRealization)) return {
@@ -13529,12 +13846,16 @@ function buildOwnerhoodOperation(request = {}, preparedSourceFrame = null, targe
     ISSUED_SOURCE_FRAMES.add(sourceFrame);
   }
   const nounClass = normalizeNounClass(source.nounClass);
-  const ownerhoodSourceAnalysisFrame =
-    buildOwnerhoodSourceAnalysisFrame(source, { generalUseSourceStem }, ownerhoodCharacteristicSourceFrame);
+  if(acceptedSourceAnalysis && (!ISSUED_OWNERHOOD_SOURCE_ANALYSES.has(acceptedSourceAnalysis)
+    || acceptedSourceAnalysis.sourceStem !== generalUseSourceStem || acceptedSourceAnalysis.nounClass !== nounClass
+    || acceptedSourceAnalysis.nounSubclass !== normalizeOwnerhoodSubclass(source.nounSubclass))) return {sourceFrame,operationFrame:null,blockReason:"current-issued-ownerhood-source-analysis-required"};
+  const ownerhoodSourceAnalysisFrame = acceptedSourceAnalysis
+    || buildOwnerhoodSourceAnalysisFrame(source, { generalUseSourceStem }, ownerhoodCharacteristicSourceFrame);
   const matrix = ownerhoodMatrixForSource(
     source,
     ownerhoodSourceAnalysisFrame
   );
+  decision?.field("ownerhoodMatrix",getOwnerhoodMatrixValues(ownerhoodSourceAnalysisFrame),matrix,{path:["source","ownerhoodMatrix"],required:!matrix});
   if (!nounClass || !matrix) {
     return { sourceFrame, operationFrame: null, blockReason: "35.9-ownerhood-matrix-not-licensed-for-typed-source-class" };
   }
@@ -13543,6 +13864,7 @@ function buildOwnerhoodOperation(request = {}, preparedSourceFrame = null, targe
     : matrix === "yō-ā" ? ownerhoodSourceAnalysisFrame.abundantBoundaryVariants : ["ordinary"];
   const boundaryVariant = normalizeKey(request.ownerhoodBoundaryVariant || "")
     || boundaryVariants[0];
+  decision?.field("ownerhoodBoundaryVariant",boundaryVariants,boundaryVariant);
   if (!boundaryVariants.includes(boundaryVariant)) return {
     sourceFrame, operationFrame: null,
     blockReason: "35.9-ownerhood-boundary-variant-not-licensed",
@@ -13637,25 +13959,12 @@ function buildOwnerhoodOperation(request = {}, preparedSourceFrame = null, targe
     }
     restrictedUse = joinMorphs([stem, "huah", "0"]);
   } else {
-    const final = finalUnit(sourceFrame.sourceStem);
-    let incorporated = assimilateCharacteristicYō(sourceFrame.sourceStem, "o");
-    if (["l", "z", "x", "ch", "tz"].includes(final)) {
-      const assimilation = target.buildClassicalNahuatlAssimilationFrame?.({
-        leftConsonant: final, rightConsonant: "y", grammaticalConstruction: true,
-        sourceLeftMorpheme: sourceFrame.sourceStem, sourceRightMorpheme: "yo",
-      });
-      const length = target.buildClassicalNahuatlConsonantalLengthFrame?.({
-        leftConsonant: final, rightConsonant: final, grammaticalConstruction: true,
-      });
-      if (!boundaryAuthorized(assimilation) || !boundaryAuthorized(length)) return {
-        sourceFrame, operationFrame: null, blockReason: "35.10-assimilation-owner-required",
-      };
-      boundaryPhoneFrames.push(assimilation, length);
-      // Andrews permits single writing of the long consonant; the phonological
-      // contact and both canonical witnesses remain unchanged.
-      if (boundaryVariant === "single-writing") incorporated = joinMorphs([sourceFrame.sourceStem, "o"]);
-    }
-    restrictedUse = joinMorphs([incorporated, "h", "0"]);
+    const boundary = buildAbundantOwnerhoodBoundary(sourceFrame.sourceStem, boundaryVariant, target);
+    if (boundary.authorizationStatus !== "authorized") return {
+      sourceFrame, operationFrame: null, blockReason: boundary.blockReason,
+    };
+    restrictedUse = boundary.restrictedUse;
+    boundaryPhoneFrames.push(...boundary.boundaryPhoneFrames);
   }
   const generalUse = joinMorphs([restrictedUse, "cā"]);
   const operationFrame = deepFreeze({
@@ -14142,7 +14451,8 @@ function compoundSourceClassForPatientiveNounClass(nounClass = "") {
 function buildPatientiveMatrixContinuationOperation(
   request = {},
   target = globalThis,
-  preparedSourceFrame = null
+  preparedSourceFrame = null,
+  decision = null
 ) {
   const source = request.source && typeof request.source === "object"
     ? request.source
@@ -14220,6 +14530,7 @@ function buildPatientiveMatrixContinuationOperation(
       blockReason: "38.2.2-typed-compound-embed-and-class-required",
     };
   }
+  decision?.field("embedRole",PATIENTIVE_MATRIX_COMPOUND_RELATIONS,embedRole,{required:true});
   if (!PATIENTIVE_MATRIX_COMPOUND_RELATIONS.includes(embedRole)) {
     return {
       sourceFrame: null,
@@ -14294,9 +14605,10 @@ function buildPatientiveMatrixContinuationOperation(
     possessorOrientation: "matrix",
     subject: normalizeSubject(request.subject || "3sg"),
     state: normalizeKey(request.state || "absolutive"),
-    possessor: normalizeSubject(request.possessor),
+    possessor: normalizeKey(request.possessor),
     animacy: normalizeKey(request.animacy || "nonanimate"),
   });
+  inheritDeverbalReceivingChoices(decision,canonicalResult,request,{subject:"subject",state:"state",possessor:"possessor",animacy:"animacy"});
   if (canonicalResult?.authorizationStatus !== "authorized") {
     return {
       sourceFrame,
@@ -14414,7 +14726,8 @@ function buildPatientiveMatrixContinuationOperation(
 function buildPatientiveEmbedContinuationOperation(
   request = {},
   target = globalThis,
-  preparedSourceFrame = null
+  preparedSourceFrame = null,
+  decision = null
 ) {
   const source = request.source && typeof request.source === "object"
     ? request.source
@@ -14462,6 +14775,7 @@ function buildPatientiveEmbedContinuationOperation(
     request.characteristicMatrixRealization
     || source.characteristicMatrixRealization
   );
+  decision?.field("characteristicMatrixRealization",capture.characteristicMatrixOmissionAvailable?["full","omitted"]:[],characteristicMatrixRealization,{applicable:capture.characteristicMatrixOmissionAvailable,required:true});
   if (
     capture.characteristicMatrixOmissionAvailable
     && !["full", "omitted"].includes(characteristicMatrixRealization)
@@ -14492,6 +14806,7 @@ function buildPatientiveEmbedContinuationOperation(
   const compoundTargetKind = normalizeKey(
     request.compoundTargetKind || source.compoundTargetKind
   );
+  decision?.field("compoundTargetKind",["nnc","vnc"],compoundTargetKind,{required:true});
   if (!["nnc", "vnc"].includes(compoundTargetKind)) {
     return {
       sourceFrame: null,
@@ -14513,14 +14828,6 @@ function buildPatientiveEmbedContinuationOperation(
     request.relation || request.embedRole || source.relation
       || source.embedRole
   );
-  if (!selectedRelation) {
-    return {
-      sourceFrame: null,
-      operationFrame: null,
-      canonicalResult: null,
-      blockReason: "39.6-genuine-compound-relation-choice-required",
-    };
-  }
   const sourceFrame = buildSourceFrame({
     ...request,
     source: {
@@ -14673,7 +14980,7 @@ function buildPatientiveEmbedContinuationOperation(
       ),
       subject: normalizeSubject(request.subject || "3sg"),
       state: normalizeKey(request.state || "absolutive"),
-      possessor: normalizeSubject(request.possessor || "3sg"),
+      possessor: normalizeKey(request.possessor || "3sg"),
       animacy: normalizeKey(request.animacy || "nonanimate"),
     })
     : target.evaluateClassicalNahuatlNominalConstruction({
@@ -14706,9 +15013,8 @@ function buildPatientiveEmbedContinuationOperation(
         ),
         embedState: capture.sourceState,
         embedPossessorPerson: capture.possessor,
-        embedPossessorCorefersWithSubject:
-          source.embedPossessorCorefersWithSubject === true
-          || request.embedPossessorCorefersWithSubject === true,
+        ...(Object.hasOwn(source,"embedPossessorCorefersWithSubject")
+          ?{embedPossessorCorefersWithSubject:source.embedPossessorCorefersWithSubject}:{}),
         embedPossessorReferenceId: normalizeKey(
           source.embedPossessorReferenceId
           || request.embedPossessorReferenceId
@@ -14732,6 +15038,7 @@ function buildPatientiveEmbedContinuationOperation(
         ),
       },
       relation: selectedRelation,
+      ...(Object.hasOwn(request,"embedPossessorCorefersWithSubject")?{embedPossessorCorefersWithSubject:request.embedPossessorCorefersWithSubject}:{}),
       route: selectedRelation === "adverb"
         ? "direct-adverb"
         : selectedRelation,
@@ -14750,6 +15057,9 @@ function buildPatientiveEmbedContinuationOperation(
       ),
       objectPerson: normalizeSubject(request.objectPerson || "3sg"),
     });
+  if(compoundTargetKind==="nnc")inheritDeverbalReceivingChoices(decision,canonicalResult,request,{embedRole:"relation",possessorOrientation:"possessorOrientation",subject:"subject",state:"state",possessor:"possessor",animacy:"animacy"});
+  else inheritDeverbalReceivingChoices(decision,canonicalResult,request,{relation:"relation",adverbRole:"adverbRole",orientation:"orientation",complementKind:"complementKind",complementTargetReferenceId:"complementTargetReferenceId",embedPossessorCorefersWithSubject:"embedPossessorCorefersWithSubject",subject:"subject",mood:"mood",tense:"tense",voice:"voice",nonactiveOptionId:"nonactiveOptionId"});
+  if(!selectedRelation){if(decision?.fields.relation)Object.assign(decision.fields.relation,{required:true,selectedValue:"",authoredValue:"",editable:decision.fields.relation.options.length>0});return {sourceFrame,operationFrame:null,canonicalResult,blockReason:"39.6-genuine-compound-relation-choice-required"};}
   if (canonicalResult?.authorizationStatus !== "authorized") {
     return {
       sourceFrame,
@@ -15457,7 +15767,8 @@ function buildPatientiveEmbedContinuationOperation(
 function buildContinuationOperation(
   request = {},
   target = globalThis,
-  preparedSourceFrame = null
+  preparedSourceFrame = null,
+  decision = null
 ) {
   const constructionKind = normalizeKey(request.constructionKind);
   let source = request.source && typeof request.source === "object"
@@ -15746,6 +16057,7 @@ function buildContinuationOperation(
       tense: normalizeKey(request.tense || "present"),
       voice: normalizeKey(request.voice || "active"),
     });
+    inheritDeverbalReceivingChoices(decision,canonicalResult,request,{relation:"relation",adverbRole:"adverbRole",orientation:"orientation",complementKind:"complementKind",subject:"subject",mood:"mood",tense:"tense",voice:"voice"});
     // Written alternatives describe this issued boundary; they never replace
     // its grammar, accepted surface, or exact continuation parent.
     const leftSibilant = continuationSourceStem.match(/(?:tz|ch|z|x)$/u)?.[0];
@@ -15939,6 +16251,7 @@ function buildVocativeOperation(
   request = {},
   preparedSourceFrame = null,
   target = globalThis,
+  decision = null,
 ) {
   const suppliedResult = request.canonicalNncResult
     || request.canonicalNncGrammarFrame
@@ -15957,6 +16270,10 @@ function buildVocativeOperation(
     ? getClassicalNahuatlCustomaryAgentiveFinalIBoundaryFacts(suppliedResult, {useKind: "vocative"}, target) : null;
   const finalIRealization = normalizeKey(request.finalIRealization
     || finalIFacts?.selectedRealization || "preserve");
+  const finalIValues=customary&&finalIFacts?.authorizationStatus==="authorized"?finalIFacts.availableRealizations:["preserve"];
+  const finalIOptions=finalIValues.map(value=>({optionId:value==="drop"?"drop-vocative":"preserve",availabilityStatus:"available",writeRequestValues:[{path:["finalIRealization"],value}]}));
+  const finalIField=decision?.field("finalIBoundary",finalIOptions,finalIRealization==="drop"?"drop-vocative":finalIRealization,{path:["finalIRealization"]});
+  if(finalIField){finalIField.selectedValue=finalIRealization==="drop"?"drop-vocative":finalIRealization;finalIField.authoredValue=request.finalIRealization?finalIField.selectedValue:undefined;finalIField.editable=finalIValues.length>1||!finalIValues.includes(finalIRealization);}
   if ((customary && (finalIFacts.authorizationStatus !== "authorized"
       || !finalIFacts.availableRealizations.includes(finalIRealization)))
     || (!customary && finalIRealization !== "preserve")) return {
@@ -16006,6 +16323,10 @@ function buildVocativeOperation(
   } else {
     boundaryRule = "35.13-no-special-vocative-boundary";
   }
+  const hToYValues=/h$/u.test(vocativeStem)?[false,true]:[false];
+  decision?.field("hToYVariant",hToYValues,request.hToYVariant===true,{fixed:hToYValues.length===1});
+  if(request.hToYVariant!==undefined&&!hToYValues.includes(request.hToYVariant))return {sourceFrame,operationFrame:null,
+    blockReason:typeof request.hToYVariant!=="boolean"?"35.13-vocative-boolean-variant-required":"35.13-h-to-y-vocative-requires-final-glottal"};
   if (request.hToYVariant === true && /h$/u.test(vocativeStem)) {
     vocativeStem = `${vocativeStem.slice(0, -1)}y`;
     boundaryRule += "+35.13-h-to-y-variant";
@@ -16062,79 +16383,161 @@ function buildVocativeOperation(
   return { sourceFrame, operationFrame, blockReason: "" };
 }
 
-function buildDoubleNucleusOwnerhoodOperation(request = {}) {
-  const source = request.source && typeof request.source === "object" ? request.source : request;
-  const principalFrame = source.principalNncFrame;
-  const supplementFrame = source.supplementNncFrame;
-  const typedPrincipal = ISSUED_NNC_SLOT_FRAMES.has(principalFrame);
-  const typedSupplement = ISSUED_NNC_SLOT_FRAMES.has(supplementFrame);
-  if (
-    !typedPrincipal
-    || !typedSupplement
-    || source.lexicalizedFixedOrder !== true
-  ) {
-    return {
-      sourceFrame: null,
-      operationFrame: null,
-      blockReason: "35.14-typed-fixed-order-double-nucleus-source-required",
-    };
-  }
-  const principalStem = normalizeStem(principalFrame.slots?.predicate?.stem);
-  const supplementStem = normalizeStem(supplementFrame.slots?.predicate?.stem);
-  const sourceStem = joinMorphs([supplementStem, principalStem]);
-  const lexicalAuthorizationFrame = buildLexicalAuthorizationFrame({
-    sourceUnit: "double-nucleus-nnc",
-    sourceStage: "lexicalized-supplementation",
-    sourceStem,
-  });
-  const sourceFrame = deepFreeze({
-    kind: "classical-nahuatl-deverbal-nnc-source-frame",
-    version: VERSION,
-    authorizationStatus: "authorized",
-    sourceUnit: "double-nucleus-nnc",
-    sourceStage: "lexicalized-supplementation",
-    sourceStem,
-    principalNncFrame: principalFrame,
-    supplementNncFrame: supplementFrame,
-    fixedOrder: true,
-    supplementationRelation: "lexicalized-fixed-order-double-nucleus",
-    internalPersonPositionsPreserved: true,
-    outerSubjectMayOverwriteInternalPersonPositions: false,
-    lexicalAuthorizationFrame,
-    lexicalFactsReadOnly: true,
-    typedSourceAuthority: true,
-    formulaStringAuthority: false,
-    surfaceStringAuthority: false,
-  });
-  ISSUED_SOURCE_FRAMES.add(sourceFrame);
-  const targetStem = joinMorphs([sourceStem, "yō", "h", "0"]);
-  const operationFrame = deepFreeze({
-    kind: "classical-nahuatl-deverbal-nnc-operation-frame",
-    version: VERSION,
-    authorizationStatus: "authorized",
-    operationId: "double-nucleus-ownerhood:yō-ā",
-    constructionKind: "double-nucleus-ownerhood",
-    targetStems: { restrictedUse: targetStem, generalUse: joinMorphs([targetStem, "cā"]) },
-    nounClass: "zero",
-    nncFamily: "double-nucleus-abundant-ownerhood",
-    connectorProfile: "preterit-agentive",
-    singularConnectorChoice: "silent",
-    pluralConnector: "qu-eh",
-    possessiveSingularConnector: "uh",
-    allowedStates: ["absolutive", "possessive"],
-    defaultState: "absolutive",
-    defaultAnimacy: "animate",
-    transformedPossessor: "",
-    appliedSemanticRules: ["35.14-double-nucleus-ownerhood"],
-    typedOperationAuthority: true,
-    callerSuppliedDerivedAuthorityAccepted: false,
-    formulaStringAuthority: false,
-    surfaceStringAuthority: false,
-  });
-  return { sourceFrame, operationFrame, blockReason: "" };
+function captureDoubleNucleusResult(result, legacySlots, target) {
+  const whole = result || (legacySlots && (
+    target.getClassicalNahuatlDeverbalNncReloadParent?.(legacySlots)
+    || PRETERIT_NNC_SLOT_PARENTS.get(legacySlots)
+    || CUSTOMARY_NNC_SLOT_PARENTS.get(legacySlots)
+  ));
+  const issued = isClassicalNahuatlDeverbalNncGrammarFrame(whole)
+    || target.isClassicalNahuatlOrdinaryNncResult?.(whole) === true
+    || target.isClassicalNahuatlNominalConstructionResult?.(whole) === true;
+  const slots = whole?.typedSlotFrame || whole?.nncSlotFrame || whole?.canonicalResult?.nncSlotFrame;
+  return issued && whole.authorizationStatus === "authorized"
+    && target.isClassicalNahuatlNncSlotFrame?.(slots) === true
+    && (!legacySlots || legacySlots === slots)
+    ? {whole, slots} : null;
 }
 
+function buildDoubleNucleusOwnerhoodOperation(request = {}, target = globalThis) {
+  const source = request.source && typeof request.source === "object" ? request.source : request;
+  const principal = captureDoubleNucleusResult(source.principalNncResult, source.principalNncFrame, target);
+  const supplement = captureDoubleNucleusResult(source.supplementNncResult, source.supplementNncFrame, target);
+  const suppliedRelation = source.canonicalSupplementationResult;
+  const declaredAnalysis = normalizeKey(source.supplementationAnalysis);
+  const legacy = !declaredAnalysis && source.lexicalizedFixedOrder === true;
+  const headRole = declaredAnalysis === "fixed-order-possessor-supplementation" ? "possessor"
+    : declaredAnalysis === "fixed-order-subject-supplementation" ? "subject"
+    : legacy ? principal?.whole?.operationFrame?.state === "possessive" ? "possessor" : "subject"
+    : suppliedRelation?.referenceFrame?.headRole;
+  if (!principal || !supplement || !["subject", "possessor"].includes(headRole)
+    || !(legacy || ["fixed-order-possessor-supplementation", "fixed-order-subject-supplementation"].includes(declaredAnalysis)
+      || suppliedRelation && declaredAnalysis === "fixed-order-supplementation")) return {
+    sourceFrame: null, operationFrame: null,
+    blockReason: "35.14-typed-fixed-order-double-nucleus-source-required",
+  };
+  const analysis = declaredAnalysis || "fixed-order-supplementation";
+  const principalClause = !suppliedRelation && target.buildClassicalNahuatlSupplementationClauseEnvelope?.(principal.whole, {
+    referenceId: "double-nucleus-principal",
+    subjectReferenceId: headRole === "subject" ? "double-nucleus-contact" : "double-nucleus-principal-subject",
+    ...(headRole === "possessor" ? {possessorReferenceId: "double-nucleus-contact"} : {}),
+  });
+  const supplementClause = !suppliedRelation && target.buildClassicalNahuatlSupplementationClauseEnvelope?.(supplement.whole, {
+    referenceId: "double-nucleus-supplement", subjectReferenceId: "double-nucleus-contact",
+  });
+  const relation = suppliedRelation || target.evaluateClassicalNahuatlSupplementationOperation?.({
+    operationKind: "relation", principalClause, supplementClause,
+    options: {referenceMode: "shared", headRole, supplementContactRole: "subject",
+      order: "supplement-first", adjunctor: "none"},
+  });
+  if (target.isClassicalNahuatlSupplementationFrame?.(relation) !== true
+    || relation.referenceFrame.referenceMode !== "shared"
+    || relation.referenceFrame.headRole !== headRole
+    || relation.referenceFrame.supplementContactRole !== "subject"
+    || relation.linearizationFrame.order !== "supplement-first"
+    || relation.principalContinuationFrames.length || relation.supplementContinuationFrames.length
+    || relation.interveningClauses.length || relation.linearizationFrame.tokens.length !== 2
+    || target.getClassicalNahuatlSupplementationClauseSourceFrame?.(relation.principalClause) !== principal.whole
+    || target.getClassicalNahuatlSupplementationClauseSourceFrame?.(relation.supplementClause) !== supplement.whole) return {
+      sourceFrame: null, operationFrame: null,
+      blockReason: relation?.blockReason || "35.14-exact-compatible-supplementation-source-required",
+    };
+  const innerMorphs = (frame, keepNumber) => {
+    const slots = frame.slots;
+    return [slots.subject.pers1, slots.subject.pers2,
+      ...slots.participant.slots.map(slot => slot.carrier),
+      ...slots.state.slots.map(slot => slot.carrier), slots.predicate.stem,
+      ...(keepNumber ? [slots.number.num1, slots.number.num2] : [])];
+  };
+  const supplementMorphs = innerMorphs(supplement.slots, true);
+  const principalMorphs = innerMorphs(principal.slots, false);
+  const sourceStem = joinMorphs([...supplementMorphs, ...principalMorphs]);
+  const boundary = buildAbundantOwnerhoodBoundary(sourceStem, "ordinary", target);
+  if (boundary.authorizationStatus !== "authorized") return {
+    sourceFrame: null, operationFrame: null, blockReason: boundary.blockReason,
+  };
+  const lexicalAuthorizationFrame = buildLexicalAuthorizationFrame({
+    sourceUnit: "double-nucleus-nnc", sourceStage: "fixed-order-supplementation", sourceStem,
+  });
+  const sourceFrame = deepFreeze({
+    kind: "classical-nahuatl-deverbal-nnc-source-frame", version: VERSION,
+    authorizationStatus: "authorized", sourceUnit: "double-nucleus-nnc",
+    sourceStage: "fixed-order-supplementation", sourceStem,
+    principalNncResult: principal.whole, supplementNncResult: supplement.whole,
+    canonicalSupplementationResult: relation,
+    principalNncFrame: principal.slots, supplementNncFrame: supplement.slots,
+    fixedOrder: true, supplementationRelation: analysis,
+    orderedInnerMorphs: {supplement: supplementMorphs, principal: principalMorphs},
+    supplementNumberPreserved: true, principalNumberRemoved: true,
+    internalPersonPositionsPreserved: true, internalStatePositionsPreserved: true,
+    outerSubjectMayOverwriteInternalPersonPositions: false,
+    lexicalAttestationClaimed: false, lexicalAuthorizationFrame,
+    lexicalFactsReadOnly: true, typedSourceAuthority: true,
+    formulaStringAuthority: false, surfaceStringAuthority: false,
+  });
+  ISSUED_SOURCE_FRAMES.add(sourceFrame);
+  const targetStem = boundary.restrictedUse;
+  const operationFrame = deepFreeze({
+    kind: "classical-nahuatl-deverbal-nnc-operation-frame", version: VERSION,
+    authorizationStatus: "authorized", operationId: "double-nucleus-ownerhood:yō-ā",
+    constructionKind: "double-nucleus-ownerhood",
+    targetStems: {restrictedUse: targetStem, generalUse: joinMorphs([targetStem, "cā"])},
+    nounClass: "zero", nncFamily: "double-nucleus-abundant-ownerhood",
+    connectorProfile: "preterit-agentive", singularConnectorChoice: "silent",
+    pluralConnector: "qu-eh", possessiveSingularConnector: "uh",
+    allowedStates: ["absolutive", "possessive"], defaultState: "absolutive",
+    defaultAnimacy: "animate", transformedPossessor: "",
+    ownerhoodBoundaryFrame: {boundaryVariant: "ordinary", boundaryPhoneFrames: boundary.boundaryPhoneFrames,
+      underlyingMatrix: "yo-ā", realizedPreteritMatrix: "yo-h", finalPreteritMorph: "0"},
+    appliedSemanticRules: ["35.14-double-nucleus-ownerhood"],
+    typedOperationAuthority: true, callerSuppliedDerivedAuthorityAccepted: false,
+    formulaStringAuthority: false, surfaceStringAuthority: false,
+  });
+  const normalizedRequest = {...request, source: {
+    principalNncResult: principal.whole, supplementNncResult: supplement.whole,
+    supplementationAnalysis: analysis, canonicalSupplementationResult: relation,
+  }};
+  return {sourceFrame, operationFrame, normalizedRequest, blockReason: ""};
+}
+
+function captureOwnerhoodReceiptRequest(request) {
+  const seen=new WeakSet();
+  const validate=value=>{
+    if(value===null || ["undefined","string","number","boolean"].includes(typeof value))return;
+    if(typeof value!=="object" || ![Object.prototype,null,Array.prototype].includes(Object.getPrototypeOf(value)))throw new TypeError("receiving-source-own-data-required");
+    if(seen.has(value))return;seen.add(value);
+    for(const key of Reflect.ownKeys(value)) {
+      const descriptor=Object.getOwnPropertyDescriptor(value,key);
+      if(typeof key!=="string" || !descriptor || !Object.hasOwn(descriptor,"value"))throw new TypeError("receiving-source-own-data-required");
+      validate(descriptor.value);
+    }
+  };
+  validate(request);const authored={};
+  for(const key of Reflect.ownKeys(request))if(key!=="ownerhoodSourceAnalysisFrame")
+    Object.defineProperty(authored,key,{value:Object.getOwnPropertyDescriptor(request,key).value,enumerable:true});
+  return authored;
+}
+const IL_HUIA_ACTION_QUANTITY_AUTHORITY = Object.freeze({
+  kind: "classical-nahuatl-quantity-authority-block",
+  version: 1,
+  authorityId: "cn-q-37-3",
+  derivedStem: "il-huiā",
+  futureCore: "l-huī",
+  actionSuffix: "liz",
+  disposition: "retains the Class C future core ī before liz",
+  andrewsSections: Object.freeze(["26.9.1", "37.3"]),
+});
+
 function evaluateGrammar(request = {}, target = globalThis, internalContext = null) {
+  const analysisDescriptor=Object.getOwnPropertyDescriptor(request,"ownerhoodSourceAnalysisFrame");
+  if(analysisDescriptor&&!Object.hasOwn(analysisDescriptor,"value"))return buildBlockedFrame("current-issued-ownerhood-source-analysis-required",{});
+  const acceptedSourceAnalysis=analysisDescriptor?.value;
+  if(acceptedSourceAnalysis !== undefined) {
+    if(!ISSUED_OWNERHOOD_SOURCE_ANALYSES.has(acceptedSourceAnalysis)
+      || Object.getOwnPropertyDescriptor(request,"constructionKind")?.value !== "ownerhood")
+      return buildBlockedFrame("current-issued-ownerhood-source-analysis-required",request);
+    try {request=captureOwnerhoodReceiptRequest(request);}catch{return buildBlockedFrame("receiving-source-own-data-required",{});}
+  }
   const hostilePath = findHostileAuthorityPath(request, "request", target);
   if (hostilePath) {
     return buildBlockedFrame(
@@ -16146,13 +16549,15 @@ function evaluateGrammar(request = {}, target = globalThis, internalContext = nu
   if (!CONSTRUCTION_KINDS.includes(constructionKind)) {
     return buildBlockedFrame("lessons35-39-construction-kind-required", request);
   }
+  const decision=createDeverbalDecision(request);
   let built = null;
   const preparedSourceFrame = internalContext?.preparedSourceFrame || null;
   if (constructionKind === "predicate-nominalization") {
     built = buildPredicateNominalizationOperation(
       request,
       preparedSourceFrame,
-      target
+      target,
+      decision
     );
   } else if (constructionKind === "predicate-citation") {
     built = buildInstrumentiveCitationOperation(request, target);
@@ -16160,37 +16565,40 @@ function evaluateGrammar(request = {}, target = globalThis, internalContext = nu
     built = buildDeverbalActionOperation(
       request,
       preparedSourceFrame,
-      target
+      target,
+      decision
     );
   } else if (constructionKind === "patientive") {
-    built = buildPatientiveOperation(request, preparedSourceFrame, target);
+    built = buildPatientiveOperation(request, preparedSourceFrame, target, decision);
   } else if (constructionKind === "patientive-embed-continuation") {
     built = buildPatientiveEmbedContinuationOperation(
       request,
       target,
-      preparedSourceFrame
+      preparedSourceFrame,
+      decision
     );
   } else if (constructionKind === "patientive-matrix-continuation") {
     built = buildPatientiveMatrixContinuationOperation(
       request,
       target,
-      preparedSourceFrame
+      preparedSourceFrame,
+      decision
     );
   } else if (constructionKind === "ownerhood") {
-    built = buildOwnerhoodOperation(request, preparedSourceFrame, target);
+    built = buildOwnerhoodOperation(request, preparedSourceFrame, target, decision, acceptedSourceAnalysis);
   } else if (["nominal-continuation", "verbal-continuation"].includes(constructionKind)) {
-    built = buildContinuationOperation(request, target, preparedSourceFrame);
+    built = buildContinuationOperation(request, target, preparedSourceFrame, decision);
   } else if (constructionKind === "vocative") {
-    built = buildVocativeOperation(request, preparedSourceFrame, target);
+    built = buildVocativeOperation(request, preparedSourceFrame, target, decision);
   } else {
-    built = buildDoubleNucleusOwnerhoodOperation(request);
+    built = buildDoubleNucleusOwnerhoodOperation(request, target);
   }
   if (!built?.operationFrame || built.blockReason) {
     return buildBlockedFrame(
       built?.blockReason || "lessons35-39-operation-blocked",
       request,
       { sourceFrame: built?.sourceFrame || null,
-        canonicalResult: built?.canonicalResult || null }
+        canonicalResult: built?.canonicalResult || null },decision.fields
     );
   }
   const operationFrame = built.operationFrame;
@@ -16204,7 +16612,8 @@ function evaluateGrammar(request = {}, target = globalThis, internalContext = nu
       target,
       built.sourceFrame,
       operationFrame,
-      request
+      request,
+      decision
     );
     canonicalTargetEvaluator = "buildClassicalNahuatlNncSlotFrame";
   } else if (
@@ -16288,11 +16697,24 @@ function evaluateGrammar(request = {}, target = globalThis, internalContext = nu
     canonicalResult,
     outputScope: "single",
   });
-  const result = deepFreeze({
+  const action = operationFrame.deverbalActionFrame;
+  const retainsIlHuiaFutureCore = authorized && constructionKind === "deverbal-action"
+    && operationFrame.actionKind === "active-action" && operationFrame.actionSuffix === "liz"
+    && action?.lexicalSourceStem === "iht-o-ā" && action.verbClass === "C"
+    && action.futureVncCore === "l-huī";
+  const formulaRealization = operationFrame.vocativeFormula || canonicalResult?.formulaRealization || "";
+  const incorporated = operationFrame.ownerhoodSourceCaptureFrame?.doubleNucleusProjection;
+  const embedStart = incorporated?.sourceStem ? `(${incorporated.sourceStem}-` : "";
+  const incorporationFormula = authorized && embedStart && incorporated.analysisStem
+    && formulaRealization.includes(embedStart)
+    ? formulaRealization.replace(embedStart, `(${incorporated.analysisStem}-`)
+    : "";
+  const result = freezeDeverbalDecision({
     kind: "classical-nahuatl-deverbal-nnc-grammar-frame",
     version: VERSION,
     constructionKind,
     authorizationStatus: authorized ? "authorized" : "blocked",
+    ...(retainsIlHuiaFutureCore ? { quantityAuthorityBlock: IL_HUIA_ACTION_QUANTITY_AUTHORITY } : {}),
     blockReason: authorized
       ? ""
       : canonicalResult?.blockReason || operationFrame.blockReason || "canonical-target-projection-blocked",
@@ -16301,7 +16723,8 @@ function evaluateGrammar(request = {}, target = globalThis, internalContext = nu
     canonicalTargetEvaluator,
     canonicalResult: canonicalResult || null,
     selectedResultMatchesTypedFrame,
-    formulaRealization: operationFrame.vocativeFormula || canonicalResult?.formulaRealization || "",
+    formulaRealization,
+    ...(incorporationFormula ? {formulaProjection: {incorporationFormula}} : {}),
     wordSurface: constructionKind === "vocative"
       ? operationFrame.vocativeSurface
       : canonicalResult?.wordSurface
@@ -16319,9 +16742,15 @@ function evaluateGrammar(request = {}, target = globalThis, internalContext = nu
     lessonMetadataAuthorizesOutput: false,
     formulaStringAuthority: false,
     surfaceStringAuthority: false,
-  });
+  },decision.fields);
   ISSUED_GRAMMAR_FRAMES.add(result);
   if (authorized && operationFrame.boundMaterialOnly === true) BOUND_CUSTOMARY_AGENTIVE_NNC_MATERIAL.add(result);
+  if (authorized) {
+    DEVERBAL_RELOAD_INPUTS.set(result, deepFreeze(cloneDeverbalReloadInputs(
+      built.normalizedRequest || request,target)));
+    if (canonicalResult) DEVERBAL_RELOAD_NNC_PARENTS.set(canonicalResult, result);
+    if (canonicalResult?.nncSlotFrame) DEVERBAL_RELOAD_NNC_PARENTS.set(canonicalResult.nncSlotFrame, result);
+  }
   if (authorized && operationFrame.nominalizationKind === "preterit-agentive"
     && canonicalResult?.nncSlotFrame) {
     PRETERIT_NNC_SLOT_PARENTS.set(canonicalResult.nncSlotFrame, result);
@@ -16707,8 +17136,11 @@ export function installClassicalNahuatlDeverbalNncGlobals(
       sentence => getPreteritNncNegativeEmbedProjection(sentence, semanticTarget),
     getClassicalNahuatlPreteritNncVocativeProjection:
       (source, options = {}) => getPreteritNncVocativeProjection(source, options, semanticTarget),
+    isClassicalNahuatlOwnerhoodSourceAnalysisFrame: frame => ISSUED_OWNERHOOD_SOURCE_ANALYSES.has(frame),
     getClassicalNahuatlOwnerhoodSourceAnalysis:
       source => getOwnerhoodSourceAnalysis(source, semanticTarget),
+    getClassicalNahuatlOwnerhoodSourceClassDecision:
+      source => getOwnerhoodSourceClassDecision(source,semanticTarget),
     captureClassicalNahuatlNncSourceForOwnerhood:
       (result, analysis = null) => captureOwnerhoodNncSource(result, semanticTarget, analysis),
     isClassicalNahuatlOwnerhoodNncSourceCaptureFrame: isOwnerhoodNncSourceCapture,
@@ -16718,6 +17150,11 @@ export function installClassicalNahuatlDeverbalNncGlobals(
       getRootStockPatientiveInventory,
     evaluateClassicalNahuatlDeverbalNnc:
       request => evaluateGrammar(request, semanticTarget),
+    getClassicalNahuatlDeverbalNncReloadInputs: result =>
+      ISSUED_GRAMMAR_FRAMES.has(result) && result.authorizationStatus === "authorized"
+        ? DEVERBAL_RELOAD_INPUTS.get(result) || null : null,
+    getClassicalNahuatlDeverbalNncReloadParent: result =>
+      DEVERBAL_RELOAD_NNC_PARENTS.get(result) || null,
     buildClassicalNahuatlPatientiveCoreSourceFrame:
       request => buildPatientiveCoreSource(request, semanticTarget),
     buildClassicalNahuatlAdverbialNominalPredicateSourceFrame:
@@ -16726,6 +17163,8 @@ export function installClassicalNahuatlDeverbalNncGlobals(
       isAdverbialNominalPredicateSource,
     isClassicalNahuatlPatientiveCoreSourceFrame:
       frame => ISSUED_PATIENTIVE_CORE_SOURCES.has(frame),
+    getClassicalNahuatlPatientiveCoreSourceReloadInputs: frame =>
+      ISSUED_PATIENTIVE_CORE_SOURCES.has(frame) ? PATIENTIVE_CORE_RELOAD_INPUTS.get(frame) || null : null,
     buildClassicalNahuatlCharacteristicNounSourceFrame: buildCharacteristicNounSource,
     isClassicalNahuatlCharacteristicNounSourceFrame: isCharacteristicNounSource,
     captureClassicalNahuatlInstrumentiveNncForCitation:
@@ -16807,11 +17246,13 @@ export function installClassicalNahuatlDeverbalNncGlobals(
     getClassicalNahuatlDeverbalNncSlotExternalObject:
       frame => ISSUED_NNC_SLOT_FRAMES.has(frame)
         ? ISSUED_NNC_EXTERNAL_OBJECTS.get(frame) || null : null,
+    isClassicalNahuatlIssuedDeverbalNncTargetFrame: frame => ISSUED_NNC_TARGET_FRAMES.has(frame),
     isClassicalNahuatlIssuedDeverbalNncSlotFrame:
       frame => ISSUED_NNC_SLOT_FRAMES.has(frame)
         && semanticTarget.isClassicalNahuatlNncSlotFrame?.(frame) === true,
     isClassicalNahuatlLexicalAuthorizationFrame,
     isClassicalNahuatlDeverbalNncGrammarFrame,
+    isClassicalNahuatlIssuedDeverbalNncDecision,
     getClassicalNahuatlPreteritNncRestrictedUseCitationProjection:
       result => getClassicalNahuatlPreteritNncRestrictedUseCitationProjection(
         result,

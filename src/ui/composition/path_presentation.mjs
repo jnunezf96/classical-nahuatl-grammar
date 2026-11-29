@@ -36,7 +36,7 @@ export function createPathPresentation(doc) {
     let ui=body.querySelector('.path-selection');
     if(!ui) {
       ui=doc.createElement('div');ui.className='path-selection';
-      ui.innerHTML='<label class="path-build-label">Build<select aria-label="Build to work with"></select></label><div class="path-targets" role="group" aria-label="Which part to work with"></div><p class="path-target-caption"></p><p class="path-target-note"></p>';
+      ui.innerHTML='<label class="path-build-label">Build<select aria-label="Build to work with"></select></label><div class="path-build-actions" role="group" aria-label="Use a saved build as Source"></div><div class="path-targets" role="group" aria-label="Which part to work with"></div><p class="path-target-caption"></p><p class="path-target-note"></p>';
       body.prepend(ui);native.closest('label').hidden=true;
       buildFind=createSavedFind(doc,ui.querySelector('select'),'Find builds');
       ui.querySelector('select').addEventListener('change',event=>{
@@ -63,6 +63,75 @@ export function createPathPresentation(doc) {
     if(build.dataset.options!==signature){build.dataset.options=signature;build.replaceChildren(...Array.from(native.options,option=>option.cloneNode(true)));}
     if(build.value!==anchorId)build.value=anchorId;if(build.disabled!==native.disabled)build.disabled=native.disabled;
     buildFind.refresh({native,selected:anchorId,records:Array.from(native.options).filter(option=>option.value).map(option=>({nodeId:option.value,label:option.textContent}))});
+    const buildActions=ui.querySelector('.path-build-actions');
+    const lastRoute=doc.getElementById('classical-build-task')?.value||'';
+    const lastRouteChoices=['#classical-capability-navigator-binding','#classical-denominal-vnc-operation','#classical-denominal-vnc-operation-path']
+      .map(selector=>({selector,value:doc.querySelector(selector)?.value||''})).filter(choice=>choice.value);
+    const buildActionSignature=Array.from(native.options).filter(option=>option.value).map(option=>`${option.value}|${option.textContent}|${option.disabled}`).join('\n')+`\nroute:${lastRoute}|choices:${lastRouteChoices.map(choice=>`${choice.selector}=${choice.value}`).join(',')}`;
+    if(buildActions?.dataset.signature!==buildActionSignature){
+      if(buildActions){
+        buildActions.dataset.signature=buildActionSignature;buildActions.replaceChildren();
+        for(const option of Array.from(native.options).filter(item=>item.value)){
+          const quick=doc.createElement('button');quick.type='button';quick.className='path-build-action';quick.dataset.classicalHistoryQuickUseNode=option.value;
+          quick.textContent=`Use ${option.textContent?.trim()||'build'}`;quick.setAttribute('aria-label',`Use build ${option.textContent?.trim()||option.value} as Source`);quick.title='Use this exact saved Result as the next Source.';
+          quick.disabled=native.disabled||option.disabled||option.hidden;
+          quick.addEventListener('click',()=>{
+            const live=Array.from(native.options).find(item=>item.value===option.value);
+            if(!live||live.disabled||live.hidden||native.disabled)return;
+            native.value=option.value;native.dispatchEvent(new runtime.Event('change',{bubbles:true}));
+            const continueButton=doc.getElementById('classical-grammar-workspace-history-continue');
+            if(continueButton&&!continueButton.disabled)continueButton.dispatchEvent(new runtime.Event('click',{bubbles:true}));
+          });
+          buildActions.append(quick);
+          // Repeat researchers often want the same owner route immediately
+          // after restoring a parent. This remains a staged public route
+          // selection: the existing Build-menu owner handler still decides
+          // whether the remembered route is compatible, and Make remains a
+          // separate explicit action.
+          if(lastRoute){
+            const routeQuick=doc.createElement('button');routeQuick.type='button';routeQuick.className='path-build-action path-build-action--route';routeQuick.dataset.classicalHistoryQuickUseRoute=option.value;
+            routeQuick.textContent=`Use ${option.textContent?.trim()||'build'} + last route`;routeQuick.setAttribute('aria-label',`Use build ${option.textContent?.trim()||option.value} and restore the last route`);routeQuick.title='Restore this exact Result, then stage the last compatible public route and its choices. Make remains explicit.';
+            routeQuick.disabled=quick.disabled;
+            routeQuick.addEventListener('click',()=>{
+              const live=Array.from(native.options).find(item=>item.value===option.value);
+              if(!live||live.disabled||live.hidden||native.disabled)return;
+              const routeValue=lastRoute;
+              const routeChoices=lastRouteChoices.map(choice=>({...choice}));
+              native.value=option.value;native.dispatchEvent(new runtime.Event('change',{bubbles:true}));
+              const continueButton=doc.getElementById('classical-grammar-workspace-history-continue');
+              if(continueButton&&!continueButton.disabled)continueButton.dispatchEvent(new runtime.Event('click',{bubbles:true}));
+              const schedule=runtime.setTimeout||globalThis.setTimeout;
+              let attempts=0;
+              const restore=()=>{
+                const route=doc.getElementById('classical-build-task');
+                const available=route&&Array.from(route.options||[]).some(item=>item.value===routeValue&&!item.disabled&&!item.hidden);
+                if(available){
+                  if(route.value!==routeValue){route.value=routeValue;route.dispatchEvent(new runtime.Event('change',{bubbles:true}));}
+                  const restoreChoice=(index=0)=>{
+                    if(index>=routeChoices.length)return;
+                    const choice=routeChoices[index],control=doc.querySelector(choice.selector);
+                    const optionAvailable=control&&Array.from(control.options||[]).some(item=>item.value===choice.value&&!item.disabled&&!item.hidden);
+                    if(!optionAvailable){if(++attempts<20)schedule(()=>restoreChoice(index),50);return;}
+                    if(control.value!==choice.value){
+                      control.value=choice.value;
+                      const dispatch=control.ownerDocument?.defaultView?.dispatchClassicalConstructionChoice;
+                      if(typeof dispatch==='function'&&!dispatch(control,choice.value))control.dispatchEvent(new runtime.Event('change',{bubbles:true}));
+                      else if(typeof dispatch!=='function')control.dispatchEvent(new runtime.Event('change',{bubbles:true}));
+                    }
+                    schedule(()=>restoreChoice(index+1),0);
+                  };
+                  restoreChoice();
+                  return;
+                }
+                if(++attempts<20)schedule(restore,50);
+              };
+              schedule(restore,0);
+            });
+            buildActions.append(routeQuick);
+          }
+        }
+      }
+    }
     const comparisonSelect=doc.getElementById('classical-grammar-workspace-history-compare-node');
     if(compareCopy.disabled!==comparisonSelect.disabled)compareCopy.disabled=comparisonSelect.disabled;
     // Recreate from native identities before restoring its selection. Find only
@@ -93,13 +162,13 @@ export function createPathPresentation(doc) {
       && runtime.isClassicalGrammarApplicationResultCapture?.(selectedCapture)===true
       && runtime.isClassicalNahuatlTranscriptionFrame?.(selectedCapture.canonicalResult)===true
       && runtime.isClassicalNahuatlTranscriptionSourceFrame?.(selectedCapture.canonicalResult.sourceFrame)===true;
-    const labels={undo:'Undo last build',fork:'Branch from this',continue:writingTarget?'Edit Writing Source':'Use as Source',supply:'Add to pending sentence',compare:'Compare'};
+    const labels={undo:'Undo build',fork:'Branch from this',continue:writingTarget?'Edit Writing Source':'Use as Source',supply:'Add to pending sentence',compare:'Compare'};
     for(const [id,label] of Object.entries(labels)){
       const button=doc.getElementById('classical-grammar-workspace-history-'+id);if(!button)continue;
       if(button.textContent!==label)button.textContent=label;
       if(id!=='undo'&&!target?.nodeId&&!button.disabled)button.disabled=true;
       if(id==='supply'&&button.hidden!==button.disabled)button.hidden=button.disabled;
-      const title=id==='undo'?'Return to the previous build on the current branch.'
+      const title=id==='undo'?'Return to the previous accepted build; this does not undo pending choices.'
         :id==='fork'?'Start a new branch here; the accepted sentence stays unchanged.'
         :id==='continue'?writingTarget?'Edit this saved Writing Source.':'Restore this saved Result as the next Source.'
         :id==='supply'?'Fill the pending sentence’s required role with this saved Result.'

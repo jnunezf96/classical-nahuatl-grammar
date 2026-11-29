@@ -1,3 +1,4 @@
+import {runCompositionAction} from './composition/action_feedback.mjs?v=20261023-1';
 // Canonical modern ESM module.
 
 const CLASSICAL_SOURCE_GRAMMAR_RESULT_AUTHORITY = Object.freeze({
@@ -3063,6 +3064,17 @@ export function createUiStateModule(targetObject = globalThis) {
       if (!select && !buttons.length) {
         return;
       }
+      if(targetObject.isClassicalRuleLogicControlOwnerProjected?.(select)) {
+        const current=String(select?.value||'');
+        for(const button of buttons) {
+          const type=button.getAttribute('data-derivation-type')||'';
+          const option=Array.from(select.options||[]).find(item=>item.value===type);
+          const disabled=select.disabled||!option||option.disabled||option.hidden;
+          button.disabled=disabled;button.setAttribute('aria-disabled',String(disabled));
+          button.classList.toggle('is-active',type===current);button.setAttribute('aria-pressed',String(type===current));
+        }
+        return;
+      }
       const isVerbMode = getActiveTenseMode() === targetObject.TENSE_MODE.verbo;
       const isNounMode = targetObject.isNominalTenseMode(getActiveTenseMode());
       const canUseControl = isVerbMode || isNounMode;
@@ -3176,6 +3188,10 @@ export function createUiStateModule(targetObject = globalThis) {
       }
       if (select) {
         select.addEventListener("change", event => {
+          if(targetObject.isClassicalRuleLogicControlOwnerProjected?.(select)) {
+            targetObject.handleClassicalCapabilityStagedGrammarControlChange?.(select,event);
+            updateDerivationTypeControl();return;
+          }
           setActiveDerivationType(select.value);
           preserveViewportAnchorPosition(select, () => {
             updateDerivationTypeControl();
@@ -3194,9 +3210,15 @@ export function createUiStateModule(targetObject = globalThis) {
       if (buttons.length) {
         buttons.forEach(button => {
           button.addEventListener("click", event => {
+            const before = targetObject.getClassicalConstructionPosition?.();
+            runCompositionAction(targetObject.document, button, () => {
             const type = button.getAttribute("data-derivation-type");
             if (!type) {
               return;
+            }
+            if(targetObject.isClassicalRuleLogicControlOwnerProjected?.(select)) {
+              targetObject.dispatchClassicalConstructionChoice?.(select,type);
+              updateDerivationTypeControl();return;
             }
             setActiveDerivationType(type);
             if (select) {
@@ -3216,6 +3238,7 @@ export function createUiStateModule(targetObject = globalThis) {
                 objectPrefix: targetObject.getCurrentObjectPrefix()
               });
             });
+            }, {label: "Updating Build…", isCurrent: () => targetObject.getClassicalConstructionPosition?.() === before});
           });
         });
       }
@@ -3337,26 +3360,25 @@ export function createUiStateModule(targetObject = globalThis) {
       const isTemplateOnlyVerb = targetObject.isComposerTemplateOnlyBaseValue(targetObject.getSearchInputBase(verbInput?.value || ""));
       const hasVerb = Boolean(verbMeta?.displayVerb) && !isTemplateOnlyVerb;
       const isParticleMode = getActiveTenseMode() === targetObject.TENSE_MODE.particula;
-      const hasError = Boolean(targetObject.document.querySelector("#all-tense-conjugations .conjugation-error")) || Boolean(targetObject.document.getElementById("verb")?.classList.contains("error"));
+      const hasIncompatibleInput = Boolean(verbInput?.classList.contains("error"))
+        || Boolean(targetObject.document.querySelector("#all-tense-conjugations .conjugation-input-error"));
       const hasRows = Boolean(targetObject.document.querySelector("#all-tense-conjugations .conjugation-row"));
-      statusEl.classList.toggle("is-error", hasError);
+      statusEl.classList.toggle("is-error", hasVerb && !isParticleMode && hasIncompatibleInput);
+      statusEl.classList.toggle("is-no-result", hasVerb && !hasRows && (isParticleMode || !hasIncompatibleInput));
       if (!hasVerb) {
         statusEl.textContent = getPlaceholderLabel("conjugations", getClassicalLocaleContext(), isParticleMode ? "Ingresa una partícula o colocación para ver su marco Andrews." : "Ingresa un verbo para ver las conjugaciones.");
-        statusEl.classList.remove("is-error");
         return;
       }
       if (isParticleMode) {
         statusEl.textContent = hasRows ? "Partícula · diagnóstico Andrews; no genera cláusulas verbales o nominales." : "Partícula · sin inventario confirmado.";
-        statusEl.classList.toggle("is-error", !hasRows);
+        return;
+      }
+      if (hasIncompatibleInput) {
+        statusEl.textContent = targetObject.getUiCopyLabel("calc-status-incompatible", "Revisa la combinación: hay formas incompatibles.");
         return;
       }
       if (!hasRows) {
         statusEl.textContent = targetObject.getUiCopyLabel("calc-status-no-results", "Sin resultados para esta combinación.");
-        statusEl.classList.add("is-error");
-        return;
-      }
-      if (hasError) {
-        statusEl.textContent = targetObject.getUiCopyLabel("calc-status-incompatible", "Revisa la combinación: hay formas incompatibles.");
         return;
       }
       const modeLabel = targetObject.getUiCopyLabel("calc-status-mode-prefix", "Entrada estructural");

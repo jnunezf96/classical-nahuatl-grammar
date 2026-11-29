@@ -1,3 +1,4 @@
+import { recordPortableSource } from '../../application/classical/portable_build_request.mjs';
 // Canonical modern ESM module.
 
 import {
@@ -7,7 +8,7 @@ import {
 import {
   normalizeClassicalNahuatlVncParadigmTense,
   normalizeClassicalNahuatlVncSemanticTense,
-} from "./vnc_layer_evaluator.mjs?v=20261001-reader-26-4-optional-weather-2";
+} from "./vnc_layer_evaluator.mjs?v=20261001-reader-26-4-optional-weather-2&andrewsRelease=20261024-1&ownerDecision=20261031-2";
 import {
   getClassicalNahuatlPhoneRepertoryRelation,
 } from "../concepts/phone_repertory_facts.mjs?v=20260810-atom099-001";
@@ -15,7 +16,7 @@ import {
   buildClassicalNahuatlParticipantFrame,
   buildClassicalNahuatlParticipantRoleTransitionFrame,
   isClassicalNahuatlParticipantFrame,
-} from "./participant_frame.mjs?v=20260823-passive-formation-continuity-238";
+} from "./participant_frame.mjs?v=20260823-passive-formation-continuity-238&ownerDecision=20261031-2";
 
 // This participant transition is shared by suffixal and nominal causatives.
 // Callers retain the original owned Source; these are its transformed objects.
@@ -960,8 +961,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
     })]);
     const CLASSICAL_NAHUATL_FINAL_O_HUIA_EXACT_ROUTE_CHOICES = Object.freeze([Object.freeze({
       sourceStem: "temō",
-      route: "direct",
-      directFinalVowelQuantity: "short"
+      route: "direct"
     }), Object.freeze({
       sourceStem: "tlehcō",
       route: "replacive"
@@ -970,6 +970,17 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
       route: "replacive"
     })]);
     const CLASSICAL_NAHUATL_TYPE_TWO_CAUSATIVE_EXACT_LICENSES = Object.freeze([Object.freeze({
+      // §54.2.2 specifies short i before the direct type-two tiā.
+      derivationLicenseId: "cn-l54-5422-ixhui-ixhui-tia",
+      sourceStem: "ix-hui", sourceClass: "A", sourceValence: "intransitive",
+      minimumSourceObjectCount: 0, maximumSourceObjectCount: 0,
+      bridgeBaseOperation: "preserve-source", bridgeSuffixFamily: "hua",
+      lesson20PrerequisitePolicy: "internal-only", targetClass: "C",
+      ruleId: "cn-l54-5422-ixhui-ixhui-tia",
+      andrewsSection: "54.2.2", evidenceSections: Object.freeze(["25.1", "54.2.2"]),
+      derivationSubtype: "type-two", derivationRoute: "type-two-tia-from-attested-ixhui",
+      implicitAgentObjectKind: "nonspecific-human", citationBridgeHypothetical: true,
+    }), Object.freeze({
       // §33.8 retains hui in this attested causative. §25.1 permits a
       // hypothetical internal basis; ordinary hua → tiā realizes the suffix.
       derivationLicenseId: "cn-l33-338-ciyahui-internal-hua-basis",
@@ -2734,6 +2745,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         classTargetValence: frame.classTargetValence,
         sourceVerbstem: frame.sourceVerbstem,
         denominalCausativeOperationFrame: frame.denominalCausativeOperationFrame || null,
+        ...(frame.denominalFireCausativeOperationFrame ? {denominalFireCausativeOperationFrame: frame.denominalFireCausativeOperationFrame} : {}),
         canonicalSourceSelectionFrame:
           frame.canonicalSourceSelectionFrame || null,
         classId: frame.classId,
@@ -2847,6 +2859,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
       // Reconstruct the selected input, including an omitted ending. The
       // sentence frame supplies the resolved default, whereas the finite
       // Source retains whether that default was explicitly requested.
+      if (Object.hasOwn(priorVncFrame.source || {}, "finiteSingularConnector")) sourceOptions.finiteSingularConnector = priorVncFrame.source.finiteSingularConnector;
       if (Object.hasOwn(priorVncFrame.source || {}, "admonitivePluralEnding")) {
         sourceOptions.admonitivePluralEnding =
           priorVncFrame.source.admonitivePluralEnding;
@@ -2854,6 +2867,9 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
       if (sourceMachineryFrame?.canonicalSourceSelectionFrame) {
         sourceOptions.canonicalSourceSelectionFrame =
           sourceMachineryFrame.canonicalSourceSelectionFrame;
+      }
+      if (sourceMachineryFrame?.denominalFireCausativeOperationFrame) {
+        sourceOptions.denominalFireCausativeOperationFrame = sourceMachineryFrame.denominalFireCausativeOperationFrame;
       }
       if (sourceMachineryFrame?.denominalCausativeOperationFrame) {
         sourceOptions.denominalCausativeOperationFrame = sourceMachineryFrame.denominalCausativeOperationFrame;
@@ -3201,6 +3217,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         sourceRank:analysis.sourceRank,sourceClass:analysis.sourceClass,sourceValence:record.defaultSourceValence,
         sourceAnalysis:analysis,canonicalSourceStemRecord:record,independentFiniteUseLicensed:false,
         grammarAuthority:false,formulaStringAuthority:false,surfaceStringAuthority:false});
+      recordPortableSource(source, "vnc:analytical-source", [request]);
       analyticalVncSources.set(record,source);analyticalVncSourceRecords.set(source,record);return source;
     }
     function isClassicalNahuatlAnalyticalVncSourceFrame(source = null) {
@@ -3548,7 +3565,12 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
       if (!subjectContinuityCandidates.length || subjectContinuityCandidates.some(candidate => candidate !== sourceSubject)) {
         return { authorizationStatus: "blocked", blockReason: "classical-vnc-derivation-source-subject-continuity-failed" };
       }
-      const canonicalSourceStemRecord = getClassicalNahuatlVncDerivationCanonicalSourceStemRecord(sourceStem, sourceValence);
+      const signedFire = sourceMachineryFrame.denominalFireCausativeOperationFrame;
+      const exactFireSource = runtime.isClassicalNahuatlDenominalVncOperationFrame?.(signedFire) === true
+        && signedFire.operationId === "intransitive-tla-ti-a-causative"
+        && signedFire.targetStem === "tla-ti-ā" && sourceStem === signedFire.targetStem;
+      const canonicalSourceStemRecord = exactFireSource ? null
+        : getClassicalNahuatlVncDerivationCanonicalSourceStemRecord(sourceStem, sourceValence);
       const canonicalSourceSelectionFrame =
         sourceMachineryFrame.canonicalSourceSelectionFrame || null;
       const canonicalSourceSelectionAuthorized = Boolean(
@@ -4622,10 +4644,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
       const huia = "huiā";
       const exactRouteChoice =
         getClassicalNahuatlFinalOHuiaExactRouteChoice(sourceDescriptor);
-      const shortDirectFinal = exactRouteChoice?.directFinalVowelQuantity === "short";
-      const directBase = shortDirectFinal
-        ? replaceClassicalNahuatlVncDerivationRightEdgeWithinBaseBeforeVowel(sourceDescriptor.sourceStem, 1, "o")
-        : sourceDescriptor.sourceStem;
+      const directBase = sourceDescriptor.sourceStem;
       const replaciveBase =
         replaceClassicalNahuatlVncDerivationRightEdgeWithinBaseBeforeVowel(
           sourceDescriptor.sourceStem,
@@ -4638,17 +4657,16 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
           directBase,
           huia,
         ),
-        operation: shortDirectFinal ? "shorten-final-o-and-append-huia" : "append-huia-to-final-o",
+        operation: "append-huia-to-final-o",
         causativeRuleId: "cn-l25-256-final-o-direct-huia",
         applicativeRuleId: "cn-l26-2610-final-o-direct-huia",
         targetConstruction: Object.freeze({
-          operation: shortDirectFinal ? "shorten-final-o-and-append-huia" : "append-huia-to-final-o",
+          operation: "append-huia-to-final-o",
           sharedFormationRuleId:
             "cn-vnc-final-o-huia-formation",
           sourceFinal: "ō",
-          preserveSourceFinalQuantity: !shortDirectFinal,
-          remove: shortDirectFinal ? "ō" : "",
-          ...(shortDirectFinal ? { replaceWith: "o", sourceQuantityPreserved: true } : {}),
+          preserveSourceFinalQuantity: true,
+          remove: "",
           add: huia,
         }),
       }, {
@@ -7414,6 +7432,32 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         ? `${depthSection}.2`
         : `${depthSection}.1`;
     }
+    function buildClassicalNahuatlApplicativeParticipantChoiceDecision(sourceDescriptor,options={}) {
+      const targetSubject=normalizeClassicalNahuatlVncDerivationToken(options.targetSubject)||sourceDescriptor.sourceSubject;
+      const selected=options.selectedOption;
+      const objectKind=normalizeClassicalNahuatlVncDerivationObjectKind(options.applicativeObjectKind||'specific-projective');
+      const objectPerson=normalizeClassicalNahuatlVncDerivationToken(options.applicativeObjectPerson);
+      const kindReason=kind=>kind==='reflexive'&&hasClassicalNahuatlVncDerivationLexicalKey(sourceDescriptor.sourceStem,'miqui')&&hasClassicalNahuatlVncDerivationLexicalKey(selected?.targetStem,'miqui-liā')
+        ?'classical-vnc-miqui-reflexive-applicative-requires-honorific':!CLASSICAL_NAHUATL_VNC_DERIVATION_OBJECT_KINDS.includes(kind)?'classical-vnc-applicative-object-kind-not-authorized':'';
+      const personReason=(kind,person)=>kind==='specific-projective'&&!CLASSICAL_NAHUATL_VNC_DERIVATION_PERSONS.includes(person)?'classical-vnc-applicative-specific-object-person-required'
+        :kind==='specific-projective'&&['1sg','2sg','1pl','2pl'].includes(sourceDescriptor.sourceSubject)&&person===sourceDescriptor.sourceSubject?'classical-vnc-applicative-coreferential-specific-object-must-be-reflexive'
+        :sourceDescriptor.classIndependentApplicativeSource&&kind==='reflexive'&&person&&person!==sourceDescriptor.sourceSubject?'classical-vnc-class-independent-reflexive-subject-reference-required':'';
+      const attestation=selected?.sourceAttestationFrame;
+      const attestedKind=kind=>!attestation||(sourceDescriptor.sourceVoice==='active'&&sourceDescriptor.sourceSubject===attestation.targetScope.subject&&(sourceDescriptor.sourceObjectRequests||[]).length===0&&kind===attestation.observedObjectKind);
+      return Object.freeze({objectKind,objectPerson,targetSubject:sourceDescriptor.sourceSubject,
+        blockReason:targetSubject!==sourceDescriptor.sourceSubject?'classical-vnc-applicative-target-subject-must-preserve-source-subject':kindReason(objectKind)||personReason(objectKind,objectPerson),
+        objectKinds:Object.freeze(CLASSICAL_NAHUATL_VNC_DERIVATION_OBJECT_KINDS.filter(kind=>!kindReason(kind)&&attestedKind(kind))),
+        objectPersons:Object.freeze(CLASSICAL_NAHUATL_VNC_DERIVATION_PERSONS.filter(person=>!personReason('specific-projective',person)&&(!attestation||person===attestation.observedObjectPerson)))});
+    }
+    function getClassicalNahuatlApplicativeParticipantChoiceDecision(sourceMachineryFrame,options={}) {
+      const context=createClassicalNahuatlVncDerivationValidationContext();
+      const source=getClassicalNahuatlVncDerivationSourceDescriptor(sourceMachineryFrame,0,context);
+      if(source.authorizationStatus!=='authorized')return null;
+      const inventory=getClassicalNahuatlVncDerivationOptionInventoryInternal(sourceMachineryFrame,{derivationType:'applicative',applicativeObjectKind:options.applicativeObjectKind},0,context);
+      const id=options.optionId||options.derivationOptionId||inventory.automaticOptionId;
+      const selectedOption=inventory.options.find(option=>option.optionId===id||option.optionAliases?.includes(id));
+      return buildClassicalNahuatlApplicativeParticipantChoiceDecision(source,{...options,selectedOption});
+    }
     function deriveClassicalNahuatlVncParticipantTransform(sourceDescriptor = {}, derivationType = "", options = {}) {
       const sourceObjectRequests = Object.freeze((
         Array.isArray(sourceDescriptor.sourceObjectRequests)
@@ -7441,13 +7485,19 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         && sourceVoice === "impersonal"
         && selectedOption?.derivationSubtype === "type-two"
         && !licensedImplicitAgentObjectKind;
+      const witnessedLaughCausee = derivationType === "causative"
+        && sourceVoice === "active"
+        && selectedOption?.derivationLicenseId === "cn-l25-252-huetzca-huetzqui-tia"
+        && sourceDescriptor.sourceValence === "intransitive" && sourceObjectRequests.length === 0;
       const causativeSubjectsSharePersonCategory = targetSubject === sourceDescriptor.sourceSubject;
       const allowedCausativeObjectKinds = derivationType === "causative" && sourceVoice === "active"
-        ? Object.freeze(causativeSubjectsSharePersonCategory
-          ? ["1sg", "2sg"].includes(targetSubject)
-            ? ["reflexive"]
-            : ["specific-projective", "reflexive"]
-          : ["specific-projective"])
+        ? Object.freeze([
+          ...(causativeSubjectsSharePersonCategory
+            ? ["1sg", "2sg"].includes(targetSubject)
+              ? ["reflexive"] : ["specific-projective", "reflexive"]
+            : ["specific-projective"]),
+          ...(witnessedLaughCausee ? ["nonspecific-human"] : []),
+        ])
         : Object.freeze(nonspecificCauseeReferenceChoice
           ? ["nonspecific-human", "nonspecific-nonhuman"]
           : derivationType === "causative"
@@ -7505,6 +7555,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
               participantFrame,
             }, sourceObjectRequests.length);
           } else if (sourceVoice === "active" && addedObjectRequest
+            && !(witnessedLaughCausee && selectedCausativeObjectKind === "nonspecific-human")
             && sourceDescriptor.sourceSubjectParticipantFrame) {
             // §24.8 changes the Source subject's case, not its referent.
             const participantFrame = buildClassicalNahuatlParticipantFrame({
@@ -7518,26 +7569,11 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
           }
         }
       } else if (!blockReason && derivationType === "applicative") {
-        if (targetSubject && targetSubject !== sourceDescriptor.sourceSubject) {
-          blockReason = "classical-vnc-applicative-target-subject-must-preserve-source-subject";
-        }
-        targetSubject = sourceDescriptor.sourceSubject;
-        const objectKind = normalizeClassicalNahuatlVncDerivationObjectKind(options?.applicativeObjectKind || "specific-projective");
-        const objectPerson = normalizeClassicalNahuatlVncDerivationToken(options?.applicativeObjectPerson);
-        // §33.3 restricts this lexical reflexive applicative to honorific
-        // use. Its ordinary nonreflexive beneficiaries are not prohibited.
-        if (!blockReason && objectKind === "reflexive"
-          && hasClassicalNahuatlVncDerivationLexicalKey(sourceDescriptor.sourceStem, "miqui")
-          && hasClassicalNahuatlVncDerivationLexicalKey(selectedOption?.targetStem, "miqui-liā")) {
-          blockReason = "classical-vnc-miqui-reflexive-applicative-requires-honorific";
-        }
-        if (!blockReason && !CLASSICAL_NAHUATL_VNC_DERIVATION_OBJECT_KINDS.includes(objectKind)) {
-          blockReason = "classical-vnc-applicative-object-kind-not-authorized";
-        } else if (!blockReason && objectKind === "specific-projective" && !CLASSICAL_NAHUATL_VNC_DERIVATION_PERSONS.includes(objectPerson)) {
-          blockReason = "classical-vnc-applicative-specific-object-person-required";
-        } else if (!blockReason && objectKind === "specific-projective" && ["1sg", "2sg", "1pl", "2pl"].includes(targetSubject) && objectPerson === targetSubject) {
-          blockReason = "classical-vnc-applicative-coreferential-specific-object-must-be-reflexive";
-        } else if (!blockReason) {
+        const decision=buildClassicalNahuatlApplicativeParticipantChoiceDecision(sourceDescriptor,options);
+        blockReason=decision.blockReason;
+        targetSubject=decision.targetSubject;
+        const {objectKind,objectPerson}=decision;
+        if (!blockReason) {
           const objectId = getClassicalNahuatlVncDerivationAvailableObjectId(sourceObjectRequests, "applicative-object", newestLevel);
           addedObjectRequest = normalizeClassicalNahuatlVncDerivationObjectRequest({
             objectId,
@@ -7552,9 +7588,6 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
             // Source subject's reference through its objective role contact.
             const reflexive = objectKind === "reflexive";
             const sourceParticipant = sourceDescriptor.sourceSubjectParticipantFrame;
-            if (reflexive && objectPerson && objectPerson !== targetSubject) {
-              blockReason = "classical-vnc-class-independent-reflexive-subject-reference-required";
-            }
             const participantFrame = buildClassicalNahuatlParticipantFrame({
               role:"object",agreement:reflexive?sourceParticipant.category:objectPerson,
               ...(reflexive ? {
@@ -7708,6 +7741,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         referentiallyEmptySourceSubjectDiscarded: false,
         passivePromotedSubjectRetainedAsObject: derivationType === "causative" && sourceVoice === "passive",
         sourceSubjectPreservedByApplicative: derivationType === "applicative",
+        ...(derivationType==='applicative'?{applicativeChoiceDecision:buildClassicalNahuatlApplicativeParticipantChoiceDecision(sourceDescriptor,options)}:{}),
         sourceObjectRequests,
         retainedTargetObjectRequests,
         retainedSourceReflexiveShuntlineRuleFrame,
@@ -8140,7 +8174,11 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         && areClassicalNahuatlVncDerivationValuesEqual(rebuilt, frame));
     }
     function deriveClassicalNahuatlVncDerivationOperationFrame(sourceMachineryFrame = null, options = {}) {
-      return deriveClassicalNahuatlVncDerivationOperationFrameInternal(sourceMachineryFrame, options, 0, createClassicalNahuatlVncDerivationValidationContext());
+      const frame = deriveClassicalNahuatlVncDerivationOperationFrameInternal(sourceMachineryFrame, options, 0, createClassicalNahuatlVncDerivationValidationContext());
+      if (frame?.authorizationStatus === "authorized") {
+        recordPortableSource(frame, "vnc:derivation-operation", [sourceMachineryFrame, options]);
+      }
+      return frame;
     }
     function getComparableClassicalNahuatlVncDerivationOperationFrame(frame = {}) {
       return Object.fromEntries(Object.entries(frame).filter(([key]) => ![
@@ -8199,7 +8237,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
     }
     function getClassicalNahuatlVncDerivationSafeSentenceOptions(options = {}) {
       const source = options?.sentenceOptions && typeof options.sentenceOptions === "object" ? options.sentenceOptions : options;
-      const keys = ["directionalPrefix", "directionalIttaContraction", "incorporatedAdverb", "adverbPosition", "sentenceType", "punctuationMode", "admonitivePluralEnding", "defectiveANegativeVariant", "negative", "questionMode", "introductoryParticle", "prefaceParticle", "lesson9PrefaceParticle", "introductoryModifier", "lesson9IntroductoryModifier", "admonitiveTranslationReading", "translationReading", "requestedTranslationReading", "admonitiveContrastReading", "contrastReading", "requestedContrastReading", "sentenceAntecessive", "antecessive", "requestedNegativePrefix", "negativePrefix", "outsidePrefixes", "construction", "lesson11LexicalReading"];
+      const keys = ["directionalPrefix", "directionalIttaContraction", "incorporatedAdverb", "adverbPosition", "sentenceType", "punctuationMode", "admonitivePluralEnding", "finiteSingularConnector", "defectiveANegativeVariant", "negative", "questionMode", "introductoryParticle", "prefaceParticle", "lesson9PrefaceParticle", "introductoryModifier", "lesson9IntroductoryModifier", "admonitiveTranslationReading", "translationReading", "requestedTranslationReading", "admonitiveContrastReading", "contrastReading", "requestedContrastReading", "sentenceAntecessive", "antecessive", "requestedNegativePrefix", "negativePrefix", "outsidePrefixes", "construction", "lesson11LexicalReading"];
       return Object.fromEntries(keys.filter(key => Object.prototype.hasOwnProperty.call(source || {}, key)).map(key => [key, Array.isArray(source[key]) ? [...source[key]] : source[key]]));
     }
     function buildBlockedClassicalNahuatlDerivedVncMachineryFrame(sourceMachineryFrame = null, operationFrame = null, blockReason = "classical-vnc-derived-machinery-not-authorized") {
@@ -8258,6 +8296,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         sentenceType: sentenceFrame.sentenceType || "",
         punctuationMode: sentenceFrame.punctuationMode || "",
         admonitivePluralEnding: sentenceFrame.admonitivePluralEnding || "",
+        finiteSingularConnector: sentenceFrame.finiteSingularConnector || "",
         defectiveANegativeVariant: sentenceFrame.defectiveANegativeVariant || "",
         negative,
         questionMode: sentenceFrame.questionMode || "",
@@ -8567,7 +8606,11 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
       return derivedFrame;
     }
     function buildClassicalNahuatlDerivedVncMachineryFrame(sourceMachineryFrame = null, operationFrame = null, options = {}) {
-      return buildClassicalNahuatlDerivedVncMachineryFrameInternal(sourceMachineryFrame, operationFrame, options, 0, createClassicalNahuatlVncDerivationValidationContext());
+      const frame = buildClassicalNahuatlDerivedVncMachineryFrameInternal(sourceMachineryFrame, operationFrame, options, 0, createClassicalNahuatlVncDerivationValidationContext());
+      if (frame?.authorizationStatus === "authorized") {
+        recordPortableSource(frame, "vnc:derived-machinery", [sourceMachineryFrame, operationFrame, options]);
+      }
+      return frame;
     }
     function isCanonicalClassicalNahuatlDerivedVncMachineryFrame(frame = null, depth = 0, validationContext = null) {
       if (!frame || !classicalNahuatlIssuedDerivedVncMachineryFrames.has(frame) || frame.kind !== "classical-nahuatl-vnc-derived-machinery-frame" || frame.version !== CLASSICAL_NAHUATL_VNC_DERIVATION_VERSION || frame.authorizationStatus !== "authorized" || depth > CLASSICAL_NAHUATL_VNC_DERIVATION_MAX_VALIDATION_DEPTH || frame.typedFrameAuthority !== true || frame.formulaArtifactAuthority !== false || frame.surfaceArtifactAuthority !== false || frame.callerSuppliedAuthorityAccepted !== false) {
@@ -8585,6 +8628,23 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
       const runtimeTarget = getClassicalNahuatlVncDerivationRuntimeTarget();
       if (frame.targetObjectRequests.length >= 2 && !(typeof runtimeTarget?.isClassicalNahuatlObjectClusterFrame === "function" && runtimeTarget.isClassicalNahuatlObjectClusterFrame(frame.targetObjectClusterFrame, frame.targetStem))) {
         return false;
+      }
+      // The operation above has already been validated against its source.
+      // For an exact issued applicative target, use its existing custody proof
+      // before rebuilding the operation and its entire antecedent chain.
+      const exactApplicativeTarget = frame.derivationOperationFrame.derivationType === "applicative"
+        && frame.targetLesson7MachineryFrame?.vncApplicativeOperationFrame
+          === frame.derivationOperationFrame
+        && frame.derivationOperationFrame.sourceMachineryFrame === frame.sourceMachineryFrame
+        && areClassicalNahuatlVncDerivationValuesEqual(frame.participantTransformFrame, frame.derivationOperationFrame.participantTransformFrame)
+        && runtimeTarget.isClassicalNahuatlVerbstemClassFrame?.(frame.targetLesson7MachineryFrame) === true
+        && frame.targetObjectRequests.length >= 2
+        && frame.canonicalSignature === signClassicalNahuatlVncDerivationValue(
+          getClassicalNahuatlDerivedVncMachinerySignaturePayload(frame),
+        );
+      if (exactApplicativeTarget) {
+        validationContext?.machineryFrames?.add(frame);
+        return true;
       }
       const rebuiltOperation = deriveClassicalNahuatlVncDerivationOperationFrameInternal(frame.sourceMachineryFrame, {
         derivationType: frame.derivationOperationFrame.derivationType,
@@ -8643,6 +8703,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
       buildClassicalNahuatlVncDerivationSourceAnalysisFrame,
       isClassicalNahuatlVncDerivationSourceAnalysisFrame,
       getClassicalNahuatlVncDerivationOptionInventory,
+      getClassicalNahuatlApplicativeParticipantChoiceDecision,
       isClassicalNahuatlVncDerivationOptionInventory,
       deriveClassicalNahuatlVncDerivationOperationBatchFrame,
       isClassicalNahuatlVncDerivationOperationBatchFrame,

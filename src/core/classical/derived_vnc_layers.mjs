@@ -348,6 +348,7 @@ export function createClassicalNahuatlLaterLayersRuntime(targetObject = globalTh
           sentenceType: canonicalActiveSentenceFrame.sentenceType || "",
           punctuationMode: canonicalActiveSentenceFrame.punctuationMode || "",
           admonitivePluralEnding: canonicalActiveSentenceFrame.admonitivePluralEnding || "",
+          finiteSingularConnector: canonicalActiveSentenceFrame.finiteSingularConnector || "",
           defectiveANegativeVariant: canonicalActiveSentenceFrame.defectiveANegativeVariant || "",
           negative: canonicalSentenceNegative,
           questionMode: canonicalActiveSentenceFrame.questionMode || "",
@@ -630,7 +631,7 @@ export function createClassicalNahuatlLaterLayersRuntime(targetObject = globalTh
         || ""
       );
     }
-    function buildClassicalNahuatlVncOrderedBoundaryFrame(morphemes = []) {
+    function buildClassicalNahuatlVncOrderedBoundaryFrame(morphemes = [], preserveHarmSpelling = false) {
       const runtimeTarget = getClassicalNahuatlDerivedVncRuntimeTarget();
       const orderedMorphemes = morphemes.map((morpheme, order) => ({
         order,
@@ -717,7 +718,13 @@ export function createClassicalNahuatlLaterLayersRuntime(targetObject = globalTh
         // These are adjacent sounded grammatical morphs, not a displayed
         // formula. Reuse the §2.10 owner for the written contact while the
         // independent typed formula carriers above retain their original y.
-        const progressiveContact = runtimeTarget?.buildClassicalNahuatlProgressiveAssimilationFrame?.(
+        // Andrews §50.6.2 preserves the written y after amēch in this predicate.
+        const preservesWrittenY = preserveHarmSpelling
+          && left.slotRole === "pre-predicate"
+          && left.sourceCarrier === "am-ēch"
+          && right.slotRole === "predicate"
+          && ["yolī", "yōli"].includes(right.sourceCarrier);
+        const progressiveContact = preservesWrittenY ? null : runtimeTarget?.buildClassicalNahuatlProgressiveAssimilationFrame?.(
           `${left.surface}-${right.surface}`,
         );
         if (runtimeTarget?.isClassicalNahuatlTranscriptionAnalysisFrame?.(progressiveContact) === true
@@ -1090,6 +1097,9 @@ export function createClassicalNahuatlLaterLayersRuntime(targetObject = globalTh
           "classical-vnc-formula-written-predicate-boundary-mismatch",
         );
       }
+      const preserveHarmSpelling = machineryFrame?.objectRelationshipRuleFrame?.selectedObjectRelationshipKind === "specific-human-projective"
+        && machineryFrame.objectRelationshipRuleFrame.selectedObjectPerson === "2pl"
+        && ["yolī-htlacō", "yōli-htlacō"].includes(normalizeClassicalNahuatlDerivedVncToken(typedFrame.slots.predicate.stem));
       const orderedBoundaryFrame = buildClassicalNahuatlVncOrderedBoundaryFrame([
         {
           slotRole: "subject",
@@ -1116,7 +1126,7 @@ export function createClassicalNahuatlLaterLayersRuntime(targetObject = globalTh
         { slotRole: "tense", slotId: "tns", sourceCarrier: typedFrame.slots.predicate.tns, formulaCarrier: typedFrame.slots.predicate.tns, surface: tenseSurface },
         { slotRole: "number", slotId: "num1", sourceCarrier: typedFrame.slots.number.num1, formulaCarrier: typedFrame.slots.number.num1, surface: num1Surface },
         { slotRole: "number", slotId: "num2", sourceCarrier: typedFrame.slots.number.num2, formulaCarrier: typedFrame.slots.number.num2, surface: num2Surface }
-      ]);
+      ], preserveHarmSpelling);
       const orderingRuleFrames = machineryFrame?.derivationOperationFrame?.sourceVoice === "impersonal"
         && participantEntries[0]?.position?.governor === "causative"
         && participantEntries[0]?.position?.objectKind === "nonspecific-human"

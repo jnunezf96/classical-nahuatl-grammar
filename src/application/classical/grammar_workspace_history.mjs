@@ -1,5 +1,5 @@
 import { exportClassicalResultReloadRecipe, replayClassicalResultReloadRecipe }
-  from "./result_reload.mjs";
+  from "./result_reload.mjs?deverbalReload=20261024-8&innerParticle=20261024-1&remainingReload=20261024-1&conjunctReload=20261023-1&nominalReload=20261024-4&complexReload=20261027-1&placeReload=20261027-2&ownerDecision=20261031-2";
 
 const CLASSICAL_GRAMMAR_WORKSPACE_HISTORY_KIND =
   "classical-grammar-workspace-history";
@@ -20,6 +20,9 @@ export function createClassicalGrammarWorkspaceHistory({
   isClassicalGrammarApplicationResult = null,
   getClassicalGrammarApplicationCapabilityNavigator = null,
   isClassicalGrammarApplicationCapabilityNavigator = null,
+  portableAddressFor = () => null,
+  portableRequestFor = () => null,
+  selectPortableAddress = () => false,
 } = {}) {
   if (
     typeof captureClassicalGrammarApplicationResult !== "function"
@@ -31,8 +34,9 @@ export function createClassicalGrammarWorkspaceHistory({
     );
   }
 
-  const records = new Map();
-  const branches = new Map();
+  let records = new Map();
+  let branches = new Map();
+  const preparedRecords = new WeakMap();
   const issuedSnapshots = new WeakSet();
   const issuedComparisons = new WeakSet();
   let nodeSequence = 0;
@@ -76,56 +80,49 @@ export function createClassicalGrammarWorkspaceHistory({
       : null;
   }
 
-  function record(value = null, options = {}) {
-    nodeSequence += 1;
-    const nodeId = `history-${nodeSequence}`;
+  function prepareRecord(value = null, options = {}) {
+    const nextSequence = nodeSequence + 1;
+    const nodeId = `history-${nextSequence}`;
     const capture = getCapture(value, nodeId);
     if (!capture) return null;
     const applicationResult = capture.applicationResult;
-    if (
-      !isClassicalGrammarApplicationResult(applicationResult)
-      || applicationResult.authorizationStatus !== "authorized"
-    ) {
-      return null;
-    }
-    // particle:result constructs its own canonical particle Source. It never
-    // consumes the currently selected Result, so its history node must not be
-    // attached to that Result merely because it was issued next in time.
-    const sourceIndependentRoot =
-      applicationResult.operationId === "particle:result";
-    const parentNodeId = sourceIndependentRoot
-      ? ""
-      : Object.prototype.hasOwnProperty.call(options, "parentNodeId")
-        ? String(options.parentNodeId || "")
-        : currentNodeId;
-    const branchId = sourceIndependentRoot
-      ? createBranch("", "Particle Result root")
-      : Object.prototype.hasOwnProperty.call(options, "branchId")
-        ? String(options.branchId || "")
-        : ensureBranch();
-    const label = sourceIndependentRoot
-      ? applicationResult.operationId
-      : String(options.label || "").trim();
-    if (parentNodeId && !records.has(parentNodeId)) return null;
-    if (!branches.has(branchId)) return null;
-    const parent = parentNodeId ? records.get(parentNodeId) : null;
-    const record = {
-      nodeId,
-      parentNodeId,
-      branchId,
-      depth: parent ? parent.depth + 1 : 1,
-      sequence: nodeSequence,
-      label,
-      capture,
-      childrenIds: [],
-    };
-    records.set(nodeId, record);
-    if (parent) parent.childrenIds.push(nodeId);
-    branches.get(branchId).nodeIds.push(nodeId);
-    currentNodeId = nodeId;
-    currentBranchId = branchId;
-    revision += 1;
-    return getNode(nodeId);
+    if (!isClassicalGrammarApplicationResult(applicationResult)
+      || applicationResult.authorizationStatus !== "authorized") return null;
+    const independent = applicationResult.operationId === "particle:result";
+    const parentNodeId = independent ? "" : Object.hasOwn(options, "parentNodeId")
+      ? String(options.parentNodeId || "") : currentNodeId;
+    if (parentNodeId && (!records.has(parentNodeId)
+      || records.get(parentNodeId).recordRole === "semantic-dependency")) return null;
+    const newBranch = independent || (!Object.hasOwn(options, "branchId") && !currentBranchId);
+    const nextBranchSequence = branchSequence + (newBranch ? 1 : 0);
+    const branchId = newBranch ? `branch-${nextBranchSequence}` : Object.hasOwn(options, "branchId")
+      ? String(options.branchId || "") : currentBranchId;
+    if (!newBranch && !branches.has(branchId)) return null;
+    const nextRecords = new Map([...records].map(([key,row])=>[key,{...row,childrenIds:[...row.childrenIds]}]));
+    const nextBranches = new Map([...branches].map(([key,row])=>[key,{...row,nodeIds:[...row.nodeIds]}]));
+    if (newBranch) nextBranches.set(branchId,{branchId,anchorNodeId:"",label:independent?"Particle Result root":"Main",nodeIds:[]});
+    const parent = parentNodeId ? nextRecords.get(parentNodeId) : null;
+    nextRecords.set(nodeId,{nodeId,parentNodeId,branchId,depth:parent?parent.depth+1:1,sequence:nextSequence,
+      label:independent?applicationResult.operationId:String(options.label || "").trim(),capture,childrenIds:[],
+      portableAddress:portableAddressFor(capture.canonicalResult)});
+    if(parent)parent.childrenIds.push(nodeId);
+    nextBranches.get(branchId).nodeIds.push(nodeId);
+    const token=Object.freeze({kind:"prepared-history-record",nodeId});
+    preparedRecords.set(token,{revision,nextRecords,nextBranches,nextSequence,nextBranchSequence,nodeId,branchId,newBranch});
+    return token;
+  }
+  function commitRecord(token) {
+    const prepared=preparedRecords.get(token);
+    if(!prepared || prepared.revision!==revision)return null;
+    preparedRecords.delete(token);
+    records=prepared.nextRecords;branches=prepared.nextBranches;
+    nodeSequence=prepared.nextSequence;branchSequence=prepared.nextBranchSequence;
+    currentNodeId=prepared.nodeId;currentBranchId=prepared.branchId;
+    revision+=prepared.newBranch?2:1;
+    return getNode(currentNodeId);
+  }
+  function record(value = null, options = {}) {
+    return commitRecord(prepareRecord(value,options));
   }
 
   // Metadata cannot grant grammar authority. All Results are authenticated
@@ -140,20 +137,32 @@ export function createClassicalGrammarWorkspaceHistory({
     const boundedLabel = value => typeof value === "string" && value.length <= 200;
     let previousSequence = 0;
     for (const row of entries) {
+      const semantic = row?.recordRole === "semantic-dependency";
       if (!row || Object.keys(row).some(key => ![
-        "nodeId", "parentNodeId", "branchId", "sequence", "label", "result",
+        "nodeId", "parentNodeId", "branchId", "sequence", "label", "result", "portableAddress", "recordRole", "dependencyNodeIds",
       ].includes(key)) || !Number.isSafeInteger(row.sequence)
         || row.sequence <= previousSequence || row.sequence > 1000000
         || row.nodeId !== `history-${row.sequence}`
-        || !/^branch-[1-9]\d{0,5}$/.test(row.branchId || "")
+        || (semantic ? row.branchId !== "" || row.parentNodeId !== ""
+          : !/^branch-[1-9]\d{0,5}$/.test(row.branchId || ""))
+        || row.recordRole !== undefined && ![ "semantic-dependency", "temporal-step" ].includes(row.recordRole)
         || typeof row.parentNodeId !== "string" || !boundedLabel(row.label)
-        || row.parentNodeId && !nextRecords.has(row.parentNodeId)) return false;
+        || row.parentNodeId && (!nextRecords.has(row.parentNodeId)
+          || nextRecords.get(row.parentNodeId).recordRole === "semantic-dependency")) return false;
       const capture = getCapture(row.result, row.nodeId);
       if (!capture || !isClassicalGrammarApplicationResult(capture.applicationResult)
         || capture.applicationResult.authorizationStatus !== "authorized"
         || capture.operationId === "particle:result" && row.parentNodeId) return false;
+      if (row.recordRole !== undefined || row.dependencyNodeIds !== undefined) {
+        const dependencies = portableRequestFor(capture.canonicalResult)?.dependencies;
+        if (!row.recordRole || !row.portableAddress || !dependencies
+          || !Array.isArray(row.dependencyNodeIds) || row.dependencyNodeIds.length !== dependencies.length
+          || row.dependencyNodeIds.some((id, index) =>
+            nextRecords.get(id)?.capture.canonicalResult !== dependencies[index])) return false;
+      }
       const parent = nextRecords.get(row.parentNodeId);
-      const record = { ...row, capture, depth: parent ? parent.depth + 1 : 1,
+      const record = { ...row, capture,
+        ...(row.dependencyNodeIds ? {dependencyNodeIds: freezeList(row.dependencyNodeIds)} : {}), depth: parent ? parent.depth + 1 : 1,
         childrenIds: [] };
       delete record.result;
       nextRecords.set(row.nodeId, record);
@@ -166,18 +175,20 @@ export function createClassicalGrammarWorkspaceHistory({
       ].includes(key)) || !/^branch-[1-9]\d{0,5}$/.test(branch.branchId || "")
         || nextBranches.has(branch.branchId) || !boundedLabel(branch.label)
         || typeof branch.anchorNodeId !== "string"
-        || branch.anchorNodeId && !nextRecords.has(branch.anchorNodeId)
+        || branch.anchorNodeId && (!nextRecords.has(branch.anchorNodeId)
+          || nextRecords.get(branch.anchorNodeId).recordRole === "semantic-dependency")
         || !Array.isArray(branch.nodeIds) || branch.nodeIds.length > 128) return false;
       const members = [...nextRecords.values()].filter(row => row.branchId === branch.branchId);
       if (JSON.stringify(members.map(row => row.nodeId)) !== JSON.stringify(branch.nodeIds)
         || members.length && members[0].parentNodeId !== branch.anchorNodeId) return false;
       nextBranches.set(branch.branchId, { ...branch, nodeIds: [...branch.nodeIds] });
     }
-    if ([...nextRecords.values()].some(row => !nextBranches.has(row.branchId))) return false;
+    if ([...nextRecords.values()].some(row =>
+      row.recordRole !== "semantic-dependency" && !nextBranches.has(row.branchId))) return false;
     if (selection.currentNodeId && !nextRecords.has(selection.currentNodeId)
       || selection.currentBranchId && !nextBranches.has(selection.currentBranchId)) return false;
     const selectedBranch = nextBranches.get(selection.currentBranchId);
-    if (nextRecords.size && (!selectedBranch || !selection.currentNodeId)
+    if (nextRecords.size && (selection.currentNodeId || selection.currentBranchId) && (!selectedBranch || !selection.currentNodeId)
       || !nextRecords.size && (nextBranches.size || selection.currentNodeId || selection.currentBranchId)
       || selectedBranch && !selectedBranch.nodeIds.includes(selection.currentNodeId)
         && selectedBranch.anchorNodeId !== selection.currentNodeId) return false;
@@ -202,6 +213,8 @@ export function createClassicalGrammarWorkspaceHistory({
       depth: record.depth,
       sequence: record.sequence,
       label: record.label,
+      ...(record.portableAddress ? {portableAddress: record.portableAddress} : {}),
+      ...(record.recordRole ? {recordRole: record.recordRole, dependencyNodeIds: record.dependencyNodeIds} : {}),
       operationId: record.capture.operationId,
       outputKind: record.capture.outputKind,
       capturedResultRole: record.capture.capturedResultRole,
@@ -219,9 +232,11 @@ export function createClassicalGrammarWorkspaceHistory({
   function continueFrom(nodeId = "") {
     const record = records.get(String(nodeId || ""));
     if (!record) return null;
+    if (record.recordRole === "semantic-dependency") return record.capture;
     currentNodeId = record.nodeId;
     currentBranchId = record.branchId;
     revision += 1;
+    if (record.portableAddress) selectPortableAddress(record.capture.canonicalResult, record.portableAddress);
     return record.capture;
   }
 
@@ -243,12 +258,13 @@ export function createClassicalGrammarWorkspaceHistory({
     if (!parent) return null;
     currentNodeId = parent.nodeId;
     revision += 1;
+    if (parent.portableAddress) selectPortableAddress(parent.capture.canonicalResult, parent.portableAddress);
     return parent.capture;
   }
 
   function fork(nodeId = currentNodeId, label = "") {
     const anchor = records.get(String(nodeId || ""));
-    if (!anchor) return null;
+    if (!anchor || anchor.recordRole === "semantic-dependency") return null;
     const branchId = createBranch(anchor.nodeId, label);
     return Object.freeze({
       branchId,
@@ -406,6 +422,8 @@ export function createClassicalGrammarWorkspaceHistory({
 
   return Object.freeze({
     record,
+    prepareRecord,
+    commitRecord,
     restore,
     recover,
     continueFrom,
@@ -424,6 +442,9 @@ export function installClassicalGrammarWorkspaceHistoryGlobals(
   targetObject = globalThis,
 ) {
   const history = createClassicalGrammarWorkspaceHistory({
+    portableAddressFor: result => targetObject.classicalPortableMake?.addressFor(result),
+    portableRequestFor: result => targetObject.classicalPortableMake?.requestFor(result),
+    selectPortableAddress: (result, address) => targetObject.classicalPortableMake?.selectAddress(result, address),
     captureClassicalGrammarApplicationResult:
       targetObject.captureClassicalGrammarApplicationResult,
     isClassicalGrammarApplicationResultCapture:
@@ -501,6 +522,26 @@ export function installClassicalGrammarWorkspaceHistoryGlobals(
     dispatchHistoryUpdate();
     return node;
   };
+  const prepareUserAction = (token, exactResult, {recordExistingResult=false,parentNodeId}={}) => {
+    if (!token || !issuedUserActionTokens.has(token)) return null;
+    const applicationResult=getAuthorizedApplicationResult(exactResult);
+    if (!applicationResult || observedApplicationResults.has(applicationResult) && !recordExistingResult) return null;
+    const prepared=history.prepareRecord(applicationResult,{label:token.operationId || applicationResult.operationId,
+      ...(parentNodeId!==undefined?{parentNodeId,branchId:history.getNode(parentNodeId)?.branchId}: {})});
+    if (!prepared) return null;
+    let committed=false;
+    return Object.freeze({
+      commit() {
+        if(committed || !issuedUserActionTokens.has(token))return null;
+        const node=history.commitRecord(prepared);
+        if(!node)return null;
+        committed=true;issuedUserActionTokens.delete(token);observedApplicationResults.add(applicationResult);
+        return node;
+      },
+      publish() { if(committed)dispatchHistoryUpdate(); },
+      cancel() { if(!committed)issuedUserActionTokens.delete(token); }
+    });
+  };
   // Owner probes and projections may issue many internal application
   // receipts while one visible control is being evaluated. Build history is
   // the child's action history, so only the explicit user-action transaction
@@ -538,6 +579,7 @@ export function installClassicalGrammarWorkspaceHistoryGlobals(
     beginClassicalGrammarWorkspaceUserAction: operationId => (
       beginUserAction(operationId)
     ),
+    prepareClassicalGrammarWorkspaceUserAction: prepareUserAction,
     completeClassicalGrammarWorkspaceUserAction: (
       token,
       exactResult,
@@ -570,6 +612,61 @@ export {
 
 const HISTORY_RELOAD_KIND = "classical-grammar-workspace-history-reload";
 
+export function importClassicalPortableHistory(runtime, graph) {
+  const history = runtime.getClassicalGrammarWorkspaceHistorySnapshot?.();
+  const engine = runtime.classicalPortableMake;
+  if (!history || !engine || !graph || history.branches.length >= 128) return false;
+  const results = Array.isArray(graph) ? graph : [];
+  if (!Array.isArray(graph)) {
+    const seen = new Set();
+    const visit = result => {
+      if (seen.has(result)) return true;
+      if (seen.size >= 128) return false;
+      seen.add(result);
+      const request = engine.requestFor(result);
+      if (!request || !request.dependencies.every(visit)) return false;
+      results.push(result);
+      return true;
+    };
+    if (!visit(graph)) return false;
+  }
+  if (!results.length || results.length + history.nodes.length > 128) return false;
+  const ids = new Map();
+  const prerequisites = new Set();
+  const branchNumber = Math.max(0, ...history.branches.map(branch => Number(branch.branchId.slice(7)))) + 1;
+  const branchId = `branch-${branchNumber}`;
+  const sequenceOffset = history.nodes.at(-1)?.sequence || 0;
+  const rows = history.nodes.map(node => ({
+    nodeId: node.nodeId, parentNodeId: node.parentNodeId, branchId: node.branchId,
+    sequence: node.sequence, label: node.label,
+    result: runtime.recoverClassicalGrammarWorkspaceResult(node.nodeId)?.canonicalResult,
+    ...(node.portableAddress ? {portableAddress: node.portableAddress} : {}),
+    ...(node.recordRole ? {recordRole: node.recordRole, dependencyNodeIds: node.dependencyNodeIds} : {}),
+  }));
+  for (const [index, result] of results.entries()) {
+    const dependencies = engine.requestFor(result)?.dependencies;
+    const portableAddress = engine.addressFor(result);
+    if (!dependencies || !portableAddress || ids.has(result)
+      || dependencies.some(dependency => !ids.has(dependency))) return false;
+    for (const dependency of dependencies) prerequisites.add(dependency);
+    const isRoot = index === results.length - 1;
+    const sequence = sequenceOffset + index + 1;
+    const nodeId = `history-${sequence}`;
+    rows.push({
+      nodeId, parentNodeId: "", branchId: isRoot ? branchId : "", sequence,
+      label: isRoot ? "Imported Result" : "Imported prerequisite", result, portableAddress,
+      recordRole: isRoot ? "temporal-step" : "semantic-dependency",
+      dependencyNodeIds: dependencies.map(dependency => ids.get(dependency)),
+    });
+    ids.set(result, nodeId);
+  }
+  if (prerequisites.size !== results.length - 1) return false;
+  const currentNodeId = rows.at(-1).nodeId;
+  return runtime.restoreClassicalGrammarWorkspaceHistory(rows, [...history.branches, {
+    branchId, anchorNodeId: "", label: "Imported Result", nodeIds: [currentNodeId],
+  }], { currentNodeId, currentBranchId: branchId });
+}
+
 export function exportClassicalGrammarWorkspaceHistoryReloadState(runtime) {
   const snapshot = runtime.getClassicalGrammarWorkspaceHistorySnapshot?.();
   if (!runtime.isClassicalGrammarWorkspaceHistorySnapshot?.(snapshot)) return null;
@@ -578,35 +675,98 @@ export function exportClassicalGrammarWorkspaceHistoryReloadState(runtime) {
   if (snapshot.nodes.length > 128 || snapshot.branches.length > 128
     || snapshot.nodes.some(node => node.label.length > 200
       || node.sequence > 1000000 || node.nodeId !== `history-${node.sequence}`
-      || !/^branch-[1-9]\d{0,5}$/.test(node.branchId))
+      || (node.recordRole === "semantic-dependency" ? node.branchId !== ""
+        : !/^branch-[1-9]\d{0,5}$/.test(node.branchId)))
     || snapshot.branches.some(branch => branch.label.length > 200
       || !/^branch-[1-9]\d{0,5}$/.test(branch.branchId))) return unsupported();
   const nodes = snapshot.nodes.map(node => ({ nodeId: node.nodeId,
     parentNodeId: node.parentNodeId, branchId: node.branchId,
-    sequence: node.sequence, label: node.label }));
+    sequence: node.sequence, label: node.label,
+    ...(node.recordRole ? {recordRole: node.recordRole, dependencyNodeIds: node.dependencyNodeIds} : {}),
+    ...(node.portableAddress ? {portableAddress: node.portableAddress} : {}) }));
   const roots = Object.fromEntries(snapshot.nodes.map(node => [node.nodeId,
     runtime.recoverClassicalGrammarWorkspaceResult(node.nodeId)?.canonicalResult]));
-  const recipe = nodes.length ? exportClassicalResultReloadRecipe(runtime, roots) : null;
-  if (nodes.length && !recipe) return unsupported();
-  return { kind: HISTORY_RELOAD_KIND, version: 1, status: "supported",
+  const version = nodes.some(row => row.portableAddress) ? 3 : 1;
+  const legacyRows = rows => rows.filter(row => !row.portableAddress);
+  const exportLegacy = rows => {
+    const legacy = legacyRows(rows);
+    return legacy.length ? exportClassicalResultReloadRecipe(runtime,
+      Object.fromEntries(legacy.map(row => [row.nodeId, roots[row.nodeId]]))) : null;
+  };
+  let recipe = exportLegacy(nodes);
+  if (!legacyRows(nodes).length || recipe) return { kind: HISTORY_RELOAD_KIND, version, status: "supported",
     nodes, branches: snapshot.branches, currentNodeId: snapshot.currentNodeId,
     currentBranchId: snapshot.currentBranchId, recipe };
+  // Preserve complete supported branches only. Never reconnect across a lost parent.
+  const retained=[],omitted=[],kept=new Set();
+  for(const row of nodes){
+    const ancestorMissing=Boolean(row.parentNodeId&&!kept.has(row.parentNodeId))
+      || Boolean(row.dependencyNodeIds?.some(id => !kept.has(id)));
+    if(ancestorMissing||(!row.portableAddress&&!exportClassicalResultReloadRecipe(runtime,{result:roots[row.nodeId]}))){
+      omitted.push({nodeId:row.nodeId,label:row.label,reason:ancestorMissing?'ancestor-unavailable':'unsupported-result'});
+    }else{retained.push(row);kept.add(row.nodeId);}
+  }
+  const branches=snapshot.branches.filter(row=>(!row.anchorNodeId||kept.has(row.anchorNodeId))
+    &&row.nodeIds.some(id=>kept.has(id))).map(row=>({...row,nodeIds:row.nodeIds.filter(id=>kept.has(id))}));
+  recipe=exportLegacy(retained);
+  if(legacyRows(retained).length&&!recipe)return unsupported();
+  const selected=kept.has(snapshot.currentNodeId)&&branches.some(b=>b.branchId===snapshot.currentBranchId);
+  return {kind:HISTORY_RELOAD_KIND,version:version === 3 ? 3 : 2,status:'partial',nodes:retained,branches,omitted,
+    currentNodeId:selected?snapshot.currentNodeId:'',currentBranchId:selected?snapshot.currentBranchId:'',recipe};
 }
 
-export function restoreClassicalGrammarWorkspaceHistoryReloadState(runtime, saved) {
-  if (!saved || saved.kind !== HISTORY_RELOAD_KIND || saved.version !== 1
-    || saved.status !== "supported" || Object.keys(saved).some(key => ![
-      "kind", "version", "status", "nodes", "branches", "currentNodeId", "currentBranchId", "recipe",
+export function restoreClassicalGrammarWorkspaceHistoryReloadState(runtime, saved, sharedRoots = null, linkedResult = null) {
+  if (!saved || saved.kind !== HISTORY_RELOAD_KIND || ![1,2,3].includes(saved.version)
+    || !([1,3].includes(saved.version)&&saved.status==="supported"||[2,3].includes(saved.version)&&saved.status==="partial") || Object.keys(saved).some(key => ![
+      "kind", "version", "status", "nodes", "branches", "currentNodeId", "currentBranchId", "recipe", "omitted",
     ].includes(key)) || !Array.isArray(saved.nodes) || saved.nodes.length > 128
     || !Array.isArray(saved.branches) || saved.branches.length > 128
     || typeof runtime.restoreClassicalGrammarWorkspaceHistory !== "function"
     || saved.nodes.some(row => !row || Object.keys(row).some(key => ![
-      "nodeId", "parentNodeId", "branchId", "sequence", "label",
+      "nodeId", "parentNodeId", "branchId", "sequence", "label", ...(saved.version === 3 ? ["portableAddress", "recordRole", "dependencyNodeIds"] : []),
     ].includes(key)))) return false;
-  const roots = saved.nodes.length ? replayClassicalResultReloadRecipe(runtime, saved.recipe) : {};
+  if(saved.status==="partial"&&(!Array.isArray(saved.omitted)||saved.omitted.length>128||new Set(saved.omitted.map(row=>row?.nodeId)).size!==saved.omitted.length||saved.omitted.some(row=>!row
+    ||Object.keys(row).some(k=>!['nodeId','label','reason'].includes(k))
+    ||!/^history-[1-9]\d{0,5}$/.test(row.nodeId)||typeof row.label!=='string'||row.label.length>200
+    ||!['ancestor-unavailable','unsupported-result'].includes(row.reason)
+    ||saved.nodes.some(n=>n.nodeId===row.nodeId))))return false;
+  let roots;
+  const portable = runtime.classicalPortableMake;
+  if (saved.version === 3) {
+    if (!portable || saved.nodes.some(row => Object.hasOwn(row, "portableAddress")
+      && typeof row.portableAddress !== "string")) return false;
+    const legacyRows = saved.nodes.filter(row => !row.portableAddress);
+    const legacyRoots = legacyRows.length
+      ? replayClassicalResultReloadRecipe(runtime, saved.recipe, {recordPortableRequests: true}) : {};
+    if (!legacyRoots || !legacyRows.length && saved.recipe !== null
+      || JSON.stringify(Object.keys(legacyRoots).sort()) !== JSON.stringify(legacyRows.map(row => row.nodeId).sort())) return false;
+    const linkedAddress = linkedResult && portable.addressFor(linkedResult);
+    const restored = new Map(linkedAddress ? [[linkedAddress, linkedResult]] : []);
+    const replay = portable.createHistoryReplay(linkedResult);
+    roots = Object.assign(Object.create(null), legacyRoots);
+    try {
+      for (const row of saved.nodes) {
+        const address = row.portableAddress;
+        if (!address) continue;
+        const result = restored.get(address) || replay(address)?.canonicalResult;
+        if (!result) return false;
+        restored.set(address, result);
+        roots[row.nodeId] = result;
+      }
+    } finally {
+      if (linkedAddress) portable.selectAddress(linkedResult, linkedAddress);
+    }
+  } else {
+    roots = sharedRoots || (saved.nodes.length ? replayClassicalResultReloadRecipe(runtime, saved.recipe,
+      {recordPortableRequests: true}) : {});
+  }
   if (!roots || !saved.nodes.length && saved.recipe !== null
     || JSON.stringify(Object.keys(roots).sort()) !== JSON.stringify(saved.nodes.map(row => row?.nodeId).sort())) return false;
-  const entries = saved.nodes.map(row => ({ ...row, result: roots[row.nodeId] }));
+  const entries = saved.nodes.map(row => {
+    const result = roots[row.nodeId];
+    const portableAddress = row.portableAddress ?? portable?.addressFor(result);
+    return {...row, result, ...(portableAddress ? {portableAddress} : {})};
+  });
   return runtime.restoreClassicalGrammarWorkspaceHistory(entries, saved.branches,
     { currentNodeId: saved.currentNodeId, currentBranchId: saved.currentBranchId });
 }

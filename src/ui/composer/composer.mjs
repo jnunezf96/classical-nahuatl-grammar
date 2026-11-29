@@ -1,12 +1,14 @@
-import { installClassicalSourceObjectRows, syncClassicalSourceObjectRows } from "./source_objects.mjs?v=20261007-panel-source-objects-1";
-import { getSourceClassRequirement } from "./source_admission.mjs?v=20261014-source-admission-3";
+import {normalizeSourceEditorSignature} from '../composition/source_editor_signature.mjs';
+import {runCompositionAction} from '../composition/action_feedback.mjs?v=20261023-1';
+import { installClassicalSourceObjectRows, syncClassicalSourceObjectRows,readClassicalSourceObjectSelections } from "./source_objects.mjs?v=20261007-panel-source-objects-1&interfaceRelease=1.2.36&ownerDecision=20261031-2";
+import { getSourceClassRequirement } from "./source_admission.mjs?deverbalReload=20261024-8&v=20261014-source-admission-3&ownerDecision=20261031-2";
 // Canonical modern ESM module.
 
 import {
   CLASSICAL_NAHUATL_VNC_DERIVATION_TYPES,
   normalizeClassicalNahuatlVncDerivationType,
   validateClassicalNahuatlVncDerivationTypeSelection,
-} from "../../core/classical/vnc_derivation_evaluator.mjs?v=20260823-rhyme-coordinate-preservation-240";
+} from "../../core/classical/vnc_derivation_evaluator.mjs?v=20260823-rhyme-coordinate-preservation-240&andrewsRelease=20261024-1&ownerDecision=20261031-2";
 import {
   GENERATION_SOURCE_TRANSITIVITY,
   GENERATION_SOURCE_TRANSITIVITY_ORDER,
@@ -3333,6 +3335,8 @@ export function createUiComposerRuntime(targetObject = globalThis) {
     }
     function normalizeClassicalFuenteSourcePartStem(value = "", sourceOptions = null) {
       const rawSource = String(value || "").trim().replace(/^\((.*)\)$/u, "$1").trim().normalize("NFC");
+      // The attested principal collocation is entered as two words.
+      if (rawSource.replace(/\s+/gu, " ").toLowerCase() === "achi īc") return "achi īc";
       // Foreign name words belong to one explicitly classified nominal Source.
       // Native stems retain their existing compact transcription normalization.
       const borrowedName = sourceOptions
@@ -4718,10 +4722,10 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       next.sentence.antecessive = normalizeEntradaUrlBoolean(sentenceSource.antecessive);
       next.sentence.invalidFields = sentenceInvalidFields;
       next.classicalNnc.active = normalizeEntradaUrlBoolean(classicalSource.active);
-      next.classicalNnc.sourceUse = normalizeChoice(classicalSource.sourceUse, ["nounstem", "general-use", "lexicalized-nnc", "attested-cell", "attested-place", "attested-collocation"], "nounstem");
+      next.classicalNnc.sourceUse = normalizeChoice(classicalSource.sourceUse, ["nounstem", "two-nucleus-nnc", "general-use", "pronominal", "lexicalized-nnc", "attested-cell", "attested-place", "attested-collocation"], "nounstem");
       const requestedNncSourceClass = normalizeChoice(
         classicalSource.sourceClass,
-        ["lexicalized-nnc", "attested-cell", "attested-place", "attested-collocation"].includes(next.classicalNnc.sourceUse) ? [""] : next.classicalNnc.sourceUse === "general-use" ? ["", "tl", "tli"] : ["", "tl", "tli", "tl-1-a", "tl-1-b", "tl-2-a", "tl-2-a-to-1-a", "tl-2-b-a", "tl-2-b-i", "tl-2-c", "tli-1", "tli-2", "in", "zero", "borrowed-name"],
+        ["two-nucleus-nnc", "lexicalized-nnc", "attested-cell", "attested-place", "attested-collocation"].includes(next.classicalNnc.sourceUse) ? [""] : next.classicalNnc.sourceUse === "general-use" ? ["", "tl", "tli"] : ["", "tl", "tli", "tl-1-a", "tl-1-b", "tl-2-a", "tl-2-a-to-1-a", "tl-2-b-a", "tl-2-b-i", "tl-2-c", "tli-1", "tli-2", "in", "zero", "borrowed-name"],
         ""
       );
       next.classicalNnc.sourceClass = requestedNncSourceClass
@@ -4948,7 +4952,7 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         classicalNnc: {
           active: nncActive,
           sourceClass: targetObject.document.getElementById("classical-rule-logic-nnc-class")?.value || "",
-          sourceUse: ["general-use", "lexicalized-nnc", "attested-cell", "attested-place", "attested-collocation"].includes(targetObject.document.getElementById("classical-rule-logic-nnc-source-use")?.value) ? targetObject.document.getElementById("classical-rule-logic-nnc-source-use").value : "nounstem",
+          sourceUse: ["two-nucleus-nnc", "general-use", "pronominal", "lexicalized-nnc", "attested-cell", "attested-place", "attested-collocation"].includes(targetObject.document.getElementById("classical-rule-logic-nnc-source-use")?.value) ? targetObject.document.getElementById("classical-rule-logic-nnc-source-use").value : "nounstem",
           initialI: targetObject.document.getElementById("classical-rule-logic-nnc-initial-i")?.value || "real",
           tl2ARealization: targetObject.document.getElementById("classical-rule-logic-nnc-tl2a-realization")?.value || "retain-2a",
           subject: targetObject.document.getElementById("classical-rule-logic-subject")?.value || "3common",
@@ -5568,6 +5572,11 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       if (!sourceLexemeRestorationApplied) {
         return false;
       }
+      // Explicit URL restoration replaces the Source editor as one transaction.
+      // Routine render synchronization must retain uncommitted user edits.
+      if (hasEntradaUrlExplicitField(normalized, "input")) {
+        syncClassicalSourcePartControlsFromRuntime({ restoredSnapshot: normalized, force: true });
+      }
       // Source reconstruction and its dependent controls are now stable.
       // Restore explicit NNC grammar choices before producing the Result.
       applyClassicalNncEntradaUrlStateToControls(normalized);
@@ -5650,6 +5659,7 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       }
       const nextHash = buildEntradaUrlHash();
       const currentHash = String(locationObject.hash || "");
+      if (currentHash.startsWith("#result-v1=") || /[?&]r=sgr[12](?:\/|%2F)/i.test(locationObject.search || "")) return currentHash;
       if (!nextHash && !currentHash.startsWith(`#${ENTRADA_URL_SEGMENT_PREFIX}`)) {
         return "";
       }
@@ -8157,6 +8167,9 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       if (!construction) {
         return activeUnit;
       }
+      const doubleSource = construction.value === "deverbal-nnc"
+        && targetObject.document?.getElementById?.("classical-deverbal-nnc-family")?.value === "double-nucleus-ownerhood";
+      if (doubleSource) activeUnit = CLASSICAL_BASAL_UNIT.nnc;
       const exactContinuationActive =
         construction.dataset?.classicalCapabilityContinuationActive
           === "true";
@@ -8170,6 +8183,19 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         ).split("|").map(value => value.trim()).filter(Boolean)
       );
       Array.from(construction.options || []).forEach(option => {
+        if (option.value === "deverbal-nnc") {
+          if (doubleSource) {
+            if (!option.dataset.classicalDoubleSourceOriginalText) option.dataset.classicalDoubleSourceOriginalText = option.textContent;
+            if (!option.dataset.classicalDoubleSourceOriginalUnit) option.dataset.classicalDoubleSourceOriginalUnit = option.dataset.classicalSourceUnit || "vnc";
+            option.textContent = "Form two-nucleus ownerhood";
+            option.dataset.classicalSourceUnit = "nnc";
+          } else if (option.dataset.classicalDoubleSourceOriginalText) {
+            option.textContent = option.dataset.classicalDoubleSourceOriginalText;
+            option.dataset.classicalSourceUnit = option.dataset.classicalDoubleSourceOriginalUnit;
+            delete option.dataset.classicalDoubleSourceOriginalText;
+            delete option.dataset.classicalDoubleSourceOriginalUnit;
+          }
+        }
         // The same numeral owner builds an NNC or incorporates a quantity
         // into the actual VNC Source. Keep its menu in that Source family.
         if (option.value === "cardinal-numeral-nnc") {
@@ -9154,8 +9180,13 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       const valenceDisplay = String(sourceValence || "").trim() === "intransitive"
         ? "intransitive"
         : "transitive";
+      // Use the same canonical spelling resolution as Source admission. A
+      // recognized spelling must not hide a required lexical distinction.
+      const canonicalStem = targetObject.resolveClassicalNahuatlCanonicalSourceStemRecord?.({
+        enteredStem: stem, basalUnit: "vnc", valence: valenceDisplay,
+      })?.stem || stem;
       const exact = getClassicalCanonicalSourceStemInventory("vnc").filter(record => (
-        record?.stem === stem
+        record?.stem === canonicalStem
         && record?.valenceDisplay === valenceDisplay
         && record?.sourceLexemeSelectionRequired === true
       ));
@@ -9163,7 +9194,7 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         return exact[0];
       }
       const stemOnly = getClassicalCanonicalSourceStemInventory("vnc").filter(record => (
-        record?.stem === stem
+        record?.stem === canonicalStem
         && record?.sourceLexemeSelectionRequired === true
       ));
       return stemOnly.length === 1 ? stemOnly[0] : null;
@@ -9268,15 +9299,6 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         choice.disabled = !choiceApplies;
         choice.required = choiceApplies;
         choice.setAttribute?.("aria-required", String(choiceApplies));
-        if (
-          !choiceApplies
-          || previousStem !== sourceStem
-          || !selectionFrame.availableSourceLexemeIds.includes(
-            String(choice.value || "")
-          )
-        ) {
-          choice.value = "";
-        }
         if (choice.dataset) {
           choice.dataset.classicalSourceLexemeStem = choiceApplies
             ? sourceStem
@@ -9309,86 +9331,28 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       });
     }
     function syncClassicalVncSourceInitialIFact(root = null, select = null) {
-      const {
-        initialIFact: fact,
-        initialIChoiceField: choiceField,
-        initialIChoice: choice
-      } = getClassicalVncSourceGuideElements();
-      const sourceParts = getClassicalSourcePartControlState();
-      const sourceStem = sourceParts.mode === CLASSICAL_SOURCE_PARTS_MODE.embedMatrix
-        ? joinClassicalSourceEmbedMatrix(
-            sourceParts.sourceEmbedStem,
-            sourceParts.sourceMatrixStem
-          )
-        : sourceParts.sourceWholeStem;
-      const sourceValence = targetObject.document?.getElementById?.("classical-rule-logic-valence")?.value || "intransitive";
-      // The selected example may belong to another valence. Its read-only
-      // fact cannot suppress the actual Source's unresolved analysis.
-      const canonicalRecord = getClassicalVncCanonicalInitialIRecord(sourceStem, sourceValence);
-      const canonicalKind = String(canonicalRecord?.initialIAnalysis?.kind || "").trim();
-      const initialI = /^[iī]/iu.test(sourceStem);
-      const initialIAnalysis = targetObject.getClassicalNahuatlVncApplicationSourceInitialIAnalysis?.(
-        sourceStem, sourceValence, {sourceInitialISelection: choice?.value},
-      );
-      const allowedResolvedKinds = initialIAnalysis?.allowedResolvedKinds || canonicalRecord?.initialIAnalysis
-        ?.allowedResolvedKindsByValence?.[sourceValence] || [];
-      const canonicalRealizationChoice = allowedResolvedKinds.length > 1;
-      const userChoiceApplies = initialI
-        && (!canonicalKind || canonicalRealizationChoice);
-      if (choiceField) {
-        choiceField.hidden = !userChoiceApplies;
+      const {initialIFact:fact,initialIChoiceField:field,initialIChoice:choice}=getClassicalVncSourceGuideElements();
+      const parts=getClassicalSourcePartControlState();
+      const stem=parts.mode === CLASSICAL_SOURCE_PARTS_MODE.embedMatrix
+        ? joinClassicalSourceEmbedMatrix(parts.sourceEmbedStem,parts.sourceMatrixStem):parts.sourceWholeStem;
+      const analysis=targetObject.getClassicalNahuatlVncApplicationSourceInitialIAnalysis?.(stem,
+        targetObject.document?.getElementById?.("classical-rule-logic-valence")?.value || "intransitive",
+        {sourceInitialISelection:choice?.value || ""});
+      const visible=analysis?.kind !== "not-applicable";
+      const values=analysis?.allowedResolvedKinds || [];
+      const editable=visible&&values.length>1;
+      if(field)field.hidden=!visible||!editable&&!analysis?.requestedKind;
+      if(choice) {
+        choice.disabled=!editable;choice.required=analysis?.selectionRequired === true;
+        for(const option of Array.from(choice.options || []))option.disabled=Boolean(option.value)&&!values.includes(option.value);
       }
-      if (choice) {
-        choice.disabled = !userChoiceApplies;
-        choice.required = userChoiceApplies && !canonicalRealizationChoice;
-        Array.from(choice.options || []).forEach(option => {
-          option.disabled = canonicalRealizationChoice
-            && !allowedResolvedKinds.includes(option.value);
-        });
-        if (userChoiceApplies) {
-          if (root?.dataset?.classicalVncSourceInitialIChoiceStem !== sourceStem) {
-            choice.value = canonicalRealizationChoice
-              ? canonicalRecord?.initialIAnalysis?.defaultResolvedKind || initialIAnalysis?.resolvedKind || "real" : "";
-          }
-          if (root?.dataset) {
-            root.dataset.classicalVncSourceInitialIChoiceStem = sourceStem;
-          }
-        } else {
-          choice.value = "";
-          if (root?.dataset) {
-            delete root.dataset.classicalVncSourceInitialIChoiceStem;
-          }
-        }
+      if(root?.dataset) {
+        root.dataset.classicalVncSourceInitialI=analysis?.kind || "unresolved";
+        root.dataset.classicalVncSourceInitialISelection=analysis?.requestedKind || "";
       }
-      const selectedKind = userChoiceApplies
-        ? ["real", "supportive", "contextual"].includes(
-            String(choice?.value || ""),
-          )
-          ? String(choice.value)
-          : ""
-        : "";
-      const kind = (canonicalRealizationChoice && selectedKind) || canonicalKind
-        || (userChoiceApplies ? selectedKind || "unresolved" : "not-applicable");
-      const visible = initialI;
-      if (root?.dataset) {
-        root.dataset.classicalVncSourceInitialI = visible ? kind || "unresolved" : "not-applicable";
-        root.dataset.classicalVncSourceInitialISelection = userChoiceApplies ? selectedKind : "";
-      }
-      if (!fact) {
-        return visible;
-      }
-      fact.hidden = !visible;
-      fact.textContent = !visible
-        ? ""
-        : canonicalRealizationChoice
-          ? canonicalKind === "contextual"
-            ? "Initial i: Andrews permits retaining i or treating it as supportive after tla. Choose its realization, then use this Source."
-            : "Initial i: choose the analysis shown in Andrews."
-        : canonicalKind
-          ? `Initial i: ${canonicalKind === "contextual" ? "context-sensitive" : canonicalKind} (canonical source fact)`
-          : selectedKind
-            ? `Initial i: ${selectedKind === "contextual" ? "context-sensitive" : selectedKind} (Source choice)`
-            : "Initial i: choose its Source analysis before generating. Real i belongs to the stem; supportive i supplies a vowel that can disappear when its sound environment changes. Context-sensitive i behaves as supportive in some constructions and real in others. Use the stem’s analysis in Andrews §7.8, Note 1; spelling alone does not decide. Then use this Source.";
+      if(fact){fact.hidden=!visible;fact.textContent=!visible?"":analysis?.selectionRequired
+        ? "Initial i: choose its Source analysis, then Apply."
+        : `Initial i: ${analysis?.kind === "contextual"?"context-sensitive":analysis?.resolvedKind || analysis?.kind || "unresolved"}`;}
       return visible;
     }
     function syncClassicalVncSourceValenceAvailability(options = {}) {
@@ -9483,15 +9447,6 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         select.value = "";
       }
       root.dataset.classicalVncSourceSelection = select.value ? "canonical-stem" : "user-verbstem";
-      if (select.value) {
-        applyClassicalVncBuiltInSourceValenceDefault(
-          root,
-          select.selectedOptions?.[0] || null,
-          { refresh: true }
-        );
-      } else if (root.dataset) {
-        delete root.dataset.classicalVncBuiltInDefaultSignature;
-      }
       syncClassicalVncSourceValenceAvailability();
       syncClassicalVncSourceInitialIFact(root, select);
       syncClassicalVncSourceLexemeFact(root, select);
@@ -9593,6 +9548,7 @@ export function createUiComposerRuntime(targetObject = globalThis) {
           : normalizeClassicalSourcePartsMode(dataset.classicalNncSourceMode || "whole-stem"),
         sourceEmbedStem: normalizeClassicalFuenteSourcePartStem(dataset.classicalNncSourceEmbed || ""),
         sourceMatrixStem: normalizeClassicalFuenteSourcePartStem(dataset.classicalNncSourceMatrix || ""),
+        sourceUse: dataset.classicalNncSourceUse || "",
         ...(dataset.classicalRelationalStemId
           ? { relationalStemId: String(dataset.classicalRelationalStemId).trim() }
           : {}),
@@ -9759,6 +9715,11 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       root.dataset.classicalNncSourceMode = sourceMode;
       root.dataset.classicalNncSourceEmbed = selection.sourceEmbedStem;
       root.dataset.classicalNncSourceMatrix = selection.sourceMatrixStem;
+      const sourceUseControl = targetObject.document.getElementById("classical-rule-logic-nnc-source-use");
+      const attestedUses = ["attested-cell", "attested-place", "attested-collocation"];
+      if (sourceUseControl && (attestedUses.includes(selection.sourceUse) || attestedUses.includes(sourceUseControl.value))) {
+        sourceUseControl.value = selection.sourceUse || "nounstem";
+      }
       eventTarget.dispatchEvent(new targetObject.Event("input", {
         bubbles: true
       }));
@@ -9777,20 +9738,6 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       if (!root?.dataset || root.dataset.classicalVncClassSourceIdentity === identity) return;
       root.dataset.classicalVncClassSourceIdentity = identity;
       if (initialize) return;
-      const control = targetObject.document?.getElementById?.("classical-rule-logic-class");
-      const retainedClass = targetObject.getClassicalRuleLogicCanvasClassSelection?.(
-        source.sourceWholeStem,
-        {
-          requestedClassId: control?.value || "",
-          valence: targetObject.document?.getElementById?.("classical-rule-logic-valence")?.value || "",
-        },
-      );
-      const exactReturnedClass = source.mode === "whole-stem"
-        && retainedClass?.canvasRuleId === "owner-issued-retained-vnc-coordinate";
-      if (control && !exactReturnedClass) {
-        control.value = "";
-        delete control.dataset.classicalBuiltInSourceDefault;
-      }
       // A lexical alternative belongs to the previous Source.
       const alternative = targetObject.document?.getElementById?.("classical-rule-logic-irregular-alternative");
       if (alternative) {
@@ -9914,15 +9861,15 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         }
       }
     }
-    function getClassicalEntradaUrlSourcePartsFromLocation() {
-      if (typeof targetObject.window === "undefined") {
+    function getClassicalEntradaUrlSourcePartsFromLocation(restoredSnapshot = null) {
+      if (!restoredSnapshot && typeof targetObject.window === "undefined") {
         return {
           sourceWholeStem: "",
           sourceEmbedStem: "",
           sourceMatrixStem: ""
         };
       }
-      const hash = String(targetObject.window.location?.hash || "");
+      const hash = String(targetObject.window?.location?.hash || "");
       const getHashPart = (key = "") => {
         const match = hash.match(new RegExp(`/${key}/([^/]+)`, "u"));
         if (!match?.[1]) {
@@ -9934,9 +9881,9 @@ export function createUiComposerRuntime(targetObject = globalThis) {
           return match[1];
         }
       };
-      const sourceEmbedStem = normalizeClassicalFuenteSourcePartStem(getHashPart("a-embed"));
-      const sourceMatrixStem = sourceEmbedStem ? normalizeClassicalFuenteSourcePartStem(getHashPart("a-stem")) : "";
-      const snapshot = typeof readEntradaUrlStateSnapshotFromLocation === "function" ? readEntradaUrlStateSnapshotFromLocation(targetObject.window.location) : null;
+      const sourceEmbedStem = normalizeClassicalFuenteSourcePartStem(restoredSnapshot ? restoredSnapshot.slots?.a?.embed || "" : getHashPart("a-embed"));
+      const sourceMatrixStem = sourceEmbedStem ? normalizeClassicalFuenteSourcePartStem(restoredSnapshot ? restoredSnapshot.slots?.a?.stem || "" : getHashPart("a-stem")) : "";
+      const snapshot = restoredSnapshot || (typeof readEntradaUrlStateSnapshotFromLocation === "function" ? readEntradaUrlStateSnapshotFromLocation(targetObject.window?.location) : null);
       const sourceWholeStem = normalizeClassicalFuenteSourcePartStem(stripClassicalSourceDisplayWrapping(snapshot?.input || getHashPart("verb") || ""), snapshot?.classicalNnc || null);
       return {
         sourceWholeStem,
@@ -9965,7 +9912,7 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         input: builtSourceFrame?.displaySource || currentSnapshot?.input || "",
         classicalNnc: {
           ...(currentSnapshot?.classicalNnc || {}),
-          sourceUse: ["general-use", "lexicalized-nnc", "attested-cell", "attested-place", "attested-collocation"].includes(targetObject.document.getElementById("classical-rule-logic-nnc-source-use")?.value) ? targetObject.document.getElementById("classical-rule-logic-nnc-source-use").value : "nounstem",
+          sourceUse: ["two-nucleus-nnc", "general-use", "pronominal", "lexicalized-nnc", "attested-cell", "attested-place", "attested-collocation"].includes(targetObject.document.getElementById("classical-rule-logic-nnc-source-use")?.value) ? targetObject.document.getElementById("classical-rule-logic-nnc-source-use").value : "nounstem",
           ...(targetObject.document.getElementById("classical-rule-logic-nnc-source-use")?.value === "general-use"
             ? {sourceClass: targetObject.document.getElementById("classical-rule-logic-nnc-class")?.value || ""} : {}),
         },
@@ -9982,6 +9929,7 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       });
       const nextHash = buildEntradaUrlHash(nextSnapshot);
       const currentHash = String(locationObject.hash || "");
+      if (currentHash.startsWith("#result-v1=") || /[?&]r=sgr[12](?:\/|%2F)/i.test(locationObject.search || "")) return currentHash;
       if (currentHash === nextHash) {
         return nextHash;
       }
@@ -9994,8 +9942,11 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       return nextHash;
     }
     function getClassicalSourcePartsEvaluationSignature() {
+      const double = targetObject.getClassicalDoubleNucleusSourceDraft?.();
+      if (double) return JSON.stringify({unit: "nnc", mode: "two-nucleus-nnc",
+        sourceAnalysisChoices: double.selections, caption: double.caption});
       const state = getClassicalSourcePartControlState();
-      return JSON.stringify({
+      const signature = JSON.stringify({
         unit: getClassicalBasalUnitFromRuntime(),
         mode: state.mode,
         sourceSelectionKind: state.sourceSelectionKind,
@@ -10003,12 +9954,7 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         sourceEmbedStem: state.sourceEmbedStem,
         sourceMatrixStem: state.sourceMatrixStem,
         sourcePartsSource: state.sourcePartsSource,
-        sourceInitialISelection: (() => {
-          const choice = getClassicalVncSourceGuideElements().initialIChoice;
-          return choice && choice.disabled !== true
-            ? String(choice.value || "")
-            : "";
-        })(),
+        sourceInitialISelection:getClassicalVncSourceGuideElements().initialIChoice?.value || "",
         sourceVerbClass:
           targetObject.document?.getElementById?.(
             "classical-rule-logic-class"
@@ -10020,10 +9966,16 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         sourceVoice: targetObject.document?.getElementById?.("classical-rule-logic-causative-source-voice")?.value || "active",
         sourceNonactiveOptionId: targetObject.document?.getElementById?.("classical-rule-logic-causative-source-nonactive")?.value || "",
         sourceRelationalChoices: isClassicalRelationalNncUiModeEnabled()
-          ? [targetObject.document.getElementById("classical-nnc-source-example"), ...Array.from(targetObject.document.querySelectorAll("[data-classical-relational-nnc-control]"))].filter(Boolean).map(control=>[control.id,control.value])
+          ? [targetObject.document.getElementById("classical-nnc-source-example"), ...Array.from(targetObject.document.querySelectorAll("[data-classical-relational-nnc-control]"))].filter(Boolean)
+              .map(control => [control.id, control.value])
+              // Presentation may move these fields without changing the Source.
+              .sort(([leftId], [rightId]) => leftId.localeCompare(rightId))
           : [],
         sourceNncClass: targetObject.document?.getElementById?.("classical-rule-logic-nnc-class")?.value || "",
+        sourceNncReclassification:targetObject.document?.getElementById?.("classical-rule-logic-nnc-tl2a-realization")?.value || "retain-2a",
         sourceNncUse: targetObject.document?.getElementById?.("classical-rule-logic-nnc-source-use")?.value || "nounstem",
+        ...(["attested-cell","attested-place","attested-collocation","lexicalized-nnc"].includes(targetObject.document?.getElementById?.("classical-rule-logic-nnc-source-use")?.value)
+          ? {sourceAttestedEnteredStem:targetObject.document?.getElementById?.("classical-source-whole")?.value || ""}:{}),
         sourceNncInitialI: targetObject.document?.getElementById?.("classical-rule-logic-nnc-initial-i")?.value || "real",
         ...(targetObject.document?.getElementById?.("classical-construction-operation")?.value === "personal-name-nnc"
           ? {sourcePersonalNameFamily: targetObject.document?.getElementById?.("classical-personal-name-source-family")?.value || ""} : {}),
@@ -10034,10 +9986,93 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         affectiveFlawedLexicalReading: targetObject.document?.getElementById?.("classical-affective-flawed-lexical-reading")?.value || "",
         attitudeSourceAnalysis: targetObject.document?.getElementById?.("classical-attitude-source-analysis")?.value || "",
         sourceLexemeId: getClassicalVncSourceGuideElements().sourceLexemeChoice?.value || "",
+        ...(( ["mainline-reflexive","human-reciprocal","shuntline-reflexive"].includes(targetObject.document?.getElementById?.("classical-rule-logic-valence")?.value)
+          || [2,3].some(index=>Number(targetObject.document?.getElementById?.("classical-source-object-count")?.value || 1)>=index
+            && targetObject.document?.getElementById?.(`classical-source-object-${index}-kind`)?.value === "reflexive"))
+          ? {sourceObjectSubject:targetObject.document?.getElementById?.("classical-rule-logic-subject")?.value || ""}:{}),
         sourceObjectSelections: ["classical-source-object-count", "classical-source-object-2-kind", "classical-source-object-2-person", "classical-source-object-3-kind", "classical-source-object-3-person", ...(getClassicalBasalUnitFromRuntime() === "vnc" && targetObject.document?.getElementById?.("classical-rule-logic-valence")?.value === "specific-projective" ? ["classical-rule-logic-object"] : [])].map(id => targetObject.document?.getElementById?.(id)?.value || "")
       });
+      return normalizeSourceEditorSignature(targetObject, signature,
+        targetObject.getActiveClassicalGrammarResultSourceCapture?.(),
+        targetObject.document?.getElementById?.("classical-capability-navigator-operation")?.value || "");
+    }
+    let ClassicalSourceAuthoringDraft = null;
+    let ClassicalSourceAuthoringRevision = 0;
+    let ClassicalCommittedSourceAuthoringDecision = null;
+    function getClassicalSourceAuthoringDecision() {
+      const double=targetObject.getClassicalDoubleNucleusSourceDraft?.();
+      if(double?.decision) {
+        targetObject.discardClassicalSourceAuthoringDecision?.(ClassicalSourceAuthoringDraft);
+        ClassicalSourceAuthoringDraft=null;return double.decision;
+      }
+      if(double)return null;
+      const parts=getClassicalSourcePartControlState();
+      const signature=getClassicalSourcePartsEvaluationSignature();
+      const operation=targetObject.document?.getElementById?.("classical-construction-operation")?.value;
+      const sourceContext=isClassicalRelationalNncUiModeEnabled() ? {construction:"relational-nnc"}
+        : operation === "personal-name-nnc" ? {construction:operation,
+          sourceFamily:targetObject.document?.getElementById?.("classical-personal-name-source-family")?.value || ""}
+        : ["affective-nnc","compound-nnc"].includes(operation)
+          && targetObject.document?.getElementById?.("classical-rule-logic-nnc-source-use")?.value === "general-use"
+            ? {construction:operation,sourceUse:"general-use"}
+        : operation === "deverbal-nnc" && targetObject.document?.getElementById?.("classical-deverbal-nnc-family")?.value === "ownerhood"
+          ? {construction:operation,deverbalFamily:"ownerhood"}:{};
+      if(ClassicalSourceAuthoringDraft?.signature===signature
+        && JSON.stringify(ClassicalSourceAuthoringDraft.declaration.sourceContext || {}) === JSON.stringify(sourceContext)
+        && targetObject.isClassicalSourceAuthoringDecision?.(ClassicalSourceAuthoringDraft))return ClassicalSourceAuthoringDraft;
+      targetObject.discardClassicalSourceAuthoringDecision?.(ClassicalSourceAuthoringDraft);
+      const value=id=>targetObject.document?.getElementById?.(id)?.value || "";
+      const unit=getClassicalBasalUnitFromRuntime();
+      const source=unit === "vnc" ? {verbClass:value("classical-rule-logic-class"),
+        valence:value("classical-rule-logic-valence") || "intransitive",
+        sourceInitialISelection:value("classical-vnc-source-initial-i-choice"),
+        sourceLexemeId:value("classical-vnc-source-lexeme-choice")}
+        : {sourceClass:value("classical-rule-logic-nnc-class") === "tl-2-a"
+            && value("classical-rule-logic-nnc-tl2a-realization") === "reclassify-1a"
+              ? "tl-2-a-to-1-a":value("classical-rule-logic-nnc-class"),
+          sourceUse:value("classical-rule-logic-nnc-source-use") || "nounstem",
+          supportiveInitialI:value("classical-rule-logic-nnc-initial-i") === "supportive"};
+      if(unit === "nnc" && source.sourceUse === "quantitative-predicate") {
+        delete source.sourceClass;delete source.supportiveInitialI;
+        source.citation=parts.sourceWholeStem;source.reference="nonanimate-common";
+      }
+      if(unit === "nnc" && source.sourceUse === "nounstem")delete source.sourceUse;
+      if(unit === "nnc" && ["attested-cell","attested-place","attested-collocation"].includes(source.sourceUse)) {
+        delete source.sourceClass;delete source.supportiveInitialI;
+      }
+      let selectedSourceFrame=null;
+      if(unit === "nnc" && ["attested-cell","attested-place","attested-collocation","lexicalized-nnc"].includes(source.sourceUse))
+        parts.sourceWholeStem=value("classical-source-whole").normalize("NFC").trim();
+      if(unit === "nnc" && source.sourceUse && !["attested-cell","attested-place","attested-collocation","quantitative-predicate"].includes(source.sourceUse)) {
+        const stem=parts.mode === "embed-matrix" ? joinClassicalSourceEmbedMatrix(parts.sourceEmbedStem,parts.sourceMatrixStem):parts.sourceWholeStem;
+        const identity=targetObject.deriveClassicalNncSourceIdentity?.(stem,parts,source);
+        selectedSourceFrame=identity?.typedSourceFrame || null;
+      }
+      const sourceRequest=sourceContext.construction === "relational-nnc" ? getClassicalRelationalNncUiRequest({sourceAuthoring:true})
+        : ["personal-name-nnc","affective-nnc","compound-nnc"].includes(sourceContext.construction)
+          ? targetObject.buildClassicalNominalConstructionUiRequest?.():null;
+      ClassicalSourceAuthoringDraft=targetObject.issueClassicalSourceAuthoringDecision?.({unit,parts,source,sourceContext,
+        ...(sourceRequest?{sourceRequest}:{}),
+        ...(selectedSourceFrame?{selectedSourceFrame}:{}),
+        ...(unit === "vnc"?{objectDeclaration:{...readClassicalSourceObjectSelections(targetObject.document),
+          subject:value("classical-rule-logic-subject") || "3sg"}}:{}),
+        revision:++ClassicalSourceAuthoringRevision,signature}) || null;
+      return ClassicalSourceAuthoringDraft;
+    }
+    function getClassicalCommittedSourceAuthoringDecision() {
+      const decision=ClassicalCommittedSourceAuthoringDecision;
+      if(!decision)return null;
+      const exact=targetObject.getActiveClassicalGrammarResultSourceCapture?.();
+      if(targetObject.isClassicalGrammarApplicationResultCapture?.(exact) === true)return null;
+      if(decision.declaration.parts?.mode === "two-nucleus-nnc") {
+        let committed;try{committed=JSON.parse(ClassicalSourcePartsCommittedSignature);}catch{return null;}
+        if(committed.mode !== "two-nucleus-nnc" || JSON.stringify(committed.sourceAnalysisChoices)!==decision.signature)return null;
+      } else if(ClassicalSourcePartsCommittedSignature !== decision.signature)return null;
+      return decision;
     }
     function hasCommittableClassicalSourceParts(state = null) {
+      const double = targetObject.getClassicalDoubleNucleusSourceDraft?.();
+      if (double) return double.ready;
       const sourceState = state || getClassicalSourcePartControlState();
       if (sourceState.mode === CLASSICAL_SOURCE_PARTS_MODE.embedMatrix) {
         return Boolean(sourceState.sourceEmbedStem || sourceState.sourceMatrixStem);
@@ -10100,6 +10135,21 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       });
     }
     function commitClassicalSourcePartsEvaluation(options = {}) {
+      const double = targetObject.getClassicalDoubleNucleusSourceDraft?.();
+      if (double) {
+        if (!double.ready || targetObject.applyClassicalDoubleNucleusSourceDraft?.() !== true) {
+          setClassicalSourcePartsPendingState(true);
+          targetObject.syncClassicalSourceCommitPresentation?.();
+          return false;
+        }
+        ClassicalCommittedSourceAuthoringDecision=double.decision;
+        targetObject.clearClassicalUnsupportedResultReload?.();
+        ClassicalSourcePartsCommittedSignature = getClassicalSourcePartsEvaluationSignature();
+        setClassicalSourcePartsPendingState(false);
+        targetObject.syncClassicalSourceCommitPresentation?.();
+        targetObject.syncClassicalCapabilityApplyOperationState?.();
+        return true;
+      }
       let sourceState = getClassicalSourcePartControlState();
       if (!hasCommittableClassicalSourceParts(sourceState)) {
         const root = targetObject.document?.getElementById?.("classical-source-parts") || null;
@@ -10150,6 +10200,12 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         input.value = transcriptionFrame.surface;
       }
       sourceState = getClassicalSourcePartControlState();
+      const sourceDecision = getClassicalSourceAuthoringDecision();
+      if(!sourceDecision || sourceDecision.authorizationStatus === "blocked") {
+        setClassicalSourcePartsPendingState(true);
+        targetObject.syncClassicalSourceCommitPresentation?.();
+        return false;
+      }
       const classRequirement = getSourceClassRequirement(targetObject, sourceState);
       if (classRequirement) {
         setClassicalSourcePartsPendingState(true);
@@ -10207,6 +10263,9 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         syncClassicalSourceReadout();
         return false;
       }
+      const sourceAuthoringPayload=sourceDecision ? targetObject.acceptClassicalSourceAuthoringDecision?.(sourceDecision,
+        {revision:sourceDecision.revision,signature}) : null;
+      if(sourceDecision && !sourceAuthoringPayload)return false;
       const semanticAnalysisOnly = previousSignature && (() => {
         const prior = JSON.parse(previousSignature);
         const next = JSON.parse(signature);
@@ -10222,7 +10281,8 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       const declaredNameRequest = targetObject.document?.getElementById?.("classical-construction-operation")?.value === "personal-name-nnc"
         ? targetObject.buildClassicalNominalConstructionUiRequest?.() : null;
       const nameSourceDeclarations = targetObject.isPersonalNameNncSourceFrame?.(declaredNameRequest?.sourceFrame) === true
-        ? ["classical-construction-operation", "classical-personal-name-source-family"]
+        ? ["classical-construction-operation", "classical-personal-name-source-family",
+          "classical-personal-name-reranking", "classical-personal-name-sentence-operation", "classical-personal-name-locative-matrix"]
           .map(id => [id, targetObject.document.getElementById(id)?.value || ""]) : [];
       const relationalDeclarations = typeof isClassicalRelationalNncUiModeEnabled === "function" && isClassicalRelationalNncUiModeEnabled()
         ? ["classical-nnc-source-example", "classical-rule-logic-nnc-clause-position", ...Array.from(targetObject.document.querySelectorAll("[data-classical-relational-nnc-control]")).map(control=>control.id)]
@@ -10242,24 +10302,15 @@ export function createUiComposerRuntime(targetObject = globalThis) {
             .map(id => targetObject.document?.getElementById?.(id)).filter(Boolean)
             .map(control => [control.id, control.value])
           : [];
-        if (nextSource.unit === CLASSICAL_BASAL_UNIT.nnc && ["general-use", "lexicalized-nnc", "attested-cell", "attested-place", "attested-collocation"].includes(nextSource.sourceNncUse)) {
+        if (nextSource.unit === CLASSICAL_BASAL_UNIT.nnc && ["two-nucleus-nnc", "general-use", "quantitative-predicate", "lexicalized-nnc", "attested-cell", "attested-place", "attested-collocation"].includes(nextSource.sourceNncUse)) {
           sourceDeclarations.push(["classical-rule-logic-nnc-source-use", nextSource.sourceNncUse]);
         }
-        const coarseNncClass = nextSource.unit === CLASSICAL_BASAL_UNIT.nnc
-          ? {tl: {nounClass: "tl", nounSubclass: ""},
-              tli: {nounClass: "tli", nounSubclass: ""},
-              "tl-1": {nounClass: "tl", nounSubclass: "1"}}[nextSource.sourceNncClass]
-          : null;
-        const coarseSourceStem = nextSource.mode === CLASSICAL_SOURCE_PARTS_MODE.embedMatrix
-          ? [nextSource.sourceEmbedStem, nextSource.sourceMatrixStem].filter(Boolean).join("-")
-          : nextSource.sourceWholeStem;
-        if (coarseNncClass && (targetObject.isClassicalCoarseNominalSourceAvailable?.(
-          coarseSourceStem, nextSource.sourceNncClass) === true
-          || sameSourceMaterial && targetObject.getClassicalNahuatlOwnerhoodSourceAnalysis?.({
-          sourceStem: coarseSourceStem, ...coarseNncClass,
-        })?.authorizationStatus === "authorized")) {
-          sourceDeclarations.push(["classical-rule-logic-nnc-class", nextSource.sourceNncClass]);
-        }
+        // The accepted application payload already owns this declaration.
+        // Restoring its captured native spelling is presentation, never a new
+        // coarse-class/ownerhood admission probe during Apply.
+        if(sourceAuthoringPayload && nextSource.unit === CLASSICAL_BASAL_UNIT.nnc)
+          sourceDeclarations.push(["classical-rule-logic-nnc-class",nextSource.sourceNncClass || ""],
+            ["classical-rule-logic-nnc-tl2a-realization",nextSource.sourceNncReclassification || "retain-2a"]);
         // Withdraw the previous preview before clearing its binding: navigator
         // synchronization must not recapture the Result that Source replaces.
         targetObject.clearClassicalRuleLogicSurfaceBlock?.();
@@ -10285,22 +10336,13 @@ export function createUiComposerRuntime(targetObject = globalThis) {
           if (control) control.value = value;
         }
       }
+      if(sourceAuthoringPayload)ClassicalCommittedSourceAuthoringDecision=sourceDecision;
       ClassicalSourcePartsCommittedSignature = getClassicalSourcePartsEvaluationSignature();
       setClassicalSourcePartsPendingState(false);
       syncClassicalSourcePartsToEntradaUrl();
       syncClassicalSourceReadout();
       syncClassicalVncSourceGuide();
       syncClassicalNncSourceGuide();
-      const canonicalVncSourceGuide = getClassicalVncSourceGuideElements();
-      if (
-        getClassicalBasalUnitFromRuntime() === CLASSICAL_BASAL_UNIT.vnc
-        && canonicalVncSourceGuide.select?.value
-      ) {
-        applyClassicalVncBuiltInSourceClassDefault(
-          canonicalVncSourceGuide.root,
-          canonicalVncSourceGuide.select.selectedOptions?.[0] || null,
-        );
-      }
       ClassicalSourcePartsCommittedSignature = getClassicalSourcePartsEvaluationSignature();
       const finiteSelection = () => ["classical-rule-logic-mood", "classical-rule-logic-tense"]
         .map(id => targetObject.document.getElementById(id)?.value || "").join("|");
@@ -10326,6 +10368,7 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         const control = targetObject.document?.getElementById?.(id);
         if (control) control.value = value;
       });
+      if(sourceAuthoringPayload)ClassicalCommittedSourceAuthoringDecision=sourceDecision;
       // The committed facts include any Source normalization performed by
       // the refresh and the declarations restored above.
       ClassicalSourcePartsCommittedSignature = getClassicalSourcePartsEvaluationSignature();
@@ -10338,6 +10381,8 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       return true;
     }
     function clearClassicalSourcePartsEvaluation(options = {}) {
+      targetObject.discardClassicalSourceAuthoringDecision?.(ClassicalSourceAuthoringDraft);
+      ClassicalSourceAuthoringDraft=null;ClassicalCommittedSourceAuthoringDecision=null;
       const {
         root,
         wholeInput,
@@ -10450,25 +10495,28 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       wholeInput?.focus?.();
       return true;
     }
-    function syncClassicalSourcePartControlsFromRuntime() {
+    function syncClassicalSourcePartControlsFromRuntime({ restoredSnapshot = null, force = false } = {}) {
       const {
         root,
         wholeInput,
         embedInput,
         matrixInput
       } = getClassicalSourcePartControlElements();
-      if (!root || root.dataset.classicalSourcePartsInitialized === "true") {
+      if (!root || !force && root.dataset.classicalSourcePartsInitialized === "true") {
         return;
       }
-      const restoredSnapshot =
-        typeof readEntradaUrlStateSnapshotFromLocation === "function"
-          ? readEntradaUrlStateSnapshotFromLocation(targetObject.window?.location)
-          : null;
+      restoredSnapshot ||= typeof readEntradaUrlStateSnapshotFromLocation === "function"
+        ? readEntradaUrlStateSnapshotFromLocation(targetObject.window?.location) : null;
       const {
         sourceWholeStem,
         sourceEmbedStem,
         sourceMatrixStem
-      } = getClassicalEntradaUrlSourcePartsFromLocation();
+      } = getClassicalEntradaUrlSourcePartsFromLocation(restoredSnapshot);
+      if (force) {
+        if (wholeInput) wholeInput.value = sourceEmbedStem || sourceMatrixStem ? "" : sourceWholeStem;
+        if (embedInput) embedInput.value = sourceEmbedStem;
+        if (matrixInput) matrixInput.value = sourceMatrixStem;
+      }
       if (wholeInput && sourceWholeStem && !sourceEmbedStem && !sourceMatrixStem) {
         wholeInput.value = sourceWholeStem;
       }
@@ -10478,9 +10526,9 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       if (matrixInput && sourceMatrixStem) {
         matrixInput.value = sourceMatrixStem;
       }
-      const directNncRoute = /(?:^|\/)cn\/1(?:\/|$)/u.test(
-        String(targetObject.window?.location?.hash || "")
-      );
+      const directNncRoute = restoredSnapshot
+        ? restoredSnapshot.classicalNnc?.active === true
+        : /(?:^|\/)cn\/1(?:\/|$)/u.test(String(targetObject.window?.location?.hash || ""));
       const sourceExampleSelect = getClassicalNncSourceGuideElements().select;
       const canonicalOptionFromParts =
         directNncRoute
@@ -10802,6 +10850,11 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       };
     }
     function syncClassicalSourceReadout(unit = "") {
+      if (targetObject.getClassicalDoubleNucleusSourceDraft?.()) {
+        const readout = targetObject.document?.getElementById?.("classical-source-readout");
+        if (readout) readout.hidden = true;
+        return;
+      }
       if (typeof targetObject.document === "undefined") {
         return null;
       }
@@ -11203,6 +11256,12 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       stem.dataset.classicalRelationalInventoryPopulated = "true";
       return stem;
     }
+    function requestClassicalRelationalUpstreamResult(operationId, request, legacyMethod) {
+      const portable = targetObject.classicalPortableMake;
+      return portable?.seed({operationId, args: [request]})?.canonicalResult
+        ?? targetObject[legacyMethod]?.(request)
+        ?? null;
+    }
     function buildClassicalRelationalNncDeverbalUpstreamResult(
       sourceFormation,
       sourceStem,
@@ -11216,8 +11275,9 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         || ""
       );
       const sourceSubject = String(
-        targetObject.document?.getElementById?.("classical-rule-logic-subject")?.value
-        || "3sg"
+        ["imperfect-active", "imperfect-passive", "perfective-active"].includes(sourceFormation)
+          ? getClassicalRelationalNncUiElements().possessor?.value || "3sg"
+          : targetObject.document?.getElementById?.("classical-rule-logic-subject")?.value || "3sg"
       );
       if (["preterit-agentive", "active-action"].includes(sourceFormation)) {
         if (typeof targetObject.requestClassicalDeverbalNncResult !== "function") {
@@ -11237,7 +11297,7 @@ export function createUiComposerRuntime(targetObject = globalThis) {
               : sourceValenceSelection === "projective-nonhuman"
                 ? "nonspecific-nonhuman"
                 : "none";
-        return targetObject.requestClassicalDeverbalNncResult({
+        return requestClassicalRelationalUpstreamResult("nnc:deverbal-construction", {
           constructionKind: "predicate-nominalization",
           nominalizationKind: sourceFormation,
           source: {
@@ -11253,7 +11313,7 @@ export function createUiComposerRuntime(targetObject = globalThis) {
           },
           subject: "3sg",
           state: "absolutive",
-        });
+        }, "requestClassicalDeverbalNncResult");
       }
       const vncFormationProfiles = {
         "imperfect-active": {
@@ -11289,14 +11349,16 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       ) {
         return null;
       }
-      return targetObject.requestClassicalVncApplicationResult({
+      return requestClassicalRelationalUpstreamResult("vnc:application", {
         sourceStem,
         verbClass,
         sourceValence: sourceValenceSelection,
         subject: sourceSubject,
         mood: "indicative",
+        nonactiveOptionId: ["imperfect-passive", "imperfect-impersonal"].includes(sourceFormation)
+          ? String(targetObject.document?.getElementById?.("classical-rule-logic-nonactive-family")?.value || "") : "",
         ...vncProfile,
-      });
+      }, "requestClassicalVncApplicationResult");
     }
     function issueClassicalRelationalNncUiSourceAdmission({
       resetSelection = false,
@@ -11439,7 +11501,8 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       });
       return targetObject.isClassicalNahuatlSelectedImperfectPredicateSourceFrame(source) ? source : null;
     }
-    function getClassicalRelationalNncUiRequest() {
+    function getClassicalRelationalNncUiRequest(options = {}) {
+      const retained=!options.sourceAuthoring && targetObject.getClassicalRetainedRelationalRequest?.();if(retained)return retained;
       const elements = getClassicalRelationalNncUiElements();
       const selectedStem = elements.stem?.selectedOptions?.[0] || null;
       const stemId = String(selectedStem?.dataset?.classicalRelationalStemId || "");
@@ -11494,6 +11557,9 @@ export function createUiComposerRuntime(targetObject = globalThis) {
           stemId,
           operation,
           formation: option,
+          // The authentic upstream Result supplies its material, while this
+          // declared formation tells the owner which derivation consumes it.
+          ...(operation === "relational-nnc" ? {sourceFormation: selectedSourceFormation} : {}),
           ...(!ownerIssuedDerivedSource && operation === "relational-nnc"
             ? {
               sourceKind,
@@ -11502,7 +11568,7 @@ export function createUiComposerRuntime(targetObject = globalThis) {
             }
             : {}),
               sourceMode,
-              sourceEmbedStem,
+              ...(!ownerIssuedDerivedSource ? {sourceEmbedStem} : {}),
               sourceMatrixStem:
                 sourceAdmission?.sourceMatrixStem || sourceMatrixStem,
               ...(sourceAdmission?.sourceLexemeId
@@ -11530,7 +11596,8 @@ export function createUiComposerRuntime(targetObject = globalThis) {
                     .filter(Boolean)
                     .join("-"),
                 }),
-          affective: String(elements.affective?.value || "none"),
+          affective: operation === "relational-nnc"
+            ? String(elements.affective?.value || "none") : "none",
           ...(selectedImperfectPredicateSource ? {selectedImperfectPredicateSource} : {}),
           pertinencySourceKind: String(
             elements.pertinencySource?.value || "direct-relational"
@@ -11562,8 +11629,9 @@ export function createUiComposerRuntime(targetObject = globalThis) {
             pertinencySourceKind: "direct-relational",
           },
         };
-        const associatedResult =
-          targetObject.requestClassicalRelationalNncResult(associatedRequest);
+        const associatedResult = requestClassicalRelationalUpstreamResult(
+          "nnc:relational", associatedRequest, "requestClassicalRelationalNncResult",
+        );
         delete request.nounstem.sourceStem;
         request.nounstem.upstreamResult = associatedResult;
       }
@@ -11669,6 +11737,7 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       return true;
     }
     function syncClassicalRelationalNncUiControls({ render = false } = {}) {
+      if(targetObject.syncClassicalRelationalOwnerDecision?.())return true;
       const elements = getClassicalRelationalNncUiElements();
       const stemControl = populateClassicalRelationalNncStemOptions();
       if (!stemControl) {
@@ -11802,6 +11871,11 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       const selectedImperfectPredicateSource = getClassicalRelationalNncUiSelectedImperfectSource(
         derivedSourceFormation, getClassicalSourcePartControlState().sourceEmbedStem,
       );
+      const rawVerbalSource = sourceFormationAvailable && !selectedImperfectPredicateSource && !exactChoice
+        && ["preterit-agentive","active-action","imperfect-active","imperfect-passive",
+          "imperfect-impersonal","present-yohua","perfective-active","perfective-impersonal-tla"].includes(derivedSourceFormation);
+      const authoritySection=targetObject.document?.getElementById?.("classical-relational-nnc-authority");
+      if(authoritySection)authoritySection.dataset.classicalRelationalRawVerbalSource=String(rawVerbalSource);
       const sourceFormationState = inheritedCharacteristic?.derivedRelationalSourceState
         || selectedImperfectPredicateSource?.selectedState || {
         "preterit-agentive": "absolutive",
@@ -11854,6 +11928,16 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       }
       if (elements.possessorField) elements.possessorField.hidden = state !== "possessive";
       if (elements.possessor) {
+        const subjectDerivedPossessor = rawVerbalSource
+          && ["imperfect-active", "imperfect-passive", "perfective-active"].includes(derivedSourceFormation);
+        for (const choice of Array.from(elements.possessor.options || [])) {
+          const unavailable = subjectDerivedPossessor
+            && !["1sg", "2sg", "3sg", "1pl", "2pl", "3pl", "3common"].includes(choice.value);
+          choice.hidden = unavailable;
+          choice.disabled = unavailable;
+        }
+        if (subjectDerivedPossessor && elements.possessor.selectedOptions?.[0]?.disabled)
+          elements.possessor.value = "3sg";
         const fixedPossessor = targetObject.getClassicalNahuatlRelationalStemInventory?.()
           .find(entry => entry.stemId === selectedStemId)?.fixedPossessorId;
         elements.possessor.disabled = Boolean(fixedPossessor || inheritedCharacteristic);
@@ -11877,7 +11961,6 @@ export function createUiComposerRuntime(targetObject = globalThis) {
       }
       if (elements.affective) {
         elements.affective.disabled = operation !== "relational-nnc";
-        if (elements.affective.disabled) elements.affective.value = "none";
       }
       syncClassicalSourceReadout(CLASSICAL_BASAL_UNIT.nnc);
       if (render && typeof targetObject.renderClassicalRuleLogicSurfaceBlock === "function") {
@@ -11985,7 +12068,22 @@ export function createUiComposerRuntime(targetObject = globalThis) {
         sourceLexemeChoice: vncSourceLexemeChoice
       } = getClassicalVncSourceGuideElements();
       resetClassicalVncClassForChangedSource({ initialize: true });
+      const attestedSourceUses = new Map([
+        ["icn-īuh", "attested-cell"],
+        ["Teticpac", "attested-place"],
+        ["achi īc", "attested-collocation"],
+      ]);
       const handleSourcePartsChange = (event = null) => {
+        if (event?.isTrusted === true && event.target === wholeInput
+          && getClassicalBasalUnitFromRuntime() === CLASSICAL_BASAL_UNIT.nnc) {
+          const source = normalizeClassicalFuenteSourcePartStem(wholeInput.value);
+          const attestedUse = attestedSourceUses.get(source);
+          const sourceUse = targetObject.document.getElementById("classical-rule-logic-nnc-source-use");
+          if (sourceUse && attestedUse) sourceUse.value = attestedUse;
+          else if (sourceUse && ["attested-cell", "attested-place", "attested-collocation"].includes(sourceUse.value)) {
+            sourceUse.value = "nounstem";
+          }
+        }
         setClassicalSourcePartsPendingState(true);
         resetClassicalVncClassForChangedSource();
         targetObject
@@ -12443,7 +12541,7 @@ export function createUiComposerRuntime(targetObject = globalThis) {
           || getClassicalBasalUnitFromRuntime() === "vnc"
             && targetObject.document?.getElementById?.("classical-rule-logic-valence")?.value === "specific-projective"
             && control.disabled !== true && !isClassicalTypedImperfectiveObjectChoice(control));
-      installClassicalSourceObjectRows(targetObject.document, () => { setClassicalSourcePartsPendingState(true); });
+      installClassicalSourceObjectRows(targetObject.document, () => { setClassicalSourcePartsPendingState(true); },targetObject);
       initClassicalCausativeParticipantControlEvents();
       initClassicalNonactiveFormationControlEvents();
       if (!ansButton && !modeButton && !transitivityButton && !supportiveIButton && !acButton && !ceButton && !delButton && !equalsButton && !classicalBasalButtons.length && !classicalRuleLogicControls.length) {
@@ -12472,6 +12570,11 @@ export function createUiComposerRuntime(targetObject = globalThis) {
           return;
         }
         control.addEventListener("change", event => {
+          targetObject.applyClassicalVncSubjectReferenceEdit?.(control);
+          if (control.id === "classical-rule-logic-nnc-source-use"
+            && (control.value === "two-nucleus-nnc"
+              || targetObject.document?.getElementById?.("classical-deverbal-nnc-family")?.value === "double-nucleus-ownerhood")
+            && targetObject.handleClassicalCapabilityStagedGrammarControlChange?.(control, event) === true) return;
           if (control.id === "classical-rule-logic-valence" && control.dataset) {
             if (control.dataset.classicalBuiltInDefaultDispatch === "true") {
               delete control.dataset.classicalBuiltInDefaultDispatch;
@@ -12658,6 +12761,8 @@ export function createUiComposerRuntime(targetObject = globalThis) {
           if (option.disabled) {
             return;
           }
+          const before = targetObject.getClassicalConstructionPosition?.();
+          runCompositionAction(targetObject.document, option, () => {
           const control = targetObject.document.getElementById(option.dataset.classicalSegmentControl || "");
           const value = String(option.dataset.classicalSegmentValue || "");
           const intentionalReset = option.dataset.classicalSegmentReset === "true";
@@ -12668,6 +12773,15 @@ export function createUiComposerRuntime(targetObject = globalThis) {
           control.dispatchEvent(new targetObject.Event("change", {
             bubbles: true
           }));
+          // Staged handlers deliberately skip a full accepted-Result render.
+          // Reflect the owner's settled native value without accepting it.
+          targetObject.document.querySelectorAll("[data-classical-segment-control]").forEach(button => {
+            if (button.dataset.classicalSegmentControl !== control.id) return;
+            const selected = button.dataset.classicalSegmentValue === control.value;
+            button.classList.toggle("is-active", selected);
+            button.setAttribute("aria-pressed", String(selected));
+          });
+          }, {label: "Updating Build…", isCurrent: () => targetObject.getClassicalConstructionPosition?.() === before});
         });
       });
       renderInitialClassicalPanelContractSurface();
@@ -14606,6 +14720,8 @@ export function createUiComposerRuntime(targetObject = globalThis) {
     api.setClassicalSourcePartsMode = setClassicalSourcePartsMode;
     api.getClassicalEntradaUrlSourcePartsFromLocation = getClassicalEntradaUrlSourcePartsFromLocation;
     api.syncClassicalSourcePartsToEntradaUrl = syncClassicalSourcePartsToEntradaUrl;
+    api.getClassicalSourceAuthoringDecision = getClassicalSourceAuthoringDecision;
+    api.getClassicalCommittedSourceAuthoringDecision = getClassicalCommittedSourceAuthoringDecision;
     api.getClassicalSourcePartsEvaluationSignature = getClassicalSourcePartsEvaluationSignature;
     api.commitClassicalSourcePartsEvaluation = commitClassicalSourcePartsEvaluation;
     api.setClassicalSourcePartsPendingState = setClassicalSourcePartsPendingState;

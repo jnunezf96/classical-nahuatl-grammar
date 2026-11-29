@@ -1,17 +1,19 @@
-import {createResultEditSelection} from './result_editing.mjs?v=20261014-result-edit-3';
-import {createResultActions} from './result_actions.mjs?v=20261023-result-composition-1&journeyOrganization=20261019-1&presentation=20261019-1';
+import {clauseMarkerResultLabel} from './clause_composition.mjs?reasonPresentation=20261026-1&adjunctionSession=20261028-2';
+import {createResultEditSelection} from './result_editing.mjs?choiceArchitecture=20261026-6&nucleusEdit=20261024-9&innerParticle=20261024-1&v=20261023-conjunction-1&interfaceRelease=1.2.36&choiceGuidance=20261027-2&supplementationSession=20261028-1&utteranceProjection=20261028-1';
+import {createResultActions} from './result_actions.mjs?undoBuild=20261028-1&nucleusEdit=20261024-9&innerParticle=20261024-1&mixedInner=20261024-1&conjunctEdit=20261023-1&conjunction=20261023-1&clickFeedback=20261023-1&v=20261023-result-composition-1&journeyOrganization=20261019-1&presentation=20261019-1&interfaceRelease=1.2.36&negativeAttachment=20261025-1&choiceGuidance=20261027-2&supplementationSession=20261028-1&utteranceProjection=20261028-1&ownerDecision=20261031-1';
 import {focusNativeChoice} from './flow_design.mjs?v=20261022-reset-eligibility-1&writingSource=20261022-1&makePreview=20261022-1&fixedChoices=20261022-1';
-import {installInterfaceTool} from '../interface/interface_runtime.mjs?coreStem=20261023-1&v=20261012-interface-tool-3&startupDelivery=20261022-1';
-import {createCompositionPresentation} from './composition_presentation.mjs?formulaSlots=20261023-26&v=20261014-task-menu-1&choicesLayout=20261014-4&objectsPlacement=20261014-1&journeyOrganization=20261019-1&presentation=20261019-1&routeShapes=20261021-1&ownerPresentation=20261021-12&makePreview=20261022-1&fixedChoices=20261022-1&startupDelivery=20261022-1';
+import {installInterfaceTool} from '../interface/interface_runtime.mjs?coreStem=20261023-1&v=20261012-interface-tool-3&startupDelivery=20261022-1&ownerDecision=20261031-2';
+import {createCompositionPresentation} from './composition_presentation.mjs?wayfinder=20261128-2&historyCompare=20261028-1&undoBuild=20261028-1&embedVoiceVisibility=20261026-1&choiceArchitecture=20261026-6&sourceLabel=20261026-1&icDimension=20261026-1&reasonPresentation=20261026-1&nucleusEdit=20261024-9&deverbalReload=20261024-8&operationFirst=20261023-4&clauseHarmony=20261023-5&clickFeedback=20261023-3&formulaSlots=20261023-27&v=20261014-task-menu-1&choicesLayout=20261014-4&objectsPlacement=20261014-1&journeyOrganization=20261019-1&presentation=20261019-1&routeShapes=20261021-1&ownerPresentation=20261021-12&makePreview=20261022-1&fixedChoices=20261022-1&startupDelivery=20261022-1&andrewsRelease=20261024-1&interfaceRelease=1.2.36&negativeAttachment=20261025-1&choiceGuidance=20261027-2&operationPilot=20261027-1&supplementationSession=20261028-1&utteranceProjection=20261028-1&adjunctionSession=20261028-2';
 import {loadWorkspaceOrganization,DEFAULT_WORKSPACE_ORGANIZATION} from './workspace_organization_model.mjs?v=20261013-canvas-workspace-1&choicesLayout=20261014-4&startupDelivery=20261022-1';
-import {bootstrapPromise} from '../../browser/main.mjs?v=20261023-composition-1';
+import {bootstrapPromise} from '../../browser/main.mjs?v=20261128-wayfinder-panel-landings-182';
 // Main workbench presentation. Native handlers and exact owner-issued identities
 // remain authoritative; this module never generates grammatical forms.
 async function initializeCompositionWorkbench() {
   try { await bootstrapPromise; } catch { return; }
   const doc = document;
   const win = window;
-  if (!doc.getElementById('classical-workbench')) return;
+  const workspace = doc.getElementById('classical-workbench');
+  if (!workspace) return;
   let organizationModel=DEFAULT_WORKSPACE_ORGANIZATION;
   try{organizationModel=await loadWorkspaceOrganization(doc);}catch(error){console.error('Workspace organization:',error);}
   const refreshPresentation=createCompositionPresentation(doc,organizationModel);
@@ -37,27 +39,9 @@ async function initializeCompositionWorkbench() {
     .composition-role-guide {font-size:13px;line-height:1.5;margin:8px 0}
   `;
   doc.head.append(style);
-  const panelNavigation = doc.querySelector('.classical-four-panel-navigation');
-  if (panelNavigation && panelNavigation.dataset.classicalCompositionNavigationBound !== 'true') {
-    panelNavigation.addEventListener('click', event => {
-      const button = event.target.closest('[data-classical-panel-jump]');
-      if (!button || button.dataset.classicalPanelJump === 'classical-path-panel') return;
-      const panel = doc.getElementById(button.dataset.classicalPanelJump);
-      if (panel) {
-        const reduceMotion = win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        const navHeight = panelNavigation.getBoundingClientRect().height;
-        const top = Math.max(0, panel.getBoundingClientRect().top + win.scrollY - navHeight - 12);
-        win.scrollTo({top,behavior:reduceMotion ? 'auto' : 'smooth'});
-      }
-      for (const item of panelNavigation.querySelectorAll('[data-classical-panel-jump]:not([data-classical-panel-jump="classical-path-panel"])')) {
-        if (item === button) item.setAttribute('aria-current', 'step');
-        else item.removeAttribute('aria-current');
-      }
-    });
-    panelNavigation.dataset.classicalCompositionNavigationBound = 'true';
-  }
   let selected = false;
   let selectedCard = null;
+  let restoredEditRoot = null, restoredEditPath = '';
   const selection = createResultEditSelection(win);
   const displayCache = new WeakMap();
   const availabilityCache = new WeakMap();
@@ -77,6 +61,8 @@ async function initializeCompositionWorkbench() {
     if(!request.accepted)return false;
     if(action==='clear'||action==='undo') {
       releaseSourceReturnPresentation(true);
+    } else if(action==='continue') {
+      setRequestedAction('continue');
     } else if(action==='change') {
       setRequestedAction('continue');
       requestedPartAction = 'change';
@@ -204,8 +190,9 @@ async function initializeCompositionWorkbench() {
     doc.querySelectorAll('[data-classical-clause-relation-marker-result]').forEach(control => {
       const relation = doc.querySelector('[data-classical-clause-relation-decision="relation"]')?.value;
       const label = control.parentNode.querySelector('.classical-whole-canvas-choice__label');
-      if (label) {
-        const next = relation === 'supplementation' ? 'Boundary: ca → principal · in → adjunct' : 'Optional marker Result';
+      // Canonical rendering already owns marker requirements and their label.
+      if (label && !label.textContent.trim()) {
+        const next = clauseMarkerResultLabel(relation, doc.getElementById('classical-capability-navigator-binding-choices')?.value);
         if (label.textContent !== next) label.textContent = next;
       }
     });
@@ -283,6 +270,12 @@ async function initializeCompositionWorkbench() {
       if (selected && exact === selection.result) selectedCard = card;
       card.querySelector('.composition-parts')?.remove();
       if(exact && selection.result!==exact)selection.accept(exact);
+      const pendingEditPath=win.getClassicalPendingResultEditPath?.();
+      const editPathSignature=JSON.stringify(pendingEditPath);
+      if(exact && pendingEditPath && (restoredEditRoot!==exact || restoredEditPath!==editPathSignature)) {
+        if(selection.select(pendingEditPath)) {selected=true;selectedCard=card;requestedPartAction='change';}
+        restoredEditRoot=exact;restoredEditPath=editPathSignature;
+      } else if(!pendingEditPath) {restoredEditRoot=null;restoredEditPath='';}
       resultActions(card,{exact,requestedAction:requestedPartAction||requestedAction,preserveAcceptedPresentation:true});
       let actions=card.querySelector('.composition-actions');
       if (!actions) {actions=doc.createElement('div');actions.className='composition-actions';actions.setAttribute('aria-label','Sentence actions');card.append(actions);}
@@ -354,10 +347,14 @@ async function initializeCompositionWorkbench() {
   // Observe their sections, not our disclosure writes, to avoid a feedback loop.
   compositionObserver=new MutationObserver(records => {
     if (records.some(record => record.type === 'childList'
+      || (record.attributeName === 'aria-pressed' && record.target.id === 'ui-density-advanced')
       || record.target.matches?.('[data-classical-nnc-grammar-section], [data-classical-vnc-authority-disclosure]'))) schedule();
   });
   compositionObserver.observe(doc.getElementById('classical-app-root') || doc.documentElement,
     {childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+  const analysisToggle = doc.getElementById('ui-density-advanced');
+  if (analysisToggle) compositionObserver.observe(analysisToggle,
+    {attributes:true,attributeFilter:['aria-pressed']});
   new win.ResizeObserver(schedule).observe(doc.getElementById('classical-workbench'));
   win.addEventListener('resize',schedule);
   update();

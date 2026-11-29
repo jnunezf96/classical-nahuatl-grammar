@@ -154,6 +154,10 @@
 #classical-workbench .path-selection {display:grid;gap:10px;min-width:0;margin-bottom:14px}
 #classical-workbench .path-build-label {display:grid;gap:6px;font:600 13px/1.4 system-ui;color:#173e34}
 #classical-workbench .path-build-label select {width:100%;min-width:0;min-height:42px;box-sizing:border-box;border:1px solid #ccd7ce;border-radius:8px;padding:8px;background:#fffefa;font:400 14px/1.4 system-ui}
+#classical-workbench .path-build-actions {display:grid;gap:6px}
+#classical-workbench .path-build-actions button {width:100%;padding:9px 10px;border:1px solid #ccd7ce;border-radius:8px;background:#edf4ee;color:#173e34;text-align:left;font:600 12px/1.4 system-ui}
+#classical-workbench .path-build-actions button.path-build-action--route {background:#dfece2}
+#classical-workbench .path-build-actions button:disabled {opacity:.5}
 #classical-workbench .path-targets {display:flex;flex-wrap:wrap;gap:6px}
 #classical-workbench .path-targets button {flex:1 1 auto;padding:9px 10px;border:1px solid #ccd7ce;border-radius:8px;background:#fffefa;color:#173e34;font:600 12px/1.4 system-ui}
 #classical-workbench .path-targets button[aria-pressed="true"] {background:#173e34;border-color:#173e34;color:white}
@@ -191,7 +195,9 @@ body.is-language-classical #classical-workbench .classical-four-panel-navigation
 body.is-language-classical #classical-workbench .classical-four-panel-navigation .classical-path-navigation-trigger {font-size:13px!important;min-height:44px!important;padding:8px 12px!important}
 body.is-language-classical #classical-workbench :is(select,input:not([type=checkbox],[type=radio],[type=hidden])) {border:1px solid #d4ddd5!important;background:#fff!important;color:#283a2e!important;border-radius:8px!important;box-shadow:none!important}
 body.is-language-classical #classical-workbench button:not(.classical-formula__derived-annotation):not(.panel-pane-nav-btn) {font-family:var(--font-body)!important;box-shadow:none!important;letter-spacing:normal!important}
-body.is-language-classical #classical-workbench button:not(:disabled):not([aria-pressed="true"]):not(#classical-capability-apply-operation):not(#classical-grammar-workspace-history-continue):not(.classical-formula__derived-annotation):not(.composition-source-slot):not(.composition-candidate-card):not(.composition-offered-route) {background:#f0f3ef!important;color:#354d3d!important;border-color:transparent!important}
+body.is-language-classical #classical-workbench button:not(:disabled):not([aria-pressed="true"]):not(#classical-capability-apply-operation):not(#classical-grammar-workspace-history-continue):not(.classical-formula__derived-annotation):not(.composition-source-slot):not(.composition-candidate-card):not(.composition-offered-route):not(:where(
+  .classical-four-panel-navigation > button[data-classical-panel-jump][aria-current="step"]
+)) {background:#f0f3ef!important;color:#354d3d!important;border-color:transparent!important}
 body.is-language-classical #classical-workbench :is(#classical-capability-apply-operation,#classical-grammar-workspace-history-continue) {background:#25634b!important;color:white!important;border:1px solid #25634b!important}
 body.is-language-classical #classical-workbench button:disabled {opacity:.5;cursor:not-allowed!important}
 body.is-language-classical #classical-workbench :is(button,summary,select,input):focus-visible {outline:3px solid #639a7d!important;outline-offset:3px!important}
@@ -215,8 +221,15 @@ body.is-language-classical #classical-workbench #classical-path-dialog .classica
 body.is-language-classical #classical-workbench #classical-path-dialog .panel-block-step {display:none}
 @media(max-width:1150px){body.is-language-classical #classical-workbench .panel-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)!important}body.is-language-classical #classical-workbench #classical-result-panel{grid-column:1/-1!important;grid-row:auto!important}}
 @media(max-width:720px){body.is-language-classical #classical-workbench .panel-grid{grid-template-columns:minmax(0,1fr)!important;gap:16px!important}body.is-language-classical #classical-workbench :is(#classical-source-panel,#classical-authority-panel,#classical-result-panel){padding:18px!important}body.is-language-classical #classical-workbench .classical-result-continuation-card__content{font-size:26px!important}}
-body.is-language-classical #classical-workbench #app-title {font:650 25px/1.3 var(--font-body)!important;letter-spacing:-.6px!important}
-body.is-language-classical #classical-workbench #container-header {background:transparent!important;box-shadow:none!important;border:0!important;border-bottom:1px solid #dfe5df!important;border-radius:0!important}
+body.is-language-classical #classical-workbench #app-title {font:650 25px/1.3 var(--font-title)!important;letter-spacing:.055em!important}
+body.is-language-classical #classical-workbench #container-header {
+  background: linear-gradient(to bottom, #9a7658 0 1px, transparent 1px 3px, #9a7658 3px 4px)
+    left 24px bottom / 3.5rem 4px no-repeat !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-bottom: 1px solid #dfe5df !important;
+  border-radius: 0 !important;
+}
 body.is-language-classical #classical-workbench :is(#classical-capability-operation-plan,.classical-transcription-keyboard,.classical-menu-disclosure) {background:#f6f8f4!important}
 
 /* Composition decisions have one panel home, and the accepted Result has
@@ -606,8 +619,8 @@ body.is-language-classical #classical-workbench[data-composition-design="path"] 
 body.is-language-classical #classical-workbench[data-composition-design="path"] .composition-contact-link[data-composition-contact-link-state="pending"] {border-top-style:dashed}
 body.is-language-classical #classical-workbench[data-composition-design="path"] .composition-operation-shape {display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0;padding:8px 0;font:400 12px/1.5 var(--font-body)}
 body.is-language-classical #classical-workbench[data-composition-design="path"] .composition-shape-piece {padding:4px 9px;border:1px solid var(--path-primary);background:var(--path-soft);color:var(--path-primary);border-radius:5px}
-body.is-language-classical #classical-workbench[data-composition-design="path"] .composition-shape-noun {border-radius:20px}
-body.is-language-classical #classical-workbench[data-composition-design="path"] .composition-shape-clause {border-width:2px}
+body.is-language-classical #classical-workbench[data-composition-design="path"] :is(.composition-shape-noun,.composition-shape-noun-stem,.composition-shape-noun-clause) {border-radius:20px}
+body.is-language-classical #classical-workbench[data-composition-design="path"] :is(.composition-shape-clause,.composition-shape-noun-clause,.composition-shape-verb-clause) {border-width:2px}
 body.is-language-classical #classical-workbench[data-composition-design="path"] .composition-shape-particle {border-radius:2px}
 body.is-language-classical #classical-workbench[data-composition-design="path"] .composition-shape-target {border-style:dashed;background:transparent}
 body.is-language-classical #classical-workbench[data-composition-design="path"] .composition-choice-summary {margin-left:auto;font:400 12px/1.5 var(--font-body);color:var(--path-muted);overflow-wrap:anywhere;min-width:0;text-align:right;max-width:65%}
@@ -693,16 +706,17 @@ body.is-language-classical #classical-workbench[data-composition-design="path"] 
 
 body.is-language-classical #classical-workbench[data-composition-design="path"] .composition-candidate-card > * {flex-shrink:0}
 
-/* One composing workspace. Compatibility panel IDs remain native boundaries;
-   Material and Build share an editor, with the accepted Sentence beside it. */
+/* Source and Build are separate cards within the composing workspace. */
 body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] {max-width:1440px!important}
 body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] .panel-grid {display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr)!important;gap:24px!important;align-items:start!important}
 body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] .panel-stack {display:block!important;grid-column:1!important;grid-row:1!important;min-width:0}
 body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] .panel-main-column {display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;min-width:0}
 body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] .panel-output-column {display:block!important;grid-column:2!important;grid-row:1!important;min-width:0}
 body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] :is(#classical-source-panel,#classical-authority-panel,#classical-result-panel) {grid-column:auto!important;grid-row:auto!important;scroll-margin-top:var(--composition-nav-offset,110px)!important;padding:24px!important}
-body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] #classical-source-panel {border-bottom:0!important;border-radius:14px 14px 0 0!important;border-color:var(--path-border)!important}
-body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] #classical-authority-panel {border-top:1px solid var(--path-border)!important;border-radius:0 0 14px 14px!important}
+body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] :is(#classical-source-panel, #classical-authority-panel) {
+  border: 1px solid var(--path-border, #e0e5df) !important;
+  border-radius: 14px !important;
+}
 body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] #classical-result-panel {position:static!important;border-radius:14px!important}
 @media(min-width:901px){body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] .panel-output-column:has(#classical-result-panel[data-result-fits-viewport="true"]) {position:sticky!important;top:var(--composition-nav-offset,110px)!important;align-self:start!important}}
 body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] :is(#classical-source-panel,#classical-authority-panel,#classical-result-panel,#classical-path-panel) .panel-block-step {display:none!important}
@@ -1088,6 +1102,15 @@ body.is-language-classical #classical-workbench .classical-four-panel-navigation
   -webkit-mask:var(--recurring-action-icon) center / contain no-repeat;
   mask:var(--recurring-action-icon) center / contain no-repeat;
 }
+body.is-language-classical #classical-workbench .classical-four-panel-navigation > button[data-classical-panel-jump]:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+body.is-language-classical #classical-workbench .classical-four-panel-navigation > button[data-classical-panel-jump]::before {
+  margin-inline: 0;
+}
 body.is-language-classical #classical-workbench #classical-capability-apply-operation {--recurring-action-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m8%205%2011%207-11%207Z%22%2F%3E%3C%2Fsvg%3E")}
 body.is-language-classical #classical-workbench .composition-source-editor > summary {--recurring-action-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m16%203%205%205M4%2015%2015%204a2%202%200%200%201%205%205L9%2020l-6%201Z%22%2F%3E%3C%2Fsvg%3E")}
 body.is-language-classical #classical-workbench [data-classical-rule-surface-action="copy-result"] {--recurring-action-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%2212%22%20height%3D%2213%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M16%208V5a2%202%200%200%200-2-2H5a2%202%200%200%200-2%202v9a2%202%200%200%200%202%202h3%22%2F%3E%3C%2Fsvg%3E")}
@@ -1120,6 +1143,78 @@ body.is-language-classical #classical-workbench .classical-four-panel-navigation
 body.is-language-classical #classical-workbench .classical-four-panel-navigation > button[data-classical-panel-jump="classical-authority-panel"] {--recurring-action-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%203v7m0%204v7M12%203v11m0%204v3M19%203v3m0%204v11M2%2010h6m1%208h6m1-12h6%22%2F%3E%3C%2Fsvg%3E")}
 
 body.is-language-classical #classical-workbench .classical-four-panel-navigation > button[data-classical-panel-jump="classical-result-panel"] {--recurring-action-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%203h10l5%205v13H5ZM15%203v5h5m-12%207%203%203%206-7%22%2F%3E%3C%2Fsvg%3E")}
+
+/* Secondary actions use fixed control identities so labels can change independently. */
+body.is-language-classical #classical-workbench :is(
+  #verb-entry-clear,
+  #classical-result-action-clear,
+  [data-composition-clear-capture],
+  .classical-grammar-advanced__summary,
+  #classical-session-recorder-setup,
+  button[data-classical-play-feeling],
+  #classical-grammar-workspace-history-fork,
+  #classical-grammar-workspace-history-compare,
+  #classical-grammar-workspace-history-continue,
+  [data-classical-session-recorder-action="start"],
+  [data-classical-session-recorder-action="stop"],
+  [data-classical-session-recorder-action="download"],
+  [data-classical-session-recorder-action="discard"]
+)::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 7px;
+  vertical-align: -0.18em;
+  background: currentColor;
+  -webkit-mask: var(--recurring-action-icon) center / contain no-repeat;
+  mask: var(--recurring-action-icon) center / contain no-repeat;
+  forced-color-adjust: none;
+}
+
+body.is-language-classical #classical-workbench :is(#verb-entry-clear,#classical-result-action-clear,[data-composition-clear-capture]) {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%206%2018%2018%20M18%206%206%2018%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench #classical-grammar-workspace-history-fork {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%205v6a5%205%200%200%200%205%205h5%20M17%2013l3%203-3%203%20M7%205h.01%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench #classical-grammar-workspace-history-compare {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%206h7v12H4z%20M13%206h7v12h-7z%20M11%2012h2%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench #classical-grammar-workspace-history-continue {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%205v14l11-7z%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench :is(#classical-session-recorder-setup,[data-classical-session-recorder-action="start"]) {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%205a7%207%200%201%200%200%2014%207%207%200%200%200%200-14Z%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench [data-classical-session-recorder-action="stop"] {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%206h12v12H6z%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench [data-classical-session-recorder-action="download"] {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203v11%20M7.5%2010.5%2012%2015l4.5-4.5%20M5%2020h14%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench [data-classical-session-recorder-action="discard"] {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%206h12%20M9%206V4h6v2%20M8%209v7%20M12%209v7%20M16%209v7%20M6%206l1%2014h10l1-14%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench .classical-grammar-advanced__summary {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%208.5a3.5%203.5%200%201%200%200%207%203.5%203.5%200%200%200%200-7Z%20M12%203v2%20M12%2019v2%20M3%2012h2%20M19%2012h2%20M5.6%205.6%207%207%20M17%2017l1.4%201.4%20M18.4%205.6%2017%207%20M7%2017l-1.4%201.4%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench button[data-classical-play-feeling="joy"] {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%204a8%208%200%201%200%200%2016%208%208%200%200%200%200-16Z%20M8%2012h8%20M12%208v8%22%2F%3E%3C%2Fsvg%3E");
+}
+
+body.is-language-classical #classical-workbench button:is([data-classical-play-feeling="boredom"],[data-classical-play-feeling="concern"]) {
+  --recurring-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%204%203%2020h18L12%204Z%20M12%2010v4%20M12%2017h.01%22%2F%3E%3C%2Fsvg%3E");
+}
 
 /* Intent cues use the existing decorative action style. Native labels,
    option values and owner-issued readiness remain the interaction contract. */
@@ -1180,11 +1275,6 @@ body.is-language-classical #classical-workbench .composition-make-preview[hidden
 body.is-language-classical #classical-workbench .composition-make-preview [hidden] {display:none!important}
 @media(max-width:600px){
   body.is-language-classical #classical-workbench .composition-make-preview {grid-column:1;grid-row:2;justify-content:flex-start;max-width:none}
-}
-
-/* A fixed choice keeps the same shape as its editable alternatives. */
-body.is-language-classical #classical-workbench[data-composition-design="path"] .composition-choice-buttons[data-composition-choice-fixed="true"] button[aria-pressed="true"] {
-  opacity:1;cursor:default;
 }
 
 /* Build category cues: decorative shapes only. Labels, values, disclosure
@@ -1434,3 +1524,142 @@ body.is-language-classical #classical-workbench #classical-authority-panel [data
 body.is-language-classical #classical-workbench #classical-authority-panel [data-choices-native-heading="sentence"] {--build-category-icon:var(--build-clause-icon)}
 body.is-language-classical #classical-workbench #classical-authority-panel label:has([id$="-connector"]) {--build-category-icon:var(--build-number-icon)}
 body.is-language-classical #classical-workbench #classical-authority-panel label:has([data-classical-capability-choice-id="possessorReduplication"]) {--build-category-icon:var(--build-possession-icon)}
+
+/* A click has one quiet rhythm: press, working, then the native outcome.
+   Do not move targets or recolor the owner's selected grammar choices. */
+body.is-language-classical #classical-workbench :is(button,select,summary) {
+  -webkit-tap-highlight-color:transparent;
+  transition:background-color 100ms ease,border-color 100ms ease,box-shadow 100ms ease;
+}
+body.is-language-classical #classical-workbench[data-composition-design="path"] button:not(:disabled):active {
+  transform:none!important;
+  box-shadow:inset 0 0 0 2px #315f5059;
+}
+body.is-language-classical #classical-workbench button[data-composition-working="true"] {
+  position:relative;cursor:progress!important;box-shadow:inset 0 0 0 2px #789b8c!important;
+}
+body.is-language-classical #classical-workbench button[data-composition-working="true"]:is(
+  #verb-entry-apply,#classical-capability-apply-operation,
+  #classical-result-action-change,#classical-result-action-add,#classical-result-action-reorder,
+  #classical-result-action-remove,#classical-result-action-undo,#classical-result-action-clear
+)::before {
+  content:"";display:inline-block;flex:0 0 16px;box-sizing:border-box;
+  width:16px;height:16px;margin-inline:0 7px;vertical-align:-0.18em;
+  background:transparent!important;-webkit-mask:none!important;mask:none!important;
+  border:2px solid currentColor!important;border-inline-end-color:transparent!important;border-radius:50%;
+  animation:classical-bootstrap-spin 900ms linear infinite;
+}
+#classical-workbench .composition-action-status {
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;border:0;
+}
+@media(prefers-reduced-motion:reduce){
+  body.is-language-classical #classical-workbench button[data-composition-working="true"]::before {animation:none!important}
+}
+@media(forced-colors:active){
+  body.is-language-classical #classical-workbench button[data-composition-working="true"] {outline:2px solid Highlight!important;outline-offset:-2px}
+}
+
+/* Clause composition: parts, relationship, then the whole; native owners remain. */
+body.is-language-classical #classical-workbench .composition-clause-section {min-width:0;margin-block:14px;padding-block:4px 14px;border-bottom:1px solid var(--path-border,#dce5df)}
+body.is-language-classical #classical-workbench .composition-clause-section > .composition-formula-slot__heading {margin:0 0 10px}
+body.is-language-classical #classical-workbench .composition-clause-section [data-classical-clause-relation-captures] {margin-top:10px}
+body.is-language-classical #classical-workbench .composition-clause-structure {margin-block:14px 0}
+body.is-language-classical #classical-workbench .composition-clause-structure > [data-classical-clause-relation-derived] {padding:0 12px 12px}
+body.is-language-classical #classical-workbench #classical-authority-panel [data-build-owner-slot^="clause-"] {padding-block:10px 14px;border-bottom:1px solid var(--path-border,#dce5df)}
+body.is-language-classical #classical-workbench #classical-authority-panel [data-build-owner-slot^="clause-"] > .composition-formula-slot__heading {--slot-heading-icon:var(--build-link-icon);margin-block:0 10px}
+body.is-language-classical #classical-workbench #classical-authority-panel [data-build-owner-slot="clause-reference"] > .composition-formula-slot__heading {--slot-heading-icon:var(--build-participants-icon)}
+body.is-language-classical #classical-workbench #classical-authority-panel [data-build-owner-slot="clause-order"] > .composition-formula-slot__heading {--slot-heading-icon:var(--build-material-icon)}
+
+/* Choose the operation before its editors. This owns presentation only; native
+   fields and their canonical availability remain intact behind the gate. */
+body.is-language-classical #classical-workbench[data-composition-operation-selected="false"] #classical-authority-panel [data-composition-operation-gated],
+body.is-language-classical #classical-workbench[data-composition-operation-selected="false"] #classical-authority-panel #classical-capability-operation-plan [data-composition-operation-gated] {
+  display:none!important;
+}
+
+/* Independent nuclei stay together in Source; the outer clause remains in Build. */
+.classical-double-nucleus-source {grid-column:1/-1;min-width:0}
+#classical-source-panel .classical-source-parts__grid[hidden],
+#classical-source-panel .classical-source-parts__mode[hidden] {display:none!important}
+.classical-double-nucleus-source__nuclei {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px 0}
+.classical-double-nucleus-source__nuclei fieldset {min-width:0;margin:0;padding:12px;border:1px solid #ccd7ce;border-radius:9px;background:var(--surface,#fff)}
+.classical-double-nucleus-source__nuclei legend {padding:0 6px;font-weight:600;color:#173e34}
+.classical-double-nucleus-source__nuclei .classical-rule-control {display:flex;flex-direction:column;gap:6px;margin:8px 0}
+@media(max-width:700px) {.classical-double-nucleus-source__nuclei {grid-template-columns:1fr}}
+body.is-language-classical #classical-workbench:not([data-classical-selected-stage="classical-authority-panel"]) #classical-authority-panel,
+body.is-language-classical #classical-workbench[data-classical-selected-stage="classical-authority-panel"] #classical-source-panel,
+body.is-language-classical #classical-workbench[data-classical-selected-stage="classical-result-panel"] #classical-source-panel {
+  display: none !important;
+}
+body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] .panel-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] :is(#classical-source-panel,#classical-authority-panel,#classical-result-panel) {
+  grid-column: 1 !important;
+  grid-row: auto !important;
+}
+
+body.is-language-classical #classical-workbench
+  :is(select,input:not([type=checkbox],[type=radio],[type=hidden])):is(.error,[aria-invalid="true"]):not(.is-conflicting *) {
+  border-color: var(--workbench-invalid-line) !important;
+  background: var(--workbench-invalid-soft) !important;
+  color: var(--workbench-invalid) !important;
+}
+
+body.is-language-classical #classical-workbench
+  :is(#classical-source-commit-status, #classical-capability-operation-plan-status, #composition-grammar-action-status, #classical-derivation-availability, .composition-route-status)[data-workbench-feedback] {
+  padding: 8px 12px;
+  border: 1px solid var(--workbench-feedback-line);
+  border-radius: var(--workbench-control-radius);
+  background: var(--workbench-feedback-background);
+  color: var(--workbench-feedback-text);
+}
+
+body.is-language-classical #classical-workbench [data-workbench-feedback] {
+  --workbench-feedback-line: var(--workbench-invalid-line);
+  --workbench-feedback-background: var(--workbench-invalid-soft);
+  --workbench-feedback-text: var(--workbench-invalid);
+}
+
+body.is-language-classical #classical-workbench [data-workbench-feedback="no-result"] {
+  --workbench-feedback-line: var(--workbench-pending);
+  --workbench-feedback-background: var(--workbench-pending-soft);
+  --workbench-feedback-text: var(--workbench-pending);
+}
+
+body.is-language-classical #classical-workbench #classical-source-commit-status[data-workbench-feedback]
+  .classical-source-commit-status__badge {
+  border-color: var(--workbench-feedback-line);
+  background: var(--workbench-feedback-background);
+  color: var(--workbench-feedback-text);
+}
+
+body.is-language-classical #classical-workbench[data-composition-design="path"] #classical-source-commit-status[data-workbench-feedback="incompatible"] {
+  background: var(--workbench-invalid-soft) !important;
+  border: 1px solid var(--workbench-invalid-line) !important;
+}
+
+body.is-language-classical #classical-workbench #classical-source-commit-status[data-workbench-feedback="incompatible"] .classical-source-commit-status__text {
+  color: var(--workbench-invalid) !important;
+}
+
+body.is-language-classical #classical-workbench[data-composition-design="path"] .composition-route-status[data-workbench-feedback="no-result"] {
+  color: var(--workbench-pending);
+}
+
+/* Keep enough scroll range to align a short selected panel under the sticky wayfinder. */
+body.is-language-classical #classical-workbench[data-classical-selected-stage] .panel-grid {
+  min-block-size: calc(100dvh - var(--composition-nav-offset, 0px));
+  align-content: start;
+}
+
+/* Inline action icons take precedence over the CSS fallback. */
+body.is-language-classical #classical-workbench :is(
+  #classical-source-object-add,
+  #classical-source-object-remove,
+  #classical-grammar-workspace-history-undo,
+  .classical-path-navigation-trigger
+):has(> .classical-action-icon)::before {
+  display: none !important;
+}

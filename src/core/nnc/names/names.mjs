@@ -1,7 +1,8 @@
+import { recordPortableSource } from '../../../application/classical/portable_build_request.mjs';
 import {
   buildClassicalNahuatlParticipantFrame,
   isClassicalNahuatlParticipantFrame,
-} from "../../classical/participant_frame.mjs?v=20260823-passive-formation-continuity-238";
+} from "../../classical/participant_frame.mjs?v=20260823-passive-formation-continuity-238&ownerDecision=20261031-2";
 
 // Canonical Andrews Lesson 56 personal-name NNC grammar.
 //
@@ -18,7 +19,9 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
   const issuedDiagrammaticProjections = new WeakSet();
   const issuedSentenceResults = new WeakSet();
   const issuedPlans = new WeakSet();
+  const issuedNameDecisions = new WeakSet();
   const issuedExactSourceResolutions = new WeakSet();
+  const exactSourceResolutionBySource = new WeakMap();
   const issuedOpaqueQuotedSources = new WeakMap();
   let quotedDesignationReferenceSequence = 0;
   const quotedDesignationSourcesByCitation = new Map();
@@ -106,8 +109,8 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     { id: "adjunctor-before-each-conjunct", section: "56.5", outputKind: "adjunctor-scope-node" },
     { id: "adjunctor-before-whole-unit", section: "56.5", outputKind: "adjunctor-scope-node" },
     { id: "adjunctor-absent", section: "56.5", outputKind: "adjunctor-scope-node" },
-    { id: "god-name-to-normal-nnc", section: "56.5-note-1", outputKind: "ordinary-nnc-source" },
-    { id: "god-name-to-place-name-embed", section: "56.5-note-2", outputKind: "place-name-embed-source" },
+    { id: "god-name-to-normal-nnc", section: "56.5-note-1", reranking: "normal-nnc-with-plural-rights", outputKind: "ordinary-nnc-source" },
+    { id: "god-name-to-place-name-embed", section: "56.5-note-2", reranking: "place-name-embed", outputKind: "place-name-embed-source" },
   ]);
   const SENTENCE_OPERATION_BY_ID = new Map(SENTENCE_OPERATION_SPECS.map(spec => [spec.id, spec]));
 
@@ -357,8 +360,12 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       subjectPrefix: "Ø",
       subjectConnector: "Ø",
       subjectReference: "independent-of-outer",
+      // Andrews 56.2.1.b–d: present, customary-present and purposive
+      // past-agentive names retain silent inner number. The preterit
+      // agentive c of 56.2.1.a does not extend to these families.
       numberPrefix:
-        truncatedNumber || spec.nominalization === "present-agentive"
+        truncatedNumber || ["present-agentive", "customary-present-agentive", "past-agentive"]
+          .includes(spec.nominalization)
           ? "Ø" : vncSource ? "c" : "Ø",
       numberSuffix: "Ø",
       functionalMorphsAreDerived: true,
@@ -468,6 +475,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       callerSuppliedFormulaAuthority: false,
       callerSuppliedSurfaceAuthority: false,
     });
+    recordPortableSource(frame, "nnc:personal-name-inner-clause", [request]);
     issuedClauses.add(frame);
     return frame;
   }
@@ -541,6 +549,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       callerSuppliedFormulaAuthority: false,
       callerSuppliedSurfaceAuthority: false,
     });
+    recordPortableSource(frame, "nnc:personal-name-source", [request]);
     issuedSources.add(frame);
     return frame;
   }
@@ -584,6 +593,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       typedFrameAuthority: true, callerSuppliedFormulaAuthority: false,
       callerSuppliedSurfaceAuthority: false,
     });
+    recordPortableSource(source, "nnc:quoted-name-source", [request]);
     issuedOpaqueQuotedSources.set(source, receipt);
     issuedSources.add(source);
     if (designation) quotedDesignationSourcesByCitation.set(quotedCitation, source);
@@ -778,9 +788,11 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     const source = getPersonalNameExactVncSource(result);
     const frames = [
       source,
+      // An application may retain active sourceVoice while its issued
+      // output has selected passive/impersonal voice (§56.2.1.f–g).
+      source?.resultFrame,
       source?.normalizedRequest,
       source?.operationFrame,
-      source?.resultFrame,
       source?.resultFrame?.normalizedRequest,
       source?.selectedMachineryFrame,
       source?.selectedMachineryFrame?.lesson11ParadigmPlan,
@@ -805,12 +817,22 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     return "";
   }
 
+  function isExactCustomaryTakerNameSource(result) {
+    const derivation = result?.sourceFrame?.canonicalNucleusResult?.derivationOperationFrame;
+    return isPersonalNameExactNncResult(result)
+      && result.operationFrame?.nominalizationKind === "customary-agentive-reanalysis"
+      && derivation?.selectedOption?.optionId === "applicative:type-two:final-i:cui:cu-ī-liā"
+      && derivation.targetObjectRequests?.map(slot => slot.objectKind).join("|") === "nonspecific-nonhuman|nonspecific-human"
+      && getPersonalNameExactNncSlotFrame(result)?.slots?.predicate?.stem === "tē-tla-cu-ī-liā-ni";
+  }
+
   function getPersonalNameExactSourceFamilyIds({
     result = null,
     sourceType = "",
     slotFrame = null,
   } = {}) {
     if (sourceType === "nnc") {
+      if (isExactCustomaryTakerNameSource(result)) return ["customary-present-agentive"];
       const nominalization = key(
         result?.operationFrame?.nominalizationKind
         || result?.nominalizationKind
@@ -826,9 +848,15 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         "preterit-patientive": "passive-preterit-patientive",
       })[nominalization] || "";
       if (nominalizationFamily) return [nominalizationFamily];
-      return slotFrame?.slots?.state?.arity === "vacant"
-        ? ["absolutive-state-nnc"]
-        : ["possessive-state-nnc"];
+      if (slotFrame?.slots?.state?.arity !== "vacant") return ["possessive-state-nnc"];
+      const number = slotFrame.slots.number || {};
+      // §56.2.2.a: shorten the inner singular number dyad, never the stem.
+      // An already silent source has no full ending to recover or to omit.
+      const fullSingular = ["0", "Ø", "⎕", "□"].includes(String(number.num2))
+        && ["tl", "tli", "li", "in"].includes(String(number.num1));
+      return fullSingular
+        ? ["absolutive-state-nnc", "absolutive-state-truncated-inner-number"]
+        : ["absolutive-state-nnc"];
     }
     const voice = getPersonalNameExactVncFeature(result, [
       "selectedVoiceOperation",
@@ -856,6 +884,9 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     if (voice.includes("purposive") || mood === "purposive") {
       return ["purposive-past-agentive"];
     }
+    if (tense === "preterit-as-present") {
+      return ["preterit-as-present-agentive"];
+    }
     if (tense === "preterit") {
       return ["preterit-agentive", "preterit-as-present-agentive"];
     }
@@ -875,6 +906,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     sourceType = "",
     slotFrame = null,
     preserveInnerSubject = false,
+    namePredicateStem = "",
   ) {
     if (!slotFrame) return null;
     const functionalSlots =
@@ -882,13 +914,19 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         sourceFamily,
       );
     if (!functionalSlots) return null;
+    // §35.3 and §56.2.1: downgrading a genuine preterit retains its
+    // number dyad. Conservative qui alternatives belong to the NNC owner.
+    const preserveSourceNumber = sourceType === "nnc"
+      ? sourceFamily !== "absolutive-state-truncated-inner-number"
+      : sourceType === "vnc"
+        && sourceFamilySpec(sourceFamily)?.nominalization?.startsWith("preterit-");
     const predicate = slotFrame.slots?.predicate || {};
     const predicateMorphs = (sourceType === "vnc"
       ? [
         ...(slotFrame.slots?.prePredicate || []).map(
           slot => slot?.carrier,
         ),
-        predicate.stem,
+        namePredicateStem || predicate.stem,
         predicate.tns,
       ]
       : [
@@ -898,7 +936,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         ...(slotFrame.slots?.state?.slots || []).map(
           slot => slot?.carrier,
         ),
-        predicate.stem,
+        namePredicateStem || predicate.stem,
       ])
       .flatMap(morph => String(morph || "").split("-"))
       .map(morph => morph === "0" ? "Ø" : morph)
@@ -912,9 +950,9 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       predicateMorphs,
       // An issued NNC is downgraded whole (§56.2.2). Its number dyad is
       // inside the name predicate, independently of the outer zero dyad.
-      numberPrefix: sourceType === "nnc"
+      numberPrefix: preserveSourceNumber
         ? slotFrame.slots.number?.num1 ?? functionalSlots.numberPrefix : functionalSlots.numberPrefix,
-      numberSuffix: sourceType === "nnc"
+      numberSuffix: preserveSourceNumber
         ? slotFrame.slots.number?.num2 ?? functionalSlots.numberSuffix : functionalSlots.numberSuffix,
       subjectReference: functionalSlots.subjectReference,
     });
@@ -969,10 +1007,36 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       return null;
     }
     return {
+      sourceFamily: "possessor-supplementation",
+      memberTypes: ["nnc", "nnc"],
       exactInnerSourceResults,
       canonicalTypedSlotFrames,
       exactReferenceFrame: result.referenceFrame,
       memberOrder: expectedRoles,
+    };
+  }
+
+  function getPersonalNameExactAdjectivalModification(result = null) {
+    if (targetObject.isClassicalNahuatlResultFrame?.(result) !== true
+      || result.operationKind !== "adjectival-modification"
+      || result.topology !== "ordinary"
+      || result.order !== "head-modifier"
+      || result.adjunctor !== "none"
+      || result.selectedClauses?.length !== 2) return null;
+    const [head, modifier] = result.selectedClauses;
+    if (head.unitKind !== "nnc" || modifier.unitKind !== "vnc"
+      || !isPersonalNameExactNncResult(head.sourceResult)
+      || !isPersonalNameExactVncResult(modifier.sourceResult)) return null;
+    const headSlots = getPersonalNameExactNncSlotFrame(head.sourceResult);
+    const modifierSlots = getPersonalNameExactVncSlotFrame(modifier.sourceResult);
+    if (!headSlots || !modifierSlots) return null;
+    return {
+      sourceFamily: "adjectival-modification",
+      memberTypes: ["nnc", "vnc"],
+      exactInnerSourceResults: [head.sourceResult, modifier.sourceResult],
+      canonicalTypedSlotFrames: [headSlots, modifierSlots],
+      exactReferenceFrame: result.formulaProjection,
+      memberOrder: [head.role, modifier.role],
     };
   }
 
@@ -1007,6 +1071,9 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       callerSuppliedFormulaAuthority: false, callerSuppliedSurfaceAuthority: false,
     });
     issuedExactSourceResolutions.add(frame);
+    if (frame.authorizationStatus === "authorized" && frame.sourceFrame) {
+      exactSourceResolutionBySource.set(frame.sourceFrame, frame);
+    }
     return frame;
   }
 
@@ -1016,6 +1083,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       return resolveOpaqueQuotedPersonalNameSource(request);
     }
     const rawField = getPersonalNameExactRawSourceField(request);
+    const customaryFinalIAvailable = isExactCustomaryTakerNameSource(canonicalSourceResult);
     let blockReason = "";
     let sourceType = "";
     let sourceUnitKind = "";
@@ -1023,6 +1091,10 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     let multipleClauseProjection = null;
     if (!hasPersonalNameExactSourceResultField(request)) {
       blockReason = "canonical-source-result-required";
+    } else if (request.customaryFinalI !== undefined
+      && (!customaryFinalIAvailable || !["preserve", "drop"].includes(request.customaryFinalI)
+        || request.affectiveScope !== "outer-name" || request.affectiveMatrix !== "tzin")) {
+      blockReason = "customary-final-i-choice-not-licensed";
     } else if (rawField) {
       blockReason =
         "canonical-source-result-and-raw-source-are-mutually-exclusive";
@@ -1039,6 +1111,10 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       if (!multipleClauseProjection) {
         blockReason = "exact-multiple-clause-personal-name-projection-unavailable";
       }
+    } else if ((multipleClauseProjection =
+      getPersonalNameExactAdjectivalModification(canonicalSourceResult))) {
+      sourceType = "multiple-nnc";
+      sourceUnitKind = "clause-unit-result";
     } else if (isPersonalNameExactNncResult(canonicalSourceResult)) {
       sourceType = "nnc";
       sourceUnitKind = (
@@ -1067,7 +1143,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     }
     const compatibleSourceFamilyIds = !blockReason
       ? multipleClauseProjection
-        ? ["possessor-supplementation"]
+        ? [multipleClauseProjection.sourceFamily]
         : getPersonalNameExactSourceFamilyIds({
           result: canonicalSourceResult,
           sourceType,
@@ -1085,19 +1161,22 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     }
     const sourceFamily = !blockReason
       ? selectedSourceFamily
+        || (compatibleSourceFamilyIds.includes("absolutive-state-nnc") ? "absolutive-state-nnc" : "")
         || (compatibleSourceFamilyIds.length === 1
           ? compatibleSourceFamilyIds[0]
           : "")
       : "";
     const innerClauseFrames = sourceFamily && multipleClauseProjection
-      ? multipleClauseProjection.canonicalTypedSlotFrames.map(frame => (
-        buildPersonalNameExactInnerClause(sourceFamily, "nnc", frame, true)
+      ? multipleClauseProjection.canonicalTypedSlotFrames.map((frame, index) => (
+        buildPersonalNameExactInnerClause(sourceFamily, multipleClauseProjection.memberTypes[index], frame, true)
       )) : [];
     const innerClauseFrame = sourceFamily && !multipleClauseProjection
       ? buildPersonalNameExactInnerClause(
         sourceFamily,
         sourceType,
         slotFrame,
+        sourceType === "nnc",
+        customaryFinalIAvailable ? (request.customaryFinalI === "drop" ? "tla-cui-liā-n" : "tla-cui-liā-ni") : "",
       )
       : null;
     const sourceFrame = innerClauseFrame || innerClauseFrames.length
@@ -1145,6 +1224,9 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       sourceUnitKind,
       compatibleSourceFamilyIds,
       selectedSourceFamily: sourceFamily,
+      customaryFinalIAvailable: !blockReason && customaryFinalIAvailable,
+      ...(!blockReason && customaryFinalIAvailable && request.customaryFinalI
+        ? { customaryFinalI: request.customaryFinalI } : {}),
       requiredChoiceIds,
       innerClauseFrame: blockReason ? null : innerClauseFrame,
       sourceFrame: blockReason ? null : sourceFrame,
@@ -1155,16 +1237,19 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       callerSuppliedSurfaceAuthority: false,
     });
     issuedExactSourceResolutions.add(frame);
+    if (frame.authorizationStatus === "authorized" && frame.sourceFrame) {
+      exactSourceResolutionBySource.set(frame.sourceFrame, frame);
+    }
     return frame;
   }
 
   function hasPersonalNameExactMultipleClauseCustody(frame) {
     const projection = getPersonalNameExactPossessorSupplementation(
       frame.canonicalSourceResult,
-    );
+    ) || getPersonalNameExactAdjectivalModification(frame.canonicalSourceResult);
     return Boolean(
       projection
-      && frame.selectedSourceFamily === "possessor-supplementation"
+      && frame.selectedSourceFamily === projection.sourceFamily
       && frame.canonicalTypedSlotFrame === null
       && frame.innerClauseFrame === null
       && frame.exactReferenceFrame === projection.exactReferenceFrame
@@ -1182,7 +1267,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         && isPersonalNameInnerClauseFrame(frame.innerClauseFrames[index])
       ))
       && isPersonalNameNncSourceFrame(frame.sourceFrame)
-      && frame.sourceFrame.sourceFamily === "possessor-supplementation"
+      && frame.sourceFrame.sourceFamily === projection.sourceFamily
       && frame.sourceFrame.clauses.length === 2
       && frame.sourceFrame.clauses.every((clause, index) => (
         clause === frame.innerClauseFrames[index]
@@ -1225,6 +1310,52 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     );
   }
 
+  function buildExactPersonalNameInnerAffective(sourceFrame, matrix) {
+    const resolution = exactSourceResolutionBySource.get(sourceFrame);
+    if (!resolution) return null; // Raw typed clauses declare their own inner analysis.
+    const parent = resolution.canonicalSourceResult;
+    if (!targetObject.isClassicalNahuatlOrdinaryNncResult?.(parent)) {
+      return { blockReason: "personal-name-inner-affective-exact-source-adapter-required" };
+    }
+    const source = parent.sourceFrame;
+    const operation = parent.operationFrame;
+    // §32.3 owns the compound class and boundary. §56.2.2 subsequently
+    // downgrades that complete NNC and may independently truncate its number.
+    const result = targetObject.requestClassicalNominalConstructionResult?.({
+      constructionKind: "affective-nnc",
+      affectiveMatrix: matrix === "ton" ? "tōn" : matrix,
+      subject: operation.subject,
+      state: operation.state,
+      possessor: operation.possessor,
+      animacy: operation.referentialAnimacy,
+      source: {
+        embedStem: source.stem,
+        embedClass: parent.typedSlotFrame.nounClass,
+        embedSourceClass: source.sourceClass,
+        embedConstituent: { kind: "ordinary-nnc", stem: source.stem, resultFrame: parent },
+      },
+    });
+    if (!targetObject.isClassicalNahuatlNominalConstructionResult?.(result)
+      || result.authorizationStatus !== "authorized") {
+      return { blockReason: result?.blockReason || "personal-name-inner-affective-owner-unavailable" };
+    }
+    const clause = buildPersonalNameExactInnerClause(
+      sourceFrame.sourceFamily, "nnc", result.canonicalResult?.nncSlotFrame, true,
+    );
+    return clause ? { result, clause, blockReason: "" }
+      : { blockReason: "personal-name-inner-affective-canonical-slots-required" };
+  }
+
+  function getPersonalNameAffectiveScopes(source) {
+    if (isPersonalNameOpaqueQuotedInnerSourceFrame(source)) return ["none"];
+    return ["none", ...(["absolutive-state-nnc", "absolutive-state-truncated-inner-number", "possessive-state-nnc"].includes(source.sourceFamily) ? ["inner-source"] : []), "outer-name",
+      ...(["preterit-agentive", "preterit-as-present-agentive"].includes(source.sourceFamily) ? ["general-use-agentive"] : [])];
+  }
+  function nameChoice(request, choiceId, values, effectiveValue, extra={}) {
+    const authoredValue=request[choiceId], selectedValue=authoredValue===undefined||authoredValue===""?effectiveValue:authoredValue;
+    return {choiceId,inputKind:"enum",requestPath:[choiceId],authoredValue,selectedValue,effectiveValue,applicable:true,
+      editable:values.length>1||!values.includes(selectedValue),options:values.map(optionId=>({optionId,availabilityStatus:"available"})),...extra};
+  }
   function buildPersonalNameNncOperationFrame(
     sourceFrame = null,
     selections = {},
@@ -1253,22 +1384,10 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       || (isPersonalNameOpaqueQuotedInnerSourceFrame(sourceFrame)
         && (affectiveScope !== "none" || affectiveMatrix !== "none"))
       || ((affectiveScope === "none") !== (affectiveMatrix === "none"))
-      || (
-        affectiveScope === "general-use-agentive"
-        && ![
-          "preterit-agentive",
-          "preterit-as-present-agentive",
-        ].includes(sourceFrame.sourceFamily)
-      )
-      || (
-        affectiveScope === "inner-source"
-        && ![
-          "absolutive-state-nnc",
-          "absolutive-state-truncated-inner-number",
-          "possessive-state-nnc",
-        ].includes(sourceFrame.sourceFamily)
-      )
+      || !getPersonalNameAffectiveScopes(sourceFrame).includes(affectiveScope)
     ) return null;
+    const innerAffective = affectiveScope === "inner-source"
+      ? buildExactPersonalNameInnerAffective(sourceFrame, affectiveMatrix) : null;
     const outerAffectiveZeroClauseIndexes = affectiveScope === "outer-name"
       ? (
         [
@@ -1286,6 +1405,9 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       version: VERSION,
       operationId: "downgrade-complete-statement-to-personal-name-predicate",
       sourceFrame,
+      canonicalInnerAffectiveResult: innerAffective?.result || null,
+      canonicalInnerAffectiveClause: innerAffective?.clause || null,
+      innerAffectiveBlockReason: innerAffective?.blockReason || "",
       sourceFamily: sourceFrame.sourceFamily,
       affectiveScope,
       affectiveMatrix,
@@ -1344,11 +1466,12 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       ? `+${operationFrame.affectiveMatrix}`
       : "";
     const projectClause = (clause, clauseIndex) => {
-      const slots = clause.slots;
+      const slots = (operationFrame.canonicalInnerAffectiveClause || clause).slots;
       const predicateMorphs =
         operationFrame.affectiveScope === "general-use-agentive"
         ? [...slots.predicate.morphs, "cā", operationFrame.affectiveMatrix]
         : operationFrame.affectiveScope === "inner-source"
+          && !operationFrame.canonicalInnerAffectiveClause
           ? [...slots.predicate.morphs, operationFrame.affectiveMatrix]
         : slots.predicate.morphs;
       const number = operationFrame.affectiveScope === "general-use-agentive"
@@ -1486,7 +1609,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     );
   }
 
-  function buildPersonalNameWrittenProjection(operationFrame, subject) {
+  function buildPersonalNameWrittenProjection(operationFrame, subject, exactSourceResolution) {
     const source = operationFrame.sourceFrame;
     if (isPersonalNameOpaqueQuotedInnerSourceFrame(source)) {
       return freeze({
@@ -1502,11 +1625,12 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       ? realizeClassicalMorph(operationFrame.affectiveMatrix)
       : "";
     const projectClause = (clause, clauseIndex) => {
-      const slots = clause.slots;
+      const slots = (operationFrame.canonicalInnerAffectiveClause || clause).slots;
       const predicateMorphs =
         operationFrame.affectiveScope === "general-use-agentive"
         ? [...slots.predicate.morphs, "cā", operationFrame.affectiveMatrix]
         : operationFrame.affectiveScope === "inner-source"
+          && !operationFrame.canonicalInnerAffectiveClause
           ? [...slots.predicate.morphs, operationFrame.affectiveMatrix]
         : slots.predicate.morphs;
       const number = operationFrame.affectiveScope === "general-use-agentive"
@@ -1533,13 +1657,17 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         }${outerMatrix}`
       ))
       : [(() => {
+        const exactMixedModification = exactSourceResolution?.selectedSourceFamily
+          === "adjectival-modification"
+          && exactSourceResolution.sourceType === "multiple-nnc";
         const innerSurface = source.sourceFamily === "possessor-supplementation"
+          || exactMixedModification
           ? clauseProjections.map(projection => (
             personalNameQuotedSurface(projection.result)
           )).join("-")
           : personalNameQuotedSurface(clauseProjections
             .map(projection => projection.result)
-            .join(""));
+            .join("-"));
         return `${outerSubjectSurface(subject, innerSurface)}${
           innerSurface
         }${outerMatrix}`;
@@ -1569,6 +1697,9 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         !subject ? "outer-subject-required" : "issued-operation-required",
       );
     }
+    if (operationFrame.innerAffectiveBlockReason) {
+      return makeBlockedPersonalNameResult(operationFrame.innerAffectiveBlockReason);
+    }
     const source = operationFrame.sourceFrame;
     if (isPersonalNameOpaqueQuotedInnerSourceFrame(source)
       && subject !== source.citationOuterSubject) {
@@ -1582,7 +1713,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         formulaSubject,
       );
     const writtenProjection =
-      buildPersonalNameWrittenProjection(operationFrame, subject);
+      buildPersonalNameWrittenProjection(operationFrame, subject, exactSourceResolution);
     const diagrammaticProjection = buildPersonalNameDiagrammaticProjection(
       operationFrame,
       formulaSubject,
@@ -1604,6 +1735,8 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       sourceUnitKind: source.sourceUnitKind,
       affectiveScope: operationFrame.affectiveScope,
       affectiveMatrix: operationFrame.affectiveMatrix,
+      ...(exactSourceResolution?.customaryFinalI
+        ? { customaryFinalI: exactSourceResolution.customaryFinalI } : {}),
       innerNumberAdjustment: operationFrame.innerNumberAdjustment,
       innerNumberAdjustmentClauseIndexes:
         operationFrame.innerNumberAdjustmentClauseIndexes,
@@ -1718,7 +1851,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     );
   }
 
-  function evaluatePersonalNameNnc(request = {}) {
+  function evaluatePersonalNameNncInternal(request = {}) {
     const exactSourceRequested = hasPersonalNameExactSourceResultField(
       request,
     );
@@ -1738,6 +1871,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       outerSubject: request?.outerSubject,
       affectiveScope: request?.affectiveScope,
       affectiveMatrix: request?.affectiveMatrix,
+      customaryFinalI: request?.customaryFinalI,
       outputKind: request?.outputKind,
     };
     const extras = Object.fromEntries(Object.entries(request || {}).filter(([field]) => !Object.hasOwn(allowedRequest, field)));
@@ -1749,6 +1883,9 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
           ? `caller-authority-rejected:${hostilePath}`
           : `unsupported-request-field:request.${unsupportedField}`,
       );
+    }
+    if (!exactSourceRequested && request.customaryFinalI !== undefined) {
+      return makeBlockedPersonalNameResult("customary-final-i-choice-not-licensed");
     }
     if (
       exactSourceResolution
@@ -1780,6 +1917,25 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     );
   }
 
+  function evaluatePersonalNameNnc(request = {}) {
+    const result=evaluatePersonalNameNncInternal(request);
+    const resolution=hasPersonalNameExactSourceResultField(request)?resolvePersonalNameNncExactSource(request):null;
+    const source=resolution?.sourceFrame||request.sourceFrame;
+    if(!issuedSources.has(source)||resolution?.authorizationStatus === "blocked"||result.blockReason?.startsWith("unsupported-request-field:")||result.blockReason?.startsWith("caller-authority-rejected:"))return result;
+    const scope=request.affectiveScope||"none", matrix=request.affectiveMatrix||"none";
+    const fields={outerSubject:nameChoice(request,"outerSubject",isPersonalNameOpaqueQuotedInnerSourceFrame(source)?[source.citationOuterSubject]:["1sg","2sg","3sg"],result.outerSubject),
+      affectiveScope:nameChoice(request,"affectiveScope",getPersonalNameAffectiveScopes(source),scope),
+      affectiveMatrix:nameChoice(request,"affectiveMatrix",isPersonalNameOpaqueQuotedInnerSourceFrame(source)?["none"]:scope==="none"?["none"]:["tzin","tz","ton"],matrix)};
+    if (resolution?.customaryFinalIAvailable && scope === "outer-name" && matrix === "tzin") {
+      fields.customaryFinalI = nameChoice(request, "customaryFinalI", ["preserve", "drop"],
+        request.customaryFinalI || "preserve");
+    }
+    // A scope correction carries its required paired matrix explicitly.
+    fields.affectiveScope.options=fields.affectiveScope.options.map(option=>({...option,writeRequestValues:[{path:["affectiveMatrix"],value:option.optionId==="none"?"none":matrix==="none"?"tzin":matrix}]}));
+    const frame=freeze({...result,choiceOptionProjection:fields});
+    issuedNameDecisions.add(frame);if(result.authorizationStatus==="authorized")issuedResults.add(frame);return frame;
+  }
+  function isPersonalNameOwnerDecision(frame) { return issuedNameDecisions.has(frame); }
   function preparePersonalNameNncParadigmPlan(request = {}) {
     const sourceFrame = request?.sourceFrame || null;
     const affectiveScope = request?.affectiveScope;
@@ -1804,7 +1960,8 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       kind: "classical-nahuatl-personal-name-paradigm-plan",
       version: VERSION,
       authorizationStatus:
-        operationFrame && !selectedOpaqueSource && !hostilePath && !unsupportedField
+        operationFrame && !operationFrame.innerAffectiveBlockReason
+          && !selectedOpaqueSource && !hostilePath && !unsupportedField
           ? "authorized"
           : "blocked",
       blockReason: hostilePath
@@ -1814,7 +1971,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         : selectedOpaqueSource
           ? "opaque-quoted-inner-paradigm-unclaimed"
         : operationFrame
-          ? ""
+          ? operationFrame.innerAffectiveBlockReason || ""
           : "issued-source-required",
       operationFrame:
         hostilePath || unsupportedField ? null : operationFrame,
@@ -1868,26 +2025,11 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     }));
   }
 
-  function evaluatePersonalNameSentenceOperation({ personalNameResult = null, operation = "", contextUnits = [], locativeMatrix = "", ordinaryNncSubject = "" } = {}) {
+  function evaluatePersonalNameSentenceOperationInternal({ personalNameResult = null, operation = "", contextUnits = [], locativeMatrix = "", ordinaryNncSubject = "" } = {}) {
     const spec = SENTENCE_OPERATION_BY_ID.get(key(operation));
-    if (!issuedResults.has(personalNameResult) || personalNameResult.authorizationStatus !== "authorized" || !spec) {
-      return freeze({ kind: "classical-nahuatl-personal-name-sentence-operation", version: VERSION, authorizationStatus: "blocked", blockReason: !spec ? "sentence-operation-unrecognized" : "issued-personal-name-result-required", typedFrameAuthority: true, callerSuppliedFormulaAuthority: false, callerSuppliedSurfaceAuthority: false });
-    }
-    const sourceFrame = personalNameResult.typedSlotFrame.downgradedSource;
-    if (isPersonalNameOpaqueQuotedInnerSourceFrame(sourceFrame)
-      && spec.id !== "sentence-name-use") {
-      return freeze({kind: "classical-nahuatl-personal-name-sentence-operation",
-        version: VERSION, authorizationStatus: "blocked",
-        blockReason: "opaque-quoted-inner-sentence-operation-unclaimed",
-        typedFrameAuthority: true, callerSuppliedFormulaAuthority: false,
-        callerSuppliedSurfaceAuthority: false});
-    }
-    if (spec.id.startsWith("god-name-") && sourceFrame.referentKind !== "god") {
-      return freeze({ kind: "classical-nahuatl-personal-name-sentence-operation", version: VERSION, authorizationStatus: "blocked", blockReason: "god-name-source-required", typedFrameAuthority: true, callerSuppliedFormulaAuthority: false, callerSuppliedSurfaceAuthority: false });
-    }
-    if (spec.id === "god-name-to-place-name-embed" && !normalizeMorph(locativeMatrix)) {
-      return freeze({ kind: "classical-nahuatl-personal-name-sentence-operation", version: VERSION, authorizationStatus: "blocked", blockReason: "locative-matrix-required", typedFrameAuthority: true, callerSuppliedFormulaAuthority: false, callerSuppliedSurfaceAuthority: false });
-    }
+    const blockReason=getPersonalNameSentenceOperationBlockReason(personalNameResult,spec,locativeMatrix);
+    if(blockReason)return freeze({kind:"classical-nahuatl-personal-name-sentence-operation",version:VERSION,authorizationStatus:"blocked",blockReason,typedFrameAuthority:true,callerSuppliedFormulaAuthority:false,callerSuppliedSurfaceAuthority:false});
+    const sourceFrame=personalNameResult.typedSlotFrame.downgradedSource;
     const sentenceResult = freeze({
       kind: "classical-nahuatl-personal-name-sentence-operation",
       version: VERSION,
@@ -1930,6 +2072,33 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     return sentenceResult;
   }
 
+  function getPersonalNameSentenceOperationBlockReason(parent,spec,locativeMatrix="", requireMatrix=true) {
+    if(!issuedResults.has(parent)||parent.authorizationStatus!=="authorized")return "issued-personal-name-result-required";
+    if(!spec)return "sentence-operation-unrecognized";
+    const source=parent.typedSlotFrame.downgradedSource;
+    if(isPersonalNameOpaqueQuotedInnerSourceFrame(source)&&spec.id!=="sentence-name-use")return "opaque-quoted-inner-sentence-operation-unclaimed";
+    if(spec.id.startsWith("god-name-")&&source.referentKind!=="god")return "god-name-source-required";
+    if(requireMatrix&&spec.id==="god-name-to-place-name-embed"&&(!text(locativeMatrix)||!normalizeMorph(locativeMatrix)||normalizeMorph(locativeMatrix)==="Ø"))return "locative-matrix-required";
+    return "";
+  }
+  function getPersonalNameSentenceDecision(parent,request={}) {
+    if(!issuedResults.has(parent))return null;
+    const options=SENTENCE_OPERATION_SPECS.filter(spec=>!getPersonalNameSentenceOperationBlockReason(parent,spec,"",false));
+    const fields={operation:nameChoice(request,"operation",options.map(x=>x.id),request.operation),
+      locativeMatrix:{choiceId:"locativeMatrix",inputKind:"text",requestPath:["locativeMatrix"],authoredValue:request.locativeMatrix,selectedValue:request.locativeMatrix||"",effectiveValue:request.locativeMatrix||"",applicable:request.operation==="god-name-to-place-name-embed",editable:true,required:true,options:[]}};
+    fields.operation.options=options.map(spec=>({optionId:spec.id,availabilityStatus:"available",reranking:spec.reranking||"personal-name",outputKind:spec.outputKind,section:spec.section}));
+    fields.operation.options.unshift({optionId:"",availabilityStatus:"available",reranking:"personal-name"});
+    const reranking=options.find(x=>x.id===request.operation)?.reranking||"personal-name";
+    fields.reranking=nameChoice({},"reranking",["personal-name",...options.filter(x=>x.reranking).map(x=>x.reranking)],reranking,{requestPath:["operation"]});
+    fields.reranking.options=fields.reranking.options.map(option=>({...option,writeRequestValues:[{path:["operation"],value:options.find(spec=>spec.reranking===option.optionId)?.id||""}]}));
+    return freeze(fields);
+  }
+  function evaluatePersonalNameSentenceOperation(request={}) {
+    const result=evaluatePersonalNameSentenceOperationInternal(request),parent=request.personalNameResult;
+    if(!issuedResults.has(parent))return result;
+    const fields=getPersonalNameSentenceDecision(parent,request);
+    const frame=freeze({...result,choiceOptionProjection:fields});issuedNameDecisions.add(frame);if(result.authorizationStatus==="authorized")issuedSentenceResults.add(frame);return frame;
+  }
   function isPersonalNameSentenceOperation(frame = null) {
     return Boolean(
       issuedSentenceResults.has(frame)
@@ -2051,6 +2220,8 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     getPersonalNameNncOperationFrameMismatch,
     getPersonalNameNncBlockedDiagnostic,
     evaluatePersonalNameNnc,
+    isPersonalNameOwnerDecision,
+    getPersonalNameSentenceDecision,
     isPersonalNameNncResult,
     preparePersonalNameNncParadigmPlan,
     isPersonalNameNncParadigmPlan,

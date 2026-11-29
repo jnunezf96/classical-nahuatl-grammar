@@ -437,6 +437,23 @@ function probeNominalConstruction(
     }
   };
 
+  const numeralCitation = invoke(target, "getClassicalNahuatlBasicNumeralEmbedCitation", [exactResult]).value;
+  const oneDayNumeral = numeralCitation?.canonicalResultFrame === exactResult
+    && numeralCitation.canonicalNumeralSourceAnalysisFrame?.value === 1
+    && numeralCitation.canonicalNumeralSourceAnalysisFrame.embedShapes?.includes("cem");
+  const dayNoun = validate(target, "isClassicalNahuatlOrdinaryNncResult", exactResult)
+    && exactResult.sourceFrame?.stem === "ilhui" && exactResult.sourceFrame.sourceClass === "tl-1-b";
+  if (oneDayNumeral || dayNoun) {
+    const choice = makeChoice({
+      bindingId: oneDayNumeral ? "numeral-day:numeral-result" : "numeral-day:day-result",
+      inputRole: oneDayNumeral ? "numeral-day-numeral" : "numeral-day-day",
+      ownerPreflightKind: exactResult.kind,
+      requiredResultRoles: [oneDayNumeral ? "numeral-day-day" : "numeral-day-numeral"],
+    });
+    choices.push(choice);
+    evidence.push(Object.freeze({choice, ownerPreflight: exactResult}));
+  }
+
   for (const [bindingId, inputRole, field, otherRole] of [
     ["calendar-date:numeral-result", "calendar-numeral-result", "numeralResult", "calendar-day-sign-result"],
     ["calendar-date:day-sign-result", "calendar-day-sign-result", "daySignResult", "calendar-numeral-result"],
@@ -589,7 +606,14 @@ function probeNominalConstruction(
   let constituentSourceClass = "";
   let embedOnly = false;
   let affectiveOnly = false;
-  if (
+  const similarityMatrix = ownerPreflight.invoke("getClassicalComparisonCitationMatrix", [exactResult]).value;
+  if (similarityMatrix) {
+    constituentKind = similarityMatrix.kind;
+    constituentStem = similarityMatrix.stem;
+    constituentClass = similarityMatrix.nounClass;
+    constituentSourceClass = similarityMatrix.sourceClass;
+    matrixOnly = true;
+  } else if (
     ownerPreflight.validate("isClassicalNahuatlOrdinaryNncResult", exactResult)
     && nncProjection?.canonicalResultFrame === exactResult
     && exactResult.stemOperation?.predicateFormation !== "secondary-general-use"
@@ -631,6 +655,16 @@ function probeNominalConstruction(
       matrixOnly = actionCapture.actionKind === "potential-patient";
       constituentSourceClass = matrixOnly ? "tli" : "tli-1";
     }
+  } else if (
+    ownerPreflight.validate("isClassicalNahuatlPronominalNncResult", exactResult)
+    && ["demonstrative-this", "demonstrative-that"].includes(exactResult.sourceFrame?.familyId)
+    && exactResult.sourceFrame?.nounClass === "zero"
+  ) {
+    constituentKind = "demonstrative-pronominal-nnc";
+    constituentStem = exactResult.sourceFrame.stem;
+    constituentClass = "zero";
+    constituentSourceClass = "zero";
+    affectiveOnly = true;
   } else if (
     ownerPreflight.validate("isClassicalNahuatlPronominalNncResult", exactResult)
     && exactResult.sourceFrame?.familyId === "quantitive"
@@ -1211,9 +1245,10 @@ function probeRelationalConstruction(
   ];
   if (ownerPreflight.validate("isClassicalNahuatlRelationalResult", exactResult)) {
     const source = exactResult.sourceFrame;
+    const wholeDirectionalEmbed = source.stemId === "huic-direction";
     const preflight = ownerPreflight.invoke("evaluateClassicalNahuatlRelationalNnc", [{
-      state: source.state,
-      possessorId: source.possessorId,
+      state: wholeDirectionalEmbed ? "absolutive" : source.state,
+      possessorId: wholeDirectionalEmbed ? "" : source.possessorId,
       subjectMode: source.subjectMode,
       subjectId: source.subjectId,
       sentencePosition: source.sentencePosition,
@@ -1228,6 +1263,8 @@ function probeRelationalConstruction(
       const choice = makeChoice({bindingId: "relational-source:relational-nnc-predicate:pa-direction",
         inputRole: "derived-relational-source", ownerPreflightKind: preflight.value.kind,
         derivedRelationalSourceStem: preflight.value.sourceFrame.upstreamSourceCarrier.sourceStem,
+        derivedRelationalSourceState: preflight.value.sourceFrame.state,
+        derivedRelationalSourcePossessor: preflight.value.sourceFrame.possessorId,
         requiredChoiceIds: []});
       choices.push(choice);
       evidence.push(Object.freeze({choice, ownerPreflight: preflight.value}));
@@ -1271,8 +1308,10 @@ function probeRelationalConstruction(
     }
   }
   RELATIONAL_EXACT_SOURCE_PROBES.forEach(spec => {
-    const sourceSubjectPossessor = spec.stemId === "yan-locative"
-      && spec.sourceFormation === "perfective-active";
+    const activeImperfectLocative = spec.stemId === "n-locative"
+      && spec.sourceFormation === "imperfect-active";
+    const sourceSubjectPossessor = activeImperfectLocative
+      || (spec.stemId === "yan-locative" && spec.sourceFormation === "perfective-active");
     const preflight = ownerPreflight.invoke("evaluateClassicalNahuatlRelationalNnc", [{
       nounstem: {
         kind: "classical-nahuatl-nnc-nounstem-request",
@@ -1286,7 +1325,7 @@ function probeRelationalConstruction(
       ...(selectedState === "possessive" && selectedPossessor && !sourceSubjectPossessor
         ? { possessorId: selectedPossessor }
         : {}),
-      subjectMode: selectedSubjectMode,
+      subjectMode: activeImperfectLocative ? "normal" : selectedSubjectMode,
       subjectId: selectedSubject || "3common",
     }]);
     if (
@@ -1391,6 +1430,8 @@ function getExactFixedModificationConstituent(target, exactResult) {
 }
 
 function getExactNncConstituent(target, exactResult, ownerSelections = {}) {
+  const similarityMatrix = invoke(target, "getClassicalComparisonCitationMatrix", [exactResult]).value;
+  if (similarityMatrix) return similarityMatrix;
   const fixedWhole = getExactFixedModificationConstituent(target, exactResult);
   if (fixedWhole) return fixedWhole;
   const adjectival=invoke(target,"getClassicalNahuatlAdjectivalNncSourceConstituent",[exactResult,{
@@ -1545,11 +1586,19 @@ function probeNominalBindingCompletion(
     const embed = getExactNncConstituent(target, primaryExactResult, ownerSelections);
     const matrix = getExactVncConstituent(target, additionalExactResult);
     if (!embed || !matrix) return null;
+    const selectedAdverb = ownerSelections.nominalEmbedRelation === "adverb"
+      && ownerSelections.nominalEmbedRoute && ownerSelections.nominalEmbedAdverbRole
+      ? {
+        relation: "adverb",
+        route: ownerSelections.nominalEmbedRoute,
+        adverbRole: ownerSelections.nominalEmbedAdverbRole,
+      } : {};
     const probe = invoke(target, "evaluateClassicalNahuatlNominalConstruction", [{
       constructionKind:"nominal-embed-vnc",
       ...(primaryExactResult.sourceFrame?.restrictedUseOnly === true
         && primaryExactResult.sourceFrame?.attestedGeneralUseStem === embed.stem
         ? {relation:ownerSelections.nominalEmbedRelation || "object",route:ownerSelections.nominalEmbedRoute || "direct-object"} : {}),
+      ...selectedAdverb,
       source:{
         embedStem:embed.stem,embedClass:embed.nounClass || embed.sourceClass,
         embedSourceClass:embed.sourceClass || embed.nounClass,
@@ -1563,6 +1612,24 @@ function probeNominalBindingCompletion(
       && ownerFrame.lexicalFacts?.capturedEmbedResult === primaryExactResult
       && ownerFrame.lexicalFacts?.capturedMatrixVncResult === additionalExactResult
       ? Object.freeze({ownerFrame,ownerRequestPatch:Object.freeze({})}) : null;
+  }
+  if (bindingId.startsWith("numeral-day:")) {
+    const numeralFirst = bindingId === "numeral-day:numeral-result";
+    const numeral = numeralFirst ? primaryExactResult : additionalExactResult;
+    const day = numeralFirst ? additionalExactResult : primaryExactResult;
+    const probe = invoke(target, "evaluateClassicalNahuatlNominalConstruction", [{
+      constructionKind: "numeral-day-compound-nnc",
+      source: {
+        embedConstituent: {kind: "cardinal-numeral-nnc", resultFrame: numeral},
+        matrixConstituent: {kind: "ordinary-nnc", resultFrame: day},
+      },
+    }]);
+    const ownerFrame = probe.value?.canonicalResult ?? probe.value;
+    return !probe.threw && ownerFrame?.authorizationStatus === "authorized"
+      && validate(target, "isClassicalNahuatlNominalConstructionResult", ownerFrame)
+      && ownerFrame.operationFrame?.exactNumeralResult === numeral
+      && ownerFrame.operationFrame?.exactDayResult === day
+      ? Object.freeze({ownerFrame, ownerRequestPatch: Object.freeze({})}) : null;
   }
   if (bindingId.startsWith("calendar-date:")) {
     const source = bindingId === "calendar-date:numeral-result"

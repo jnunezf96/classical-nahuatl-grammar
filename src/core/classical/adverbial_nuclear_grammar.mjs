@@ -1,4 +1,5 @@
-import { capitalizeClassicalNahuatlNncSentenceInitial } from "./nnc_layer_evaluator.mjs?v=20260928-reader-evidence-cache-790";
+import {recordPortableSource} from "../../application/classical/portable_build_request.mjs";
+import { capitalizeClassicalNahuatlNncSentenceInitial } from "./nnc_layer_evaluator.mjs?v=20260928-reader-evidence-cache-790&andrewsRelease=20261024-1&ownerDecision=20261031-2";
 
 // Canonical Lesson 44 adverbial-nuclear grammar contribution.
 // Grammar and lexical records in this module come only from
@@ -14,6 +15,7 @@ const ADVERBIAL_POTENTIAL_RECORDS = new WeakMap();
 const LEXICAL_ADVERBIAL_NNC_SOURCES = new WeakMap();
 const LEXICAL_ADVERBIAL_VNC_SOURCES = new WeakMap();
 const PRIMITIVE_ADVERBIAL_SOURCES = new WeakMap();
+const PRIMITIVE_ADVERBIAL_INPUTS = new WeakMap();
 const ISSUED_ADVERBIAL_FRAMES = new WeakSet();
 const EXACT_INCORPORATION_MATRICES = new WeakMap();
 const ISSUED_ADVERBIAL_BATCH_PLANS = new WeakSet();
@@ -241,6 +243,9 @@ const VNC_RECORDS = Object.freeze([
 ]);
 
 const NNC_FOUNDATION_RECORDS = Object.freeze([
+  makeRecord({ id: "45.2-icah", section: "45.2", family: "first-degree-nnc",
+    clauseKind: "nnc-absolutive", degree: "first-degree", domain: "time",
+    surface: "icah", predicateStem: "i-c-ah", num1: "0" }),
   makeRecord({ id: "44.4-cemilhuitl", section: "44.4.1", family: "first-degree-nnc", clauseKind: "nnc-absolutive", degree: "first-degree", domain: "duration", surface: "cemilhuitl", predicateStem: "cem-ilhui", num1: "tl" }),
   makeRecord({ id: "44.4-tequitl", section: "44.4.1", family: "first-degree-nnc", clauseKind: "nnc-absolutive", degree: "first-degree", domain: "manner", surface: "tequitl", predicateStem: "tequi", num1: "tl", restrictions: ["adverbial-reading-occurs-in-zan-tequitl"], requiredPrecedingParticles: ["zan"] }),
   makeRecord({ id: "44.4-inchān", section: "44.4.1", family: "first-degree-nnc", clauseKind: "nnc-possessive", degree: "first-degree", domain: "location", surface: "īnchān", predicateStem: "chān", stateSlots: ["ī", "n"], num1: "Ø", writtenBoundaryRule: "source-preserving" }),
@@ -358,9 +363,9 @@ const OTHER_ABSOLUTIVE_SEMANTICS = Object.freeze({
     compositionalReading: "it is in the manner of an imagined thing",
     lexicalReadings: ["falsely", "in vain", "futilely"],
     sourceAnalysis: {
-      nounstem: "tla-pic-tli",
+      nounstem: "tla-pīc-tli",
       nounstemReadings: ["an imagined thing", "a fabricated thing", "an invented thing"],
-      sourceVerbStem: "tla-piqui",
+      sourceVerbStem: "tla-pīqui",
       sourceVerbReadings: ["to imagine something", "to invent something"],
       object: { specificity: "nonspecific", referentCategory: "nonhuman" },
       patientiveKind: "perfective",
@@ -498,8 +503,32 @@ const INCORPORATION_ONLY_RECORDS = Object.freeze([
 const SOURCE_RECORDS = deepFreeze([
   ...VNC_RECORDS,
   ...NNC_FOUNDATION_RECORDS,
+  makeRecord({ id: "58.3-yeppa", section: "58.3", family: "other-absolutive-nnc",
+    clauseKind: "nnc-absolutive", degree: "second-degree", domain: "time",
+    surface: "yēppa", predicateStem: "yēppa", lexicalStatus: "lexicalized" }),
   ...PARTICLE_LOOKING_RECORDS,
   ...OTHER_ABSOLUTIVE_RECORDS,
+  makeRecord({
+    id: "55.4-mahcica", section: "55.4", family: "other-absolutive-nnc",
+    clauseKind: "nnc-absolutive", degree: "second-degree", domain: "manner",
+    surface: "mahcicā", predicateStem: "m-⎕-ahci-0-cā", num1: "⎕", lexicalStatus: "lexicalized",
+    lexicalReadings: ["completely"],
+    sourceUseAnalysis: ATTESTED_WHOLE_ADVERBIAL_NNC,
+  }),
+  makeRecord({
+    id: "55.4-nohmah", section: "55.4", family: "other-absolutive-nnc",
+    clauseKind: "nnc-absolutive", degree: "second-degree", domain: "manner",
+    surface: "nohmah", predicateStem: "no-h-mah", num1: "⎕", lexicalStatus: "lexicalized",
+    lexicalReadings: ["spontaneously"],
+    sourceUseAnalysis: ATTESTED_WHOLE_ADVERBIAL_NNC,
+  }),
+  makeRecord({
+    id: "55.4-ilihuiz", section: "55.4", family: "other-absolutive-nnc",
+    clauseKind: "nnc-absolutive", degree: "second-degree", domain: "manner",
+    surface: "ilihuiz", predicateStem: "ilihuiz", num1: "⎕", lexicalStatus: "lexicalized",
+    lexicalReadings: ["thoughtlessly", "inconsiderately"],
+    sourceUseAnalysis: ATTESTED_WHOLE_ADVERBIAL_NNC,
+  }),
   ...PRETERIT_AGENTIVE_RECORDS,
   ...POSSESSIVE_RECORDS,
   ...INCORPORATION_ONLY_RECORDS,
@@ -1090,7 +1119,8 @@ function buildClassicalNahuatlLexicalAdverbialPotentialFrame(source = {},target 
       && !record.sourceAnalysis
       && !record.restrictions.some(restriction=>/patientive|pronominal|compound|uncertain/u.test(restriction))
     ))
-    && record.sourceForms.some(form=>form.normalize("NFC")===stem));
+    && (record.sourceForms.some(form => form.normalize("NFC") === stem)
+      || record.id === "55.4-nohmah" && stem === record.predicateStem));
   if(rejectedKey || records.length!==1)return buildBlockedAdverbialPotentialFrame(
     rejectedKey?"lexical-adverbial-source-only-accepts-stem":"documented-lexical-adverbial-nnc-source-required",{});
   const record=records[0];
@@ -1114,7 +1144,10 @@ function buildClassicalNahuatlLexicalAdverbialPotentialFrame(source = {},target 
     ordinaryNounParadigmAuthorized:false,callerSuppliedAuthorityAccepted:false,
     formulaStringAuthority:false,surfaceStringAuthority:false});
   LEXICAL_ADVERBIAL_NNC_SOURCES.set(lexicalNncSourceFrame,record);
-  return resolveClassicalNahuatlAdverbialPotential({stem,clauseKind:record.clauseKind},target,null,lexicalNncSourceFrame);
+  const citation = record.id === "55.4-nohmah" ? record.sourceForms[0] : stem;
+  return resolveClassicalNahuatlAdverbialPotential(
+    { stem: citation, clauseKind: record.clauseKind }, target, null, lexicalNncSourceFrame
+  );
 }
 
 function buildClassicalNahuatlPrimitiveAdverbialPotentialFrame(source = {}, target = globalThis) {
@@ -1198,6 +1231,7 @@ function buildClassicalNahuatlPrimitiveAdverbialPotentialFrame(source = {}, targ
     nominalPredicateSourceFrame:nominal,typedSlotFrame,
     callerSuppliedAuthorityAccepted:false,formulaStringAuthority:false,surfaceStringAuthority:false});
   PRIMITIVE_ADVERBIAL_SOURCES.set(primitive,record);
+  PRIMITIVE_ADVERBIAL_INPUTS.set(primitive, Object.freeze({...source, predicateKind:kind, sourceStem:stem, verbClass}));
   return resolveClassicalNahuatlAdverbialPotential({stem,clauseKind:record.clauseKind},target,null,null,primitive);
 }
 
@@ -2025,7 +2059,7 @@ function evaluateIncorporatedRecord(record, request, target, exactMatrix = null)
   if (typeof target.requestClassicalNominalConstructionResult !== "function") {
     return { authorizationStatus: "blocked", blockReason: "canonical-nominal-construction-application-route-unavailable" };
   }
-  const canonicalResult = target.requestClassicalNominalConstructionResult({
+  const receivingRequest = deepFreeze({
     constructionKind: "nominal-embed-vnc",
     relation: "adverb",
     route: "direct-adverb",
@@ -2050,7 +2084,10 @@ function evaluateIncorporatedRecord(record, request, target, exactMatrix = null)
     voice: normalizeKey(matrix.voice || "active"),
     outputKind: normalizeKey(request.outputKind || "single"),
   });
+  const canonicalResult=target.requestClassicalNominalConstructionResult(receivingRequest);
+  const receivingDecision=Object.freeze({request:receivingRequest,result:canonicalResult});
   return {
+    receivingDecision,
     authorizationStatus: canonicalResult?.authorizationStatus || "blocked",
     blockReason: canonicalResult?.blockReason || "",
     canonicalTargetEvaluator: "grammar:nominal-construction",
@@ -2060,6 +2097,67 @@ function evaluateIncorporatedRecord(record, request, target, exactMatrix = null)
     wordSurface: canonicalResult?.wordSurface || "",
     sentenceSurface: canonicalResult?.sentenceSurface || "",
   };
+}
+
+// These fields describe the decision made by this evaluator. They are retained
+// even when a later authored choice is rejected, so recovery has the same owner.
+function buildAdverbialChoiceProjection(potential, record, request, exactMatrix) {
+  const fields = {};
+  const degree = normalizeKey(request.degree) || (record.allowedDegrees.length === 1 ? record.allowedDegrees[0] : "");
+  const scope = normalizeKey(request.scope || (record.externalAllowed ? "external-clause" : "incorporated-predicate"));
+  const context = {...potential.inheritedContext, ...Object.fromEntries(Object.entries(request.context || {})
+    .filter(([, value]) => value !== "" && value != null))};
+  const choose = (choiceId, values, selectedValue, authoredValue, requestPath, {required=false, applicable=true}={}) => {
+    const incompatible = authoredValue !== undefined && authoredValue !== "" && !values.includes(authoredValue);
+    fields[choiceId] = {choiceId, inputKind:"enum", requestPath,
+      options:values.map(optionId => ({optionId, availabilityStatus:"available", ...(optionId === ""
+        ? (requestPath[0] === "context" && potential.inheritedContext[requestPath[1]]
+          ? {label:`inherited ${potential.inheritedContext[requestPath[1]]}`, inheritedValue:potential.inheritedContext[requestPath[1]]}
+          : {label:"none"}) : {})})),
+      selectedValue, authoredValue, required:required && !values.includes(selectedValue),
+      applicable:applicable && (values.length > 1 || incompatible || required && !values.includes(selectedValue)),
+      editable:values.length > 1 || incompatible || required && !values.includes(selectedValue)};
+  };
+  choose("degree", record.allowedDegrees, degree, request.degree, ["degree"], {required:true});
+  choose("scope", potential.allowedScopes,
+    scope, request.scope, ["scope"], {required:true});
+  if (exactMatrix) fields.scope.options = fields.scope.options.map(option =>
+    option.optionId === "external-clause"
+      ? {...option, withdrawRequestPaths:[["canonicalMatrixResult"]]} : option);
+  const choices = potential.contextChoices;
+  const external = scope === "external-clause";
+  for (const [key, domain, optional, fallback] of [
+    ["precedingParticle", choices.precedingParticles, false, ""],
+    ["negativeParticle", choices.negativeParticles, true, ""],
+    ["stressPartner", choices.stressPartners, true, ""],
+    ["variant", choices.variants, true, ""],
+    ["sentencePosition", choices.sentencePositions, false, "initial"],
+    ["clauseType", choices.clauseTypes, false, "assertion"],
+    ["negationScope", choices.negationScopes, true, ""],
+  ]) choose(key, optional ? ["", ...domain] : domain, context[key] || fallback,
+    request.context?.[key], ["context", key], {required:key === "precedingParticle" && domain.length > 0,
+      applicable:external && (key !== "negationScope" || Boolean(context.negativeParticle) || Boolean(request.context?.negationScope))});
+  // This owner accepts contextual negative particles. A second shared
+  // sentence-polarity selector must not synthesize another target request.
+  fields.polarity={choiceId:"polarity",inputKind:"fixed",applicable:false,editable:false};
+  return deepFreeze(fields);
+}
+
+function inheritAdverbialMatrixChoices(fields, receivingDecision, request, exactMatrix) {
+  if(exactMatrix || !receivingDecision?.result?.choiceOptionProjection)return fields;
+  const forwarded=new Set(["subject","mood","tense","voice"]);
+  const mapPath=path=>Array.isArray(path)&&path.length===1&&forwarded.has(path[0])?["matrix",path[0]]:null;
+  const result={...fields};
+  for(const key of forwarded){
+    const field=receivingDecision.result.choiceOptionProjection[key];if(!field)continue;
+    const authoredValue=request.matrix?.[key];
+    result[key]={...field,choiceId:key,requestPath:["matrix",key],authoredValue,
+      selectedValue:authoredValue===undefined||authoredValue===""?field.selectedValue:authoredValue,
+      options:field.options.map(option=>({...option,
+        ...(option.writeRequestValues?{writeRequestValues:option.writeRequestValues.flatMap(write=>{const path=mapPath(write.path);return path?[{...write,path}]:[];})}:{}),
+        ...(option.withdrawRequestPaths?{withdrawRequestPaths:option.withdrawRequestPaths.map(mapPath).filter(Boolean)}:{})}))};
+  }
+  return deepFreeze(result);
 }
 
 function evaluateClassicalNahuatlAdverbialNuclear(request = {}, target = globalThis) {
@@ -2110,35 +2208,40 @@ function evaluateClassicalNahuatlAdverbialNuclear(request = {}, target = globalT
   }
   const record = ADVERBIAL_POTENTIAL_RECORDS.get(adverbialPotentialFrame);
   if (!record) return buildBlockedFrame("adverbial-potential-lexical-receipt-missing", request);
+  let choiceOptionProjection = buildAdverbialChoiceProjection(adverbialPotentialFrame, record, request, exactMatrix);
+  const blocked = (reason, _request, extra={}) => buildBlockedFrame(reason, request, {
+    adverbialPotentialFrame, canonicalSourceResult:adverbialPotentialFrame.canonicalSourceResult || null,
+    canonicalMatrixResult:exactMatrix?.exactResult || null, choiceOptionProjection, ...extra,
+  });
   const requestedDegree = normalizeKey(request.degree);
   const degree = requestedDegree || (record.allowedDegrees.length === 1 ? record.allowedDegrees[0] : "");
-  if (!degree) return buildBlockedFrame("adverbial-degree-choice-required", request, { lexicalEntryId: record.id });
+  if (!degree) return blocked("adverbial-degree-choice-required", request, { lexicalEntryId: record.id });
   if (!record.allowedDegrees.includes(degree)) {
-    return buildBlockedFrame("adverbial-source-does-not-license-requested-degree", request, {
+    return blocked("adverbial-source-does-not-license-requested-degree", request, {
       lexicalEntryId: record.id,
       allowedDegrees: record.allowedDegrees,
     });
   }
   if (record.clauseKind === "vnc" && degree !== "first-degree") {
-    return buildBlockedFrame("adverbial-vnc-allows-first-degree-only", request, { lexicalEntryId: record.id });
+    return blocked("adverbial-vnc-allows-first-degree-only", request, { lexicalEntryId: record.id });
   }
   if (record.clauseKind === "nnc-possessive" && degree !== "first-degree") {
-    return buildBlockedFrame("adverbial-possessive-nnc-allows-first-degree-only", request, { lexicalEntryId: record.id });
+    return blocked("adverbial-possessive-nnc-allows-first-degree-only", request, { lexicalEntryId: record.id });
   }
   const scope = normalizeKey(request.scope || (record.externalAllowed ? "external-clause" : "incorporated-predicate"));
-  if (exactMatrix && scope !== "incorporated-predicate") return buildBlockedFrame(
+  if (exactMatrix && scope !== "incorporated-predicate") return blocked(
     "lesson44-exact-matrix-requires-incorporated-scope", request);
   if (!LCM_AXES.scopes.includes(scope)) {
-    return buildBlockedFrame("adverbial-scope-required", request, { lexicalEntryId: record.id });
+    return blocked("adverbial-scope-required", request, { lexicalEntryId: record.id });
   }
   if (scope === "external-clause" && !record.externalAllowed) {
-    return buildBlockedFrame("adverbial-source-is-compound-only", request, { lexicalEntryId: record.id });
+    return blocked("adverbial-source-is-compound-only", request, { lexicalEntryId: record.id });
   }
   const sourceSlots = adverbialPotentialFrame.canonicalTypedSlotFrame?.slots;
-  if (!sourceSlots) return buildBlockedFrame("derived-nuclear-slot-frame-required", request);
+  if (!sourceSlots) return blocked("derived-nuclear-slot-frame-required", request);
   if ([sourceSlots.subject?.pers1, sourceSlots.subject?.pers2, sourceSlots.number?.num2]
     .some(carrier => realizeTypedCarrier(carrier))) {
-    return buildBlockedFrame("adverbialization-requires-third-person-nonplural-source", request);
+    return blocked("adverbialization-requires-third-person-nonplural-source", request);
   }
   const subjectOperationFrame = buildSubjectOperationFrame(record, degree, scope, sourceSlots);
   const typedProjection = scope === "external-clause"
@@ -2157,7 +2260,7 @@ function evaluateClassicalNahuatlAdverbialNuclear(request = {}, target = globalT
     typedProjection
     && typedProjection.authorizationStatus !== "authorized"
   ) {
-    return buildBlockedFrame(typedProjection.blockReason, request, {
+    return blocked(typedProjection.blockReason, request, {
       lexicalEntryId: record.id,
       sourceFrame: deepClone(adverbialPotentialFrame.sourceConstituents),
       subjectOperationFrame,
@@ -2175,7 +2278,7 @@ function evaluateClassicalNahuatlAdverbialNuclear(request = {}, target = globalT
     }, typedProjection.wordSurface)
     : null;
   if (externalContext && externalContext.authorizationStatus !== "authorized") {
-    return buildBlockedFrame(externalContext.blockReason, request, {
+    return blocked(externalContext.blockReason, request, {
       lexicalEntryId: record.id,
       sourceFrame: deepClone(adverbialPotentialFrame.sourceConstituents),
       subjectOperationFrame,
@@ -2185,8 +2288,11 @@ function evaluateClassicalNahuatlAdverbialNuclear(request = {}, target = globalT
   const incorporation = scope === "incorporated-predicate"
     ? evaluateIncorporatedRecord(record, request, target, exactMatrix)
     : null;
+  const receivingDecision=incorporation?.receivingDecision||null;
+  if(receivingDecision)choiceOptionProjection=inheritAdverbialMatrixChoices(choiceOptionProjection,receivingDecision,request,exactMatrix);
   if (incorporation && incorporation.authorizationStatus !== "authorized") {
-    return buildBlockedFrame(incorporation.blockReason, request, {
+    return blocked(incorporation.blockReason, request, {
+      receivingDecision,
       lexicalEntryId: record.id,
       sourceFrame: deepClone(adverbialPotentialFrame.sourceConstituents),
       subjectOperationFrame,
@@ -2222,6 +2328,8 @@ function evaluateClassicalNahuatlAdverbialNuclear(request = {}, target = globalT
     version: VERSION,
     authorizationStatus: "authorized",
     blockReason: "",
+    choiceOptionProjection,
+    receivingDecision,
     lexicalEntryId: record.id,
     sourceFrame: deepClone(adverbialPotentialFrame.sourceConstituents),
     sourceInputMode: adverbialPotentialFrame.sourceInputMode,
@@ -2686,18 +2794,33 @@ export function installClassicalNahuatlAdverbialNuclearGlobals(targetObject = gl
     getClassicalNahuatlLcm,
     isClassicalNahuatlLcm,
     listClassicalNahuatlLesson44SourceRecords,
-    buildClassicalNahuatlLexicalAdverbialPotentialFrame:source=>
-      buildClassicalNahuatlLexicalAdverbialPotentialFrame(source,target),
-    buildClassicalNahuatlPrimitiveAdverbialPotentialFrame:source=>
-      buildClassicalNahuatlPrimitiveAdverbialPotentialFrame(source,target),
+    buildClassicalNahuatlLexicalAdverbialPotentialFrame(source) {
+      const potential = buildClassicalNahuatlLexicalAdverbialPotentialFrame(source, target);
+      if (potential.authorizationStatus === "authorized") {
+        recordPortableSource(potential, "nnc:lexical-adverbial-source", [source]);
+      }
+      return potential;
+    },
+    buildClassicalNahuatlPrimitiveAdverbialPotentialFrame(source) {
+      const potential = buildClassicalNahuatlPrimitiveAdverbialPotentialFrame(source, target);
+      if (potential.authorizationStatus === "authorized") {
+        recordPortableSource(potential, "nnc:primitive-adverbial-source", [source]);
+      }
+      return potential;
+    },
+    getClassicalNahuatlPrimitiveAdverbialReloadInputs:frame=>
+      isClassicalNahuatlAdverbialPotentialFrame(frame)
+        ? PRIMITIVE_ADVERBIAL_INPUTS.get(frame.primitiveAdverbialSourceFrame) : undefined,
     isClassicalNahuatlPrimitiveAdverbialPotentialFrame:frame=>
       isClassicalNahuatlAdverbialPotentialFrame(frame)
       && frame.sourceInputMode === "owner-issued-primitive-adverbial-predicate-source",
-    resolveClassicalNahuatlAdverbialPotential:
-      source => resolveClassicalNahuatlAdverbialPotential(
-        source,
-        target,
-      ),
+    resolveClassicalNahuatlAdverbialPotential(source) {
+      const potential = resolveClassicalNahuatlAdverbialPotential(source, target);
+      if (potential.authorizationStatus === "authorized") {
+        recordPortableSource(potential, "nnc:resolved-adverbial-source", [source]);
+      }
+      return potential;
+    },
     resolveClassicalNahuatlAdverbialExactSource:
       source => resolveClassicalNahuatlAdverbialExactSource(
         source,

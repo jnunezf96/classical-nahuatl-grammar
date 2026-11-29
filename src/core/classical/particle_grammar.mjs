@@ -1,3 +1,4 @@
+import {recordPortableSource} from '../../application/classical/portable_build_request.mjs';
 // Canonical modern ESM module.
 
 export function createClassicalNahuatlParticlesApi(
@@ -25,6 +26,7 @@ export function createClassicalNahuatlParticlesApi(
       "l3-cuix": "cuix",
       "l3-tla": "tla",
       "l3-ma": "ma",
+      "l50-in-ma": "in-ma",
       "l3-e-vocative": "vocative-e",
       "l3-in": "in",
       "l3-mah": "mah",
@@ -36,12 +38,31 @@ export function createClassicalNahuatlParticlesApi(
       "l50-in-tla-nel": "in-tla-nel",
       "l50-in-ma-nel": "in-ma-nel",
       "l50-ma-nel": "ma-nel",
+      "l50-ma-nel-zan": "ma-nel-zan",
+      "l50-ma-zan-nel": "ma-zan-nel",
+      "l50-ma-nel-za": "ma-nel-za",
+      "l50-ma-za-nel": "ma-za-nel",
+      "l50-ma-tel-za": "ma-tel-za",
+      "l50-ma-tel-za-yeh": "ma-tel-za-yeh",
       "l3-in-tla-ca": "in-tla",
       "l3-ma-zo": "ma-zo",
       "l3-ma-zo-tel": "ma-zo-tel",
       "l58-mah-ca": "mah-ca",
       "l58-quemah": "frozen-quemah",
       "l58-quemahca": "frozen-quemahca",
+      "l58-nicca": "greeting-interjection",
+      "l58-niltze": "vocative-greeting",
+      "l58-nopohtze": "vocative-greeting",
+      "l58-netle": "vocative-greeting",
+      "l58-tahui": "greeting-interjection",
+      "l58-ayo": "greeting-interjection",
+      "l58-yeccue": "vocative-greeting",
+      "l58-ane": "vocative-greeting",
+      "l58-tocne": "vocative-greeting",
+      "l58-nocne": "vocative-greeting",
+      "l58-tlacah-ceh": "closed-surprise-exclamation",
+      "l58-tlacah-zo": "open-surprise-exclamation",
+      "l58-tlacah-zo-eh": "closed-surprise-exclamation",
       "l58-oc-eh": "haste-collocation",
       "l58-tia-oc-eh": "haste-collocation",
       "l58-ma-oc-eh": "haste-collocation",
@@ -59,6 +80,56 @@ export function createClassicalNahuatlParticlesApi(
     // Andrews §3.4/§50.7–8 supply these dependent-clause uses. These are lexical
     // Source facts, not a permission inferred from a gloss or written prefix.
     const CLASSICAL_NAHUATL_PARTICLE_RELATIONAL_USES_BY_ID = Object.freeze({
+      "l50-in-ma": Object.freeze({
+        relation: "purpose", relationProfile: "",
+        hostRole: "adjoined", markerRole: "marker", degree: "nonadverbialized",
+        selectedExternalUse: "dependent-clause-introduction", sourceSection: "50.6.2",
+      }),
+      "l50-in-tla-nel": Object.freeze({
+        relation: "concession", relationProfile: "in-tla-nel",
+        hostRole: "adjoined", markerRole: "marker", degree: "nonadverbialized",
+        selectedExternalUse: "dependent-clause-introduction", sourceSection: "50.8",
+      }),
+      "l50-in-ma-nel": Object.freeze({
+        relation: "concession", relationProfile: "in-ma-nel",
+        hostRole: "adjoined", markerRole: "marker", degree: "nonadverbialized",
+        selectedExternalUse: "dependent-clause-introduction", sourceSection: "50.8",
+      }),
+      "l50-ma-nel": Object.freeze({
+        relation: "concession", relationProfile: "in-ma-nel",
+        hostRole: "adjoined", markerRole: "marker", degree: "nonadverbialized",
+        selectedExternalUse: "dependent-clause-introduction", sourceSection: "50.8",
+      }),
+      "l50-ma-nel-zan": Object.freeze({
+        relation: "concession", relationProfile: "at-least",
+        hostRole: "adjoined", markerRole: "marker", degree: "nonadverbialized",
+        selectedExternalUse: "dependent-clause-introduction", sourceSection: "50.8",
+      }),
+      "l50-ma-zan-nel": Object.freeze({
+        relation: "concession", relationProfile: "at-least",
+        hostRole: "adjoined", markerRole: "marker", degree: "nonadverbialized",
+        selectedExternalUse: "dependent-clause-introduction", sourceSection: "50.8",
+      }),
+      "l50-ma-nel-za": Object.freeze({
+        relation: "concession", relationProfile: "at-least",
+        hostRole: "adjoined", markerRole: "marker", degree: "nonadverbialized",
+        selectedExternalUse: "dependent-clause-introduction", sourceSection: "50.8",
+      }),
+      "l50-ma-za-nel": Object.freeze({
+        relation: "concession", relationProfile: "at-least",
+        hostRole: "adjoined", markerRole: "marker", degree: "nonadverbialized",
+        selectedExternalUse: "dependent-clause-introduction", sourceSection: "50.8",
+      }),
+      "l50-ma-tel-za": Object.freeze({
+        relation: "concession", relationProfile: "at-least",
+        hostRole: "adjoined", markerRole: "marker", degree: "nonadverbialized",
+        selectedExternalUse: "dependent-clause-introduction", sourceSection: "50.8",
+      }),
+      "l50-ma-tel-za-yeh": Object.freeze({
+        relation: "concession", relationProfile: "at-least",
+        hostRole: "adjoined", markerRole: "marker", degree: "nonadverbialized",
+        selectedExternalUse: "dependent-clause-introduction", sourceSection: "50.8",
+      }),
       "l3-in-tla-zan": Object.freeze({
         relation: "condition", relationProfile: "",
         hostRole: "adjoined", markerRole: "marker", degree: "nonadverbialized",
@@ -120,6 +191,7 @@ export function createClassicalNahuatlParticlesApi(
       "l3-ayoc": Object.freeze(["ah#", "yoc"]),
       "l3-aoc": Object.freeze(["ah#", "oc"]),
       "l3-ma-caoc": Object.freeze(["mā", "ca#", "oc"]),
+      "l3-ma-cayoc": Object.freeze(["mā", "cay#", "oc"]),
       "l3-ahno": Object.freeze(["ah#", "nō"]),
       "l3-ma-cano": Object.freeze(["mā", "ca#", "nō"]),
       "l3-in-tla-ca": Object.freeze(["in", "tlā", "ca#"]),
@@ -590,6 +662,7 @@ l3-ahoc|ahoc|negation|floating|3.3
 l3-ayoc|ayoc|negation|floating|3.3
 l3-aoc|aoc|negation|floating|3.3
 l3-ma-caoc|mā caoc|negation|collocation-sequence|3.3
+l3-ma-cayoc|mā cayoc|negation|collocation-sequence|3.3
 l3-ahno|ahnō|negation|floating|3.3
 l3-ma-cano|mā canō|negation|collocation-sequence|3.3
 l3-in-tla|in tlā|collocation|collocation-sequence|3.4
@@ -630,12 +703,37 @@ l3-ca-no-zo|ca no zo|collocation|collocation-sequence|3.5
 l3-otzin|ōtzin|honorificized|floating|3.5
 l3-auhtzin|āuhtzin|honorificized|floating|3.5
 l3-ca-no-zotzin|ca no zotzin|honorificized|collocation-sequence|3.5
+l50-in-ma|in mā|collocation|clause-initial|50.6.2
 l50-in-tla-nel|in tlā nel|collocation|clause-initial|50.8
 l50-in-ma-nel|in mā nel|collocation|clause-initial|50.8
 l50-ma-nel|mā nel|collocation|clause-initial|50.8
+l50-ma-nel-zan|mā nel zan|collocation|clause-initial|50.8
+l50-ma-zan-nel|mā zan nel|collocation|clause-initial|50.8
+l50-ma-nel-za|mā nel zā|collocation|clause-initial|50.8
+l50-ma-za-nel|mā zā nel|collocation|clause-initial|50.8
+l50-ma-tel-za|mā tēl zā|collocation|clause-initial|50.8
+l50-ma-tel-za-yeh|mā tēl zā yeh|collocation|clause-initial|50.8
 l58-mah-ca|mah ca#|adjunctor|bound-to-following|58.4
+l58-mah-camo|mah camō|adjunctor|bound-to-following|58.4
+l3-camo|camō|collocation|collocation-sequence|58.4
+l3-niman|niman|adverbial|floating|58.4
 l58-quemah|quēmah|collocation|independent-utterance|58.4
 l58-quemahca|quemahca|collocation|independent-utterance|58.4
+l58-ah|ah|interjection|independent-utterance|58.3
+l58-tlacuah|tlacuah|interjection|independent-utterance|58.3
+l58-nicca|nicca|interjection|independent-utterance|58.3
+l58-niltze|niltze|interjection|independent-utterance|58.3
+l58-nopohtze|nopohtze|interjection|independent-utterance|58.3
+l58-netle|netle|interjection|independent-utterance|58.3
+l58-tahui|tahui|interjection|independent-utterance|58.3
+l58-ayo|ayo|interjection|independent-utterance|58.3
+l58-yeccue|yeccue|interjection|independent-utterance|58.3
+l58-ane|ane|interjection|independent-utterance|58.3
+l58-tocne|tocne|interjection|independent-utterance|58.3
+l58-nocne|nocne|interjection|independent-utterance|58.3
+l58-tlacah-ceh|tlacah ceh|collocation|independent-utterance|58.3
+l58-tlacah-zo|tlacah zo|collocation|independent-utterance|58.3
+l58-tlacah-zo-eh|tlacah zo eh|collocation|independent-utterance|58.3
 l58-oc-eh|oc eh|collocation|independent-utterance|58.3
 l58-tia-oc-eh|tiā oc eh|collocation|independent-utterance|58.3
 l58-ma-oc-eh|mā oc eh|collocation|independent-utterance|58.3
@@ -647,6 +745,7 @@ l58-ma-cuel-eh|mā cuēl eh|collocation|independent-utterance|58.3
 l58-ma-cuel-ehhuatl|mā cuēl ehhuātl|collocation|independent-utterance|58.3
 l58-ma-ye-cuel|mā ye cuēl|collocation|independent-utterance|58.3
 l58-ma-ye-cuel-eh|mā ye cuēl eh|collocation|independent-utterance|58.3
+l58-ma-ye-cuel-yehhuatl|mā ye cuēl yehhuātl|collocation|independent-utterance|58.3
 l58-tia-ye-cuel|tiā ye cuēl|collocation|independent-utterance|58.3
 l58-tia-ye-cuel-eh|tiā ye cuēl eh|collocation|independent-utterance|58.3
 `.trim().split("\n").map(row => Object.freeze(row.split("|"))));
@@ -706,6 +805,7 @@ l3-ahoc|no longer; not any more; not another|negativized particle
 l3-ayoc|no longer; not any more; not another|variant of ahoc
 l3-aoc|no longer; not any more; not another|variant of ahoc
 l3-ma-caoc|if only no longer|ca may surface as cay before a vowel in some texts
+l3-ma-cayoc|if only no longer|documentary variant of mā caoc with pre-vowel cay#
 l3-ahno|not also; neither; not either; nor|negativized particle
 l3-ma-cano|if only not also; if only neither|fixed negative collocation
 l3-in-tla|if|optional initial adjunctor collocation
@@ -747,8 +847,15 @@ l3-otzin|behold|honorificized single particle
 l3-auhtzin|good; good|honorificized single particle
 l3-ca-no-zotzin|thus it is|honorificizes the entire collocation through its final member
 l50-in-tla-nel|if in truth; even if|concessive introductory collocation
+l50-in-ma|in order that; lest|adjunctor plus mā; purpose with optative or admonitive VNC
 l50-in-ma-nel|although; although in fact|concessive collocation with usual adjunctor in
 l50-ma-nel|although; although in fact|concessive collocation without optional adjunctor in
+l50-ma-nel-zan|although it may be only; at least|restrictive concession; unconditioned only
+l50-ma-zan-nel|although it may be only; at least|restrictive concession; unconditioned only
+l50-ma-nel-za|although it may be only; at least|restrictive concession; formerly more, now only
+l50-ma-za-nel|although it may be only; at least|restrictive concession; formerly more, now only
+l50-ma-tel-za|although it may be only; at least|restrictive concession; formerly more, now only
+l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; formerly more, now only; intensified by yeh
 `.trim().split("\n").map(row => Object.freeze(row.split("|"))));
     const CLASSICAL_NAHUATL_PARTICLE_LEXICAL_FACTS_BY_ID =
       Object.freeze(Object.fromEntries(
@@ -1056,6 +1163,15 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         && frame.userSelectableRestriction === false
         && Object.isFrozen(frame));
     }
+    const negativeSentenceKinds=Object.freeze(["statement", "question", "exclamation", "wish", "command", "admonition"]);
+    function particleChoiceField(choiceId,values,authoredValue,selectedValue,options={}) {
+      return freezeClassicalNahuatlLesson3ParticleResult({choiceId,inputKind:"enum",requestPath:[choiceId],authoredValue,selectedValue,
+        applicable:true,editable:true,options:values.map(value=>typeof value==="object"?value:{optionId:value,availabilityStatus:"available"}),...options});
+    }
+    function particleChoiceProjection(fields) {
+      return Object.freeze(Object.fromEntries([...new Set(["sentenceKind","adverbialId","honorificized","speakerGender",...Object.keys(fields)])].map(key=>
+        [key,fields[key] || particleChoiceField(key,[],undefined,undefined,{applicable:false,editable:false})])));
+    }
     function selectClassicalNahuatlNegativeParticleFrame(request = {}) {
       const allowedKeys = new Set([
         "polarity",
@@ -1089,6 +1205,7 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         ? precedingParticleResultFrame.particleId
         : requestedPrecedingParticleId;
       const sentenceKind = String(request?.sentenceKind || "statement").trim();
+      const sentenceKindAllowed=negativeSentenceKinds.includes(sentenceKind);
       const caAfterMah = precedingParticleId === "l3-mah";
       const caAfterWishOrCommandParticle = ["l3-ma", "l3-tla"]
         .includes(precedingParticleId)
@@ -1107,6 +1224,7 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         selectedParticleId
       );
       const particleResultFrame = unexpectedKey
+        || !sentenceKindAllowed
         || precedingParticleInputsConflict
         || !precedingParticleResultAuthorized
         || polarity !== "negative"
@@ -1115,6 +1233,7 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
           ? { precedingParticleSourceFrame: precedingSourceFrame }
           : {}, negativeParticleSelectionCapability);
       const authorized = !unexpectedKey
+        && sentenceKindAllowed
         && !precedingParticleInputsConflict
         && precedingParticleResultAuthorized
         && polarity === "negative"
@@ -1127,6 +1246,8 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
           ? ""
           : unexpectedKey
             ? `classical-negative-particle-option-forbidden:${unexpectedKey}`
+            : !sentenceKindAllowed
+              ? "classical-negative-particle-sentence-kind-not-offered"
             : precedingParticleInputsConflict
               ? "classical-negative-particle-preceding-result-and-id-are-mutually-exclusive"
               : !precedingParticleResultAuthorized
@@ -1138,6 +1259,8 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         polarity,
         precedingParticleId,
         sentenceKind,
+        choiceOptionProjection:particleChoiceProjection({sentenceKind:particleChoiceField("sentenceKind",
+          !unexpectedKey && !precedingParticleInputsConflict && precedingParticleResultAuthorized ? negativeSentenceKinds : [],request.sentenceKind,sentenceKind)}),
         selectedParticleId: authorized ? selectedParticleId : "",
         selectionRule: caAfterMah
           ? "ca-after-mah"
@@ -1160,6 +1283,7 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         callerSuppliedSurfaceAuthority: false,
         callerSuppliedFormulaAuthority: false
       });
+      if (authorized) recordPortableSource(frame, "particle:negative-selection-source", [request]);
       issuedNegativeParticleSelectionFrames.set(frame, Object.freeze({
         authorized,
         sourceFrame: frame.sourceFrame,
@@ -1193,6 +1317,41 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         && frame.callerSuppliedSurfaceAuthority === false
         && frame.callerSuppliedFormulaAuthority === false
         && Object.isFrozen(frame));
+    }
+    // §3.3: join only an authenticated contextual selection and a genuine
+    // following particle whose typed sequence is licensed by the inventory.
+    function buildClassicalNahuatlNegativeParticleAttachment(request = {}) {
+      const selection = request.negativeSelectionFrame;
+      const following = request.followingParticleResultFrame;
+      const valid = Reflect.ownKeys(request).every(key =>
+        ["negativeSelectionFrame", "followingParticleResultFrame"].includes(key))
+        && isClassicalNahuatlNegativeParticleSelectionFrame(selection)
+        && selection.authorizationStatus === "authorized"
+        && isClassicalNahuatlParticleResultFrame(selection.precedingParticleResultFrame)
+        && isClassicalNahuatlParticleResultFrame(following)
+        && !following.negativeSelectionFrame;
+      const segments = valid ? [
+        ...selection.precedingParticleResultFrame.formulaSegments,
+        ...selection.particleResultFrame.formulaSegments,
+        ...following.formulaSegments
+      ] : [];
+      const matches = valid ? getClassicalNahuatlParticleSourceEntries().filter(entry =>
+        entry.curriculumCoordinate === "3.3"
+        && entry.formulaSegments.length === segments.length
+        && entry.formulaSegments.every((segment, index) => segment === segments[index])) : [];
+      if (matches.length !== 1) return Object.freeze({
+        kind: "classical-nahuatl-particle-result-frame", authorizationStatus: "blocked",
+        blockReason: "classical-negative-attachment-authentic-context-and-licensed-following-particle-required"
+      });
+      const lexical = buildClassicalNahuatlParticleResultFrame(
+        buildClassicalNahuatlParticleSourceFrame(matches[0].id));
+      if (!isClassicalNahuatlParticleResultFrame(lexical)) return lexical;
+      const result = Object.freeze({...lexical, negativeSelectionFrame: selection,
+        followingParticleResultFrame: following});
+      issuedParticleResultFrames.set(result, Object.freeze({
+        ...issuedParticleResultFrames.get(lexical), negativeSelectionFrame: selection,
+        followingParticleResultFrame: following}));
+      return result;
     }
     function freezeClassicalNahuatlLesson3ParticleResult(value, seen = new Set()) {
       if (!value || typeof value !== "object" || Object.isFrozen(value) || seen.has(value)) {
@@ -1337,6 +1496,7 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         sourceFrame,
         Object.freeze({ particleId, constituents })
       );
+      recordPortableSource(sourceFrame, 'particle:source', [requested]);
       return sourceFrame;
     }
     function isClassicalNahuatlParticleSourceFrame(frame = null) {
@@ -1946,6 +2106,7 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         issued,
         Object.freeze({
           sourceFrame,
+          reloadOptions: Object.freeze({...options}),
           authorizationStatus: "authorized",
           formulaRecord: issued.formulaRecord,
           formulaRealizationRecord: issued.formulaRealizationRecord,
@@ -1960,7 +2121,15 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
           surface: writtenSurface
         })
       );
+      if (internalCapability === null) {
+        recordPortableSource(issued, "particle:internal-result", [sourceFrame, options]);
+      }
       return issued;
+    }
+    function getClassicalNahuatlParticleReloadInputs(frame = null) {
+      return isClassicalNahuatlParticleResultFrame(frame) && !frame.negativeSelectionFrame
+        ? Object.freeze({sourceFrame: frame.sourceFrame,
+          options: issuedParticleResultFrames.get(frame).reloadOptions}) : null;
     }
     function isClassicalNahuatlParticleResultFrame(frame = null) {
       const receipt = frame && typeof frame === "object"
@@ -1974,6 +2143,8 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         && frame.version === CLASSICAL_NAHUATL_LESSON3_PARTICLES_VERSION
         && frame.authorizationStatus === receipt.authorizationStatus
         && frame.sourceFrame === receipt.sourceFrame
+        && frame.negativeSelectionFrame === receipt.negativeSelectionFrame
+        && frame.followingParticleResultFrame === receipt.followingParticleResultFrame
         && frame.formulaProjection === receipt.formulaProjection
         && frame.writtenProjection === receipt.writtenProjection
         && frame.contextualRealizationFrame
@@ -2529,11 +2700,16 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
       return runtimeTarget.isClassicalNahuatlRelationalResult?.(frame) === true
         && frame.sourceFrame?.subjectMode === "adverbialized";
     }
-    function isClassicalParticleGentilicNncHost(frame = null) {
+    function isClassicalParticleGentilicNncHost(frame = null, marker = null) {
       const runtimeTarget = getClassicalNahuatlParticleRuntimeTarget();
-      return runtimeTarget.isPlaceGentilicNncFrame?.(frame) === true
-        && runtimeTarget.isClassicalNahuatlNncSlotFrame?.(
-          frame.agreementFrame?.typedSlotFrame) === true;
+      if (runtimeTarget.isPlaceGentilicNncFrame?.(frame) !== true) return false;
+      if (runtimeTarget.isClassicalNahuatlNncSlotFrame?.(frame.agreementFrame?.typedSlotFrame) === true) {
+        return true;
+      }
+      return isClassicalNahuatlParticleResultFrame(marker) && marker.particleId === "l3-in"
+        && frame.constructionKind === "place-name" && frame.formationFrame?.formation === "co"
+        && frame.finiteFrame?.subjectReference === "unique-socially-designated-place"
+        && runtimeTarget.isClassicalNahuatlNncSlotFrame?.(frame.finiteFrame.typedSlotFrame) === true;
     }
     function isClassicalParticleSupplementedHost(frame = null) {
       const runtimeTarget = getClassicalNahuatlParticleRuntimeTarget();
@@ -2616,7 +2792,7 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
           tense: ""
         };
       }
-      if (isClassicalParticleGentilicNncHost(suppliedNuclearResult)) {
+      if (isClassicalParticleGentilicNncHost(suppliedNuclearResult, options.particleResultFrame)) {
         return {
           authorizationStatus: "authorized", blockReason: "",
           nuclearClauseKind: "nnc",
@@ -2629,6 +2805,24 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
           canonicalInputKind: "issued-place-gentilic-nnc-result",
           canonicalInputFrame: suppliedNuclearResult,
           tense: ""
+        };
+      }
+      if (options.particleResultFrame?.particleId === "l3-ca"
+        && isClassicalNahuatlParticleResultFrame(options.particleResultFrame)
+        && runtimeTarget.isClassicalNahuatlClauseConjunctionResultFrame?.(suppliedNuclearResult) === true
+        && suppliedNuclearResult.sharedPossessor) {
+        const surface = suppliedNuclearResult.surfaceRealization;
+        const formula = suppliedNuclearResult.formulaRealization;
+        return {
+          authorizationStatus: "authorized", blockReason: "",
+          nuclearClauseKind: "nnc", nuclearFormula: formula, nuclearSurface: surface,
+          sentenceFormula: formula, sentenceSurface: surface,
+          sentenceFormulaInitialCapitalization: "preserve",
+          sentenceSurfaceInitialCapitalization: "syntactic-sentence-initial",
+          sentenceBoundaryPunctuation: ".",
+          canonicalInputKind: "issued-shared-possessor-conjunction-result",
+          canonicalInputFrame: suppliedNuclearResult,
+          tense: "",
         };
       }
       if (isClassicalParticleAdverbialCompositionHost(suppliedNuclearResult)) {
@@ -2784,7 +2978,8 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
       const recognized = [
         "sentence:adverbial-adjunction",
         "sentence:particle-adjunction",
-        "particle:negative-selection"
+        "particle:negative-selection",
+        "particle:negative-attachment"
       ].includes(normalizedOperationId);
       const runtimeTarget = getClassicalNahuatlParticleRuntimeTarget();
       const exactParticleResult = isClassicalNahuatlParticleResultFrame(
@@ -2807,7 +3002,10 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
           currentResult
         )
       ) ? currentResult : null;
-      const exactHostClause = (isClassicalParticleAdverbialCompositionHost(currentResult) ? currentResult : null)
+      const exactHostClause = (normalizedOperationId === "particle:negative-attachment"
+        && isClassicalNahuatlNegativeParticleSelectionFrame(currentResult)
+        && currentResult.authorizationStatus === "authorized" ? currentResult : null)
+        || (isClassicalParticleAdverbialCompositionHost(currentResult) ? currentResult : null)
         || (getClassicalParticleAttestedAdjectivalNncHostProjection(currentResult) ? currentResult : null)
         || (getClassicalParticleAdjectivalNncHostProjection(currentResult) ? currentResult : null)
         || exactSentenceLayer
@@ -2832,7 +3030,14 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
       let requiredChoiceIds = [];
       let requiredResultRoles = [];
       let accepted = false;
-      if (normalizedOperationId === "sentence:adverbial-adjunction") {
+      if (normalizedOperationId === "particle:negative-attachment") {
+        if (isClassicalNahuatlNegativeParticleSelectionFrame(exactHostClause)) {
+          inputRole = "host-clause"; requiredResultRoles = ["particle-adjunct"]; accepted = true;
+        } else if (exactParticleResult && particleEntry?.formulaSegments?.length === 1
+          && particleEntry.placement?.scope !== "bound-to-following") {
+          inputRole = "particle-adjunct"; requiredResultRoles = ["host-clause"]; accepted = true;
+        }
+      } else if (normalizedOperationId === "sentence:adverbial-adjunction") {
         if (exactHostClause) {
           inputRole = exactSentenceLayer
             ? "consumed-sentence"
@@ -2883,6 +3088,12 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         inputRole,
         bindingIds: Object.freeze(accepted ? [inputRole] : []),
         requiredChoiceIds: Object.freeze(requiredChoiceIds),
+        // §3.3: ca# follows mā/tlā only in wishes or commands; admonition
+        // retains ah#. These are context choices, not punctuation variants.
+        sentenceKindOptions: Object.freeze(accepted
+          && normalizedOperationId === "particle:negative-selection"
+          ? negativeSentenceKinds
+          : []),
         requiredResultRoles: Object.freeze(requiredResultRoles),
         ownerChoicesRequired: Boolean(
           requiredChoiceIds.length || requiredResultRoles.length
@@ -3141,6 +3352,14 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         kind: "classical-nahuatl-sentence-adverbial-layer-frame",
         version: CLASSICAL_NAHUATL_LESSON3_PARTICLES_VERSION,
         requestedAdverbialId,
+        choiceOptionProjection:particleChoiceProjection({adverbialId:particleChoiceField("adverbialId",
+          clauseKindAllowed && !particleInputsConflict && inputParticleResultAuthorized && !unexpectedOptionKey
+            ? inputParticleResultSupplied ? selectedEntry ? [requestedAdverbialId] : []
+              : [{optionId:"",label:"none",availabilityStatus:"available"},...getClassicalNahuatlSentenceAdverbialEntries().map(entry=>{
+                  const availability=getClassicalNahuatlSentenceAdverbialAvailability(entry.id,tense);
+                  return {optionId:entry.id,label:entry.displayForm || entry.sourceForm || entry.id,
+                    availabilityStatus:availability.ready?"available":"incompatible",blockReason:availability.blockReason};
+                })] : [],particleSourceFrame?.particleId,requestedAdverbialId,{editable:!inputParticleResultSupplied,required:false})}),
         adverbialOmitted,
         active: !adverbialOmitted,
         authorizationStatus: authorized ? "authorized" : blocked ? "blocked" : "inactive",
@@ -3257,6 +3476,74 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
       }
       return null;
     }
+    function getSentenceParticleEntryGuard(entry,canonicalInput,honorificized=false) {
+      const specializedSentenceControlOwnsEntry=CLASSICAL_NAHUATL_SPECIALIZED_SENTENCE_PARTICLE_IDS.includes(entry?.id);
+      const placementAuthorized=["clause-initial","independent-utterance","collocation-sequence","floating"].includes(entry?.placement?.scope);
+      const baseEntry=!specializedSentenceControlOwnsEntry&&placementAuthorized?findClassicalNahuatlSentenceParticleEntry(entry?.id):null;
+      const conjunctionRouteRequired=entry?.functionScope==="conjunctor";
+      const wishCarrierProfile=getClassicalNahuatlParticleWishCarrierProfile(entry);
+      const sentenceFrame=canonicalInput.canonicalInputKind==="classical-nahuatl-vnc-sentence-result-frame"?canonicalInput.canonicalInputFrame.sentenceSurfaceFrame:null;
+      const particles=sentenceFrame?.sentenceParticles||[];
+      const wishCarrierLicensed=!wishCarrierProfile||Boolean(canonicalInput.authorizationStatus==="authorized"
+        && sentenceFrame?.mood==="optative" && sentenceFrame.lesson9SentenceType==="wish-sentence"
+        && sentenceFrame.introductoryParticle==="mā" && particles.filter(x=>x==="mā").length===1
+        && particles.every(x=>["mā","ō#"].includes(x)) && sentenceFrame.lesson9NegativeRequested===false
+        && sentenceFrame.negativePrefixOutsideVnc===false && !honorificized);
+      return {baseEntry,specializedSentenceControlOwnsEntry,placementAuthorized,conjunctionRouteRequired,wishCarrierProfile,wishCarrierLicensed};
+    }
+    function canOmitTemporalParticleDependentClause(host) {
+      const source = host?.sourceFrame;
+      return isClassicalParticleRelationalHost(host)
+        && source.stemId === "c-means-purpose-reason-time"
+        && (!source.relationalFunction || source.relationalFunction === "time")
+        && source.sentencePosition === "initial"
+        && !source.negative
+        && !source.adjunctorIn
+        && !source.dependentClausePresent;
+    }
+
+    function projectOmittedTemporalParticleClause(host, particle) {
+      if (!canOmitTemporalParticleDependentClause(host)
+        || !isClassicalNahuatlParticleResultFrame(particle) || particle.particleId !== "l3-ach") return null;
+      const source = host.sourceFrame;
+      const runtime = getClassicalNahuatlParticleRuntimeTarget();
+      const relational = runtime.requestClassicalRelationalNncResult?.({
+        nounstem: {
+          kind: "classical-nahuatl-nnc-nounstem-request",
+          stemId: source.stemId,
+          formation: "option-one",
+          operation: "relational-nnc",
+          sourceKind: "possessor",
+          sourceFormation: "plain-nounstem",
+          sourceMode: "whole-stem",
+          sourceStem: "c",
+          sourceMatrixStem: "c",
+          relationalFunction: "time",
+        },
+        state: source.state,
+        possessorId: source.possessorId,
+        subjectMode: source.subjectMode,
+        subjectId: source.subjectId,
+        sentencePosition: source.sentencePosition,
+        adjunctorIn: true,
+        dependentClausePresent: false,
+      });
+      if (runtime.isClassicalNahuatlRelationalResult?.(relational) !== true
+        || relational.contextualFacts?.fusedAdjunctorSurfaceAllowed !== true) return null;
+      const adjunctor = buildClassicalNahuatlParticleResultFrame(buildClassicalNahuatlParticleSourceFrame("l3-in"));
+      if (!isClassicalNahuatlParticleResultFrame(adjunctor)) return null;
+      return Object.freeze({
+        kind: "classical-nahuatl-absent-adjunct-particle-projection",
+        exactAchResult: particle,
+        exactOriginalHost: host,
+        exactRelationalResult: relational,
+        exactAdjunctorResult: adjunctor,
+        adjunctPresent: false,
+        participantContact: "none",
+        callerSuppliedAuthorityAccepted: false,
+      });
+    }
+
     function buildClassicalNahuatlSentenceParticleLayerFrame(options = {}) {
       if (!options || typeof options !== "object") {
         options = {};
@@ -3269,6 +3556,13 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         "honorificized",
         "speakerGender"
       ]);
+      const omissionAvailable = !options.particleSourceFrame && !options.consumedSentenceFrame
+        && options.honorificized !== true && canOmitTemporalParticleDependentClause(options.nuclearResultFrame)
+        && isClassicalNahuatlParticleResultFrame(options.particleResultFrame)
+        && options.particleResultFrame.particleId === "l3-ach";
+      const omittedClause = options.omitDependentClause === true && omissionAvailable
+        ? projectOmittedTemporalParticleClause(options.nuclearResultFrame, options.particleResultFrame) : null;
+      if (omittedClause) allowedOptionKeys.add("omitDependentClause");
       const unexpectedOptionKey = Reflect.ownKeys(options)
         .map(String)
         .find(key => !allowedOptionKeys.has(key));
@@ -3337,23 +3631,18 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         ? null
         : getClassicalNahuatlParticleSourceEntries()
           .find(entry => entry.id === requestedParticleId) || null;
-      const specializedSentenceControlOwnsEntry = CLASSICAL_NAHUATL_SPECIALIZED_SENTENCE_PARTICLE_IDS.includes(inventoryEntry?.id);
-      const placementAuthorized = [
-        "clause-initial",
-        "independent-utterance",
-        "collocation-sequence",
-        "floating"
-      ].includes(inventoryEntry?.placement?.scope);
-      const baseSelectedEntry = !specializedSentenceControlOwnsEntry && placementAuthorized
-        ? findClassicalNahuatlSentenceParticleEntry(requestedParticleId)
-        : null;
+      const lexicalGuard=getSentenceParticleEntryGuard(inventoryEntry,canonicalInput,honorificizedRequested);
+      const {specializedSentenceControlOwnsEntry,placementAuthorized}=lexicalGuard;
+      const baseSelectedEntry=lexicalGuard.baseEntry;
       const honorificizedEntryId = honorificizedRequested ? CLASSICAL_NAHUATL_SENTENCE_PARTICLE_HONORIFIC_IDS[baseSelectedEntry?.id] || "" : "";
-      const honorificSourceFrame = honorificizedRequested && baseSelectedEntry
+      const honorificCandidateId=CLASSICAL_NAHUATL_SENTENCE_PARTICLE_HONORIFIC_IDS[baseSelectedEntry?.id] || "";
+      const honorificCandidateSourceFrame = baseSelectedEntry
         ? buildClassicalNahuatlParticleHonorificSourceFrame({
-            ...(honorificizedEntryId ? { targetId: honorificizedEntryId }
+            ...(honorificCandidateId ? { targetId: honorificCandidateId }
               : { particleSourceFrame })
           })
         : null;
+      const honorificSourceFrame=honorificizedRequested?honorificCandidateSourceFrame:null;
       const particleResultFrame = honorificSourceFrame
         ? evaluateClassicalNahuatlParticleHonorificFormation(
             honorificSourceFrame
@@ -3393,24 +3682,12 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         === "independent-utterance";
       // A conjunctor needs the clause owner's signed relation and conjuncts.
       // Its lexical particle Result alone cannot authorize a prefix layer.
-      const conjunctionRouteRequired = syntacticEntry?.functionScope === "conjunctor";
+      const {conjunctionRouteRequired,wishCarrierProfile,wishCarrierLicensed}=getSentenceParticleEntryGuard(syntacticEntry,canonicalInput,honorificizedRequested);
       const independentUtterance = false;
       const sentenceFrame = canonicalInput.canonicalInputKind
           === "classical-nahuatl-vnc-sentence-result-frame"
         ? canonicalInput.canonicalInputFrame.sentenceSurfaceFrame : null;
-      const wishCarrierProfile = getClassicalNahuatlParticleWishCarrierProfile(syntacticEntry);
       const wishParticles = sentenceFrame?.sentenceParticles || [];
-      const wishCarrierLicensed = !wishCarrierProfile || Boolean(
-        canonicalInput.authorizationStatus === "authorized"
-        && sentenceFrame?.mood === "optative"
-        && sentenceFrame.lesson9SentenceType === "wish-sentence"
-        && sentenceFrame.introductoryParticle === "mā"
-        && wishParticles.filter(particle => particle === "mā").length === 1
-        && wishParticles.every(particle => ["mā", "ō#"].includes(particle))
-        && sentenceFrame.lesson9NegativeRequested === false
-        && sentenceFrame.negativePrefixOutsideVnc === false
-        && !honorificizedRequested
-      );
       const authorized = !particleOmitted
         && !unexpectedOptionKey
         && !authorityPath
@@ -3502,7 +3779,9 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
             })
         : null;
       const sentenceFormulaDisplay = authorized
-        ? wishCarrierCompositionFrame
+        ? omittedClause
+          ? `${formulaParticle} ${embeddedSentenceFormula.replace(/[.?!]$/u, "")} + ${omittedClause.exactAdjunctorResult.formula}.`
+          : wishCarrierCompositionFrame
           ? `${formulaParticle} ${runtimeTarget.buildClassicalNahuatlVncSentenceFormulaRealization(residualSentenceSurfaceFrame, nuclearFormula)}`
         : nncWishFrame?.authorizationStatus === "authorized"
           ? nncWishFrame.sentenceFormulaDisplay
@@ -3515,7 +3794,9 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
             : `${formulaParticle} ${embeddedSentenceFormula}`
         : "";
       const sentenceSurfaceDisplay = authorized
-        ? wishCarrierCompositionFrame
+        ? omittedClause
+          ? `${sourceForm.charAt(0).toUpperCase()}${sourceForm.slice(1)} īquin.`
+          : wishCarrierCompositionFrame
           ? `${sourceForm.charAt(0).toUpperCase()}${sourceForm.slice(1)} ${runtimeTarget.buildClassicalNahuatlVncSentenceSurfaceRealization(residualSentenceSurfaceFrame, nuclearSurface, null, {embedded: true})}${sentenceFrame.finalPunctuation || ""}`
         : nncWishFrame?.authorizationStatus === "authorized"
           ? nncWishFrame.sentenceSurface
@@ -3547,6 +3828,20 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         kind: "classical-nahuatl-sentence-particle-layer-frame",
         version: CLASSICAL_NAHUATL_LESSON3_PARTICLES_VERSION,
         requestedParticleId,
+        choiceOptionProjection:particleChoiceProjection({
+          particleId:particleChoiceField("particleId",clauseKindAllowed&&!unexpectedOptionKey
+            ? inputParticleResultSupplied ? inputParticleResultAuthorized?[requestedParticleId]:[]
+              : ["",...getClassicalNahuatlSentenceParticleEntries().filter(entry=>{const guard=getSentenceParticleEntryGuard(entry,canonicalInput,honorificizedRequested);return guard.baseEntry&&!guard.conjunctionRouteRequired&&guard.wishCarrierLicensed;}).map(entry=>({optionId:entry.id,label:entry.sourceForm,availabilityStatus:"available"}))]
+            : [],requestedParticleId,requestedParticleId,{editable:!inputParticleResultSupplied}),
+          honorificized:particleChoiceField("honorificized",
+            particleSourceAuthorized && inputParticleResultAuthorized && !particleInputsConflict && !unexpectedOptionKey
+              ? honorificCandidateSourceFrame?.authorizationStatus==="authorized" ? [false,true] : [false] : [],
+            options.honorificized,honorificizedRequested,{applicable:honorificCandidateSourceFrame?.authorizationStatus==="authorized" || honorificizedRequested}),
+          omitDependentClause:particleChoiceField("omitDependentClause",omissionAvailable?[false,true]:[],
+            options.omitDependentClause,Boolean(omittedClause),{applicable:omissionAvailable}),
+          speakerGender:particleChoiceField("speakerGender",requiredSpeakerGender?[requiredSpeakerGender]:[],
+            options.speakerGender,speakerGender,{applicable:Boolean(requiredSpeakerGender),editable:Boolean(requiredSpeakerGender)})}),
+        ...(authorized && omittedClause ? {absentAdjunctProjection: omittedClause} : {}),
         contextualNncSentenceFrame,
         wishCarrierCompositionFrame,
         particleOmitted,
@@ -3625,6 +3920,7 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
           ? "particle-attached-to-nucleus-on-right"
           : "separate-before-nucleus",
         gloss: selectedEntry?.gloss || "",
+        tense: canonicalInput.tense || "",
         nuclearClauseKind,
         canonicalInputKind: canonicalInput.canonicalInputKind,
         canonicalInputFrame: authorized ? canonicalInput.canonicalInputFrame : null,
@@ -3673,9 +3969,11 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
         getClassicalNahuatlClauseRelationMarkerOptions,
         getClassicalNahuatlParticleClauseRelationMarkerOptions,
         buildClassicalNahuatlParticleResultFrame,
+        getClassicalNahuatlParticleReloadInputs,
         isClassicalNahuatlParticleResultFrame,
         isClassicalNahuatlParticleStructuralRoleFrame,
         selectClassicalNahuatlNegativeParticleFrame,
+        buildClassicalNahuatlNegativeParticleAttachment,
         isClassicalNahuatlNegativeParticleSelectionFrame,
         buildClassicalNahuatlParticleHonorificSourceFrame,
         isClassicalNahuatlParticleHonorificSourceFrame,
@@ -3779,9 +4077,11 @@ l50-ma-nel|although; although in fact|concessive collocation without optional ad
     api.getClassicalNahuatlClauseRelationMarkerOptions = getClassicalNahuatlClauseRelationMarkerOptions;
     api.getClassicalNahuatlParticleClauseRelationMarkerOptions = getClassicalNahuatlParticleClauseRelationMarkerOptions;
     api.buildClassicalNahuatlParticleResultFrame = buildClassicalNahuatlParticleResultFrame;
+    api.getClassicalNahuatlParticleReloadInputs = getClassicalNahuatlParticleReloadInputs;
     api.isClassicalNahuatlParticleResultFrame = isClassicalNahuatlParticleResultFrame;
     api.isClassicalNahuatlParticleStructuralRoleFrame = isClassicalNahuatlParticleStructuralRoleFrame;
     api.selectClassicalNahuatlNegativeParticleFrame = selectClassicalNahuatlNegativeParticleFrame;
+    api.buildClassicalNahuatlNegativeParticleAttachment = buildClassicalNahuatlNegativeParticleAttachment;
     api.isClassicalNahuatlNegativeParticleSelectionFrame = isClassicalNahuatlNegativeParticleSelectionFrame;
     api.buildClassicalNahuatlParticleHonorificSourceFrame = buildClassicalNahuatlParticleHonorificSourceFrame;
     api.isClassicalNahuatlParticleHonorificSourceFrame = isClassicalNahuatlParticleHonorificSourceFrame;

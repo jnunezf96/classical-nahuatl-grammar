@@ -1,8 +1,16 @@
+import { getTemporalConjunctionWriting } from "../../core/clause/adjunction/conjunction_boundary.mjs";
+import { getFuturePerfectBoundary } from "../../core/clause/adjunction/future_perfect_boundary.mjs";
+import { getKnownShoutingBoundary } from "../../core/clause/adjunction/known_shouting_boundary.mjs";
+import { getMexihcoContentBoundary } from "../../core/clause/adjunction/mexihco_content_boundary.mjs";
+import { licensesNomatiTerminalPeriod } from "../../core/clause/adjunction/nomati_punctuation.mjs";
+import {getAdverbialAdjunctionMarkerProfiles} from "../../core/clause/adjunction/adjunction.mjs?ownerDecision=20261031-2";
+import {buildCurrentChoiceFrame} from './current_choice_frame.mjs';
+import {resolveComparisonChoices, projectComparisonChoiceFrame} from './comparison_choices.mjs?v=20261026-all-comparison-1';
 // Typed application controller for composing already-issued canonical clause
 // results. It owns presentation decisions only; the clause engine remains the
 // sole owner of relation validation, formulas, realization, and surfaces.
 
-import { installClassicalLateValidationOwnersGlobals } from "../../core/classical/late_validation_owner_catalog.mjs?v=20260826-relational-role-340";
+import { installClassicalLateValidationOwnersGlobals } from "../../core/classical/late_validation_owner_catalog.mjs?v=20260826-relational-role-340&andrewsRelease=20261024-1&interfaceRelease=1.2.37&supplementationSession=20261028-1&utteranceProjection=20261028-1&ownerDecision=20261031-2";
 
 const CONTROLLER_KIND = "classical-clause-relation-controller";
 const CONTROLLER_RESULT_KIND = "classical-clause-relation-controller-result";
@@ -38,6 +46,7 @@ const CONJUNCTION_OPERATION_KINDS = Object.freeze([
   "correlative-conjunction",
   "lexical-conjunction",
   "parallel-structure",
+  "sentence-sequence",
 ]);
 const COMPARISON_RELATION = "comparison";
 const SUPPLEMENTATION_RELATIONS = Object.freeze([
@@ -50,6 +59,12 @@ const SUPPLEMENTATION_RELATIONS = Object.freeze([
   "exclamatory-utterance",
   "such-that-adjunction",
 ]);
+// Existing public decision aliases; owner facts remain outside this map.
+const SUPPLEMENTATION_DECISION_KEYS=Object.freeze({
+ "vocative-final-i":"finalIRealization", "rumor-mach":"mach"
+});
+const ADJUNCTION_RELATIONS=Object.freeze(['time','place','duration','manner','intensification','compared-manner','means','consideration','purpose','condition','concession','consequence','proviso','reason']);
+const ADJUNCTION_DECISION_KEYS=Object.freeze({degree:'degree','structure-profile':'structureProfile',order:'order','relation-profile':'relationProfile','marker-profile':'markerProfile','boundary-punctuation':'boundaryPunctuation'});
 const NON_ADJUNCTION_RELATIONS = Object.freeze([
   ADJECTIVAL_MODIFICATION_RELATION,
   ...COMPLEMENT_OPERATION_KINDS,
@@ -95,6 +110,12 @@ const MARKING_VALUES = Object.freeze([
   "in-tla-nel",
   "in-ma-nel",
   "ma-nel",
+  "ma-nel-zan",
+  "ma-zan-nel",
+  "ma-nel-za",
+  "ma-za-nel",
+  "ma-tel-za",
+  "ma-tel-za-yeh",
   "ma-zo",
   "ma-zo-tel",
   "ca",
@@ -110,50 +131,7 @@ const MARKING_VALUES = Object.freeze([
   "vocative-e",
   "particle",
 ]);
-const PROFILE_VALUES_BY_RELATION = Object.freeze({
-  time: Object.freeze([
-    "implicit",
-    "explicit",
-    "corroborating",
-    "iuh-state",
-    "iuhqui",
-    "elliptical",
-    "one-out-of-number",
-  ]),
-  condition: Object.freeze([
-    "open",
-    "hypothetical-present-future",
-    "hypothetical-past",
-  ]),
-  purpose: Object.freeze([
-    "unmarked",
-    "ma-optative",
-    "ma-admonitive-lest",
-    "purposive-vnc",
-    "weak",
-  ]),
-  concession: Object.freeze([
-    "in-tla-nel",
-    "in-ma-nel",
-    "ma-zo",
-    "ma-zo-tel",
-    "at-least",
-  ]),
-});
 const MARKING_VALUES_BY_RELATION = Object.freeze({
-  place: Object.freeze(["in"]),
-  condition: Object.freeze(["tla", "in-tla"]),
-  purpose: Object.freeze(["unmarked", "ma", "in-ma"]),
-  concession: Object.freeze([
-    "in-tla-nel",
-    "in-ma-nel",
-    "ma-nel",
-    "ma-zo",
-    "ma-zo-tel",
-  ]),
-  reason: Object.freeze(["ca"]),
-  consequence: Object.freeze(["in"]),
-  proviso: Object.freeze(["ahzo"]),
   supplementation: Object.freeze(["in", "ca"]),
   "deleted-principal": Object.freeze(["in"]),
   "such-that-adjunction": Object.freeze([
@@ -173,244 +151,11 @@ const MARKING_VALUES_BY_RELATION = Object.freeze({
     "vocative-e",
   ]),
 });
-const COMPLEMENT_SEMANTIC_CATEGORIES = Object.freeze({
-  "object-complement": Object.freeze([
-    "change",
-    "material-composition",
-    "designation",
-    "state",
-  ]),
-  "subject-complement": Object.freeze([
-    "identity",
-    "composition",
-    "state",
-    "passive-object-complement-transform",
-  ]),
-  "adverbial-complement": Object.freeze([
-    "coverage",
-    "beginning",
-    "satisfaction",
-    "daring",
-    "cessation",
-    "tarrying",
-    "relational-lexicalized",
-  ]),
-});
-const COMPLEMENT_ORDERS = Object.freeze([
-  "complement-principal",
-  "principal-complement",
-  "discontinuous",
-]);
-const OBJECT_COMPLEMENT_LINK_KINDS = Object.freeze([
-  "object-subject",
-  "possessor-subject",
-]);
-const OBJECT_COMPLEMENT_DESIGNATION_STRUCTURES = Object.freeze([
-  "ordinary-object-complement",
-  "tla-locative-supplement-plus-place-name",
-  "possessive-name-possessor-complement",
-]);
-const SUBJECT_COMPLEMENT_CONTACT_KINDS = Object.freeze([
-  "subject",
-  "embedded-possessor-cel",
-  "embedded-possessor-el",
-  "preterit-agentive-subject-iyoh",
-]);
-const RELATIONAL_COMPLEMENT_PAIRS = Object.freeze([
-  "te-ca+cahcayahua",
-  "te-pan+teca",
-  "te-tech+chicotlamati",
-  "te-tech-pa+tlaocoya",
-]);
-const CONJUNCTION_COORDINATION_TYPES = Object.freeze([
-  "additive",
-  "alternative",
-  "adversative",
-]);
-const CONJUNCTION_LEVELS = Object.freeze([
-  "principal",
-  "adjoined",
-]);
-const CONJUNCTION_POLARITIES = Object.freeze(["positive", "negative"]);
-const CONJUNCTION_RIGHTWARD_MODIFIERS = Object.freeze({
-  additive: Object.freeze([
-    "none",
-    "no",
-    "oc",
-    "oc-no",
-    "ihuan",
-    "oc-ihuan",
-    "no-ihuan",
-    "oc-no-ihuan",
-    "ahno",
-    "ahmo-no",
-    "no-zo",
-    "no-zo-eh",
-    "ma-no-zo",
-    "ma-no-zo-eh",
-  ]),
-  alternative: Object.freeze([
-    "none",
-    "ahzo",
-    "ahzo-eh",
-    "no-zo",
-    "no-zo-eh",
-    "ma-no-zo",
-    "ma-no-zo-eh",
-    "ahno-zo",
-    "ahno-zo-eh",
-  ]),
-  adversative: Object.freeze([
-    "none",
-    "zan",
-    "tel",
-    "yeceh",
-    "yeh",
-    "neh",
-  ]),
-});
-const CONJUNCTION_SHARED_MODIFIERS = Object.freeze([
-  "none",
-  "ah",
-  "aic",
-]);
-const CONJUNCTION_ADJOINED_FUNCTIONS = Object.freeze([
-  "none",
-  "supplementary-object",
-  "supplementary-subject",
-  "adverbial-adjunct",
-  "adjectival-modifier",
-]);
-const CORRELATION_TYPES = Object.freeze(["standard", "loose"]);
-const CORRELATIVE_PATTERNS = Object.freeze([
-  "ahzo-ahzo",
-  "ahzo-eh-ahzo-eh",
-  "ahzo-ahzo-no",
-  "ahmo-no-ahmo-no",
-  "paired-nncs",
-]);
-const LEXICAL_CONJUNCTION_TYPES = Object.freeze([
-  "lord-and-master",
-  "bread-and-butter",
-]);
-const LEXICAL_ADJUNCTOR_DISTRIBUTIONS = Object.freeze([
-  "none",
-  "in-before-each",
-  "in-before-left-only",
-]);
-const LEXICAL_STATE_REALIZATIONS = Object.freeze([
-  "conjoined-stems",
-  "compound-handoff",
-]);
-const PARALLEL_TYPES = Object.freeze([
-  "rephrasive",
-  "progressive",
-  "combined",
-]);
-const REPHRASE_AXES = Object.freeze([
-  "none",
-  "nonspecific-specific-object",
-  "active-passive",
-  "tense-shift",
-  "incorporated-supplementary-object",
-  "intransitive-reflexive-transitive",
-]);
-const APPOSITIVE_TYPES = Object.freeze([
-  "none",
-  "clarifying",
-  "summarizing",
-]);
-const COMPARISON_CHOICE_VALUES = Object.freeze({
-  sentenceType: Object.freeze([
-    "none",
-    "declarative",
-    "interrogative",
-    "exclamative",
-  ]),
-  sameAsMarker: Object.freeze([
-    "zan-no-yehhuatl",
-    "zan-ye-yehhuatl",
-    "zan-ye-no-yehhuatl",
-    "zan-no-yeh",
-    "zan-ye-yeh",
-    "zan-ye-no-yeh",
-  ]),
-  negativeIntroducer: Object.freeze([
-    "inahmo",
-    "in-ahmo-iuh",
-    "in-ahmo-iuhqui",
-    "in-ahmo-mach-iuh",
-    "in-ahmo-mach-iuhqui",
-  ]),
-  degreeMarker: Object.freeze([
-    "none",
-    "achi",
-    "zan-achi",
-    "cencah",
-    "oc",
-    "oc-achi",
-    "oc-cencah",
-    "oc-cencah-yeh",
-    "oc-cencah-yehhuatl",
-    "oc-yeh",
-    "oc-yeh-cencah",
-    "huel-oc",
-    "huel-oc-achi",
-    "huel-oc-cencah",
-  ]),
-  adversativeMarker: Object.freeze(["zan", "yeceh"]),
-  questionCollocation: Object.freeze([
-    "oc-yeh",
-    "oc-eh",
-    "zan-yeh",
-    "oc-yeh-cencah-hualcah",
-    "oc-yeh-cencah-tlapanahuia",
-  ]),
-  superlativeAdverbial: Object.freeze([
-    "cencah",
-    "huel",
-    "cencah-huel",
-    "za-cencah",
-    "za-cencah-huel",
-  ]),
-  incorporatedSuperlative: Object.freeze([
-    "cem",
-    "cenquizca",
-    "cemahcica",
-  ]),
-  superlativePrincipal: Object.freeze([
-    "ahcic",
-    "cemahcic",
-    "tlapanahuia",
-    "tlacempanahuia",
-    "mahcitzinohticah",
-    "mocemahcitzinohticah",
-    "motlacempanahuilia",
-  ]),
-  iuhquiModifier: Object.freeze([
-    "none",
-    "ca",
-    "ca-zan",
-    "ca-ye",
-    "huel",
-    "zan-achi-huel",
-    "ahmo-zan-no",
-    "za",
-    "ma-nen",
-  ]),
-  principalNnc: Object.freeze(["tachcauh", "hualcah"]),
-  continuationFamily: Object.freeze([
-    "absolutive-tl",
-    "absolutive-tli",
-    "absolutive-li",
-    "hui-preterit-agentive",
-    "ti-agentive",
-    "oyotl-nehnemi",
-    "cihuatl-tlahtoa",
-    "bare",
-  ]),
-  position: Object.freeze(["preposed", "postposed"]),
-  boolean: Object.freeze(["yes", "no"]),
+const COMPLEMENT_DECISION_KEYS = Object.freeze({
+  "semantic-category":"semanticCategory", "complement-order":"complementOrder",
+  "link-kind":"linkKind", "designation-structure":"designationStructure",
+  "principal-object-id":"principalObjectId", "contact-kind":"contactKind",
+  "relational-pair":"relationalPairId",
 });
 const COMPARISON_CAPTURE_SLOT_LAYOUTS = Object.freeze({
   "similarity-reduplicative-prefix": Object.freeze({
@@ -537,6 +282,7 @@ const ALLOWED_SELECTION_KEYS = Object.freeze([
   "rightwardModifier",
   "identicalAdjoinedClauseEllipsis",
   "boundaryPunctuation",
+  "sharedSupplementRole",
   "modifierAdjunctor",
   "compoundHeadTarget",
   "sharedModifierScope",
@@ -556,6 +302,7 @@ const ALLOWED_SELECTION_KEYS = Object.freeze([
   "sentenceType",
   "sameAsMarker",
   "negativeIntroducer",
+  "negativeStandardIn",
   "degreeMarker",
   "adversativeMarker",
   "questionCollocation",
@@ -577,6 +324,7 @@ const ALLOWED_SELECTION_KEYS = Object.freeze([
   "supplementationContactRole",
   "additionalPossessorContact",
   "supplementationOrder",
+  "supplementBoundaryPunctuation",
   "principalIntervenerUse",
   "discontinuousHeadPosition",
   "supplementationAntecessivePlacement",
@@ -631,8 +379,9 @@ function normalizeToken(value = "") {
 
 export function getClassicalClauseRelationMarkerProfiles(relation = "") {
   const normalizedRelation = normalizeToken(relation);
-  return freezeArray(["time", "manner"].includes(normalizedRelation)
-    ? ["in"] : MARKING_VALUES_BY_RELATION[normalizedRelation] || []);
+  return ADJUNCTION_RELATIONS.includes(normalizedRelation)
+    ? getAdverbialAdjunctionMarkerProfiles(normalizedRelation)
+    : freezeArray(MARKING_VALUES_BY_RELATION[normalizedRelation] || []);
 }
 
 function buildDecision({
@@ -674,7 +423,7 @@ function buildDecision({
   const selectedAvailable = !normalizedOptionAvailability.length
     || selectedOption?.status === RELATION_AVAILABILITY.AVAILABLE
     || (
-      id === "relation"
+      (id === "relation" || determinesCaptureRoles)
       && selectedOption?.status === RELATION_AVAILABILITY.MISSING_PREREQUISITE
       && selectedOption.missingCaptureRoles.length > 0
     );
@@ -768,69 +517,6 @@ function getAdjectivalModifierClauseType(sourceUnit = null, capture = null, targ
     return "supplementation-structure";
   }
   return "adjectival-nnc";
-}
-
-function isAdjectivalCompoundHead(capture = null, target = {}) {
-  let canonicalResult = capture?.canonicalResult || {};
-  // The marker belongs to the retained head; its authenticated nuclear host
-  // supplies the existing compound-target decision. A copied wrapper cannot
-  // turn its caller-supplied host into a compound fact.
-  while (target.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(canonicalResult) === true) {
-    canonicalResult = canonicalResult.canonicalInputFrame;
-  }
-  const slotFrame = canonicalResult.typedSlotFrame
-    || canonicalResult.sourceNncSlotFrame
-    || canonicalResult.canonicalResult?.nncSlotFrame
-    || canonicalResult.nncSlotFrame
-    || null;
-  return canonicalResult.sourceFrame?.compoundSource === true
-    || canonicalResult.constructionKind === "compound-nnc"
-    || slotFrame?.sourceStructure === "compound"
-    || String(slotFrame?.sourceFrameKind || "").includes("compound");
-}
-
-function getAdjectivalModificationOrderValues(
-  topology = "",
-  ownerValues = [],
-) {
-  const licensedValues = new Set(ownerValues);
-  if (topology === "ordinary") {
-    return freezeArray([
-      "head-modifier",
-      "modifier-head-preposed",
-    ].filter(value => licensedValues.has(value)));
-  }
-  if (topology === "discontinuous") {
-    return freezeArray([
-      "discontinuous-head-first",
-      "discontinuous-modifier-first",
-    ].filter(value => licensedValues.has(value)));
-  }
-  return freezeArray([]);
-}
-
-function getDerivedAdjectivalModificationOrder(topology = "") {
-  return topology === "cooperating-preposed-nonpreposed"
-    ? "cooperating-preposed-nonpreposed"
-    : "";
-}
-
-function getAdjectivalModificationAdjunctorValues(
-  topology = "",
-  ownerValues = [],
-) {
-  const expected = topology === "cooperating-preposed-nonpreposed"
-    ? [
-        "none",
-        "preposed-in",
-        "nonpreposed-in",
-        "both-in",
-      ]
-    : ["none", "in"];
-  const licensedValues = new Set(ownerValues);
-  return freezeArray(
-    expected.filter(value => licensedValues.has(value)),
-  );
 }
 
 function getCanonicalPresentation(result = null) {
@@ -1552,8 +1238,200 @@ export function createClassicalClauseRelationControllerGlobals(
     const captures = new Map();
     const discourseSourceContextFrames = new Map();
     let conjunctionEllipsisPreview = null;
+    let conjunctionReadinessPreview = null;
+    let retainedRelationPreparation = null;
+    const isRetainedRelation = relation => relation === ADJECTIVAL_MODIFICATION_RELATION
+      || COMPLEMENT_OPERATION_KINDS.includes(relation) || SUPPLEMENTATION_RELATIONS.includes(relation) || ADJUNCTION_RELATIONS.includes(relation);
+    function beginRetainedRelationPreparation(selections) {
+      const key = `${captureRevision}:${choiceRevision}:${choiceSignature(selections)}`;
+      if (retainedRelationPreparation?.key !== key) retainedRelationPreparation = {key, applications: [], cursor: 0, last: null};
+      retainedRelationPreparation.cursor = 0;
+      retainedRelationPreparation.last = null;
+    }
+    function executeRelationApplication(request, prepared = null) {
+      return targetObject.classicalPortableMake
+        ? targetObject.classicalPortableMake.make(request, prepared)
+        : targetObject.executeClassicalGrammarApplicationRequest(request, prepared);
+    }
+    function runRetainedRelationApplication(operationId, request, previewOnly, previewLeases, exactArguments = []) {
+      const record = retainedRelationPreparation;
+      const index = record.cursor++;
+      let preparation = record.applications[index];
+      if (!preparation) {
+        preparation = targetObject.prepareClassicalGrammarApplicationRequest?.({operationId, args: [request, ...exactArguments]});
+        if (preparation) record.applications[index] = preparation;
+      }
+      if (!preparation || targetObject.isClassicalGrammarPreparedApplicationRequest?.(preparation) !== true) return null;
+      record.last = preparation;
+      const result = previewOnly
+        ? targetObject.previewClassicalGrammarApplicationRequest?.(preparation.request, preparation)
+        : executeRelationApplication(preparation.request, preparation);
+      if (previewOnly && result) previewLeases.push(result);
+      return result;
+    }
     const issuedRelationAvailabilityContracts = new WeakSet();
     let captureRevision = 0;
+    let choiceRevision = 0;
+    const issuedChoiceFrames = new WeakMap();
+    const choiceSignature = selections => JSON.stringify(Object.entries(selections || {}).sort(([a],[b])=>a.localeCompare(b)));
+    function isCurrentChoiceFrame(frame, selections) {
+      const receipt = frame && issuedChoiceFrames.get(frame);
+      return !!receipt && receipt.captureRevision === captureRevision
+        && receipt.choiceRevision === choiceRevision && receipt.signature === choiceSignature(selections);
+    }
+    function transitionComparisonChoice({selections = {}, expectedFrame = null, intent = {}} = {}) {
+      const current = selections.relation === "comparison" && isCurrentComparisonRoute(selections.comparisonRoute);
+      const entering = selections.relation === "comparison" && intent.type === "set-choice"
+        && intent.key === "comparisonRoute" && isCurrentComparisonRoute(intent.value);
+      const blocked = reason => Object.freeze({handled:true, authorizationStatus:"blocked", blockReason:reason,
+        selections, contract:buildDecisionContract(selections)});
+      // An old pilot control must never fall through into an unrelated legacy handler.
+      if (expectedFrame && (!current || !isCurrentChoiceFrame(expectedFrame, selections)))
+        return blocked("comparison-choice-stale-frame");
+      if (!current && !entering) return Object.freeze({handled:false});
+      if (current && !expectedFrame) return blocked("comparison-choice-stale-frame");
+      let next = {...selections};
+      if (intent.type === "set-choice") {
+        const domain = getCurrentComparisonOwnerContract(selections.comparisonRoute, selections);
+        const fields = [...(domain?.decisions || []), ...(domain?.facts || [])].map(d=>d.key);
+        if (intent.key !== "comparisonRoute" && !fields.includes(intent.key)) return blocked("comparison-choice-field-not-licensed");
+        if (intent.key === "comparisonRoute" && !getComparisonRouteInventory().some(route=>route.id===intent.value))
+          return blocked("comparison-choice-route-not-licensed");
+        if (intent.key === "continuationFamily" && intent.value !== selections.continuationFamily
+          && ["bare", "absolutive-tl", "absolutive-tli", "absolutive-li"].includes(intent.value)) {
+          delete next.reduplicationShape;
+          delete next.tiClass;
+        }
+        if (intent.value) next[intent.key] = String(intent.value).trim();
+        else delete next[intent.key];
+      } else if (intent.type === "clear-capture" || intent.type === "capture") {
+        if (!Object.hasOwn(COMPARISON_CAPTURE_SLOT_LAYOUTS[selections.comparisonRoute] || {}, intent.role))
+          return blocked("comparison-choice-capture-role-not-licensed");
+        if (intent.type === "clear-capture") clearCapture(intent.role);
+        else {
+          // Comparison admission precedes mutation of generic clause capture.
+          const source = targetObject.buildClassicalComparisonSourceUnit?.({sourceResult:intent.result});
+          if (targetObject.isClassicalComparisonSourceUnit?.(source) !== true || source.authorizationStatus !== "authorized")
+            return blocked(source?.blockReason || "comparison-owner-issued-source-required");
+          const capture = captureCurrentResult(intent.role, intent.result, intent.context);
+          if (capture.authorizationStatus !== "authorized") return blocked(capture.blockReason);
+        }
+      } else return blocked("comparison-choice-intent-not-recognized");
+      choiceRevision += 1;
+      const selected = Object.freeze(next);
+      return Object.freeze({handled:true, authorizationStatus:"authorized", selections:selected,
+        contract:buildDecisionContract(selected)});
+    }
+
+    function transitionConjunctionChoice({selections={},expectedFrame=null,intent={}}={}) {
+      const current=CONJUNCTION_OPERATION_KINDS.includes(selections.relation);
+      if(!current && !CONJUNCTION_OPERATION_KINDS.includes(expectedFrame?.familyId)) return Object.freeze({handled:false});
+      const blocked=reason=>Object.freeze({handled:true,authorizationStatus:"blocked",blockReason:reason,selections,contract:buildDecisionContract(selections)});
+      if(!current || !isCurrentChoiceFrame(expectedFrame,selections)) return blocked("conjunction-choice-stale-frame");
+      const next={...selections};
+      if(intent.type === "set-choice") {
+        if(!expectedFrame.decisions.some(d=>(d.key || d.id.replace(/-([a-z])/gu,(_,letter)=>letter.toUpperCase())) === intent.key)) return blocked("conjunction-choice-field-not-licensed");
+        if(intent.value) next[intent.key]=String(intent.value).trim(); else delete next[intent.key];
+      } else if(intent.type === "clear-capture" || intent.type === "capture") {
+        if(!CAPTURE_ROLES.includes(intent.role)) return blocked("conjunction-choice-capture-role-not-licensed");
+        if(intent.type === "clear-capture") clearCapture(intent.role);
+        else {
+          const capture=captureCurrentResult(intent.role,intent.result,intent.context);
+          if(capture.authorizationStatus !== "authorized") return blocked(capture.blockReason);
+        }
+      } else return blocked("conjunction-choice-intent-not-recognized");
+      choiceRevision += 1;
+      return Object.freeze({handled:true,authorizationStatus:"authorized",selections:Object.freeze(next),contract:buildDecisionContract(next)});
+    }
+
+    function transitionComplementChoice({selections={},expectedFrame=null,intent={}}={}) {
+      const current=COMPLEMENT_OPERATION_KINDS.includes(selections.relation);
+      if(!current && !COMPLEMENT_OPERATION_KINDS.includes(expectedFrame?.familyId)) return Object.freeze({handled:false});
+      const blocked=reason=>Object.freeze({handled:true,authorizationStatus:"blocked",blockReason:reason,selections,contract:buildDecisionContract(selections)});
+      if(!current || !isCurrentChoiceFrame(expectedFrame,selections)) return blocked("complement-choice-stale-frame");
+      const next={...selections};
+      if(intent.type === "set-choice") {
+        if(!expectedFrame.decisions.some(d=>d.key===intent.key)) return blocked("complement-choice-field-not-licensed");
+        if(intent.value) next[intent.key]=String(intent.value).trim(); else delete next[intent.key];
+      } else if(intent.type === "capture" || intent.type === "clear-capture") {
+        if(!expectedFrame.inputs.some(input=>input.role===intent.role)) return blocked("complement-choice-capture-role-not-licensed");
+        if(intent.type === "clear-capture") clearCapture(intent.role);
+        else {const capture=captureCurrentResult(intent.role,intent.result,intent.context);if(capture.authorizationStatus!=="authorized")return blocked(capture.blockReason);}
+      } else return blocked("complement-choice-intent-not-recognized");
+      choiceRevision += 1;
+      return Object.freeze({handled:true,authorizationStatus:"authorized",selections:Object.freeze(next),contract:buildDecisionContract(next)});
+    }
+
+    function transitionSentenceChoice({selections={},expectedFrame=null,intent={}}={}) {
+      const current=SUPPLEMENTATION_RELATIONS.includes(selections.relation);
+      if(!current && !SUPPLEMENTATION_RELATIONS.includes(expectedFrame?.familyId)) return Object.freeze({handled:false});
+      const blocked=reason=>Object.freeze({handled:true,authorizationStatus:"blocked",blockReason:reason,selections,contract:buildDecisionContract(selections)});
+      if(!current || !isCurrentChoiceFrame(expectedFrame,selections)) return blocked("sentence-choice-stale-frame");
+      const next={...selections};
+      if(intent.type === "set-choice") {
+        if(!expectedFrame.decisions.some(d=>d.key === intent.key)) return blocked("sentence-choice-field-not-licensed");
+        if(intent.value) next[intent.key]=String(intent.value).trim(); else delete next[intent.key];
+      } else if(intent.type === "clear-capture" || intent.type === "capture") {
+        if(!expectedFrame.inputs.some(input=>input.role===intent.role)) return blocked("sentence-choice-capture-role-not-licensed");
+        if(intent.type === "clear-capture") clearCapture(intent.role);
+        else {
+          const capture=captureCurrentResult(intent.role,intent.result,intent.context);
+          if(capture.authorizationStatus !== "authorized") return blocked(capture.blockReason);
+        }
+      } else return blocked("sentence-choice-intent-not-recognized");
+      choiceRevision += 1;
+      return Object.freeze({handled:true,authorizationStatus:"authorized",selections:Object.freeze(next),contract:buildDecisionContract(next)});
+    }
+
+    function reconcileAdjectivalContextSelections(selections,previous,context,editedKey="") {
+      return Object.freeze({...selections});
+    }
+
+    function reconcileAdjectivalCaptureChoices(selections={},expectedFrame=null,{editedKey=""}={}) {
+      const record=issuedChoiceFrames.get(expectedFrame);
+      if(expectedFrame?.familyId!==ADJECTIVAL_MODIFICATION_RELATION || !record?.adjectivalContext || record.choiceRevision!==choiceRevision)return Object.freeze({...selections});
+      return reconcileAdjectivalContextSelections(selections,record.adjectivalContext,{principal:getValidatedCapture("principal")?.canonicalResult,adjoined:getValidatedCapture("adjoined")?.canonicalResult,dependent:getValidatedCapture("dependent")?.canonicalResult,buildContract:buildDecisionContract},editedKey);
+    }
+
+    function transitionAdjectivalChoice({selections={},expectedFrame=null,intent={}}={}) {
+      const current=selections.relation===ADJECTIVAL_MODIFICATION_RELATION;
+      if(!current && expectedFrame?.familyId!==ADJECTIVAL_MODIFICATION_RELATION) return Object.freeze({handled:false});
+      const blocked=reason=>Object.freeze({handled:true,authorizationStatus:"blocked",blockReason:reason,selections,contract:buildDecisionContract(selections)});
+      if(!current || !isCurrentChoiceFrame(expectedFrame,selections))return blocked("adjectival-choice-stale-frame");
+      const next={...selections};
+      if(intent.type==="set-choice"){
+        if(!expectedFrame.decisions.some(d=>d.key===intent.key))return blocked("adjectival-choice-field-not-licensed");
+        if(intent.value)next[intent.key]=String(intent.value).trim();else delete next[intent.key];
+      } else if(intent.type==="capture" || intent.type==="clear-capture"){
+        if(!expectedFrame.inputs.some(x=>x.role===intent.role))return blocked("adjectival-choice-capture-role-not-licensed");
+        if(intent.type==="clear-capture")clearCapture(intent.role);
+        else {const capture=captureCurrentResult(intent.role,intent.result,intent.context);if(capture.authorizationStatus!=="authorized")return blocked(capture.blockReason);}
+      } else return blocked("adjectival-choice-intent-not-recognized");
+      const normalized=reconcileAdjectivalCaptureChoices(next,expectedFrame,{editedKey:intent.type==="set-choice"?intent.key:""});
+      choiceRevision+=1;
+      return Object.freeze({handled:true,authorizationStatus:"authorized",selections:normalized,contract:buildDecisionContract(normalized)});
+    }
+
+    function transitionAdjunctionChoice({selections={},expectedFrame=null,intent={}}={}) {
+      const current=ADJUNCTION_RELATIONS.includes(selections.relation);
+      if(!current && !ADJUNCTION_RELATIONS.includes(expectedFrame?.familyId)) return Object.freeze({handled:false});
+      const blocked=reason=>Object.freeze({handled:true,authorizationStatus:"blocked",blockReason:reason,selections,contract:buildDecisionContract(selections)});
+      if(!current || !isCurrentChoiceFrame(expectedFrame,selections)) return blocked("adjunction-choice-stale-frame");
+      const next={...selections};
+      if(intent.type === "set-choice") {
+        if(!expectedFrame.decisions.some(d=>d.key === intent.key)) return blocked("adjunction-choice-field-not-licensed");
+        if(intent.value) next[intent.key]=String(intent.value).trim(); else delete next[intent.key];
+      } else if(intent.type === "clear-capture" || intent.type === "capture") {
+        if(!expectedFrame.inputs.some(input=>input.role===intent.role)) return blocked("adjunction-choice-capture-role-not-licensed");
+        if(intent.type === "clear-capture") clearCapture(intent.role);
+        else {
+          const capture=captureCurrentResult(intent.role,intent.result,intent.context);
+          if(capture.authorizationStatus !== "authorized") return blocked(capture.blockReason);
+        }
+      } else return blocked("adjunction-choice-intent-not-recognized");
+      choiceRevision += 1;
+      return Object.freeze({handled:true,authorizationStatus:"authorized",selections:Object.freeze(next),contract:buildDecisionContract(next)});
+    }
 
     function validateRole(role = "") {
       const normalizedRole = normalizeToken(role);
@@ -1757,21 +1635,8 @@ export function createClassicalClauseRelationControllerGlobals(
     }
 
     function getNestedPossessorContacts() {
-      const root = getCapturedSupplementationContinuation("principal");
-      const clauses = [];
-      const seen = new Set();
-      const visit = frame => {
-        if (!frame || seen.has(frame)
-          || targetObject.isClassicalNahuatlSupplementationFrame?.(frame) !== true) return;
-        seen.add(frame);
-        for (const clause of [frame.principalClause, frame.supplementClause]) {
-          if (clause?.possessor && !clauses.includes(clause)) clauses.push(clause);
-        }
-        for (const child of [...(frame.principalContinuationFrames || []),
-          ...(frame.supplementContinuationFrames || [])]) visit(child);
-      };
-      visit(root);
-      return clauses;
+      return targetObject.getClassicalNahuatlSupplementationChoiceDomains?.({referenceMode:"shared",
+        principalContinuation:getCapturedSupplementationContinuation("principal")})?.nestedPossessorContacts || [];
     }
 
     function getState() {
@@ -1979,77 +1844,15 @@ export function createClassicalClauseRelationControllerGlobals(
         : [];
     }
 
-    function getComparisonChoiceValues(routeId = "", field = "") {
-      if (field === "degreeMarker") {
-        if (
-          [
-            "similarity-tloc-relational-nnc",
-            "similarity-incorporated-nehnequi",
-          ].includes(routeId)
-        ) {
-          return freezeArray(["none", "achi"]);
-        }
-        if (routeId === "size-ixquich") {
-          return freezeArray(["none", "achi", "zan-achi"]);
-        }
-        if (routeId === "comparative-tachcauh-hualcah") {
-          return freezeArray([
-            "oc",
-            "oc-achi",
-            "oc-cencah",
-            "huel-oc",
-            "huel-oc-achi",
-            "huel-oc-cencah",
-          ]);
-        }
-        if (routeId.startsWith("comparative-panahuia")) {
-          return freezeArray([
-            "none",
-            "achi",
-            "cencah",
-            "oc",
-            "oc-achi",
-            "oc-cencah",
-            "huel-oc",
-            "huel-oc-achi",
-            "huel-oc-cencah",
-          ]);
-        }
-      }
-      if (["adjunctorIn", "icRelation", "copula"].includes(field)) {
-        return COMPARISON_CHOICE_VALUES.boolean;
-      }
-      return freezeArray(COMPARISON_CHOICE_VALUES[field] || []);
+    function isCurrentComparisonRoute(routeId) {
+      return getComparisonRouteInventory().some(route => route.id === routeId);
     }
-
-    function getComparisonChoiceDefault(
-      routeId = "",
-      field = "",
-      layout = {},
-    ) {
-      if (field === "sentenceType") return "none";
-      if (field === "sameAsMarker") return "zan-no-yehhuatl";
-      if (field === "negativeIntroducer") return "in-ahmo-iuhqui";
-      if (field === "adversativeMarker") return "yeceh";
-      if (field === "questionCollocation") return "oc-yeh";
-      if (field === "superlativeAdverbial") return "cencah";
-      if (field === "incorporatedSuperlative") return "cem";
-      if (field === "superlativePrincipal") return "ahcic";
-      if (field === "iuhquiModifier") return "none";
-      if (field === "principalNnc") return "tachcauh";
-      if (field === "continuationFamily") return "bare";
-      if (field === "position") return "preposed";
-      if (field === "adjunctorIn") return "yes";
-      if (field === "icRelation") {
-        return Object.values(layout).includes("dimension") ? "yes" : "no";
-      }
-      if (field === "copula") return "no";
-      if (field === "degreeMarker") {
-        return getComparisonChoiceValues(routeId, field).includes("none")
-          ? "none"
-          : getComparisonChoiceValues(routeId, field)[0] || "";
-      }
-      return "";
+    function getCurrentComparisonOwnerContract(routeId, choices = {}) {
+      const capture = getValidatedCapture("principal");
+      const source = capture ? targetObject.buildClassicalComparisonSourceUnit?.({sourceResult:capture.canonicalResult}) : null;
+      const presentSlots = Object.entries(COMPARISON_CAPTURE_SLOT_LAYOUTS[routeId] || {})
+        .filter(([role]) => !!getValidatedCapture(role)).map(([,slot]) => slot);
+      return targetObject.getClassicalComparisonChoiceContract?.(routeId, choices, source, presentSlots);
     }
 
     function buildNewRelationContract({
@@ -2126,7 +1929,13 @@ export function createClassicalClauseRelationControllerGlobals(
       requireCapturedSource("adjoined", diagnostics, {
         diagnosticPrefix: "classical-complement",
       });
-      const semanticValues = COMPLEMENT_SEMANTIC_CATEGORIES[relation] || [];
+      const initialOptions = {semanticCategory: normalizeToken(selectionObject.semanticCategory),
+        linkKind: normalizeToken(selectionObject.linkKind), designationStructure: normalizeToken(selectionObject.designationStructure),
+        contactKind: normalizeToken(selectionObject.contactKind), principalObjectId: String(selectionObject.principalObjectId || "").trim()};
+      const initialFrames = buildComplementSourceFrames({derived: {operationKind: relation, auxiliaryRequired:true}, operationSelections: initialOptions});
+      const ownerDomains = targetObject.getClassicalNahuatlClauseComplementationChoiceDomains?.({operationKind: relation, ...initialFrames, options: initialOptions});
+      const domainValues = field => (ownerDomains?.[field] || []).map(row => row.value);
+      const semanticValues = domainValues("semanticCategory");
       const requestedSemanticCategory = normalizeToken(
         selectionObject.semanticCategory,
       );
@@ -2145,24 +1954,16 @@ export function createClassicalClauseRelationControllerGlobals(
         diagnostics.push("classical-complement-semantic-category-not-licensed");
       }
       const requestedOrder = normalizeToken(selectionObject.complementOrder);
-      const complementOrder = COMPLEMENT_ORDERS.includes(requestedOrder)
+      const complementOrder = domainValues("order").includes(requestedOrder)
         ? requestedOrder
         : "";
       const complementOrderDecisionIndex = decisions.length;
       decisions.push(buildDecision({
         id: "complement-order",
-        values: COMPLEMENT_ORDERS,
+        values: domainValues("order"),
         selectedValue: complementOrder,
         reason: "the captured principal and complement permit these orders",
-        optionAvailability: COMPLEMENT_ORDERS.map(value => ({
-          value,
-          status: value === "discontinuous"
-            ? RELATION_AVAILABILITY.INCOMPATIBLE : RELATION_AVAILABILITY.AVAILABLE,
-          reasonCode: value === "discontinuous"
-            ? "discontinuous-complement-topology-not-supported" : "",
-          recovery: value === "discontinuous"
-            ? "This complement interruption topology is not implemented." : "",
-        })),
+        optionAvailability: ownerDomains?.order || [],
       }));
       if (requestedOrder && !complementOrder) {
         diagnostics.push("classical-complement-order-not-licensed");
@@ -2173,14 +1974,14 @@ export function createClassicalClauseRelationControllerGlobals(
       };
       if (relation === "object-complement") {
         const requestedLinkKind = normalizeToken(selectionObject.linkKind);
-        const linkKind = OBJECT_COMPLEMENT_LINK_KINDS.includes(
+        const linkKind = domainValues("linkKind").includes(
           requestedLinkKind,
         )
           ? requestedLinkKind
           : "";
         decisions.push(buildDecision({
           id: "link-kind",
-          values: OBJECT_COMPLEMENT_LINK_KINDS,
+          values: domainValues("linkKind"),
           selectedValue: linkKind,
           reason: "the complement subject contacts a typed object or possessor",
         }));
@@ -2188,14 +1989,15 @@ export function createClassicalClauseRelationControllerGlobals(
           selectionObject.designationStructure,
         );
         const designationStructure =
-          OBJECT_COMPLEMENT_DESIGNATION_STRUCTURES.includes(
+          domainValues("designationStructure").includes(
             requestedDesignationStructure,
           )
             ? requestedDesignationStructure
             : "";
         decisions.push(buildDecision({
           id: "designation-structure",
-          values: OBJECT_COMPLEMENT_DESIGNATION_STRUCTURES,
+          determinesCaptureRoles: true,
+          values: domainValues("designationStructure"),
           selectedValue: designationStructure,
           reason: "designation distinguishes its licensed typed structures",
         }));
@@ -2284,14 +2086,14 @@ export function createClassicalClauseRelationControllerGlobals(
         const requestedContactKind = normalizeToken(
           selectionObject.contactKind,
         );
-        const contactKind = SUBJECT_COMPLEMENT_CONTACT_KINDS.includes(
+        const contactKind = domainValues("contactKind").includes(
           requestedContactKind,
         )
           ? requestedContactKind
           : "";
         decisions.push(buildDecision({
           id: "contact-kind",
-          values: SUBJECT_COMPLEMENT_CONTACT_KINDS,
+          values: domainValues("contactKind"),
           selectedValue: contactKind,
           reason: "the typed complement selects its subject or possessor contact",
         }));
@@ -2304,14 +2106,14 @@ export function createClassicalClauseRelationControllerGlobals(
         && semanticCategory === "relational-lexicalized"
       ) {
         const requestedPair = normalizeToken(selectionObject.relationalPairId);
-        const relationalPairId = RELATIONAL_COMPLEMENT_PAIRS.includes(
+        const relationalPairId = domainValues("relationalPairId").includes(
           requestedPair,
         )
           ? requestedPair
           : "";
         decisions.push(buildDecision({
           id: "relational-pair",
-          values: RELATIONAL_COMPLEMENT_PAIRS,
+          values: domainValues("relationalPairId"),
           selectedValue: relationalPairId,
           reason: "lexicalized relational complements require their typed pair",
         }));
@@ -2320,48 +2122,13 @@ export function createClassicalClauseRelationControllerGlobals(
         }
         operationSelections.relationalPairId = relationalPairId;
       }
-      const principalResult = getValidatedCapture("principal")?.canonicalResult;
-      const complementResult = getValidatedCapture("adjoined")?.canonicalResult;
-      const sharedIntervener = principalResult
-        && targetObject.isClassicalNahuatlResultFrame?.(complementResult) === true
-        && complementResult.operationKind === "adjectival-modification"
-        && complementResult.topology === "discontinuous"
-        && targetObject.getClassicalSupplementationIntervenerSource?.(complementResult) === principalResult;
-      const discontinuousPreview = sharedIntervener
-        ? targetObject.evaluateClassicalNahuatlClauseComplementation?.({
-            operationKind: relation,
-            ...buildComplementSourceFrames({derived: {operationKind: relation}, operationSelections}),
-            options: {...operationSelections, order: "discontinuous"},
-          }) : null;
-      const discontinuousAvailable = discontinuousPreview?.authorizationStatus === "authorized"
-        && targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(discontinuousPreview) === true;
-      const discontinuousReason = discontinuousPreview?.blockReason || "discontinuous-complement-topology-not-supported";
-      decisions[complementOrderDecisionIndex] = buildDecision({
-        id: "complement-order", values: COMPLEMENT_ORDERS, selectedValue: complementOrder,
-        reason: "the captured principal and complement permit these orders",
-        optionAvailability: COMPLEMENT_ORDERS.map(value => ({
-          value,
-          status: value === "discontinuous" && !discontinuousAvailable
-            ? RELATION_AVAILABILITY.INCOMPATIBLE : RELATION_AVAILABILITY.AVAILABLE,
-          reasonCode: value === "discontinuous" && !discontinuousAvailable ? discontinuousReason : "",
-          recovery: value === "discontinuous" && !discontinuousAvailable
-            ? "Use an authentic complementary whole with this same principal as its single intervener and a licensed complement contact." : "",
-        })),
-      });
-      if (complementOrder === "discontinuous" && !discontinuousAvailable) diagnostics.push(discontinuousReason);
-      if (relation === "subject-complement"
-        && ["embedded-possessor-cel", "embedded-possessor-el"].includes(operationSelections.contactKind)
-        && !diagnostics.length
-        && decisions.every(decision => !decision.required || decision.resolved)) {
-        const sourceFrames = buildComplementSourceFrames({
-          derived: { operationKind: relation }, operationSelections,
-        });
-        const preview = targetObject.evaluateClassicalNahuatlClauseComplementation?.({
-          operationKind: relation, ...sourceFrames, options: operationSelections,
-        });
-        if (preview?.authorizationStatus !== "authorized") {
-          diagnostics.push(preview?.blockReason || "classical-complement-included-contact-owner-required");
-        }
+      for (let index = 0; index < decisions.length; index += 1) {
+        const decision = decisions[index], key = COMPLEMENT_DECISION_KEYS[decision.id];
+        const ownerKey = key === "complementOrder" ? "order" : key;
+        if (!ownerDomains?.[ownerKey] || key === "principalObjectId") continue;
+        decisions[index] = buildDecision({...decision, optionAvailability: ownerDomains[ownerKey]});
+        const selectedRow = ownerDomains[ownerKey].find(row => row.value === decision.selectedValue);
+        if (selectedRow?.status === "incompatible") diagnostics.push(selectedRow.reasonCode);
       }
       return buildNewRelationContract({
         selectionObject,
@@ -2417,166 +2184,26 @@ export function createClassicalClauseRelationControllerGlobals(
       diagnostics,
     }) {
       const operationSelections = {};
+      let ownerFacts = [];
       if (relation === "conjunction") {
-        const requestedCoordinationRelation = normalizeToken(
-          selectionObject.coordinationRelation,
-        );
-        const coordinationRelation = ["marked", "unmarked"].includes(
-          requestedCoordinationRelation,
-        )
-          ? requestedCoordinationRelation
-          : "";
-        decisions.push(buildDecision({
-          id: "coordination-relation",
-          values: ["marked", "unmarked"],
-          selectedValue: coordinationRelation,
-          reason: "the conjunction may be structurally marked or asyndetic",
-        }));
-        const requestedCoordinationType = normalizeToken(
-          selectionObject.coordinationType,
-        );
-        const coordinationType = CONJUNCTION_COORDINATION_TYPES.includes(
-          requestedCoordinationType,
-        )
-          ? requestedCoordinationType
-          : "";
-        decisions.push(buildDecision({
-          id: "coordination-type",
-          values: CONJUNCTION_COORDINATION_TYPES,
-          selectedValue: coordinationType,
-          reason: "additive, alternative, and adversative coordination differ",
-        }));
-        const requestedLevel = normalizeToken(selectionObject.clauseLevel);
-        const level = CONJUNCTION_LEVELS.includes(requestedLevel)
-          ? requestedLevel
-          : "";
-        decisions.push(buildDecision({
-          id: "clause-level",
-          values: CONJUNCTION_LEVELS,
-          selectedValue: level,
-          reason: "coordination applies at a selected clause rank",
-        }));
-        const requestedPolarity = normalizeToken(selectionObject.polarity);
-        const polarity = CONJUNCTION_POLARITIES.includes(requestedPolarity)
-          ? requestedPolarity
-          : "";
-        decisions.push(buildDecision({
-          id: "polarity",
-          values: CONJUNCTION_POLARITIES,
-          selectedValue: polarity,
-          reason: "negative coordination licenses its own modifier inventory",
-        }));
-        const leftContext = ["present", "absent"].includes(
-          normalizeToken(selectionObject.leftContext),
-        )
-          ? normalizeToken(selectionObject.leftContext)
-          : "";
-        decisions.push(buildDecision({
-          id: "left-context",
-          values: ["present", "absent"],
-          selectedValue: leftContext,
-          reason: "sentence-initial auh is licensed only with absent left context",
-        }));
-        requireCapturedSource("principal", diagnostics, {
-          diagnosticPrefix: "classical-conjunction",
-        });
-        if (leftContext !== "absent") {
-          requireCapturedSource("adjoined", diagnostics, {
-            diagnosticPrefix: "classical-conjunction",
-          });
+        const ownerChoices = targetObject.getClassicalConjunctionChoiceContract?.(selectionObject);
+        if (!ownerChoices) diagnostics.push("conjunction-choice-owner-capability-required");
+        const selected = {};
+        for (const domain of ownerChoices?.decisions || []) {
+          const requestedValue = normalizeToken(selectionObject[domain.key] || (domain.key === "sharedModifier" ? "none" : ""));
+          const decision = buildDecision({...domain, selectedValue:requestedValue,
+            reason:"Choice licensed by the canonical conjunction owner"});
+          decisions.push(Object.freeze({...decision,key:domain.key,requestedValue,
+            responsibility:"user",selectionOrigin:selectionObject[domain.key]?"explicit-user":"application-default",
+            sourceReference:domain.sourceReference}));
+          selected[domain.key] = decision.selectedValue;
+          const unavailable=decision.optionAvailability?.find(option=>option.value===requestedValue && option.status!==RELATION_AVAILABILITY.AVAILABLE);
+          if(unavailable?.reasonCode) diagnostics.push(unavailable.reasonCode);
         }
-        const modifierValues = CONJUNCTION_RIGHTWARD_MODIFIERS[
-          coordinationType
-        ] || [];
-        const requestedModifier = normalizeToken(
-          selectionObject.rightwardModifier,
-        );
-        const rightwardModifier = modifierValues.includes(requestedModifier)
-          ? requestedModifier
-          : "";
-        if (coordinationType) {
-          decisions.push(buildDecision({
-            id: "rightward-modifier",
-            values: modifierValues,
-            selectedValue: rightwardModifier,
-            reason: "the right conjunct licenses a typed adverbial modifier",
-          }));
-        }
-        const modifierAdjunctor = ["none", "in"].includes(
-          normalizeToken(selectionObject.modifierAdjunctor),
-        )
-          ? normalizeToken(selectionObject.modifierAdjunctor)
-          : "";
-        decisions.push(buildDecision({
-          id: "modifier-adjunctor",
-          values: ["none", "in"],
-          selectedValue: modifierAdjunctor,
-          reason: "in may introduce only the licensed rightward modifier",
-        }));
-        const sharedModifierScope = [
-          "none",
-          "before-first-applies-to-all",
-        ].includes(normalizeToken(selectionObject.sharedModifierScope))
-          ? normalizeToken(selectionObject.sharedModifierScope)
-          : "";
-        decisions.push(buildDecision({
-          id: "shared-modifier-scope",
-          values: ["none", "before-first-applies-to-all"],
-          selectedValue: sharedModifierScope,
-          reason: "a preposed modifier may scope over every conjunct",
-        }));
-        const requestedSharedModifier = normalizeToken(
-          selectionObject.sharedModifier || "none",
-        );
-        const sharedModifier = CONJUNCTION_SHARED_MODIFIERS.includes(
-          requestedSharedModifier,
-        )
-          ? requestedSharedModifier
-          : "";
-        decisions.push(buildDecision({
-          id: "shared-modifier",
-          values: CONJUNCTION_SHARED_MODIFIERS,
-          selectedValue: sharedModifier,
-          reason:
-            "ah or aic may be placed before the first conjunct with typed scope over every conjunct",
-        }));
-        if (
-          requestedSharedModifier
-          && !sharedModifier
-        ) {
-          diagnostics.push(
-            "classical-conjunction-shared-modifier-not-licensed",
-          );
-        }
-        if (
-          sharedModifierScope === "before-first-applies-to-all"
-          && sharedModifier === "none"
-        ) {
-          diagnostics.push(
-            "classical-conjunction-shared-modifier-required-for-pre-first-scope",
-          );
-        }
-        if (
-          sharedModifierScope === "none"
-          && sharedModifier
-          && sharedModifier !== "none"
-        ) {
-          diagnostics.push(
-            "classical-conjunction-shared-modifier-requires-pre-first-scope",
-          );
-        }
-        const adjoinedFunction =
-          CONJUNCTION_ADJOINED_FUNCTIONS.includes(
-            normalizeToken(selectionObject.adjoinedFunction),
-          )
-            ? normalizeToken(selectionObject.adjoinedFunction)
-            : "";
-        decisions.push(buildDecision({
-          id: "adjoined-function",
-          values: CONJUNCTION_ADJOINED_FUNCTIONS,
-          selectedValue: adjoinedFunction,
-          reason: "adjoined conjunctions retain a typed clause function",
-        }));
+        const {coordinationRelation,coordinationType,clauseLevel:level,polarity,leftContext,
+          rightwardModifier,modifierAdjunctor,sharedModifierScope,sharedModifier,adjoinedFunction} = selected;
+        requireCapturedSource("principal", diagnostics, {diagnosticPrefix:"classical-conjunction"});
+        if(leftContext !== "absent") requireCapturedSource("adjoined", diagnostics, {diagnosticPrefix:"classical-conjunction"});
         Object.assign(operationSelections, {
           relation: coordinationRelation,
           coordinationType,
@@ -2595,6 +2222,23 @@ export function createClassicalClauseRelationControllerGlobals(
             coordinationRelation === "marked" && level === "adjoined",
           adjoinedFunction,
         });
+        const contextRoles = ["principal", "adjoined", "dependent"].filter(role => getValidatedCapture(role));
+        const contextEnvelopes = contextRoles.map(role => buildCapturedSupplementationEnvelope(role,
+          {referenceId: "conjunction-first-person", subjectReferenceId: "conjunction-first-person"}, true));
+        const contextualFirstPersonAvailable = leftContext === "present" && contextEnvelopes.length > 1
+          && contextEnvelopes.every(envelope => envelope?.unitKind === "vnc")
+          && contextEnvelopes.slice(1).every(envelope =>
+            targetObject.buildClassicalNahuatlConcatenatedFirstPersonProjection?.(contextEnvelopes[0], envelope));
+        const requestedFirstPerson = normalizeToken(selectionObject.contextualSilentFirstPerson || "absent");
+        if (!["absent", "present"].includes(requestedFirstPerson)
+          || requestedFirstPerson === "present" && !contextualFirstPersonAvailable) {
+          diagnostics.push("conjunction-contextual-first-person-not-licensed");
+        }
+        if (contextualFirstPersonAvailable || requestedFirstPerson !== "absent") decisions.push(buildDecision({
+          id: "contextual-silent-first-person", values: ["absent", "present"], selectedValue: requestedFirstPerson,
+          optionAvailability:[{value:"absent",status:RELATION_AVAILABILITY.AVAILABLE},{value:"present",status:contextualFirstPersonAvailable?RELATION_AVAILABILITY.AVAILABLE:RELATION_AVAILABILITY.INCOMPATIBLE,reasonCode:contextualFirstPersonAvailable?"":"conjunction-contextual-first-person-not-licensed"}],
+          reason: "later VNCs with the same first-person referent may silence pers1 after the sounded first VNC"}));
+        operationSelections.contextualSilentFirstPerson = requestedFirstPerson === "present";
         const ellipsis = normalizeToken(
           selectionObject.identicalAdjoinedClauseEllipsis || "none",
         );
@@ -2604,7 +2248,8 @@ export function createClassicalClauseRelationControllerGlobals(
         if (!diagnostics.length && decisions.every(decision => decision.resolved)) {
           const previewKey = `${captureRevision}:${JSON.stringify(operationSelections)}`;
           if (conjunctionEllipsisPreview?.key !== previewKey) {
-            const conjuncts = ["principal", "adjoined", "dependent"]
+            const conjuncts = (operationSelections.leftContextAbsent
+              ? ["principal"] : ["principal", "adjoined", "dependent"])
               .filter(role => getValidatedCapture(role))
               .map((role, index) => getCapturedCompositionNode(role, `conjunct-${index + 1}`));
             conjunctionEllipsisPreview = {
@@ -2646,181 +2291,70 @@ export function createClassicalClauseRelationControllerGlobals(
         requireCapturedSource("adjoined", diagnostics, {
           diagnosticPrefix: "classical-conjunction",
         });
-        const correlationType = CORRELATION_TYPES.includes(
-          normalizeToken(selectionObject.correlationType),
-        )
-          ? normalizeToken(selectionObject.correlationType)
-          : "";
-        decisions.push(buildDecision({
-          id: "correlation-type",
-          values: CORRELATION_TYPES,
-          selectedValue: correlationType,
-          reason: "standard particle pairs and loose NNC correlation differ",
-        }));
-        const patternValues = correlationType === "loose"
-          ? ["paired-nncs"]
-          : CORRELATIVE_PATTERNS.filter(value => value !== "paired-nncs");
-        const pattern = patternValues.includes(
-          normalizeToken(selectionObject.correlativePattern),
-        )
-          ? normalizeToken(selectionObject.correlativePattern)
-          : "";
-        if (correlationType) {
-          decisions.push(buildDecision({
-            id: "correlative-pattern",
-            values: patternValues,
-            selectedValue: pattern,
-            reason: "the selected correlation type licenses its paired pattern",
-          }));
+        const conjuncts=["principal","adjoined","dependent"].filter(role=>getValidatedCapture(role))
+          .map((role,index)=>getCapturedCompositionNode(role,`conjunct-${index+1}`));
+        const owner=targetObject.getClassicalCorrelativeChoiceContract?.(selectionObject,conjuncts);
+        if(!owner) diagnostics.push("correlative-choice-owner-capability-required");
+        ownerFacts = owner?.facts || [];
+        const selected={};
+        for(const domain of owner?.decisions || []) {
+          const requestedValue=normalizeToken(selectionObject[domain.key]);
+          const decision=buildDecision({...domain,selectedValue:requestedValue,reason:"Choice licensed by the canonical correlative owner"});
+          decisions.push(Object.freeze({...decision,key:domain.key,requestedValue,responsibility:"user",sourceReference:domain.sourceReference}));
+          selected[domain.key]=decision.selectedValue;
+          const unavailable=decision.optionAvailability?.find(option=>option.value===requestedValue && option.status!==RELATION_AVAILABILITY.AVAILABLE);
+          if(unavailable?.reasonCode) diagnostics.push(unavailable.reasonCode);
         }
-        Object.assign(operationSelections, {
-          correlationType,
-          pattern,
-        });
-      } else if (relation === "lexical-conjunction") {
-        requireCapturedSource("principal", diagnostics, {
-          diagnosticPrefix: "classical-conjunction",
-        });
-        requireCapturedSource("adjoined", diagnostics, {
-          diagnosticPrefix: "classical-conjunction",
-        });
-        const lexicalType = LEXICAL_CONJUNCTION_TYPES.includes(
-          normalizeToken(selectionObject.lexicalType),
-        )
-          ? normalizeToken(selectionObject.lexicalType)
-          : "";
-        const adjunctorDistribution =
-          LEXICAL_ADJUNCTOR_DISTRIBUTIONS.includes(
-            normalizeToken(selectionObject.adjunctorDistribution),
-          )
-            ? normalizeToken(selectionObject.adjunctorDistribution)
-            : "";
-        const stateRealization = LEXICAL_STATE_REALIZATIONS.includes(
-          normalizeToken(selectionObject.stateRealization),
-        )
-          ? normalizeToken(selectionObject.stateRealization)
-          : "";
-        [
-          ["lexical-type", LEXICAL_CONJUNCTION_TYPES, lexicalType],
-          [
-            "adjunctor-distribution",
-            LEXICAL_ADJUNCTOR_DISTRIBUTIONS,
-            adjunctorDistribution,
-          ],
-          ["state-realization", LEXICAL_STATE_REALIZATIONS, stateRealization],
-        ].forEach(([id, values, selectedValue]) => {
-          decisions.push(buildDecision({
-            id,
-            values,
-            selectedValue,
-            reason: "lexical conjunction requires a typed structural choice",
-          }));
-        });
-        Object.assign(operationSelections, {
-          lexicalType,
-          adjunctorDistribution,
-          stateRealization,
-        });
-      } else {
-        requireCapturedSource("principal", diagnostics, {
-          diagnosticPrefix: "classical-parallel-structure",
-        });
-        requireCapturedSource("adjoined", diagnostics, {
-          diagnosticPrefix: "classical-parallel-structure",
-        });
-        const parallelType = PARALLEL_TYPES.includes(
-          normalizeToken(selectionObject.parallelType),
-        )
-          ? normalizeToken(selectionObject.parallelType)
-          : "";
-        const rephraseAxis = ["rephrasive", "combined"].includes(parallelType)
-          && REPHRASE_AXES.includes(
-          normalizeToken(selectionObject.rephraseAxis),
-        )
-          ? normalizeToken(selectionObject.rephraseAxis)
-          : "";
-        const appositiveType = APPOSITIVE_TYPES.includes(
-          normalizeToken(selectionObject.appositiveType),
-        )
-          ? normalizeToken(selectionObject.appositiveType)
-          : "";
-        let axisContract = null;
-        if (!diagnostics.length && ["rephrasive", "combined"].includes(parallelType)) {
-          const decideAxis = targetObject.getClassicalNahuatlParallelRephraseAxisContract;
-          if (typeof decideAxis !== "function") {
-            diagnostics.push("parallel-rephrasing-current-owner-capability-required");
-          } else {
-            axisContract = decideAxis({
-              conjuncts: ["principal", "adjoined", "dependent"].filter(role => getValidatedCapture(role))
-                .map((role, index) => getCapturedCompositionNode(role, `conjunct-${index + 1}`)),
-              parallelType, rephraseAxis,
-            });
-            if (axisContract?.authorizationStatus !== "authorized") {
-              diagnostics.push(axisContract?.blockReason || "rephrasive-parallelism-owned-contrast-required");
-            }
+        for(const fact of owner?.facts || []) {
+          if(fact.key !== "correlativePattern") continue;
+          selected[fact.key]=fact.value;
+          const requestedValue=normalizeToken(selectionObject[fact.key]);
+          if(requestedValue && requestedValue !== fact.value) {
+            decisions.push(Object.freeze({...buildDecision({id:"correlative-pattern",values:[fact.value],selectedValue:"",reason:"Reset the previous pattern to the paired noun-clause structure"}),
+              key:fact.key,requestedValue,responsibility:"application-recovery",sourceReference:fact.sourceReference}));
           }
         }
-        decisions.push(buildDecision({
-          id: "parallel-type",
-          values: PARALLEL_TYPES,
-          selectedValue: parallelType,
-          reason: "parallel structures rephrase, progress, or combine both",
-        }));
-        if (["rephrasive", "combined"].includes(parallelType)
-          && !( ["clarifying", "summarizing"].includes(appositiveType)
-            && !normalizeToken(selectionObject.rephraseAxis) )) {
-          decisions.push(buildDecision({
-            id: "rephrase-axis",
-            values: REPHRASE_AXES,
-            selectedValue: rephraseAxis,
-            reason: "rephrasive parallelism may specify an owned grammatical contrast",
-            optionAvailability: axisContract ? REPHRASE_AXES.map(value => ({value,
-              status: axisContract.availableAxes.includes(value)
-                ? RELATION_AVAILABILITY.AVAILABLE : RELATION_AVAILABILITY.INCOMPATIBLE,
-              reasonCode: axisContract.availableAxes.includes(value) ? "" : "rephrasive-parallelism-owned-contrast-required",
-            })) : [],
-          }));
+        Object.assign(operationSelections,{correlationType:selected.correlationType,pattern:selected.correlativePattern || ""});
+      } else if (relation === "sentence-sequence") {
+        requireCapturedSource("principal", diagnostics, {diagnosticPrefix:"classical-conjunction"});
+        requireCapturedSource("adjoined", diagnostics, {diagnosticPrefix:"classical-conjunction"});
+      } else {
+        requireCapturedSource("principal", diagnostics, {diagnosticPrefix:"classical-conjunction"});
+        requireCapturedSource("adjoined", diagnostics, {diagnosticPrefix:"classical-conjunction"});
+        const conjuncts=["principal","adjoined","dependent"].filter(role=>getValidatedCapture(role))
+          .map((role,index)=>getCapturedCompositionNode(role,`conjunct-${index+1}`));
+        const owner=targetObject.getClassicalLexicalParallelChoiceContract?.(relation,selectionObject,conjuncts);
+        if(!owner) diagnostics.push("lexical-parallel-choice-owner-capability-required");
+        for(const domain of owner?.decisions || []) {
+          const requestedValue=normalizeToken(selectionObject[domain.key] || domain.defaultValue || "");
+          const decision=buildDecision({...domain,selectedValue:requestedValue,reason:"Choice licensed by the canonical conjunction owner"});
+          decisions.push(Object.freeze({...decision,key:domain.key,requestedValue,responsibility:domain.responsibility || "user",sourceReference:domain.sourceReference}));
+          operationSelections[domain.key]=decision.selectedValue;
+          const unavailable=decision.optionAvailability?.find(option=>option.value===requestedValue && option.status!==RELATION_AVAILABILITY.AVAILABLE);
+          if(unavailable?.reasonCode) diagnostics.push(unavailable.reasonCode);
         }
-        decisions.push(buildDecision({
-          id: "appositive-type",
-          values: APPOSITIVE_TYPES,
-          selectedValue: appositiveType,
-          reason: "parallel apposition may clarify, summarize, or remain absent",
-        }));
-        Object.assign(operationSelections, {
-          parallelType,
-          rephraseAxis,
-          appositiveType,
-        });
+        if(relation === "parallel-structure" && !operationSelections.rephraseAxis) operationSelections.rephraseAxis="";
       }
-      if (["conjunction", "parallel-structure"].includes(relation)) {
-        const punctuationValues = relation === "parallel-structure"
-          ? ["none", "comma", "semicolon", "dash"] : ["none", "comma", "semicolon"];
-        const boundaryPunctuation = normalizeToken(
-          selectionObject.boundaryPunctuation || "none",
-        );
-        decisions.push(buildDecision({
-          id: "boundary-punctuation",
-          values: punctuationValues,
-          selectedValue: boundaryPunctuation,
-          reason: "writing punctuation between the captured clauses",
-        }));
-        if (!punctuationValues.includes(boundaryPunctuation)) {
-          diagnostics.push("recognized-boundary-punctuation-required");
-        }
-        operationSelections.boundaryPunctuation = boundaryPunctuation;
+      if (relation === "conjunction" || relation === "sentence-sequence") {
+        const sequence = relation === "sentence-sequence";
+        const punctuationValues = sequence ? ["comma", "semicolon"] : ["none", "comma", "semicolon"];
+        const boundaryPunctuation = normalizeToken(selectionObject.boundaryPunctuation || (sequence ? "" : "none"));
+        decisions.push(buildDecision({id:"boundary-punctuation",values:punctuationValues,selectedValue:boundaryPunctuation,reason:"Writing punctuation between the captured clauses"}));
+        if(!punctuationValues.includes(boundaryPunctuation)) diagnostics.push("recognized-boundary-punctuation-required");
+        operationSelections.boundaryPunctuation=boundaryPunctuation;
       }
-      if (relation === "parallel-structure"
-        && operationSelections.appositiveType === "summarizing"
-        && !diagnostics.length && decisions.every(decision => decision.resolved)) {
-        const preview = targetObject.evaluateClassicalNahuatlClauseConjunction?.({
-          operationKind: "parallel-structure",
-          conjuncts: ["principal", "adjoined", "dependent"].filter(role => getValidatedCapture(role))
-            .map((role, index) => getCapturedCompositionNode(role, `conjunct-${index + 1}`)),
-          options: operationSelections,
-        });
-        if (preview?.authorizationStatus !== "authorized")
-          diagnostics.push(preview?.blockReason || "parallel-structure-exact-parent-contact-required");
+      const requestedSharedRole = normalizeToken(selectionObject.sharedSupplementRole);
+      if (relation === "conjunction" && (requestedSharedRole
+        || (getValidatedCapture("supplement") && getValidatedCapture("marker")?.canonicalResult?.particleId === "l3-in"))) {
+        const values = ["possessor", "object", "mixed"];
+        const sharedRole = requestedSharedRole
+          || (getSourceUnit("principal")?.features?.unitKind === "vnc" ? "object" : "possessor");
+        decisions.push(Object.freeze({...buildDecision({
+          id: "shared-supplement-role", values, selectedValue: sharedRole,
+          reason: "the issued in marker introduces the shared nominal contact",
+        }), key: "sharedSupplementRole"}));
+        if (!values.includes(sharedRole)) diagnostics.push("shared-supplement-conjunction-role-not-licensed");
+        operationSelections.sharedSupplementRole = sharedRole;
       }
       return buildNewRelationContract({
         selectionObject,
@@ -2829,12 +2363,11 @@ export function createClassicalClauseRelationControllerGlobals(
         diagnostics,
         derived: {
           operationFamily: "conjunction",
+          ...(relation === "correlative-conjunction" ? {ownerFacts} : {}),
           operationKind: relation,
-          conjunctCount: [
-            "principal",
-            "adjoined",
-            "dependent",
-          ].filter(role => getValidatedCapture(role)).length,
+          conjunctCount: (relation === "conjunction" && operationSelections.leftContextAbsent
+            ? ["principal"] : ["principal", "adjoined", "dependent"])
+            .filter(role => getValidatedCapture(role)).length,
           sharedSupplementPresent: Boolean(
             getValidatedCapture("supplement"),
           ),
@@ -2887,7 +2420,13 @@ export function createClassicalClauseRelationControllerGlobals(
         diagnostics.push("classical-comparison-route-not-licensed");
       }
       const layout = COMPARISON_CAPTURE_SLOT_LAYOUTS[routeSpec?.id] || {};
-      const requiredSlots = new Set(routeSpec?.requiredSlots || []);
+      const migrated = isCurrentComparisonRoute(routeSpec?.id);
+      const domain = migrated ? getCurrentComparisonOwnerContract(routeSpec.id, selectionObject) : null;
+      const resolved = resolveComparisonChoices(domain, selectionObject);
+      const ownerChoices = resolved ? getCurrentComparisonOwnerContract(routeSpec.id, resolved.operationSelections) : null;
+      if (migrated && !ownerChoices) diagnostics.push("comparison-choice-owner-capability-required");
+      const requiredSlots = new Set(ownerChoices?.requiredSlots || routeSpec?.requiredSlots || []);
+
       Object.entries(layout).forEach(([role, slotId]) => {
         if (requiredSlots.has(slotId)) {
           requireCapturedSource(role, diagnostics, {
@@ -2908,114 +2447,24 @@ export function createClassicalClauseRelationControllerGlobals(
           }`);
         }
       });
-      const operationSelections = {
-        comparisonRoute: routeSpec?.id || "",
-      };
-      const tiContinuation = routeSpec?.id === "similarity-reduplicative-prefix"
-        && normalizeToken(selectionObject.continuationFamily) === "ti-agentive";
-      const nehnemiContinuation = routeSpec?.id === "similarity-reduplicative-prefix"
-        && normalizeToken(selectionObject.continuationFamily) === "oyotl-nehnemi";
-      const tlahtoaContinuation = routeSpec?.id === "similarity-reduplicative-prefix"
-        && normalizeToken(selectionObject.continuationFamily) === "cihuatl-tlahtoa";
-      const citationContinuation = routeSpec?.id === "similarity-reduplicative-prefix"
-        && ["bare", "absolutive-tl", "absolutive-tli", "absolutive-li"].includes(
-          normalizeToken(selectionObject.continuationFamily) || "bare");
-      const reduplicativeSource = (tiContinuation || nehnemiContinuation || tlahtoaContinuation || citationContinuation) && getValidatedCapture("principal")
-        && typeof targetObject.buildClassicalComparisonSourceUnit === "function"
-        ? targetObject.buildClassicalComparisonSourceUnit({ sourceResult: getValidatedCapture("principal").canonicalResult })
-        : null;
-      const tiChoices = tiContinuation && reduplicativeSource && typeof targetObject.getClassicalComparisonTiAgentiveChoiceInventory === "function"
-        ? targetObject.getClassicalComparisonTiAgentiveChoiceInventory(reduplicativeSource) : null;
-      const nehnemiChoices = nehnemiContinuation && reduplicativeSource
-        && typeof targetObject.getClassicalComparisonNehnemiChoiceInventory === "function"
-        ? targetObject.getClassicalComparisonNehnemiChoiceInventory(reduplicativeSource) : null;
-      const tlahtoaChoices = tlahtoaContinuation && reduplicativeSource
-        && typeof targetObject.getClassicalComparisonTlahtoaChoiceInventory === "function"
-        ? targetObject.getClassicalComparisonTlahtoaChoiceInventory(reduplicativeSource) : null;
-      const citationChoices = citationContinuation && reduplicativeSource
-        && typeof targetObject.getClassicalComparisonCitationChoiceInventory === "function"
-        ? targetObject.getClassicalComparisonCitationChoiceInventory(reduplicativeSource) : null;
-      if (tiContinuation && tiChoices?.authorizationStatus !== "authorized") {
-        diagnostics.push(tiChoices?.blockReason || "classical-comparison-ti-canonical-choice-inventory-required");
-      }
-      if (nehnemiContinuation && nehnemiChoices?.authorizationStatus !== "authorized") {
-        diagnostics.push(nehnemiChoices?.blockReason || "classical-comparison-nehnemi-canonical-choice-inventory-required");
-      }
-      if (tlahtoaContinuation && tlahtoaChoices?.authorizationStatus !== "authorized") {
-        diagnostics.push(tlahtoaChoices?.blockReason || "classical-comparison-tlahtoa-canonical-choice-inventory-required");
-      }
-      if (citationContinuation && citationChoices?.authorizationStatus !== "authorized") {
-        diagnostics.push(citationChoices?.blockReason || "classical-comparison-citation-canonical-choice-inventory-required");
-      }
-      Array.from(routeSpec?.choiceFields || []).forEach(field => {
-        if (field === "tiClass" && !tiContinuation) return;
-        if (field === "reduplicationShape" && !tiContinuation && !nehnemiContinuation && !tlahtoaContinuation && !citationContinuation) return;
-        const values = field === "reduplicationShape" ? (tiChoices || nehnemiChoices || tlahtoaChoices || citationChoices)?.reduplicationShapes || []
-          : field === "tiClass" ? tiChoices?.classChoices || []
-            : getComparisonChoiceValues(routeSpec.id, field);
-        // A sole verbal class is an owner-derived fact, not a user control.
-        if (field === "tiClass" && values.length === 1) {
-          operationSelections.tiClass = values[0];
-          return;
+      if (migrated) {
+        diagnostics.push(...(resolved?.diagnostics || []));
+        for (const choice of resolved?.decisions || []) {
+          if (choice.applicability !== "inactive") decisions.push(Object.freeze({...buildDecision(choice), ...choice}));
+          if (!choice.resolved && choice.applicability !== "inactive") diagnostics.push(`classical-comparison-${choice.key}-not-licensed`);
         }
-        const selectionKey = field;
-        const requestedValue = normalizeToken(selectionObject[selectionKey]);
-        const defaultValue = getComparisonChoiceDefault(
-          routeSpec.id,
-          field,
-          layout,
-        );
-        const selectedValue = values.includes(requestedValue)
-          ? requestedValue
-          : requestedValue
-            ? ""
-            : defaultValue;
-        decisions.push(buildDecision({
-          id: field.replace(/[A-Z]/gu, letter => `-${letter.toLowerCase()}`),
-          values,
-          selectedValue,
-          reason: `the ${routeSpec.id} route licenses this comparison choice`,
-        }));
-        if (requestedValue && !selectedValue) {
-          diagnostics.push(`classical-comparison-${field}-not-licensed`);
-        }
-        operationSelections[field] = selectedValue;
-      });
-      return buildNewRelationContract({
-        selectionObject,
-        relation,
-        decisions,
-        diagnostics,
-        derived: {
-          operationFamily: "comparison",
-          operationKind: routeSpec?.operation || "",
-          comparisonRelation: routeSpec?.relation || "",
-          comparisonRoute: routeSpec?.id || "",
-          ...(tiContinuation ? { tiClass: operationSelections.tiClass || "",
-            tiClassChoices: freezeArray(tiChoices?.classChoices || []) } : {}),
-          captureSlotLayout: Object.freeze({ ...layout }),
-          requiredCaptureRoles: Object.freeze(
-            Object.entries(layout)
-              .filter(([, slotId]) => requiredSlots.has(slotId))
-              .map(([role]) => role),
-          ),
-          optionalCaptureRoles: Object.freeze(
-            Object.entries(layout)
-              .filter(([, slotId]) => !requiredSlots.has(slotId))
-              .map(([role]) => role),
-          ),
-        },
-        operationSelections,
-        derivedFieldIds: [
-          "operation-family",
-          "operation-kind",
-          "comparison-relation",
-          "capture-slot-layout",
-          "required-capture-roles",
-          "optional-capture-roles",
-          ...(tiContinuation && tiChoices?.classChoices.length === 1 ? ["ti-class"] : []),
-        ],
-      });
+        return buildNewRelationContract({selectionObject, relation, decisions, diagnostics,
+          operationSelections: resolved?.operationSelections || {comparisonRoute: routeSpec.id},
+          derived: {operationFamily: "comparison", operationKind: routeSpec.operation,
+            comparisonRelation: routeSpec.relation, comparisonRoute: routeSpec.id,
+            ownerFacts: ownerChoices?.facts || [],
+            captureSlotLayout: Object.freeze({...layout}),
+            requiredCaptureRoles: freezeArray(Object.entries(layout).filter(([,slot])=>requiredSlots.has(slot)).map(([role])=>role)),
+            optionalCaptureRoles: freezeArray(Object.entries(layout).filter(([,slot])=>!requiredSlots.has(slot)).map(([role])=>role))},
+          derivedFieldIds: ["operation-family", "operation-kind", "comparison-relation", "capture-slot-layout", "required-capture-roles", "optional-capture-roles"]});
+      }
+      return buildNewRelationContract({selectionObject,relation,decisions,diagnostics,
+        operationSelections:{comparisonRoute:""},derived:{operationFamily:"comparison",captureSlotLayout:Object.freeze({})}});
     }
 
     function buildSupplementationDecisionContract({
@@ -3027,6 +2476,9 @@ export function createClassicalClauseRelationControllerGlobals(
       const requireRole = role => requireCapturedSource(role, diagnostics, {
         diagnosticPrefix: `classical-${relation}`,
       });
+      const scalarDomains = targetObject.getClassicalNahuatlSupplementationScalarDomains?.() || {};
+      const presenceValues = (scalarDomains.boolean || []).map(value => value ? "present" : "absent");
+      const fusionValues = (scalarDomains.boolean || []).map(value => value ? "fused" : "separate");
       const operationSelections = {};
       let requiredCaptureRoles = [];
       let optionalCaptureRoles = [];
@@ -3088,10 +2540,6 @@ export function createClassicalClauseRelationControllerGlobals(
           const explicitChoiceRequired = expose && values.length > 1;
           const selectedValue = values.includes(requested)
             ? requested
-            // A hidden singleton is determined by the new typed context.
-            // An obsolete choice must not make that context unreachable.
-            : !expose && values.length === 1
-              ? values[0]
             : requested
               ? ""
               : explicitChoiceRequired
@@ -3099,7 +2547,7 @@ export function createClassicalClauseRelationControllerGlobals(
                 : values.includes(fallback)
                 ? fallback
                 : values[0] || "";
-          if (expose) {
+          if (expose || requested && !values.includes(requested)) {
             decisions.push(buildDecision({
               id,
               values,
@@ -3114,100 +2562,32 @@ export function createClassicalClauseRelationControllerGlobals(
           operationSelections[key] = selectedValue;
           return selectedValue;
         };
-        const typedInterrogativeSupplement = Boolean(
-          supplementPreview?.interrogativeKind
-          // A whole composed utterance is not its interrogative principal.
-          // It can fill a saying object's included direct-speech contact.
-          && !getCapturedSupplementationContinuation("adjoined"),
-        );
+        const getOwnerDomains = overrides => targetObject.getClassicalNahuatlSupplementationChoiceDomains?.({
+          principalClause: principalPreview, supplementClause: supplementPreview,
+          referenceMode: operationSelections.supplementationReferenceMode || normalizeToken(selectionObject.supplementationReferenceMode) || "shared",
+          headRole: operationSelections.supplementationHeadRole || normalizeToken(selectionObject.supplementationHeadRole) || "subject",
+          contactRole: operationSelections.supplementationContactRole || normalizeToken(selectionObject.supplementationContactRole) || "subject",
+          order: operationSelections.supplementationOrder || normalizeToken(selectionObject.supplementationOrder) || "principal-first",
+          markerSemantic, principalObjectId: normalizeToken(selectionObject.principalObjectId),
+          principalContinuation: getCapturedSupplementationContinuation("principal"),
+          supplementContinuation: getCapturedSupplementationContinuation("adjoined"), ...overrides}) || {};
+        const initialDomains = getOwnerDomains();
+        const typedInterrogativeSupplement = initialDomains.interrogative === true;
+        const reducedCopulaPredicate = initialDomains.referenceModes?.includes("reduced-copula");
         const referenceMode = resolveChoice({
           id: "supplementation-reference-mode",
+          expose: Boolean(reducedCopulaPredicate) || !typedInterrogativeSupplement,
           key: "supplementationReferenceMode",
-          values: typedInterrogativeSupplement
-            ? ["shared"]
-            : ["shared", "included", "absolute-topic"],
+          values: initialDomains.referenceModes || [],
           fallback: "shared",
           reason:
             typedInterrogativeSupplement
               ? "an interrogative NNC replaces a shared supplement"
               : "the user selects shared reference, whole-supplement reference, or an absolute topic",
         });
-        const includedSemanticGroup = normalizeToken(
-          principalPreview?.semanticGroup,
-        );
-        const includedObjectContent = [
-          "speech",
-          "saying",
-          "wish",
-          "perception",
-          "cognition",
-          "causing",
-          "requesting",
-        ].includes(includedSemanticGroup);
-        const headRoleValues = (referenceMode === "absolute-topic"
-          ? ["subject"]
-          : referenceMode === "included" && includedObjectContent
-            ? principalPreview?.objects?.length ? ["object"] : []
-          : referenceMode === "included" && includedSemanticGroup === "affect"
-            ? ["subject"]
-          : principalPreview?.unitKind === "nnc"
-          ? [
-              "subject",
-              ...(principalPreview.objects?.length ? ["object"] : []),
-              ...(principalPreview.possessor ? ["possessor"] : []),
-            ]
-          : principalPreview?.unitKind === "vnc"
-            ? [
-                "subject",
-                ...(principalPreview.objects?.length ? ["object"] : []),
-              ]
-            : []).filter(role => role !== "subject"
-              || principalPreview?.subject?.participantFrame?.hasReferent !== false
-              || referenceMode === "absolute-topic"
-              || referenceMode === "shared" && principalPreview?.transformedImpersonalSubjectDomainEligible === true);
-        // The canonical owner distinguishes the designating object's locative
-        // harmony from referential agreement and from ordinary adverbial use.
-        // A preview grants a contact option only; composing still validates it.
-        const previewObjects = Array.from(principalPreview?.objects || []);
-        const previewObjectId = normalizeToken(selectionObject.principalObjectId)
-          || (previewObjects.length === 1 ? previewObjects[0].id : "");
-        let designatingLocativeContactAvailable = false;
-        if (referenceMode === "shared"
-          && normalizeToken(selectionObject.supplementationHeadRole) === "object"
-          && previewObjectId
-          && supplementPreview?.subject?.participantFrame?.hasReferent === false
-          && typeof targetObject.evaluateClassicalNahuatlSupplementationOperation === "function") {
-          const continuation = getCapturedSupplementationContinuation("principal");
-          const object = previewObjects.find(item => item.id === previewObjectId);
-          const contactPreview = object?.referenceId
-            ? buildCapturedSupplementationEnvelope("adjoined", {
-                referenceId: "supplementation-locative-contact-preview",
-                subjectReferenceId: object.referenceId,
-              }) : null;
-          const preview = targetObject.evaluateClassicalNahuatlSupplementationOperation({
-            operationKind: "relation", principalClause: principalPreview, supplementClause: contactPreview,
-            options: {referenceMode: "shared", headRole: "object", principalObjectId: previewObjectId,
-              supplementContactRole: "subject", order: "supplement-first", adjunctor: "none",
-              principalContinuationFrames: continuation ? [continuation] : []},
-          });
-          const license = preview?.referenceFrame?.designatingLocativeSupplementFrame;
-          designatingLocativeContactAvailable = preview?.authorizationStatus === "authorized"
-            && license?.originalNamingObjectId === previewObjectId
-            && license?.canonicalLocativeResult === getValidatedCapture("adjoined")?.canonicalResult;
-        }
-        const contactRoleValues = referenceMode === "included"
-          ? ["subject"]
-          : referenceMode === "absolute-topic"
-            ? supplementPreview?.subject?.participantFrame?.hasReferent === false
-              ? [] : ["subject"]
-          : [
-              ...(supplementPreview?.subject
-                && (supplementPreview.subject.participantFrame?.hasReferent !== false
-                  || designatingLocativeContactAvailable)
-                ? ["subject"] : []),
-              ...(supplementPreview?.objects?.length ? ["object"] : []),
-              ...(supplementPreview?.possessor ? ["possessor"] : []),
-            ];
+        const contactDomains = getOwnerDomains({referenceMode});
+        const headRoleValues = contactDomains.headRoles || [];
+        const contactRoleValues = contactDomains.contactRoles || [];
         const sharedSubjectFunction = Boolean(
           referenceMode === "shared"
           && headRoleValues.length === 1 && headRoleValues[0] === "subject"
@@ -3252,8 +2632,7 @@ export function createClassicalClauseRelationControllerGlobals(
             "the typed supplement leaves these personal-pronominal contacts available",
           expose: referenceMode !== "included" && contactRoleValues.length > 1,
         });
-        const nestedPossessors = referenceMode === "shared"
-          ? getNestedPossessorContacts() : [];
+        const nestedPossessors = contactDomains.nestedPossessorContacts || [];
         resolveChoice({
           id: "additional-possessor-contact",
           key: "additionalPossessorContact",
@@ -3266,11 +2645,7 @@ export function createClassicalClauseRelationControllerGlobals(
         const interrogativeSupplement = Boolean(
           referenceMode === "shared" && typedInterrogativeSupplement,
         );
-        const orderValues = markerSemantic === "ca"
-          ? ["supplement-first"]
-          : interrogativeSupplement
-            ? ["supplement-first", "discontinuous"]
-            : ["principal-first", "supplement-first", "discontinuous"];
+        const orderValues = contactDomains.orders || [];
         const order = resolveChoice({
           id: "supplementation-order",
           key: "supplementationOrder",
@@ -3279,31 +2654,37 @@ export function createClassicalClauseRelationControllerGlobals(
           reason:
             "the user selects one of the linear orders licensed by the typed constituents",
         });
+        const boundaryChoice = normalizeToken(selectionObject.supplementBoundaryPunctuation) || "none";
+        const boundaryValues = order === "supplement-first" ? ["none", "comma"] : ["none"];
+        if (boundaryValues.length > 1 || boundaryChoice !== "none") {
+          decisions.push(buildDecision({
+            id: "supplement-writing-boundary",
+            values: boundaryValues,
+            selectedValue: boundaryValues.includes(boundaryChoice) ? boundaryChoice : "",
+            reason: "Mark the written boundary after a preposed supplement with an optional comma.",
+          }));
+        }
+        if (!boundaryValues.includes(boundaryChoice)) {
+          diagnostics.push("supplement-writing-boundary-requires-preposed-supplement");
+        } else if (boundaryChoice === "comma") {
+          operationSelections.supplementBoundaryPunctuation = boundaryChoice;
+        }
         if (order === "discontinuous") {
           requireRole("dependent");
           requiredCaptureRoles.push("dependent");
           resolveChoice({
             id: "discontinuous-head-position",
             key: "discontinuousHeadPosition",
-            values: interrogativeSupplement ? ["last"] : ["first", "last"],
+            values: contactDomains.discontinuousHeadPositions || [],
             reason: "Choose which side of the intervening clause contains the possessor or other head.",
           });
         }
-        const reuseCandidate = getCapturedSupplementationContinuation("adjoined")
-          || getValidatedCapture("adjoined")?.canonicalResult;
-        const canReuseIntervener = referenceMode === "shared"
-          && headRole === "subject" && contactRole === "subject"
-          && order === (reuseCandidate?.linearizationFrame?.discontinuousHeadPosition === "first"
-            || reuseCandidate?.order === "discontinuous-head-first"
-            ? "supplement-first" : "principal-first")
-          && !getCapturedSupplementationContinuation("principal")
-          && targetObject.canReuseClassicalSupplementationIntervener?.(
-            principalPreview, reuseCandidate
-          ) === true;
+        const placementDomains = getOwnerDomains({referenceMode, headRole, contactRole, order});
+        const canReuseIntervener = placementDomains.principalIntervenerUses?.includes("reuse");
         resolveChoice({
           id: "principal-intervener-use",
           key: "principalIntervenerUse",
-          values: canReuseIntervener ? ["separate", "reuse"] : ["separate"],
+          values: placementDomains.principalIntervenerUses || ["separate"],
           fallback: "separate",
           reason: "Choose whether the principal is the same occurrence already inside the discontinuous supplement.",
           expose: canReuseIntervener,
@@ -3313,7 +2694,7 @@ export function createClassicalClauseRelationControllerGlobals(
           ? resolveChoice({
               id: "principal-object-id",
               key: "principalObjectId",
-              values: principalObjects.map(object => object.id),
+              values: contactDomains.principalObjectIds || [],
               fallback: principalObjects[0]?.id || "",
               reason:
                 "the typed principal has more than one object pronoun that can serve as head",
@@ -3330,7 +2711,7 @@ export function createClassicalClauseRelationControllerGlobals(
           ? resolveChoice({
               id: "supplement-object-id",
               key: "supplementObjectId",
-              values: supplementObjects.map(object => object.id),
+              values: contactDomains.supplementObjectIds || [],
               fallback: supplementObjects[0]?.id || "",
               reason:
                 "the typed supplement has more than one object pronoun that can serve as contact",
@@ -3342,25 +2723,7 @@ export function createClassicalClauseRelationControllerGlobals(
           && !supplementObjects.some(object => object.id === selectionObject.supplementObjectId)) {
           diagnostics.push("classical-supplementation-supplement-object-id-not-licensed");
         }
-        const integratedAntecessiveAvailable = Boolean(
-          referenceMode === "shared"
-          && order === "supplement-first"
-          && principalPreview?.unitKind === "vnc"
-          && principalPreview?.antecessiveOrder
-          && ["subject", "object"].includes(headRole),
-        );
-        const includedAntecessiveJumpAvailable = Boolean(
-          referenceMode === "included"
-          && principalPreview?.unitKind === "nnc"
-          && supplementPreview?.unitKind === "vnc"
-          && supplementPreview?.antecessiveOrder
-          && ["subject", "possessor"].includes(headRole),
-        );
-        const antecessivePlacementValues = integratedAntecessiveAvailable
-          ? ["retain-with-vnc", "integrate-with-supplement"]
-          : includedAntecessiveJumpAvailable
-            ? ["retain-with-vnc", "move-to-principal"]
-            : ["retain-with-vnc"];
+        const antecessivePlacementValues = placementDomains.antecessivePlacements || [];
         resolveChoice({
           id: "supplementation-antecessive-placement",
           key: "supplementationAntecessivePlacement",
@@ -3369,28 +2732,15 @@ export function createClassicalClauseRelationControllerGlobals(
           reason:
             "the typed antecessive boundary can remain on its VNC or take the licensed integrated carrier",
         });
-        const contextualSilentEligible = Boolean(
-          referenceMode === "shared"
-          && principalPreview?.unitKind === "vnc"
-          && supplementPreview?.unitKind === "vnc"
-          && principalPreview?.subject?.features?.person === "1"
-          && supplementPreview?.subject?.features?.person === "1",
-        );
         resolveChoice({
           id: "contextual-silent-first-person",
           key: "contextualSilentFirstPerson",
-          values: contextualSilentEligible
-            ? ["absent", "present"]
-            : ["absent"],
+          values: placementDomains.contextualSilentValues || ["absent"],
           fallback: "absent",
           reason:
             "the later coreferential first-person VNC may use its licensed silent contextual realization",
         });
-        const specificityDomainEligible = referenceMode === "shared"
-          && headRole === "subject"
-          && operationSelections.supplementationContactRole === "subject"
-          && principalPreview?.transformedImpersonalSubjectDomainEligible === true
-          && supplementPreview?.subject?.participantFrame?.hasReferent === true;
+        const specificityDomainEligible = placementDomains.specificityDomains?.length > 0;
         if (specificityDomainEligible) {
           const selectedScope = normalizeToken(selectionObject.specificityDomainRestriction);
           decisions.push(buildDecision({id: "specificity-domain-restriction", values: ["same-entire-group"], selectedValue: selectedScope,
@@ -3408,7 +2758,7 @@ export function createClassicalClauseRelationControllerGlobals(
           resolveChoice({
             id: "speech-directness",
             key: "speechDirectness",
-            values: ["direct", "indirect"],
+            values: scalarDomains.speechDirectness || [],
             fallback: "direct",
             reason:
               "the included utterance is selected as direct or indirect speech",
@@ -3421,27 +2771,7 @@ export function createClassicalClauseRelationControllerGlobals(
           }[normalizeToken(supplementPreview?.sentenceKind)] || "";
         }
         if (referenceMode === "included" && semanticGroup === "wish") {
-          const supplementMood = normalizeToken(supplementPreview?.mood);
-          const supplementTense = normalizeToken(supplementPreview?.tense);
-          const wishRealizabilityValues = [
-            (
-              supplementMood === "indicative"
-              && supplementTense === "future"
-            ) || (
-              supplementMood === "optative"
-              && ["nonpast", "future"].includes(supplementTense)
-            )
-              ? "realizable"
-              : "",
-            supplementMood === "optative" && supplementTense === "past"
-              ? "present-or-future-impossible"
-              : "",
-            supplementMood === "optative"
-              && supplementTense === "past"
-              && supplementPreview?.antecessiveOrder
-              ? "past-counterfactual"
-              : "",
-          ].filter(Boolean);
+          const wishRealizabilityValues = placementDomains.wishRealizabilities || [];
           resolveChoice({
             id: "wish-realizability",
             key: "wishRealizability",
@@ -3555,7 +2885,7 @@ export function createClassicalClauseRelationControllerGlobals(
           requireRole("adjoined");
           const order = normalizeToken(selectionObject.vocativeCompanionOrder) || "clause-first";
           decisions.push(buildDecision({id: "vocative-companion-order",
-            values: ["clause-first", "vocative-first"], selectedValue: order,
+            values: scalarDomains.companionOrder || [], selectedValue: order,
             reason: "the vocative can precede or follow its accompanying clause"}));
           operationSelections.vocativeCompanionOrder = order;
         }
@@ -3583,7 +2913,7 @@ export function createClassicalClauseRelationControllerGlobals(
           const values = finalIFacts.availableRealizations;
           const selectedValue = requestedFinalI
             || finalIFacts.selectedRealization || finalIFacts.defaultRealization;
-          if (values.length > 1) decisions.push(buildDecision({
+          if (values.length > 1 || requestedFinalI && !values.includes(requestedFinalI)) decisions.push(buildDecision({
             id: "vocative-final-i", values,
             selectedValue: values.includes(selectedValue) ? selectedValue : "",
             reason: "§36.3 permits final i to remain or drop before vocative é",
@@ -3599,29 +2929,9 @@ export function createClassicalClauseRelationControllerGlobals(
         // The vocative owner has the exact captured Source, including nested
         // supplementation sources. The controller must not infer its choices
         // from the spelling of a formula or surface projection.
-        const ownerLicensesVariant = options => {
-          if (
-            speakerGender !== "male"
-            || !vocativePreview
-            || typeof targetObject.evaluateClassicalNahuatlSupplementationOperation !== "function"
-            || typeof targetObject.isClassicalNahuatlVocativeFrame !== "function"
-          ) return false;
-          const result = targetObject.evaluateClassicalNahuatlSupplementationOperation({
-            operationKind: "vocative",
-            nncClause: vocativePreview,
-            options: {
-              discourseSourceContextFrame: vocativeSourceContext,
-              ...options,
-            },
-          });
-          return targetObject.isClassicalNahuatlVocativeFrame(result);
-        };
-        const glottalValues = ownerLicensesVariant({ glottalVariant: "y" })
-          ? ["plain-e", "glottal-e"]
-          : ["plain-e"];
-        const silentPluralValues = ownerLicensesVariant({ silentPluralIn: true })
-          ? ["absent", "present"]
-          : ["absent"];
+        const vocativeDomains = targetObject.getClassicalNahuatlVocativeChoiceDomains?.(vocativePreview, vocativeSourceContext);
+        const glottalValues = vocativeDomains?.glottalVariants || ["plain-e"];
+        const silentPluralValues = vocativeDomains?.silentPluralValues || ["absent"];
         [
           ["glottal-variant", "glottalVariant", glottalValues, "plain-e"],
           [
@@ -3637,7 +2947,7 @@ export function createClassicalClauseRelationControllerGlobals(
             : requested
               ? ""
               : fallback;
-          if (values.length > 1) {
+          if (values.length > 1 || requested && !values.includes(requested)) {
             decisions.push(buildDecision({
               id,
               values,
@@ -3656,19 +2966,19 @@ export function createClassicalClauseRelationControllerGlobals(
         requiredCaptureRoles.forEach(requireRole);
         const reportAdjunctor = normalizeToken(selectionObject.reportAdjunctor) || "in";
         decisions.push(buildDecision({
-          id: "report-adjunctor", values: ["in", "none"],
-          selectedValue: ["in", "none"].includes(reportAdjunctor) ? reportAdjunctor : "",
+          id: "report-adjunctor", values: scalarDomains.reportAdjunctor || [],
+          selectedValue: (scalarDomains.reportAdjunctor || []).includes(reportAdjunctor) ? reportAdjunctor : "",
           reason: "the reported clause may have an in adjunctor or no adjunctor",
         }));
-        if (!["in", "none"].includes(reportAdjunctor)) diagnostics.push("classical-rumored-report-adjunctor-not-licensed");
+        if (!(scalarDomains.reportAdjunctor || []).includes(reportAdjunctor)) diagnostics.push("classical-rumored-report-adjunctor-not-licensed");
         operationSelections.reportAdjunctor = reportAdjunctor;
         const requestedMach = normalizeToken(selectionObject.mach);
-        const selectedMach = ["present", "absent"].includes(requestedMach)
+        const selectedMach = presenceValues.includes(requestedMach)
           ? requestedMach
           : "";
         decisions.push(buildDecision({
           id: "rumor-mach",
-          values: ["present", "absent"],
+          values: [...presenceValues].reverse(),
           selectedValue: selectedMach,
           reason: "the user chooses whether the optional report particle mach is present",
         }));
@@ -3678,12 +2988,10 @@ export function createClassicalClauseRelationControllerGlobals(
         operationSelections.mach = selectedMach;
         const requestedFusion = normalizeToken(selectionObject.fuseQuilMach);
         if (selectedMach === "present") {
-          const selectedFusion = ["separate", "fused"].includes(
-            requestedFusion,
-          ) ? requestedFusion : "";
+          const selectedFusion = fusionValues.includes(requestedFusion) ? requestedFusion : "";
           decisions.push(buildDecision({
             id: "fuse-quil-mach",
-            values: ["separate", "fused"],
+            values: fusionValues,
             selectedValue: selectedFusion,
             reason: "mach is present, so the user chooses the desired written boundary",
           }));
@@ -3694,11 +3002,7 @@ export function createClassicalClauseRelationControllerGlobals(
           }
           operationSelections.fuseQuilMach = selectedFusion;
         } else {
-          if (requestedFusion && requestedFusion !== "separate") {
-            diagnostics.push(
-              "classical-rumored-report-fusion-requires-mach",
-            );
-          }
+          // Retain inactive draft fusion, but submit only the separate boundary without mach.
           operationSelections.fuseQuilMach = "separate";
         }
       } else if (relation === "deleted-principal") {
@@ -3764,12 +3068,12 @@ export function createClassicalClauseRelationControllerGlobals(
           || deletionKind === "saying-adverb-only" ? adverbialRole : "";
         if (deletionKind.startsWith("saying")) {
           const requested = normalizeToken(selectionObject.speechDirectness);
-          const selectedValue = ["direct", "indirect"].includes(requested)
+          const selectedValue = (scalarDomains.speechDirectness || []).includes(requested)
             ? requested
             : "";
           decisions.push(buildDecision({
             id: "speech-directness",
-            values: ["direct", "indirect"],
+            values: scalarDomains.speechDirectness || [],
             selectedValue,
             reason: "the included utterance can be presented as direct or indirect speech",
           }));
@@ -3786,14 +3090,14 @@ export function createClassicalClauseRelationControllerGlobals(
         const requested = normalizeToken(
           selectionObject.contextualSilentFirstPerson
         );
-        const selectedValue = ["absent", "present"].includes(requested)
+        const selectedValue = presenceValues.includes(requested)
           ? requested
           : requested
             ? ""
             : "absent";
         decisions.push(buildDecision({
           id: "contextual-silent-first-person",
-          values: ["absent", "present"],
+          values: presenceValues,
           selectedValue,
           reason:
             "the typed first-person reflexive VNC licenses this contextual realization",
@@ -3820,17 +3124,14 @@ export function createClassicalClauseRelationControllerGlobals(
         const requestedVariant = normalizeToken(
           selectionObject.exclamatoryPersonalPronounVariant
         );
-        const selectedVariant = [
-          "default",
-          "y-initial",
-        ].includes(requestedVariant)
+        const selectedVariant = (scalarDomains.personalPronounVariant || []).includes(requestedVariant)
           ? requestedVariant
           : requestedVariant
             ? ""
             : "default";
         decisions.push(buildDecision({
           id: "exclamatory-personal-pronoun-variant",
-          values: ["default", "y-initial"],
+          values: scalarDomains.personalPronounVariant || [],
           selectedValue: selectedVariant,
           reason:
             "the exclamatory operation licenses the typed eh or yeh realization",
@@ -4051,6 +3352,7 @@ export function createClassicalClauseRelationControllerGlobals(
         supplementableHeadPresent: Boolean(
           supplementationEnvelope?.subject
             && supplementationEnvelope.subject.participantFrame?.hasReferent !== false
+          || Boolean(targetObject.getClassicalReducedCopulaPredicateSource?.(capture?.canonicalResult))
           || supplementationEnvelope?.transformedImpersonalSubjectDomainEligible === true
           || supplementationEnvelope?.objects?.length
           || supplementationEnvelope?.possessor,
@@ -4217,6 +3519,7 @@ export function createClassicalClauseRelationControllerGlobals(
         "correlative-conjunction",
         "lexical-conjunction",
         "parallel-structure",
+        "sentence-sequence",
         "supplementation",
         "rumored-report",
       ].includes(relation)) {
@@ -4346,10 +3649,7 @@ export function createClassicalClauseRelationControllerGlobals(
           && !capturedRoles.has("marker")
           && !(
             relation === "condition"
-            && getTypedBoolean(
-              getValidatedCapture("adjoined")?.canonicalResult,
-              ["conditionalCuePresent"],
-            )
+            && getSourceUnit("adjoined")?.features?.conditionalCue === true
           )
         ) {
           return buildRelationAvailabilityOption({
@@ -4648,20 +3948,11 @@ export function createClassicalClauseRelationControllerGlobals(
       }
 
       if (relation === ADJECTIVAL_MODIFICATION_RELATION) {
-        const ownerAxes =
-          typeof targetObject.getClassicalNahuatlLcmAxes
-            === "function"
-            ? targetObject.getClassicalNahuatlLcmAxes()
-            : [];
-        const ownerAxisValues = axisId => {
-          const axis = ownerAxes.find(item => item?.id === axisId);
-          return Array.isArray(axis?.values)
-            ? axis.values.map(normalizeToken).filter(Boolean)
-            : [];
-        };
-        const topologyValues = ownerAxisValues(
-          "modification-topology",
-        );
+        const ownerDomains = targetObject.getClassicalNahuatlAdjectivalModificationChoiceDomains?.({
+          head: principalCapture?.canonicalResult, modifier: adjoinedCapture?.canonicalResult,
+          dependent: dependentCapture?.canonicalResult, topology: normalizeToken(selectionObject.topology),
+          order: normalizeToken(selectionObject.order), adjunctor: normalizeToken(selectionObject.modifierAdjunctor)});
+        const topologyValues = ownerDomains?.topologies || [];
         if (!topologyValues.length) {
           diagnostics.push(
             "classical-adjectival-modification-owner-axis-capability-required",
@@ -4685,10 +3976,7 @@ export function createClassicalClauseRelationControllerGlobals(
           );
         }
 
-        const dependentRequired = [
-          "cooperating-preposed-nonpreposed",
-          "discontinuous",
-        ].includes(topology);
+        const dependentRequired = ownerDomains?.dependentRequired === true;
         if (
           dependentRequired
           && (!dependentCapture || !dependentSource?.ok)
@@ -4698,12 +3986,10 @@ export function createClassicalClauseRelationControllerGlobals(
           );
         }
 
-        const orderValues = getAdjectivalModificationOrderValues(
-          topology,
-          ownerAxisValues("modifier-head-order"),
-        );
+        const allOrderValues = ownerDomains?.orders || [];
         const requestedOrder = normalizeToken(selectionObject.order);
-        const derivedOrder = getDerivedAdjectivalModificationOrder(topology);
+        const orderValues = allOrderValues.length > 1 || requestedOrder && !allOrderValues.includes(requestedOrder) ? allOrderValues : [];
+        const derivedOrder = allOrderValues.length === 1 ? allOrderValues[0] : "";
         const order = orderValues.length
           ? orderValues.includes(requestedOrder) ? requestedOrder : ""
           : derivedOrder;
@@ -4734,11 +4020,7 @@ export function createClassicalClauseRelationControllerGlobals(
         const requestedAdjunctor = normalizeToken(
           selectionObject.modifierAdjunctor,
         );
-        const adjunctorValues =
-          getAdjectivalModificationAdjunctorValues(
-            topology,
-            ownerAxisValues("adjunctor"),
-          );
+        const adjunctorValues = ownerDomains?.adjunctors || [];
         const adjunctor = adjunctorValues.includes(requestedAdjunctor)
           ? requestedAdjunctor
           : "";
@@ -4765,10 +4047,7 @@ export function createClassicalClauseRelationControllerGlobals(
         const transitiveContactRequired =
           modifierClauseType === "transitive-vnc";
         const requestedLinkRole = normalizeToken(selectionObject.linkKind);
-        const modifierContacts = targetObject.getClassicalNahuatlAdjectivalModifierReferenceContacts?.(
-          adjoinedCapture?.canonicalResult,
-          {order, topology},
-        ) || [];
+        const modifierContacts = ownerDomains?.linkRoles || [];
         const preposedSupplementation = modifierClauseType === "supplementation-structure"
           && (order === "modifier-head-preposed" || topology === "cooperating-preposed-nonpreposed");
         const followingPossessorChoice = !preposedSupplementation
@@ -4785,9 +4064,7 @@ export function createClassicalClauseRelationControllerGlobals(
           && supplementationPossessorContact.headSubjectMatchesPossessor !== true) {
           diagnostics.push("classical-adjectival-modification-supplement-possessor-reference-mismatch");
         }
-        const transitiveContactValues = ownerAxisValues(
-          "transitive-reference-contact",
-        ).filter(value => value !== "not-applicable" && modifierContacts.includes(value));
+        const transitiveContactValues = modifierContacts;
         const linkRole = transitiveContactRequired
           ? transitiveContactValues.includes(requestedLinkRole)
             ? requestedLinkRole
@@ -4806,10 +4083,8 @@ export function createClassicalClauseRelationControllerGlobals(
             reason:
               "a transitive VNC modifier contacts the head through its subject or its specific object",
           }));
-        } else if (
-          requestedLinkRole
-          && requestedLinkRole !== linkRole
-        ) {
+        } else if (requestedLinkRole && requestedLinkRole !== linkRole) {
+          decisions.push(buildDecision({id: "link-kind", values: modifierContacts, selectedValue: "", reason: "the exact modifier determines the available contact"}));
           diagnostics.push(
             "classical-adjectival-modification-link-role-not-applicable",
           );
@@ -4818,10 +4093,6 @@ export function createClassicalClauseRelationControllerGlobals(
           && modifierContacts.includes(linkRole) ? "adjectival-modifier" : "";
         if (adjoinedFunction) {
           const requestedFunction = normalizeToken(selectionObject.adjoinedFunction);
-          decisions.push(buildDecision({id:"adjoined-function", values:[adjoinedFunction],
-            selectedValue:requestedFunction || adjoinedFunction,
-            inventoryFieldRef:"clause-choice:clause:composition:adjoined-function",
-            reason:"the canonical nominal head and modifier contact determine the adjectival-modifier function"}));
           if (requestedFunction && requestedFunction !== adjoinedFunction)
             diagnostics.push("classical-adjectival-modification-adjoined-function-not-licensed");
         } else if (normalizeToken(selectionObject.adjoinedFunction)) {
@@ -4840,12 +4111,7 @@ export function createClassicalClauseRelationControllerGlobals(
         const requestedDependentLinkRole = normalizeToken(
           selectionObject.dependentLinkKind,
         );
-        const dependentContacts = targetObject.getClassicalNahuatlAdjectivalModifierReferenceContacts?.(
-          dependentCapture?.canonicalResult,
-        ) || [];
-        const dependentTransitiveContactValues = ownerAxisValues(
-          "transitive-reference-contact",
-        ).filter(value => value !== "not-applicable" && dependentContacts.includes(value));
+        const dependentTransitiveContactValues = ownerDomains?.dependentLinkRoles || [];
         const dependentLinkRole = dependentTransitiveContactRequired
           ? dependentTransitiveContactValues.includes(
               requestedDependentLinkRole,
@@ -4861,30 +4127,22 @@ export function createClassicalClauseRelationControllerGlobals(
             reason:
               "a cooperating transitive modifier independently contacts the head through its subject or its specific object",
           }));
-        } else if (
-          requestedDependentLinkRole
-          && requestedDependentLinkRole !== "shared-subject"
-        ) {
+        } else if (requestedDependentLinkRole && requestedDependentLinkRole !== "shared-subject") {
+          decisions.push(buildDecision({id: "dependent-link-kind", values: ["shared-subject"], selectedValue: "", reason: "the exact dependent has no independent transitive contact"}));
           diagnostics.push(
             "classical-adjectival-modification-dependent-link-role-not-applicable",
           );
         }
 
-        const compoundHead = isAdjectivalCompoundHead(principalCapture, targetObject);
+        const compoundHead = (ownerDomains?.compoundHeadTargets || []).length > 1;
         const requestedCompoundHeadTarget = normalizeToken(
           selectionObject.compoundHeadTarget,
         );
-        const compoundHeadTargetValues = ownerAxisValues(
-          "compound-head-target",
-        ).filter(value => value !== "simple-head");
-        const compoundHeadTarget = compoundHead
-          ? compoundHeadTargetValues.includes(
-              requestedCompoundHeadTarget,
-            )
-              ? requestedCompoundHeadTarget
-              : ""
-          : "simple-head";
-        if (compoundHead) {
+        const compoundHeadTargetValues = ownerDomains?.compoundHeadTargets || [];
+        const compoundHeadTarget = requestedCompoundHeadTarget
+          ? compoundHeadTargetValues.includes(requestedCompoundHeadTarget) ? requestedCompoundHeadTarget : ""
+          : compoundHead ? "" : "simple-head";
+        if (compoundHead || requestedCompoundHeadTarget && requestedCompoundHeadTarget !== "simple-head") {
           decisions.push(buildDecision({
             id: "compound-head-target",
             values: compoundHeadTargetValues,
@@ -4892,13 +4150,9 @@ export function createClassicalClauseRelationControllerGlobals(
             reason:
               "the modifier relates to the compound matrix or to the metaphorically distant compound as a whole",
           }));
-        } else if (
-          requestedCompoundHeadTarget
-          && requestedCompoundHeadTarget !== "simple-head"
-        ) {
-          diagnostics.push(
-            "classical-adjectival-modification-compound-target-not-applicable",
-          );
+        }
+        if (requestedCompoundHeadTarget && !compoundHeadTargetValues.includes(requestedCompoundHeadTarget)) {
+          diagnostics.push("classical-adjectival-modification-compound-target-not-applicable");
         }
 
         const unresolvedDecisionIds = decisions
@@ -4921,21 +4175,8 @@ export function createClassicalClauseRelationControllerGlobals(
           || (dependentRequired && dependentIsComposition)
           ? "one-or-more"
           : "zero";
-        const headLayer = principalCapture?.canonicalResult || null;
-        const retainedHeadIn = topology === "ordinary"
-          && order === "modifier-head-preposed"
-          && targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(headLayer) === true
-          && targetObject.isClassicalNahuatlParticleResultFrame?.(headLayer.particleResultFrame) === true
-          && headLayer.particleResultFrame.semanticMarker === "in";
-        const scope = (
-          order === "modifier-head-preposed"
-          && adjunctor === "in"
-        ) || (
-          topology === "cooperating-preposed-nonpreposed"
-          && ["preposed-in", "both-in"].includes(adjunctor)
-        ) || retainedHeadIn
-          ? "adjoined-unit"
-          : "complete-sentence";
+        const retainedHeadIn = ownerDomains?.retainedHeadIn === true;
+        const scope = ownerDomains?.scope || "complete-sentence";
         const ambiguityType = (
           transitiveContactRequired && transitiveContactValues.length > 1
           || dependentTransitiveContactRequired && dependentTransitiveContactValues.length > 1
@@ -4999,6 +4240,7 @@ export function createClassicalClauseRelationControllerGlobals(
             "recursion",
             ...(orderValues.length ? [] : ["order"]),
             "modifier-clause-type",
+            "adjoined-function",
             "scope",
             ...(transitiveContactRequired ? [] : ["link-role"]),
             ...(dependentTransitiveContactRequired
@@ -5062,7 +4304,7 @@ export function createClassicalClauseRelationControllerGlobals(
       const degree = degreeValues.length === 1
         ? degreeValues[0]
         : degreeValues.includes(requestedDegree) ? requestedDegree : "";
-      if (degreeValues.length > 1) {
+      if (degreeValues.length > 1 || requestedDegree && !degreeValues.includes(requestedDegree)) {
         decisions.push(buildDecision({
           id: "degree",
           values: degreeValues,
@@ -5078,21 +4320,9 @@ export function createClassicalClauseRelationControllerGlobals(
 
       const principalIsComposition = principalSource?.sourceKind === "composition-ast";
       const adjoinedIsComposition = adjoinedSource?.sourceKind === "composition-ast";
-      const relationAllowsApposition = (
-        !relationalNumeralCoCFixedProfile
-        &&
-        degree === "second"
-        && ["place", "time"].includes(relation)
-        && unitType === "nnc"
-      );
-      const relationAllowsAdverbialPrincipal = !relationalNumeralCoCFixedProfile
-        && degree === "second" && unitType === "nnc"
-        && ["place", "time", "manner"].includes(relation);
-      const structureProfileValues = relationAllowsApposition
-        ? ["modification", "apposition", "adverbial-principal"]
-        : relationAllowsAdverbialPrincipal
-          ? ["modification", "adverbial-principal"]
-          : [];
+      const ownerDomains = targetObject.getAdverbialAdjunctionChoiceDomains?.({availability: adjunctionAvailability,
+        relation, degree, structureProfile: normalizeToken(selectionObject.structureProfile) || "modification"});
+      const structureProfileValues = ownerDomains?.structures?.length > 1 ? ownerDomains.structures : [];
       const requestedStructureProfile = normalizeToken(
         selectionObject.structureProfile,
       );
@@ -5101,10 +4331,10 @@ export function createClassicalClauseRelationControllerGlobals(
           ? requestedStructureProfile
           : ""
         : "modification";
-      if (structureProfileValues.length) {
+      if (structureProfileValues.length || requestedStructureProfile && requestedStructureProfile !== "modification") {
         decisions.push(buildDecision({
           id: "structure-profile",
-          values: structureProfileValues,
+          values: ownerDomains?.structures || [],
           selectedValue: structureProfile,
           reason: "choose whether the adverbial modifies, stands in apposition, or functions as principal",
         }));
@@ -5138,28 +4368,12 @@ export function createClassicalClauseRelationControllerGlobals(
           ? "complex"
           : "simple";
 
-      const orderValues = !relation
-        ? []
-        : relationalNumeralCoCFixedProfile || intensityUse
-          ? ["modifier-head"]
-        : structureProfile === "adverbial-principal"
-          ? ["principal-adverbial-head"]
-        : structureProfile === "apposition"
-          ? ["appositive-head-modifier"]
-          : relation === "reason"
-            ? ["head-modifier"]
-            : ["modifier-head", "head-modifier"];
-      if (relation === "place" && degree === "first"
-        && adjoinedCapture?.canonicalResult?.operationKind === "adjectival-modification"
-        && targetObject.getClassicalSupplementationIntervenerSource?.(adjoinedCapture.canonicalResult)
-          === principalCapture?.canonicalResult) {
-        orderValues.push("discontinuous");
-      }
+      const orderValues = ownerDomains?.orders || [];
       const requestedOrder = normalizeToken(selectionObject.order);
       const order = orderValues.length === 1
         ? orderValues[0]
         : orderValues.includes(requestedOrder) ? requestedOrder : "";
-      if (orderValues.length > 1) {
+      if (orderValues.length > 1 || requestedOrder && !orderValues.includes(requestedOrder)) {
         decisions.push(buildDecision({
           id: "order",
           values: orderValues,
@@ -5171,18 +4385,9 @@ export function createClassicalClauseRelationControllerGlobals(
         diagnostics.push("classical-clause-relation-order-not-licensed");
       }
 
-      const markerRelationalUse = markerCapture
-        ? targetObject.getClassicalNahuatlParticleRelationalUse?.(markerCapture.canonicalResult) : null;
-      const sourceRelationProfile = markerRelationalUse?.relation === relation
-        && (!degree || markerRelationalUse.degree === degree) ? markerRelationalUse.relationProfile : "";
-      const temporalEligibility = relation === "time"
-        && (degree === "nonadverbialized" || requestedDegree === "nonadverbialized")
-        && targetObject.isAdverbialAdjunctionAvailabilityContract?.(adjunctionAvailability) === true
-        && adjunctionAvailability.temporalProfileEligibility?.principalClause === (principalCapture?.canonicalResult || null)
-        && adjunctionAvailability.temporalProfileEligibility?.adjoinedUnit === (adjoinedCapture?.canonicalResult || null)
-          ? adjunctionAvailability.temporalProfileEligibility : null;
-      const relationProfileValues = sourceRelationProfile ? [sourceRelationProfile]
-        : degree === "nonadverbialized" || temporalEligibility ? PROFILE_VALUES_BY_RELATION[relation] || [] : [];
+      const sourceRelationProfile = ownerDomains?.sourceRelationProfile || "";
+      const temporalEligibility = ownerDomains?.temporalEligibility || null;
+      const relationProfileValues = ownerDomains?.relationProfiles || [];
       const requestedRelationProfile = normalizeToken(
         selectionObject.relationProfile,
       );
@@ -5191,21 +4396,13 @@ export function createClassicalClauseRelationControllerGlobals(
         : relationProfileValues.includes(requestedRelationProfile)
           ? requestedRelationProfile
           : "";
-      if (relationProfileValues.length > 1) {
+      if (relationProfileValues.length > 1 || requestedRelationProfile && !relationProfileValues.includes(requestedRelationProfile)) {
         decisions.push(buildDecision({
           id: "relation-profile",
           values: relationProfileValues,
           selectedValue: relationProfile,
           reason: `the captured ${relation || "clause"} relation leaves a genuine profile choice`,
-          optionAvailability: temporalEligibility ? temporalEligibility.profiles.map(entry => ({
-            value: entry.profile, status: entry.status === "needs-capture" ? "missing-prerequisite" : entry.status,
-            reasonCode: entry.blockReason,
-            recovery: entry.status === "needs-capture" ? "Add the required Result."
-              : entry.status === "incompatible" ? "Choose a compatible temporal construction." : "",
-            requiredCaptureRoles: entry.requiredCaptureRoles,
-            missingCaptureRoles: entry.missingCaptureRoles,
-            ownerEvidenceKind: "temporal-profile-eligibility",
-          })) : [],
+          optionAvailability: ownerDomains?.profileAvailability || [],
         }));
       }
       if (
@@ -5214,11 +4411,8 @@ export function createClassicalClauseRelationControllerGlobals(
       ) {
         diagnostics.push("classical-clause-relation-profile-not-licensed");
       }
-      if (temporalEligibility && relationProfile) {
-        const eligibility = temporalEligibility.profiles.find(entry => entry.profile === relationProfile);
-        if (eligibility?.status !== "available") diagnostics.push(eligibility?.blockReason
-          || "adverbial-adjunction-time-profile-required");
-      }
+      const selectedProfileAvailability = ownerDomains?.profileAvailability?.find(entry => entry.value === relationProfile);
+      if (selectedProfileAvailability && selectedProfileAvailability.status !== "available") diagnostics.push(selectedProfileAvailability.reasonCode || "adverbial-adjunction-profile-not-licensed");
 
       const derivedMarkerProfile = markerCapture
         ? getOwnerTypedMarkerProfile(markerCapture.canonicalResult)
@@ -5264,25 +4458,34 @@ export function createClassicalClauseRelationControllerGlobals(
       ) {
         diagnostics.push("classical-clause-relation-marker-not-licensed-for-relation");
       }
-      if (
-        ["condition", "concession", "reason"].includes(relation)
-        && !markerCapture
-        && !(
-          relation === "condition"
-          && getTypedBoolean(adjoinedCapture?.canonicalResult, [
-            "conditionalCuePresent",
-          ])
-        )
-      ) {
-        diagnostics.push("classical-clause-relation-issued-marker-capture-required");
-      }
-      if (
-        relation === "purpose"
-        && ["ma-optative", "ma-admonitive-lest"].includes(relationProfile)
-        && !markerCapture
-      ) {
-        diagnostics.push("classical-clause-relation-issued-marker-capture-required");
-      }
+      const markerRequired = (["condition", "concession", "reason"].includes(relation)
+        && !(relation === "condition" && adjoinedSource?.features?.conditionalCue === true))
+        || relation === "purpose" && ["ma-optative", "ma-admonitive-lest"].includes(relationProfile);
+      if (markerRequired && !markerCapture) diagnostics.push("classical-clause-relation-issued-marker-capture-required");
+
+      const considerationBoundary = relation === "consideration" && degree === "nonadverbialized"
+        && order === "head-modifier" && !markerCapture;
+      const exactPrincipal = principalCapture?.canonicalResult;
+      const exactAdjoined = adjoinedCapture?.canonicalResult;
+      const mexico = considerationBoundary && getMexihcoContentBoundary(targetObject, exactPrincipal, exactAdjoined);
+      const nomati = considerationBoundary && licensesNomatiTerminalPeriod(targetObject, exactPrincipal, exactAdjoined);
+      const temporalBoundary = relation === "time" && degree === "nonadverbialized";
+      const exactMarker = markerCapture?.canonicalResult;
+      const futurePerfect = temporalBoundary && getFuturePerfectBoundary(targetObject, exactPrincipal, exactAdjoined, exactMarker);
+      const knownShouting = temporalBoundary && getKnownShoutingBoundary(targetObject, exactPrincipal, exactAdjoined, exactMarker);
+      const temporal = futurePerfect || knownShouting;
+      const conjunctionWriting = relation === "time" && degree === "second"
+        && order === "modifier-head" && !exactMarker
+        && getTemporalConjunctionWriting(targetObject, exactPrincipal, exactAdjoined);
+      const boundaryPunctuation = normalizeToken(selectionObject.boundaryPunctuation || "none");
+      const punctuationValues = mexico || temporal ? ["comma"] : nomati ? ["none", "period"] : conjunctionWriting ? ["none", "comma"] : ["none"];
+      if (mexico || nomati || temporal || conjunctionWriting) decisions.push(buildDecision({
+        id: "boundary-punctuation", values: punctuationValues, selectedValue: boundaryPunctuation,
+        reason: "writing punctuation for the captured clauses",
+      }));
+      if (temporal && (order !== "modifier-head" || relationProfile !== "implicit" || boundaryPunctuation !== "comma")) {
+        diagnostics.push(futurePerfect ? "classical-future-perfect-example-comma-required" : "classical-known-shouting-example-comma-required");
+      } else if (!punctuationValues.includes(boundaryPunctuation)) diagnostics.push("adverbial-adjunction-boundary-punctuation-not-licensed");
 
       const unresolvedDecisionIds = decisions
         .filter(decision => decision.required && !decision.resolved)
@@ -5304,7 +4507,10 @@ export function createClassicalClauseRelationControllerGlobals(
         order,
         marking: markerProfile || "unmarked",
         relationalNumeralCoCFixedProfile,
+        markerRequired: markerRequired || relation === "proviso" && adjoinedSource?.features?.negativizedParticle !== "ahzo",
+        markerApplicable: markerRequired || !relationalNumeralCoCFixedProfile && !intensityUse && getActiveMarkerProfilesForRelation(relation).some(value=>value!=="unmarked"),
         ...(intensityUse ? {intensifier: true, selectedUse: "intensifier"} : {}),
+        boundaryPunctuation,
         principalSourceKind: principalSource?.sourceKind || "",
         adjoinedSourceKind: adjoinedSource?.sourceKind || "",
       });
@@ -5379,6 +4585,54 @@ export function createClassicalClauseRelationControllerGlobals(
           });
         }
       }
+      if (CONJUNCTION_OPERATION_KINDS.includes(contract.relation) && contract.authorizationStatus === "authorized") {
+        const key = `${contract.relation}:${captureRevision}:${JSON.stringify(contract.operationSelections)}`;
+        let failure = "classical-conjunction-preflight-capability-required";
+        try {
+          if (typeof targetObject.evaluateClassicalNahuatlClauseConjunction === "function") {
+            if (conjunctionReadinessPreview?.key !== key) {
+              conjunctionReadinessPreview = {key,
+                result: targetObject.evaluateClassicalNahuatlClauseConjunction(buildConjunctionRequest(contract))};
+            }
+            const result = conjunctionReadinessPreview.result;
+            failure = result?.authorizationStatus === "authorized"
+              && targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(result) === true
+              ? "" : result?.blockReason || "classical-conjunction-preflight-blocked";
+          }
+        } catch { failure = "classical-conjunction-preflight-threw"; }
+        if (failure) contract = Object.freeze({...contract, authorizationStatus: "blocked",
+          blockReason: failure, diagnostics: freezeArray(unique([...contract.diagnostics, failure]))});
+      }
+      if (isRetainedRelation(contract.relation) && contract.authorizationStatus === "authorized") {
+        beginRetainedRelationPreparation(selections);
+        const retained = retainedRelationPreparation;
+        let staged = retained.staged;
+        let preparation = retained.main;
+        if (!staged) {
+          staged = composeInternal(selections, true, [], contract);
+          preparation = retained.last;
+          if (staged?.authorizationStatus === "authorized" && preparation) {
+            retained.staged = staged; retained.main = preparation;
+          }
+        }
+        if (preparation && targetObject.isClassicalGrammarPreparedApplicationRequest?.(preparation) !== true) preparation = null;
+        if (staged?.authorizationStatus !== "authorized" || !preparation) {
+          const failure = staged?.blockReason || "classical-clause-relation-preparation-required";
+          contract = Object.freeze({...contract, authorizationStatus: "blocked", blockReason: failure,
+            diagnostics: freezeArray(unique([...contract.diagnostics, failure]))});
+        } else contract = Object.freeze({...contract, preparation, executionRequest: preparation.request,
+          preparedCanonicalResult: preparation.canonicalResult});
+      }
+      if (isRetainedRelation(contract.relation)) {
+        const keys = contract.relation === ADJECTIVAL_MODIFICATION_RELATION
+          ? {topology:"topology",order:"order","modifier-adjunctor":"modifierAdjunctor","link-kind":"linkKind","dependent-link-kind":"dependentLinkKind","compound-head-target":"compoundHeadTarget"}
+          : COMPLEMENT_OPERATION_KINDS.includes(contract.relation) ? COMPLEMENT_DECISION_KEYS
+          : ADJUNCTION_RELATIONS.includes(contract.relation) ? ADJUNCTION_DECISION_KEYS : SUPPLEMENTATION_DECISION_KEYS;
+        contract = Object.freeze({...contract, decisions: freezeArray(contract.decisions.map(decision => {
+          const key = keys[decision.id] || decision.id.replace(/-([a-z])/gu, (_, letter) => letter.toUpperCase());
+          return Object.hasOwn(selections, key) ? Object.freeze({...decision, authoredValue: selections[key]}) : decision;
+        }))});
+      }
       const diagnostics = Array.isArray(contract?.diagnostics)
         ? contract.diagnostics
         : [];
@@ -5392,10 +4646,116 @@ export function createClassicalClauseRelationControllerGlobals(
             );
         })
       ));
-      return Object.freeze({
-        ...contract,
-        missingCaptureRoles: freezeArray(missingCaptureRoles),
-      });
+      contract = Object.freeze({...contract, missingCaptureRoles: freezeArray(missingCaptureRoles)});
+      if (isCurrentComparisonRoute(contract.derived?.comparisonRoute)) {
+        const ownerContract = getCurrentComparisonOwnerContract(contract.derived.comparisonRoute, contract.operationSelections);
+        const choices = resolveComparisonChoices(ownerContract, selections);
+        if (ownerContract && choices) {
+          const currentChoiceFrame = projectComparisonChoiceFrame({contract, ownerContract, choices,
+            captureRevision, stagedRevision: choiceRevision,
+            captures: Object.fromEntries(CAPTURE_ROLES.map(role=>[role, !!getValidatedCapture(role)]))});
+          issuedChoiceFrames.set(currentChoiceFrame, {captureRevision, choiceRevision, signature:choiceSignature(selections)});
+          contract = Object.freeze({...contract, currentChoiceFrame});
+        }
+      }
+      if(CONJUNCTION_OPERATION_KINDS.includes(contract.relation)) {
+        const correlative=contract.relation === "correlative-conjunction";
+        const currentChoiceFrame=buildCurrentChoiceFrame({familyId:contract.relation,routeId:contract.relation,
+          captureRevision,stagedRevision:choiceRevision,decisions:contract.decisions.filter(d=>d.id !== "relation"),
+          inputs:CAPTURE_ROLES.map(role=>({role,presence:getValidatedCapture(role)?"captured":"missing",
+            applicability:(contract.relation !== "conjunction" && ["supplement","marker"].includes(role)) || (contract.operationSelections.leftContextAbsent && ["adjoined","dependent"].includes(role))?"inactive":"relevant",
+            required:role === "principal" || role === "adjoined" && !contract.operationSelections.leftContextAbsent})),
+          facts:{...contract.derived,...(correlative ? Object.fromEntries((contract.derived.ownerFacts || []).map(fact=>[fact.key,fact.value])) : {})},outcome:{readyToMake:contract.authorizationStatus === "authorized",reasons:contract.diagnostics},
+          provenance:{owner:"conjunction",sourceReferences:[({"conjunction":"Andrews §§52.1–52.4","correlative-conjunction":"Andrews §52.5","lexical-conjunction":"Andrews §52.6","parallel-structure":"Andrews §52.7","sentence-sequence":"Andrews §57.6"})[contract.relation]]}});
+        issuedChoiceFrames.set(currentChoiceFrame,{captureRevision,choiceRevision,signature:choiceSignature(selections)});
+        contract=Object.freeze({...contract,currentChoiceFrame});
+      }
+      if (COMPLEMENT_OPERATION_KINDS.includes(contract.relation)) {
+        const auxiliary=contract.relation === "object-complement"
+          && contract.operationSelections.designationStructure === "tla-locative-supplement-plus-place-name";
+        const decisions=contract.decisions.filter(d=>COMPLEMENT_DECISION_KEYS[d.id])
+          .map(d=>Object.freeze({...d,key:COMPLEMENT_DECISION_KEYS[d.id]}));
+        const derivedContact=!decisions.some(d=>d.key === "principalObjectId")
+          ? contract.operationSelections.principalObjectId || "" : "";
+        const currentChoiceFrame=buildCurrentChoiceFrame({familyId:contract.relation,routeId:contract.relation,
+          captureRevision,stagedRevision:choiceRevision,decisions,
+          inputs:CAPTURE_ROLES.map(role=>({role,presence:getValidatedCapture(role)?"captured":"missing",
+            applicability:["principal","adjoined"].includes(role) || role === "dependent" && auxiliary ? "relevant":"inactive",
+            required:["principal","adjoined"].includes(role) || role === "dependent" && auxiliary})),
+          facts:{...contract.derived,derivedPrincipalObjectId:derivedContact},
+          outcome:{readyToMake:contract.authorizationStatus === "authorized",reasons:contract.diagnostics},
+          provenance:{owner:"complement",sourceReferences:[({"object-complement":"Andrews §51.2","subject-complement":"Andrews §51.3","adverbial-complement":"Andrews §51.4"})[contract.relation]]}});
+        issuedChoiceFrames.set(currentChoiceFrame,{captureRevision,choiceRevision,signature:choiceSignature(selections)});
+        contract=Object.freeze({...contract,currentChoiceFrame});
+      }
+      if (SUPPLEMENTATION_RELATIONS.includes(contract.relation)) {
+        const currentChoiceFrame=buildCurrentChoiceFrame({familyId:contract.relation,routeId:contract.relation,
+          captureRevision,stagedRevision:choiceRevision,decisions:contract.decisions.filter(d=>d.id!=="relation").map(d=>Object.freeze({...d,key:SUPPLEMENTATION_DECISION_KEYS[d.id] || d.id.replace(/-([a-z])/gu,(_,letter)=>letter.toUpperCase())})),
+          inputs:CAPTURE_ROLES.map(role=>({role,presence:getValidatedCapture(role)?"captured":"missing",applicability:[...(contract.derived?.requiredCaptureRoles||[]),...(contract.derived?.optionalCaptureRoles||[])].includes(role)?"relevant":"inactive",required:(contract.derived?.requiredCaptureRoles||[]).includes(role)})),
+          facts:contract.derived,outcome:{readyToMake:contract.authorizationStatus==="authorized",reasons:contract.diagnostics},
+          provenance:{owner:"supplementation",sourceReferences:[({supplementation:"Andrews Lessons17–19",vocative:"Andrews §18.11","rumored-report":"Andrews §19.5","deleted-principal":"Andrews §19.6","negative-ac-plural":"Andrews §19.2.2","contextual-first-person-realization":"Andrews §57.6 note","exclamatory-utterance":"Andrews §58.3","such-that-adjunction":"Andrews §§58.4–58.6"})[contract.relation]]}});
+        issuedChoiceFrames.set(currentChoiceFrame,{captureRevision,choiceRevision,signature:choiceSignature(selections)});
+        contract=Object.freeze({...contract,currentChoiceFrame});
+      }
+      if (ADJUNCTION_RELATIONS.includes(contract.relation)) {
+        const currentChoiceFrame=buildCurrentChoiceFrame({familyId:contract.relation,routeId:contract.relation,
+          captureRevision,stagedRevision:choiceRevision,
+          decisions:contract.decisions.filter(d=>ADJUNCTION_DECISION_KEYS[d.id]).map(d=>Object.freeze({...d,key:ADJUNCTION_DECISION_KEYS[d.id]})),
+          inputs:["principal","adjoined","marker"].map(role=>({role,presence:getValidatedCapture(role)?"captured":"missing",applicability:role!=="marker" || contract.derived.markerApplicable ? "relevant":"inactive",required:role!=="marker" || contract.derived.markerRequired===true})),
+          facts:{...contract.derived,degree:contract.degree,relationProfile:contract.relationProfile},
+          outcome:{readyToMake:contract.authorizationStatus==="authorized",reasons:contract.diagnostics},
+          provenance:{owner:"adverbial-adjunction",sourceReferences:["Andrews §§49–50"]}});
+        issuedChoiceFrames.set(currentChoiceFrame,{captureRevision,choiceRevision,signature:choiceSignature(selections)});
+        contract=Object.freeze({...contract,currentChoiceFrame});
+      }
+      if(contract.relation===ADJECTIVAL_MODIFICATION_RELATION){
+        const keys={topology:"topology",order:"order","modifier-adjunctor":"modifierAdjunctor","link-kind":"linkKind","dependent-link-kind":"dependentLinkKind","compound-head-target":"compoundHeadTarget"};
+        const currentChoiceFrame=buildCurrentChoiceFrame({familyId:contract.relation,routeId:contract.relation,
+          captureRevision,stagedRevision:choiceRevision,
+          decisions:contract.decisions.filter(d=>keys[d.id]).map(d=>Object.freeze({...d,key:keys[d.id]})),
+          inputs:["principal","adjoined","dependent"].map(role=>({role,presence:getValidatedCapture(role)?"captured":"missing",required:role!=="dependent"||["cooperating-preposed-nonpreposed","discontinuous"].includes(contract.topology),applicability:role!=="dependent"||["cooperating-preposed-nonpreposed","discontinuous"].includes(contract.topology)?"relevant":"inactive"})),
+          facts:contract.derived,outcome:{readyToMake:contract.authorizationStatus==="authorized",reasons:contract.diagnostics},provenance:{owner:"adjectival-modification",sourceReferences:["Andrews Lessons 42–43"]}});
+        issuedChoiceFrames.set(currentChoiceFrame,{captureRevision,choiceRevision,signature:choiceSignature(selections),adjectivalContext:Object.freeze({principal:getValidatedCapture("principal")?.canonicalResult,adjoined:getValidatedCapture("adjoined")?.canonicalResult,dependent:getValidatedCapture("dependent")?.canonicalResult,order:selections.order,topology:selections.topology})});
+        contract=Object.freeze({...contract,currentChoiceFrame});
+      }
+      return contract;
+    }
+
+    function buildConjunctionRequest(contract) {
+      const sharedReference = contract.relation === "lexical-conjunction"
+        ? "lexical-conjunction-shared-referent"
+        : contract.relation === "conjunction" && contract.operationSelections.contextualSilentFirstPerson === true
+          ? "conjunction-first-person" : "";
+      const conjunctRoles = contract.relation === "conjunction"
+        && contract.operationSelections.leftContextAbsent === true
+        ? ["principal"]
+        : ["principal", "adjoined", "dependent"];
+      const sharedRole = contract.operationSelections.sharedSupplementRole;
+      const supplementReference = sharedRole ? `conjunction-shared-${sharedRole}` : "";
+      const sharedSupplement = contract.relation !== "sentence-sequence" && getValidatedCapture("supplement")
+        ? getCapturedCompositionNode("supplement", supplementReference || sharedReference || "shared-supplement")
+        : null;
+      const possessorReference = ["possessor", "mixed"].includes(sharedRole) ? supplementReference : "";
+      const objectReference = ["object", "mixed"].includes(sharedRole) ? sharedSupplement?.subject?.referenceId || "" : "";
+      const conjuncts = conjunctRoles
+        .filter(role => Boolean(getValidatedCapture(role)))
+        .map((role, index) => getCapturedCompositionNode(
+          role,
+          sharedReference || `conjunct-${index + 1}`,
+          possessorReference,
+          objectReference,
+        ));
+      const request = {
+        operationKind: contract.relation,
+        conjuncts,
+        ...(contract.relation === "conjunction" && getValidatedCapture("marker")
+          ? {[supplementReference ? "sharedSupplementAdjunctor" : "conjunctorResult"]: getValidatedCapture("marker").canonicalResult} : {}),
+        sharedSupplement,
+        options: {
+          ...contract.operationSelections,
+        },
+      };
+      return request;
     }
 
     function buildCapturedClauseCompositionSourceFrame(
@@ -5498,6 +4858,8 @@ export function createClassicalClauseRelationControllerGlobals(
     function getCapturedCompositionNode(
       role = "",
       referenceId = "",
+      possessorReferenceId = "",
+      objectReferenceId = "",
     ) {
       const capture = getValidatedCapture(role);
       const canonicalResult = capture?.canonicalResult || null;
@@ -5525,8 +4887,8 @@ export function createClassicalClauseRelationControllerGlobals(
       return buildCapturedClauseCompositionSourceFrame(role, {
         referenceId,
         subjectReferenceId: referenceId,
-        objectReferenceId: `${referenceId}-object`,
-        possessorReferenceId: `${referenceId}-possessor`,
+        objectReferenceId: objectReferenceId || `${referenceId}-object`,
+        possessorReferenceId: possessorReferenceId || `${referenceId}-possessor`,
       });
     }
 
@@ -5552,20 +4914,61 @@ export function createClassicalClauseRelationControllerGlobals(
       ));
     }
 
-    function buildComparisonOperationRequest(contract = null) {
-      const choices = Object.fromEntries(
+    function buildAdjunctionRequest(contract) {
+      const principalCapture = getValidatedCapture("principal");
+      const adjoinedCapture = getValidatedCapture("adjoined");
+      const markerCapture = getValidatedCapture("marker");
+      const request = {
+        principalClause: principalCapture.canonicalResult,
+        adjoinedUnit: adjoinedCapture.canonicalResult,
+        semanticRelation: contract.relation,
+        adverbializationDegree: contract.degree,
+        structureKind: contract.derived.structureKind,
+        adjoinedUnitType: contract.derived.unitType,
+        order: contract.derived.order,
+        recursion: contract.derived.recursion,
+        marking: contract.derived.marking,
+        ...(contract.derived.boundaryPunctuation !== "none" && contract.derived.boundaryPunctuation
+          ? { boundaryPunctuation: contract.derived.boundaryPunctuation } : {}),
+      };
+      if (markerCapture && contract.derived.marking !== "unmarked") {
+        request.markerUnit = markerCapture.canonicalResult;
+      }
+      if (contract.relation === "time") {
+        request.timeProfile = contract.relationProfile;
+      } else if (contract.relation === "condition") {
+        request.conditionType = contract.relationProfile;
+        request.conditionalCuePresent = !markerCapture
+          && getSourceUnit("adjoined")?.features?.conditionalCue === true;
+      } else if (contract.relation === "purpose") {
+        request.purposeType = contract.relationProfile;
+      } else if (contract.relation === "concession") {
+        request.concessionType = contract.relationProfile;
+      } else if (
+        contract.relation === "compared-manner"
+        || contract.relation === "consideration"
+      ) {
+        request.contrast = "adverbial-modification";
+      }
+      return request;
+    }
+
+    function buildComparisonOperationChoices(contract = null) {
+      return Object.fromEntries(
         Object.entries(contract?.operationSelections || {})
           .filter(([field]) => field !== "comparisonRoute")
           .map(([field, value]) => [field,
-            ["adjunctorIn", "icRelation", "copula"].includes(field)
+            ["adjunctorIn", "negativeStandardIn", "icRelation", "copula"].includes(field)
               ? value === "yes" : value,
           ])
       );
+    }
+    function buildComparisonOperationRequest(contract = null) {
       return {
         routeId: contract?.derived?.comparisonRoute || "",
         relation: contract?.derived?.comparisonRelation || "",
         slots: buildComparisonSourceSlots(contract),
-        choices,
+        choices: buildComparisonOperationChoices(contract),
       };
     }
 
@@ -5669,7 +5072,7 @@ export function createClassicalClauseRelationControllerGlobals(
         ? source : null;
     }
 
-    function composeSupplementationRelation(contract = null, previewOnly = false, previewLeases = []) {
+    function composeSupplementationRelation(contract = null, previewOnly = false, previewLeases = [], retained = false) {
       if (
         typeof targetObject.executeClassicalGrammarApplicationRequest
           !== "function"
@@ -5688,10 +5091,11 @@ export function createClassicalClauseRelationControllerGlobals(
         const exactCapturedResults = CAPTURE_ROLES
           .map(role => getValidatedCapture(role)?.canonicalResult || null)
           .filter(Boolean);
+        if (retained) return runRetainedRelationApplication("sentence:supplementation", request, previewOnly, previewLeases, exactCapturedResults);
         const applicationRequest = {operationId: "sentence:supplementation", args: [request, ...exactCapturedResults]};
         const applicationResult = previewOnly
           ? targetObject.previewClassicalGrammarApplicationRequest?.(applicationRequest)
-          : targetObject.executeClassicalGrammarApplicationRequest(applicationRequest);
+          : executeRelationApplication(applicationRequest);
         if (previewOnly && applicationResult) previewLeases.push(applicationResult);
         return (previewOnly ? targetObject.isClassicalGrammarApplicationPreview?.(applicationResult)
           : targetObject.isClassicalGrammarApplicationResult(applicationResult))
@@ -5807,28 +5211,9 @@ export function createClassicalClauseRelationControllerGlobals(
             : selected.supplementationContactRole === "possessor"
               ? supplementPreviewForContact?.possessor || null
               : supplementPreviewForContact?.subject || null;
-        const normalizedPrincipalStem = normalizeToken(
-          principalPreview?.sourceStem,
-        );
-        const sameSubjectFutureEligible = [
-          "mati",
-          "il-namiqui",
-          "il-cahua",
-          "ilcahua",
-          "nequi",
-        ].some(stem => (
-          normalizedPrincipalStem === stem
-          || normalizedPrincipalStem.endsWith(`-${stem}`)
-        ));
-        const sameSubjectFuture = Boolean(
-          selected.supplementationReferenceMode === "included"
-          && selected.supplementationHeadRole === "object"
-          && sameSubjectFutureEligible
-          && supplementPreviewForContact?.unitKind === "vnc"
-          && supplementPreviewForContact?.tense === "future"
-          && principalPreview?.subject?.category
-            === supplementPreviewForContact?.subject?.category
-        );
+        const sameSubjectFuture = targetObject.getClassicalNahuatlSupplementationFutureReferenceDecision?.(
+          principalPreview, supplementPreviewForContact,
+          {referenceMode: selected.supplementationReferenceMode, headRole: selected.supplementationHeadRole})?.sameSubjectFuture === true;
         const principalSubjectReference = sameSubjectFuture
           ? "supplementation-same-subject-future"
           : selected.supplementationHeadRole === "subject"
@@ -5839,7 +5224,8 @@ export function createClassicalClauseRelationControllerGlobals(
           ? "supplementation-same-subject-future"
           : selected.supplementationContactRole === "subject"
             ? supplementContactReference
-            : supplementReference;
+            // Object or possessor contact must not also bind the subject.
+            : `${supplementReference}-subject`;
         const principalObjectReferenceIds = Object.fromEntries(
           (principalPreview?.objects || []).map(object => [
             object.id,
@@ -5956,7 +5342,11 @@ export function createClassicalClauseRelationControllerGlobals(
             supplementContactRole:
               selected.supplementationContactRole,
             order: selected.supplementationOrder,
+            ...(selected.supplementBoundaryPunctuation === "comma"
+              ? {supplementBoundaryPunctuation: "comma"} : {}),
             adjunctor: selected.markerSemantic === "in" ? "in" : "none",
+            ...(selected.markerSemantic === "in" && getValidatedCapture("marker")
+              ? {exactAdjunctor: getValidatedCapture("marker").canonicalResult} : {}),
             commentEmphaticCa: selected.markerSemantic === "ca",
             informationQuestion: selected.informationQuestion === true,
             integratedAntecessive: selected.integratedAntecessive === true,
@@ -6231,7 +5621,21 @@ export function createClassicalClauseRelationControllerGlobals(
     }
 
     function compose(selections = {}, previewOnly = false, previewLeases = []) {
+      const contract = buildDecisionContract(selections);
+      if (isRetainedRelation(contract.relation)) beginRetainedRelationPreparation(selections);
+      return composeInternal(selections, previewOnly, previewLeases, contract);
+    }
+
+    function composeInternal(selections = {}, previewOnly = false, previewLeases = [], suppliedContract = null) {
       const requestPreviewOwner = (operationId, request) => {
+        if (isRetainedRelation(suppliedContract?.relation || selections.relation)) {
+          const application = runRetainedRelationApplication(operationId, request, previewOnly, previewLeases);
+          return application?.canonicalResult || null;
+        }
+        if (!previewOnly && targetObject.classicalPortableMake) {
+          const application = executeRelationApplication({operationId, args: [request]});
+          return application?.canonicalResult || null;
+        }
         if (!previewOnly) {
           const capability = {"clause:composition": "requestClassicalClauseCompositionResult",
             "clause:comparison": "requestClassicalComparisonResult",
@@ -6243,7 +5647,7 @@ export function createClassicalClauseRelationControllerGlobals(
         if (targetObject.isClassicalGrammarApplicationPreview?.(lease) !== true) return null;
         previewLeases.push(lease);return lease.canonicalResult;
       };
-      const contract = buildDecisionContract(selections);
+      const contract = suppliedContract || buildDecisionContract(selections);
       if (contract.authorizationStatus !== "authorized") {
         return Object.freeze({
           kind: CONTROLLER_RESULT_KIND,
@@ -6259,7 +5663,7 @@ export function createClassicalClauseRelationControllerGlobals(
         });
       }
       if (SUPPLEMENTATION_RELATIONS.includes(contract.relation)) {
-        return composeSupplementationRelation(contract, previewOnly, previewLeases);
+        return composeSupplementationRelation(contract, previewOnly, previewLeases, true);
       }
       if (COMPLEMENT_OPERATION_KINDS.includes(contract.relation)) {
         if (
@@ -6317,35 +5721,9 @@ export function createClassicalClauseRelationControllerGlobals(
               "classical-conjunction-application-capability-required",
           });
         }
-        const sharedReference = contract.relation === "lexical-conjunction"
-          ? "lexical-conjunction-shared-referent"
-          : "";
-        const conjunctRoles = contract.relation === "conjunction"
-          && contract.operationSelections.leftContextAbsent === true
-          ? ["principal"]
-          : ["principal", "adjoined", "dependent"];
-        const conjuncts = conjunctRoles
-          .filter(role => Boolean(getValidatedCapture(role)))
-          .map((role, index) => getCapturedCompositionNode(
-            role,
-            sharedReference || `conjunct-${index + 1}`,
-          ));
-        const sharedSupplement = getValidatedCapture("supplement")
-          ? getCapturedCompositionNode(
-              "supplement",
-              sharedReference || "shared-supplement",
-            )
-          : null;
-        const request = {
-          operationKind: contract.relation,
-          conjuncts,
-          ...(contract.relation === "conjunction" && getValidatedCapture("marker")
-            ? {conjunctorResult: getValidatedCapture("marker").canonicalResult} : {}),
-          sharedSupplement,
-          options: {
-            ...contract.operationSelections,
-          },
-        };
+        const request = buildConjunctionRequest(contract);
+        const conjuncts = request.conjuncts;
+        const sharedSupplement = request.sharedSupplement;
         const canonicalResult =
           requestPreviewOwner("clause:composition", request);
         const authorized = Boolean(
@@ -6524,41 +5902,7 @@ export function createClassicalClauseRelationControllerGlobals(
           storedStateAuthority: false,
         });
       }
-      const principalCapture = getValidatedCapture("principal");
-      const adjoinedCapture = getValidatedCapture("adjoined");
-      const markerCapture = getValidatedCapture("marker");
-      const request = {
-        principalClause: principalCapture.canonicalResult,
-        adjoinedUnit: adjoinedCapture.canonicalResult,
-        semanticRelation: contract.relation,
-        adverbializationDegree: contract.degree,
-        structureKind: contract.derived.structureKind,
-        adjoinedUnitType: contract.derived.unitType,
-        order: contract.derived.order,
-        recursion: contract.derived.recursion,
-        marking: contract.derived.marking,
-      };
-      if (markerCapture && contract.derived.marking !== "unmarked") {
-        request.markerUnit = markerCapture.canonicalResult;
-      }
-      if (contract.relation === "time") {
-        request.timeProfile = contract.relationProfile;
-      } else if (contract.relation === "condition") {
-        request.conditionType = contract.relationProfile;
-        request.conditionalCuePresent = !markerCapture
-          && getTypedBoolean(adjoinedCapture.canonicalResult, [
-            "conditionalCuePresent",
-          ]);
-      } else if (contract.relation === "purpose") {
-        request.purposeType = contract.relationProfile;
-      } else if (contract.relation === "concession") {
-        request.concessionType = contract.relationProfile;
-      } else if (
-        contract.relation === "compared-manner"
-        || contract.relation === "consideration"
-      ) {
-        request.contrast = "adverbial-modification";
-      }
+      const request = buildAdjunctionRequest(contract);
       const canonicalResult = requestPreviewOwner("clause:adverbial-adjunction", request);
       const authorized = Boolean(
         canonicalResult
@@ -6594,12 +5938,29 @@ export function createClassicalClauseRelationControllerGlobals(
       });
     }
 
+    function prepareRelationAnchorReplacement(bindingFrame, bindingId, role, exactResult, prior, purpose) {
+        const navigator = targetObject.getClassicalGrammarApplicationCapabilityNavigator?.(exactResult);
+        if (targetObject.isClassicalGrammarApplicationCapabilityNavigator?.(navigator) !== true
+          || navigator.exactResult !== exactResult) return null;
+        const operation = navigator.operations?.find(item => item.operationId === bindingFrame.operationId);
+        const owner = operation?.ownerBindingFrame;
+        if (operation?.availabilityStatus !== "available" || operation.ownerBindingFrameValidated !== true
+          || operation.ownerBindingInputResult !== exactResult || !isClassicalClauseRelationBindingFrame(owner)
+          || owner.exactResult !== exactResult || !owner.bindingChoices.some(choice => choice.id === bindingId
+            && choice.relation === prior.relation && choice.captureRole === role)) return null;
+        const capture = targetObject.captureClassicalGrammarApplicationResult?.(exactResult, purpose);
+        if (targetObject.isClassicalGrammarApplicationResultCapture?.(capture, purpose) !== true
+          || capture.canonicalResult !== exactResult) return null;
+        return Object.freeze({navigator, operation, capture});
+    }
+
     return Object.freeze({
       kind: CONTROLLER_KIND,
       version: CONTROLLER_VERSION,
       issueDiscourseSourceContextFrame,
       captureCurrentResult,
       getCapturedCanonicalResult: role => getValidatedCapture(role)?.canonicalResult || null,
+      getCapturedDiscourseSourceContext: getDiscourseSourceContextFrame,
       continueCapturedIntervener,
       clearCapture,
       getState,
@@ -6609,14 +5970,140 @@ export function createClassicalClauseRelationControllerGlobals(
       issueRelationAvailabilityContract,
       isRelationAvailabilityContract,
       buildDecisionContract,
+      transitionComparisonChoice,
+      transitionConjunctionChoice,
+      transitionComplementChoice,
+      transitionSentenceChoice,
+      transitionAdjunctionChoice,
+      transitionAdjectivalChoice,
+      reconcileAdjectivalCaptureChoices,
+      prepareAdjunctionAnchorReplacement(bindingFrame, bindingId, role, exactResult, selections = null, expectedFrame = null) {
+        if (selections && (!ADJUNCTION_RELATIONS.includes(selections.relation) || !isCurrentChoiceFrame(expectedFrame, selections))) return null;
+        if (!isClassicalClauseRelationBindingFrame(bindingFrame)) return null;
+        const prior = bindingFrame.bindingChoices.find(choice => choice.id === bindingId);
+        if (!prior || NON_ADJUNCTION_RELATIONS.includes(prior.relation)
+          || prior.captureRole !== role || !["principal", "adjoined", "marker"].includes(role)) return null;
+        return prepareRelationAnchorReplacement(bindingFrame, bindingId, role, exactResult, prior, "adjunction-replacement-source");
+      },
+      prepareComparisonAnchorReplacement(bindingFrame, bindingId, role, exactResult, selections, expectedFrame) {
+        if (!isCurrentChoiceFrame(expectedFrame, selections) || selections.relation !== "comparison"
+          || !isClassicalClauseRelationBindingFrame(bindingFrame)) return null;
+        const prior = bindingFrame.bindingChoices.find(choice => choice.id === bindingId);
+        if (!prior || prior.relation !== "comparison" || prior.captureRole !== role
+          || !Object.hasOwn(COMPARISON_CAPTURE_SLOT_LAYOUTS[selections.comparisonRoute] || {}, role)) return null;
+        const source = targetObject.buildClassicalComparisonSourceUnit?.({sourceResult:exactResult});
+        if (targetObject.isClassicalComparisonSourceUnit?.(source) !== true || source.authorizationStatus !== "authorized") return null;
+        const probe = targetObject.createClassicalClauseRelationController();
+        for (const captureRole of Object.keys(COMPARISON_CAPTURE_SLOT_LAYOUTS[selections.comparisonRoute])) {
+          const parent = captureRole === role ? exactResult : getValidatedCapture(captureRole)?.canonicalResult;
+          if (parent && probe.captureCurrentResult(captureRole, parent).authorizationStatus !== "authorized") return null;
+        }
+        const slots = Object.fromEntries(Object.entries(COMPARISON_CAPTURE_SLOT_LAYOUTS[selections.comparisonRoute])
+          .map(([captureRole, slot]) => [slot, probe.getCapturedCanonicalResult(captureRole)])
+          .filter(([, parent]) => parent)
+          .map(([slot, parent]) => [slot, targetObject.buildClassicalComparisonSourceUnit({sourceResult:parent})]));
+        const contract = probe.buildDecisionContract(selections);
+        const ownerFrame = targetObject.buildClassicalComparisonOperationFrame({routeId:selections.comparisonRoute,
+          slots, choices:buildComparisonOperationChoices(contract)});
+        const missing = new Set((getComparisonRouteInventory().find(route=>route.id===selections.comparisonRoute)?.requiredSlots || [])
+          .filter(slot=>!slots[slot]).map(slot=>`comparison-${slot}-typed-source-required`));
+        if (ownerFrame.authorizationStatus !== "authorized"
+          && ownerFrame.diagnostics?.some(diagnostic=>!missing.has(diagnostic))) return null;
+        if (contract.authorizationStatus === "blocked" && !contract.missingCaptureRoles.length
+          && !contract.unresolvedDecisionIds.length) return null;
+        return prepareRelationAnchorReplacement(bindingFrame, bindingId, role, exactResult, prior, "comparison-replacement-source");
+      },
+      prepareConjunctionAnchorReplacement(bindingFrame, bindingId, role, exactResult, selections, expectedFrame) {
+        if (!CONJUNCTION_OPERATION_KINDS.includes(selections?.relation)
+          || !isCurrentChoiceFrame(expectedFrame, selections) || !isClassicalClauseRelationBindingFrame(bindingFrame)) return null;
+        const prior = bindingFrame.bindingChoices.find(choice => choice.id === bindingId);
+        if (!prior || prior.relation !== selections.relation || prior.captureRole !== role
+          || !expectedFrame.inputs.some(input=>input.role===role)) return null;
+        const probe = targetObject.createClassicalClauseRelationController();
+        for (const input of expectedFrame.inputs) {
+          const parent = input.role === role ? exactResult : getValidatedCapture(input.role)?.canonicalResult;
+          if (parent && probe.captureCurrentResult(input.role, parent).authorizationStatus !== "authorized") return null;
+        }
+        const contract = probe.buildDecisionContract(selections);
+        if (contract.authorizationStatus !== "authorized" && !contract.missingCaptureRoles.length
+          && !contract.unresolvedDecisionIds.length) return null;
+        return prepareRelationAnchorReplacement(bindingFrame, bindingId, role, exactResult, prior, "conjunction-replacement-source");
+      },
+      prepareComplementAnchorReplacement(bindingFrame, bindingId, role, exactResult, selections, expectedFrame) {
+        if (!COMPLEMENT_OPERATION_KINDS.includes(selections?.relation)
+          || !isCurrentChoiceFrame(expectedFrame, selections) || !isClassicalClauseRelationBindingFrame(bindingFrame)) return null;
+        const prior = bindingFrame.bindingChoices.find(choice => choice.id === bindingId);
+        if (!prior || prior.relation !== selections.relation || prior.captureRole !== role
+          || !expectedFrame.inputs.some(input=>input.role===role)) return null;
+        const probe = targetObject.createClassicalClauseRelationController();
+        for (const input of expectedFrame.inputs) {
+          const parent = input.role === role ? exactResult : getValidatedCapture(input.role)?.canonicalResult;
+          if (parent && probe.captureCurrentResult(input.role, parent).authorizationStatus !== "authorized") return null;
+        }
+        const contract = probe.buildDecisionContract(selections);
+        if (contract.authorizationStatus !== "authorized" && !contract.missingCaptureRoles.length
+          && !contract.unresolvedDecisionIds.length) return null;
+        return prepareRelationAnchorReplacement(bindingFrame, bindingId, role, exactResult, prior, "complement-replacement-source");
+      },
+      prepareSupplementationAnchorReplacement(bindingFrame, bindingId, role, exactResult, selections, expectedFrame) {
+        if (!SUPPLEMENTATION_RELATIONS.includes(selections?.relation)
+          || !isCurrentChoiceFrame(expectedFrame, selections) || !isClassicalClauseRelationBindingFrame(bindingFrame)) return null;
+        const prior = bindingFrame.bindingChoices.find(choice => choice.id === bindingId);
+        if (!prior || prior.relation !== selections.relation || prior.captureRole !== role
+          || !expectedFrame.inputs.some(input=>input.role===role)) return null;
+        const probe = targetObject.createClassicalClauseRelationController();
+        for (const input of expectedFrame.inputs) {
+          const parent = input.role === role ? exactResult : getValidatedCapture(input.role)?.canonicalResult;
+          if (parent && probe.captureCurrentResult(input.role, parent, getDiscourseSourceContextFrame(input.role)).authorizationStatus !== "authorized") return null;
+        }
+        const contract = probe.buildDecisionContract(selections);
+        if (contract.authorizationStatus !== "authorized" && !contract.missingCaptureRoles.length
+          && !contract.unresolvedDecisionIds.length) return null;
+        return prepareRelationAnchorReplacement(bindingFrame, bindingId, role, exactResult, prior, "supplementation-replacement-source");
+      },
+      prepareAdjectivalAnchorReplacement(bindingFrame, bindingId, role, exactResult, selections, expectedFrame) {
+        if (selections?.relation!==ADJECTIVAL_MODIFICATION_RELATION
+          || !isCurrentChoiceFrame(expectedFrame, selections) || !isClassicalClauseRelationBindingFrame(bindingFrame)) return null;
+        const prior = bindingFrame.bindingChoices.find(choice => choice.id === bindingId);
+        if (!prior || prior.relation !== selections.relation || prior.captureRole !== role
+          || !expectedFrame.inputs.some(input=>input.role===role)) return null;
+        const probe = targetObject.createClassicalClauseRelationController();
+        for (const input of expectedFrame.inputs) {
+          const parent = input.role === role ? exactResult : getValidatedCapture(input.role)?.canonicalResult;
+          if (parent && probe.captureCurrentResult(input.role, parent, getDiscourseSourceContextFrame(input.role)).authorizationStatus !== "authorized") return null;
+        }
+        const normalized=reconcileAdjectivalContextSelections(selections,issuedChoiceFrames.get(expectedFrame).adjectivalContext,{principal:probe.getCapturedCanonicalResult("principal"),adjoined:probe.getCapturedCanonicalResult("adjoined"),dependent:probe.getCapturedCanonicalResult("dependent"),buildContract:probe.buildDecisionContract});
+        const contract = probe.buildDecisionContract(normalized);
+        if (contract.authorizationStatus !== "authorized" && !contract.missingCaptureRoles.length
+          && !contract.unresolvedDecisionIds.length) return null;
+        return prepareRelationAnchorReplacement(bindingFrame, bindingId, role, exactResult, prior, "adjectival-replacement-source");
+      },
+      preserveAdjunctionCaptureChoices(selections, role) {
+        return Boolean(selections?.relation && !NON_ADJUNCTION_RELATIONS.includes(selections.relation)
+          && ["principal", "adjoined", "marker"].includes(role));
+      },
+      preserveComplementCaptureChoices(selections, role) {
+        return COMPLEMENT_OPERATION_KINDS.includes(selections?.relation)
+          && ["principal", "adjoined", "dependent"].includes(role);
+      },
+      preserveComparisonCaptureChoices(selections, role) {
+        const contract = buildDecisionContract(selections);
+        return contract.relation === "comparison" && (contract.currentChoiceFrame
+          ? contract.currentChoiceFrame.inputs.some(input=>input.role === role)
+          : contract.derived?.optionalCaptureRoles?.includes(role)
+            || (role === "dependent" && contract.derived?.requiredCaptureRoles?.includes(role)));
+      },
+      isCurrentChoiceFrame,
       preview(selections = {}) {
+        const previewChoiceRevision = choiceRevision;
+        const migrated = isRetainedRelation(selections.relation) || CONJUNCTION_OPERATION_KINDS.includes(selections.relation) || selections.relation === "comparison" && isCurrentComparisonRoute(selections.comparisonRoute);
         const parents = CAPTURE_ROLES.map(role => [role, getValidatedCapture(role)?.canonicalResult || null]);
         const leases = [], result = compose(selections, true, leases);
         if (result?.authorizationStatus !== "authorized" || !leases.length) return null;
         const exact = result.canonicalResult;
         const surface = result.presentation?.surface || exact?.sentenceSurfaceDisplay || exact?.surfaceRealization || exact?.surface || "";
         return Object.freeze({surface, canonicalResult: exact, isCurrent: () =>
-          parents.every(([role, parent]) => (getValidatedCapture(role)?.canonicalResult || null) === parent)
+          (!migrated || previewChoiceRevision === choiceRevision) && parents.every(([role, parent]) => (getValidatedCapture(role)?.canonicalResult || null) === parent)
           && leases.every(lease => targetObject.isClassicalGrammarApplicationPreview?.(lease) === true)});
       },
       compose,

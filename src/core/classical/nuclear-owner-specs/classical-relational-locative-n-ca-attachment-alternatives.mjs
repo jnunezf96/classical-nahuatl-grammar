@@ -18,11 +18,11 @@ const spec = {
     },
     "claim-p4327::p4327-formula-2-x-ca-n-tli": {
       "assertionId": "classical-relational-locative-n-ca-attachment-alternatives:p4327-formula-2-x-ca-n-tli",
-      "canonicalPath": "cases.nActiveAction.canonicalResult"
+      "canonicalPath": "cases.canInitial.canonicalResult"
     },
     "claim-p4328::p4328-formula-1-x-ca-n-tli": {
       "assertionId": "classical-relational-locative-n-ca-attachment-alternatives:p4328-formula-1-x-ca-n-tli",
-      "canonicalPath": "contract.sourceAndRelationalOperationsRemainSeparate"
+      "canonicalPath": "cases.nPreterit.canonicalResult"
     }
   },
   "executionFunctionName": "buildClassicalLocativeRelationalNncValidationFrame",

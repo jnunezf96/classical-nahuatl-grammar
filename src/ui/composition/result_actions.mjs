@@ -1,10 +1,11 @@
-import {getResultEditTargets,projectResultForEditing} from './result_editing.mjs?v=20261014-result-edit-3';
-import {canRebuildResultEdit,getResultEditReorder} from './result_edit_rebuild.mjs?v=20261014-result-edit-3';
-import {inventoryOptionReference} from './build_navigation_model.mjs';
+import {runCompositionAction} from './action_feedback.mjs?v=20261023-1';
+import {getResultEditTargets,projectResultForEditing} from './result_editing.mjs?nucleusEdit=20261024-9&innerParticle=20261024-1&v=20261023-conjunction-1&interfaceRelease=1.2.36&choiceGuidance=20261027-2&supplementationSession=20261028-1&utteranceProjection=20261028-1';
+import {canRebuildResultEdit,getResultEditReorder} from './result_edit_rebuild.mjs?nucleusEdit=20261024-9&innerParticle=20261024-1&mixedInner=20261024-1&v=20261023-conjunct-edit-1&interfaceRelease=1.2.36&ownerDecision=20261031-1';
+import {inventoryOptionReference} from './build_navigation_model.mjs?interfaceRelease=1.2.36&negativeAttachment=20261025-1';
 
 const ORDER_FIELD='clause-choice:sentence:supplementation:supplementation-order';
-const ACTIONS=['change','add','reorder','remove','undo','clear'];
-const actionLabel=action=>action[0].toUpperCase()+action.slice(1);
+const ACTIONS=['continue','change','add','reorder','remove','undo','clear'];
+const actionLabel=action=>action==='undo'?'Undo build':action[0].toUpperCase()+action.slice(1);
 const text=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
 const editAction=edit=>['reorder','remove'].includes(edit?.action)?edit.action
   : edit?.intent==='add'?'add':edit?.action||'';
@@ -49,10 +50,21 @@ export function createResultActions(doc,{selection,onSelect,onAction,onAdd,sched
     if(!record||!project(record.node))return null;
     return {root:renderedRoot,target:record.node,path:[...record.path],record,targets:view?.targets};
   }
+  function acceptedWorkspaceRoot(){
+    const accepted=runtime.getClassicalConstructionPosition?.()?.accepted?.result;
+    return accepted && accepted===renderedRoot && project(accepted) ? accepted : null;
+  }
+  function actionContext(action){
+    if(action!=='clear'&&action!=='undo')return context();
+    const root=acceptedWorkspaceRoot();
+    return root ? {root,target:root,path:[]} : null;
+  }
   function capability(detail){
-    if(!detail)return {change:false,add:false,reorder:null,remove:false,undo:false,clear:false};
+    const clear=Boolean(acceptedWorkspaceRoot());
+    const undo=clear&&doc.getElementById('classical-grammar-workspace-history-undo')?.disabled===false;
+    if(!detail)return {change:false,add:false,reorder:null,remove:false,undo,clear};
     const {root,target,record}=detail;
-    const rebuild=canRebuildResultEdit(runtime,root,target,project);
+    const rebuild=canRebuildResultEdit(runtime,root,target,project,record.path);
     let navigator=null,binding=null,reorder=null;
     let change=false;
     if(rebuild && typeof runtime.hasClassicalGrammarApplicationAvailableOperation==='function') {
@@ -67,13 +79,13 @@ export function createResultActions(doc,{selection,onSelect,onAction,onAdd,sched
       &&binding.exactResult===target&&binding.exactResultIdentityPreserved===true
       &&binding.bindingIds?.includes('supplementation:principal')===true;
     if(rebuild)reorder=getResultEditReorder(runtime,target,project);
-    return {change,add,reorder,remove:Boolean(record.removableTo&&project(record.removableTo)),
-      undo:Boolean(doc.getElementById('classical-grammar-workspace-history-undo')
-        &&!doc.getElementById('classical-grammar-workspace-history-undo').disabled),clear:true};
+    return {continue:root!==target && runtime.isClassicalNahuatlVncSentenceResultFrame?.(root)===true
+      && root.vncApplicationFrame===target && runtime.isClassicalNahuatlVncApplicationFrame?.(target)===true,change,add,reorder,remove:Boolean(record.removableTo&&project(record.removableTo)),
+      undo,clear};
   }
   function emit(action,extra={}){
-    const detail=context();if(!detail)return;
-    const available=capability(detail);
+    const detail=actionContext(action);if(!detail)return;
+    const available=capability(context());
     if(action==='order'){
       if(pendingAction(runtime.getClassicalConstructionPosition?.())!=='reorder'
         ||!available.reorder?.values.some(item=>item.value===extra.value))return;
@@ -86,9 +98,14 @@ export function createResultActions(doc,{selection,onSelect,onAction,onAdd,sched
   for(const action of ACTIONS){
     const button=doc.createElement('button');button.type='button';button.id=`classical-result-action-${action}`;
     button.textContent=actionLabel(action);button.dataset.inventoryFieldRef=`id:${button.id}`;
-    if(action==='undo')button.dataset.inventoryMirrorsFieldRef='id:classical-grammar-workspace-history-undo';
+    if(action==='undo'){button.dataset.inventoryMirrorsFieldRef='id:classical-grammar-workspace-history-undo';button.title='Return to the previous accepted build; this does not undo pending choices.';}
     if(action==='clear')button.dataset.inventoryMirrorsFieldRef='id:verb-entry-clear';
-    button.addEventListener('click',()=>{if(!button.disabled)emit(action);});
+    button.addEventListener('click',()=>{
+      const before=runtime.getClassicalConstructionPosition?.(),part=actionContext(action);
+      runCompositionAction(doc,button,()=>emit(action),{label:`${actionLabel(action)}…`,
+        isCurrent:()=>runtime.getClassicalConstructionPosition?.()===before && actionContext(action)?.root===part?.root && actionContext(action)?.target===part?.target
+          && JSON.stringify(actionContext(action)?.path)===JSON.stringify(part?.path)});
+    });
     (['undo','clear'].includes(action)?workspaceButtons:buttons).append(button);controls.set(action,button);
   }
   targetSelect.addEventListener('change',()=>{
@@ -149,16 +166,17 @@ export function createResultActions(doc,{selection,onSelect,onAction,onAdd,sched
     if(targetSelect.value!==selectedValue)targetSelect.value=selectedValue;
     targetSelect.disabled=!detail;
     targetSelect.dataset.inventorySelectedRef=inventoryOptionReference(`id:${targetSelect.id}`,selectedValue);
-    section.hidden=!detail;
-    const reasons={change:'No offered operation can change this part while retaining its whole Result.',
+    section.hidden=!(detail||available.clear);
+    const reasons={continue:'Select the sentence’s verb clause to use it as the next Source.',change:'No offered operation can change this part while retaining its whole Result.',
       add:'This part cannot serve as the principal of a new clause relation while retaining its whole Result.',
       reorder:'This part has no owner-supported order change that can retain its whole Result.',
       remove:'This part has no optional outer attachment that can be removed while retaining an exact Result.',
       undo:'There is no previous workspace state to restore.',clear:'There is no accepted Result to clear.'};
     for(const [action,button] of controls){
+      if(action==='continue')button.hidden=!available.continue;
       const enabled=Boolean(available[action]);
       if(button.disabled===enabled)button.disabled=!enabled;
-      const title=enabled?'':reasons[action];if(button.title!==title)button.title=title;
+      const title=enabled?(action==='undo'?'Return to the previous accepted build; this does not undo pending choices.':''):reasons[action];if(button.title!==title)button.title=title;
     }
     const unavailable=['change','add','reorder','remove'].filter(action=>!available[action]);
     const nextLimitsSignature=unavailable.join('|');

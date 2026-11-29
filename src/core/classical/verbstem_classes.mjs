@@ -1,3 +1,4 @@
+import { recordPortableSource } from "../../application/classical/portable_build_request.mjs";
 // Canonical modern ESM module.
 
 import {
@@ -36,6 +37,17 @@ export function normalizeClassicalNahuatlIntroductoryModifier(value = "") {
   }
   return "";
 }
+
+const TEMO_FINITE_QUANTITY_AUTHORITY = Object.freeze({
+  kind: "classical-nahuatl-quantity-authority-block",
+  version: 1,
+  authorityId: "cn-q-40-3",
+  sourceStem: "temō",
+  stemClass: "A-2",
+  selectedStem: "temo",
+  disposition: "retains short internal e and shortens only final ō",
+  andrewsSections: Object.freeze(["7.3", "7.7", "40.3"]),
+});
 
 export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = globalThis) {
     const CLASSICAL_NAHUATL_LESSON7_VERBSTEM_CLASSES_VERSION = 1;
@@ -1469,6 +1481,17 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
       })
     });
     const CLASSICAL_NAHUATL_LESSON7_CLASS_B_SILENT_CAUSATIVE_CARRIER_STEMS = Object.freeze({
+      "it-hu-a": Object.freeze({
+        causativeStem: "it-hu-a",
+        derivationKind: "type-one-causative-a",
+        derivationProcedure: "replacement",
+        sourceSection: "36.3",
+        formationSection: "24.3.1.a",
+        section: "7.3.1",
+        lineStart: 2921,
+        lineEnd: 2928,
+        analyzedOmissionWitness: "the silently-present causative morph will not be indicated"
+      }),
       "tom-a": Object.freeze({
         sourceStem: "tomi",
         causativeStem: "tom-a",
@@ -2636,7 +2659,7 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         formulaAuthority = "Andrews Lesson 6";
       } else if (valence === "projective-human") {
         marker = "te";
-        citationForm = `te-${wrapClassicalNahuatlLesson7Stem(normalizedStem)}`;
+        citationForm = `tē-${wrapClassicalNahuatlLesson7Stem(normalizedStem)}`;
         objectRole = "nonspecific-human-projective-citation";
         formulaAuthority = "Andrews Lesson 6";
         projectiveCitationRepresentative = marker;
@@ -2653,7 +2676,7 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
       } else if (valence === "specific-projective") {
         const representative = getClassicalNahuatlProjectiveCitationRepresentative(options);
         marker = representative.marker;
-        citationForm = `${marker}-${wrapClassicalNahuatlLesson7Stem(normalizedStem)}`;
+        citationForm = `${marker === "te" ? "tē" : marker}-${wrapClassicalNahuatlLesson7Stem(normalizedStem)}`;
         objectRole = representative.objectRole;
         formulaAuthority = "Andrews Lesson 6";
         projectiveCitationRepresentative = marker;
@@ -3761,6 +3784,11 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
       const classGuidelineAuthorityRecord = classProfile.classGuidelineAuthorityRecord;
       const classActions = [...classBPerfectiveCarrierFrame.classActions, ...(traditionalSpellingWarningRecord ? [CLASSICAL_NAHUATL_LESSON7_CLASS_ACTIONS.APPLY_TRADITIONAL_SPELLING_WARNING, CLASSICAL_NAHUATL_LESSON7_CLASS_ACTIONS.BLOCK_TRADITIONAL_SPELLING_CLASS_C_MISREAD, CLASSICAL_NAHUATL_LESSON7_CLASS_ACTIONS.PRESERVE_HIDDEN_W_Y_CLASS_B_CHANGE] : []), ...(classGuidelineAuthorityRecord ? [CLASSICAL_NAHUATL_LESSON7_CLASS_ACTIONS.APPLY_GUIDELINE_WITNESS] : []), ...((classProfile.classGuidelineClassOptions || []).length > 1 ? [CLASSICAL_NAHUATL_LESSON7_CLASS_ACTIONS.PRESERVE_GUIDELINE_CLASS_OPTIONS] : []), ...(classProfile.classGuidelineSemanticCondition ? [CLASSICAL_NAHUATL_LESSON7_CLASS_ACTIONS.PRESERVE_GUIDELINE_SEMANTIC_CONDITION] : []), ...(classProfile.classGuidelineContradictionBlocked ? [CLASSICAL_NAHUATL_LESSON7_CLASS_ACTIONS.BLOCK_CONTRADICTORY_GUIDELINE_CLASS] : [])];
       const ruleRefs = [...getClassicalNahuatlClassRules(), ...getClassicalNahuatlVariableClassRules(), ...getClassicalNahuatlGuidelineRules(), ...(classProfile.classId === "B" ? getClassicalNahuatlClassBChangeRules() : []), ...(classBPerfectiveCarrierFrame.classBSilentCausativeCarrierPresent ? getClassicalNahuatlTypeOneCausativeRules() : []), ...(hasOptionalIrregularPerfective ? getClassicalNahuatlOptionalIrregularPerfectiveRules() : [])];
+      const perfectiveStem = classBPerfectiveCarrierFrame.classBUnderlyingPerfectiveStem || perfective.perfectiveStem;
+      const perfectiveStemVariants = perfectiveStem ? [perfectiveStem] : [];
+      if (classProfile.subclass === "A-2" && /[īō]$/u.test(perfectiveStem)) {
+        perfectiveStemVariants.push(shortenClassicalNahuatlLesson7FinalLongVowel(perfectiveStem));
+      }
       return {
         kind: "classical-nahuatl-verbstem-verbstem-class-rule-frame",
         lesson: "Andrews Lesson 7",
@@ -3773,7 +3801,8 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         classProfile,
         stem: classProfile.stem,
         imperfectiveStem: perfective.imperfectiveStem,
-        perfectiveStem: classBPerfectiveCarrierFrame.classBUnderlyingPerfectiveStem || perfective.perfectiveStem,
+        perfectiveStem,
+        perfectiveStemVariants: Object.freeze(perfectiveStemVariants),
         analyzedPerfectiveStem: classBPerfectiveCarrierFrame.classBAnalyzedPerfectiveStem || perfective.perfectiveStem,
         classId: classProfile.classId,
         subclass: classProfile.subclass,
@@ -5073,9 +5102,9 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
           finalNum1 = "c";
           supportiveAction = "not-needed-after-vowel";
         } else {
-          finalNum1 = CLASSICAL_NAHUATL_LESSON7_SQUARE_ZERO;
-          supportiveAction = "suppress-supportive-qui-with-square-zero";
-          squareZeroReplacesQui = true;
+          finalNum1 = numberDyadFrame?.finiteSingularConnector === "qui" ? "qui" : CLASSICAL_NAHUATL_LESSON7_SQUARE_ZERO;
+          supportiveAction = finalNum1 === "qui" ? "retain-selected-archaic-supportive-qui" : "suppress-supportive-qui-with-square-zero";
+          squareZeroReplacesQui = finalNum1 !== "qui";
         }
       }
       const realized = replaceClassicalNahuatlLesson81FinalNumberDyad(sourceFormula, finalNum1, parsed.num2);
@@ -5266,7 +5295,7 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
       }) : "";
       const directionalActions = !normalizedDirectional ? [] : [CLASSICAL_NAHUATL_LESSON8_EXPANDED_VNC_ACTIONS.PLACE_DIRECTIONAL_INSIDE_VNC_CORE, directionalPlacement === "before-intransitive-stem" ? CLASSICAL_NAHUATL_LESSON8_EXPANDED_VNC_ACTIONS.PLACE_DIRECTIONAL_BEFORE_STEM : directionalPlacement === "before-monadic-valence" ? CLASSICAL_NAHUATL_LESSON8_EXPANDED_VNC_ACTIONS.PLACE_DIRECTIONAL_BEFORE_MONADIC_VALENCE : directionalPlacement === "before-reflexive-reciprocal-valence" ? CLASSICAL_NAHUATL_LESSON8_EXPANDED_VNC_ACTIONS.PLACE_DIRECTIONAL_BEFORE_REFLEXIVE_RECIPROCAL : CLASSICAL_NAHUATL_LESSON8_EXPANDED_VNC_ACTIONS.PLACE_DIRECTIONAL_AFTER_SPECIFIC_PROJECTIVE];
       const antecessivePresent = normalizedOutsidePrefixes.includes("ō#");
-      const antecessiveTenseAuthorized = !antecessivePresent || ["preterit", "distant-past", "imperfect", "past"].includes(normalizedTense);
+      const antecessiveTenseAuthorized = !antecessivePresent || isAntecessiveTenseAuthorized(normalizedTense);
       const caNegativePresent = normalizedOutsidePrefixes.includes("ca#");
       const normalizedCaNegativeTrigger = String(caNegativeTrigger || "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().replace(/[#\s_-]/gu, "");
       const caNegativeTriggerAuthorized = !caNegativePresent || ["ma", "tla", "mah"].includes(normalizedCaNegativeTrigger);
@@ -5463,6 +5492,107 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         return introductoryParticle === "mā" && tense === "future";
       }
       return false;
+    }
+    const SENTENCE_PUNCTUATION_MODES=Object.freeze(["statement","question","exclamation"]);
+    const OPTATIVE_INTRODUCTORY_PARTICLES=Object.freeze(["mā","tlā","in-tlā"]);
+    function getOptativeSentenceTypes(tense) {
+      return !tense || ["nonpast","future"].includes(tense)
+        ? ["wish-sentence","command-sentence","exhortation-sentence"] : ["wish-sentence"];
+    }
+    function canOmitOptativeIntroducer({sentenceType,mood,tense,subjectPersonClass}) {
+      return sentenceType==="command-sentence" && subjectPersonClass==="second-person"
+        && mood==="optative" && (!tense||tense==="nonpast");
+    }
+    function isAntecessiveTenseAuthorized(tense) {
+      return ["preterit","distant-past","imperfect","past"].includes(tense);
+    }
+    function sentenceChoiceField(key,values,selectedValue,authoredValue,settings={}) {
+      return Object.freeze({choiceId:key,inputKind:"enum",valueKind:typeof selectedValue==="boolean"?"boolean":"string",
+        applicable:true,editable:values.length>1||values.length===1&&authoredValue!==undefined&&!values.includes(authoredValue),
+        selectedValue,authoredValue,requestPath:Object.freeze([key]),
+        options:Object.freeze(values.map(value=>Object.freeze(typeof value==="object"?value:{optionId:value,label:value===true?(key==="negative"?"negative":"antecessive"):value===false?(key==="negative"?"positive":"none"):value||"default",availabilityStatus:"available"}))),...settings});
+    }
+    function firstSentenceChoice(value, values, fallback) { return values.includes(value) ? value : values.includes(fallback) ? fallback : values[0] || ""; }
+    function getClassicalNahuatlSentenceModifierChoiceContract({mood="",tense="",introductoryParticle=""}={}) {
+      const prefaces = mood === "optative" ? ["", "ihyo", "ye"].filter(particle => isClassicalNahuatlPrefaceParticleAuthorized({particle,introductoryParticle})) : [""];
+      const modifiers = mood === "optative" ? ["", "cuēl", "ye-cuēl", "cuēl-eh", "ye-cuēl-eh", "cuēl-yeh", "ye-cuēl-yeh", "tēl", "quin"].filter(modifier => isClassicalNahuatlIntroductoryModifierAuthorized({modifier,introductoryParticle,tense})) : [""];
+      return {prefaceParticleValues:prefaces.map(value=>value||"none"),prefaceParticleFallback:"none",introductoryModifierValues:modifiers.map(value=>value||"none"),introductoryModifierFallback:"none"};
+    }
+    function getClassicalNahuatlSentenceChoiceContract(options = {}) {
+      const mood = String(options.mood || "indicative");
+      const tense = String(options.tense || (mood === "indicative" ? "present" : "nonpast"));
+      const subject = String(options.subject || "1sg").trim();
+      const secondPersonSubject = /^2/u.test(subject);
+      if (mood === "optative") {
+        const nonpastSecondPersonCommand = canOmitOptativeIntroducer({sentenceType:deriveClassicalNahuatlSentenceTypeFromMood({explicitSentenceType:normalizeClassicalNahuatlParticleSentenceType(options),mood,tense,introductoryParticle:getClassicalNahuatlIntroductoryParticle(options),introductoryModifier:getClassicalNahuatlIntroductoryModifier(options),subjectPersonClass:secondPersonSubject?"second-person":getClassicalNahuatlSubjectPersonClass(options)}),mood,tense,subjectPersonClass:getClassicalNahuatlSubjectPersonClass(options)});
+        const preteritOptativeBorrowedForm = tense === "preterit";
+        const introductoryParticleValues = nonpastSecondPersonCommand ? ["none", "mā", "tlā", "in-tlā"] : ["mā", "tlā", "in-tlā"];
+        const introductoryParticleFallback = nonpastSecondPersonCommand ? "none" : "mā";
+        const selectedIntroductoryParticle = firstSentenceChoice(normalizeClassicalNahuatlIntroductoryParticle(options.introductoryParticle || options.introParticle || ""), introductoryParticleValues, introductoryParticleFallback);
+        const modifierContract = getClassicalNahuatlSentenceModifierChoiceContract({
+          mood,
+          tense,
+          introductoryParticle: selectedIntroductoryParticle
+        });
+        return {
+          mood,
+          tenseValues: targetObject.getClassicalNahuatlVncParadigmTensesForMood("optative"),
+          tenseFallback: "nonpast",
+          introductoryParticleValues,
+          introductoryParticleFallback,
+          prefaceParticleValues: modifierContract.prefaceParticleValues,
+          prefaceParticleFallback: modifierContract.prefaceParticleFallback,
+          introductoryModifierValues: modifierContract.introductoryModifierValues,
+          introductoryModifierFallback: modifierContract.introductoryModifierFallback,
+          prefixStackValues: preteritOptativeBorrowedForm ? ["antecessive"] : tense === "past" ? ["none", "antecessive"] : ["none"],
+          prefixStackFallback: preteritOptativeBorrowedForm ? "antecessive" : "none",
+          sentenceSurfaceValues: ["statement", "question", "exclamation"],
+          sentenceSurfaceFallback: "statement",
+          polarityValues: ["positive", "negative"],
+          polarityFallback: "positive",
+          canvasRule: tense === "future" ? "canvas-lesson9-future-optative-borrows-future-indicative-form-by-use" : preteritOptativeBorrowedForm ? "canvas-lesson9-preterit-optative-borrows-preterit-indicative-form-with-obligatory-antecessive" : nonpastSecondPersonCommand ? "canvas-lesson9-second-person-nonpast-optative-may-omit-introductory-particle" : "canvas-lesson9-optative-requires-ma-or-tla-outside-vnc"
+        };
+      }
+      if (mood === "admonitive") {
+        const polarity = (options.negative === true ? "negative" : options.polarityMode || options.polarity || options.sentenceNegativeMode || options.negativeMode || "positive");
+        const negative = polarity === "negative";
+        return {
+          mood,
+          tenseValues: targetObject.getClassicalNahuatlVncParadigmTensesForMood("admonitive"),
+          tenseFallback: "nonpast",
+          introductoryParticleValues: ["mā"],
+          introductoryParticleFallback: "mā",
+          prefaceParticleValues: ["none"],
+          prefaceParticleFallback: "none",
+          introductoryModifierValues: negative ? ["nēn"] : ["none", "nēn"],
+          introductoryModifierFallback: negative ? "nēn" : "none",
+          prefixStackValues: ["none"],
+          prefixStackFallback: "none",
+          sentenceSurfaceValues: ["statement", "question", "exclamation"],
+          sentenceSurfaceFallback: "statement",
+          polarityValues: ["positive", "negative"],
+          polarityFallback: "positive",
+          canvasRule: negative ? "canvas-lesson10-negative-admonition-requires-ma-nen-and-keeps-ah" : "canvas-admonitive-nonpast-ma-introduced-sentence-force"
+        };
+      }
+      return {
+        mood,
+        tenseValues: targetObject.getClassicalNahuatlVncParadigmTensesForMood("indicative"),
+        tenseFallback: "present",
+        introductoryParticleValues: ["none"],
+        introductoryParticleFallback: "none",
+        prefaceParticleValues: ["none"],
+        prefaceParticleFallback: "none",
+        introductoryModifierValues: ["none"],
+        introductoryModifierFallback: "none",
+        prefixStackValues: ["preterit", "distant-past", "distant-past-as-past", "imperfect", "past"].includes(tense) ? ["none", "antecessive"] : ["none"],
+        prefixStackFallback: "none",
+        sentenceSurfaceValues: ["statement", "question", "exclamation"],
+        sentenceSurfaceFallback: "statement",
+        polarityValues: ["positive", "negative"],
+        polarityFallback: "positive",
+        canvasRule: "canvas-indicative-does-not-use-lesson9-introductory-particle"
+      };
     }
     function isClassicalNahuatlNenAuthorized({
       modifier = "",
@@ -6077,7 +6207,8 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
       const lesson9PrefaceParticle = lesson9Applies ? lesson9PrefaceParticleForDerivation : "";
       const lesson9IntroductoryModifier = lesson9Applies ? lesson9IntroductoryModifierForDerivation : "";
       const lesson9FutureIndicativeAsOptative = Boolean(lesson9Applies && normalizedMood === "optative" && normalizedTense === "future");
-      const lesson9IntroductoryParticleOmissionAllowed = Boolean(lesson9Applies && lesson9SentenceType === "command-sentence" && subjectPersonClass === "second-person" && normalizedMood === "optative" && (!normalizedTense || normalizedTense === "nonpast"));
+      const lesson9IntroductoryParticleOmissionAllowed = Boolean(lesson9Applies && canOmitOptativeIntroducer({sentenceType:lesson9SentenceType,mood:normalizedMood,tense:normalizedTense,subjectPersonClass}));
+      const lesson9UseAuthorized=!lesson9Applies||getOptativeSentenceTypes(normalizedTense).includes(lesson9SentenceType);
       const lesson9IntroductoryParticleRequired = Boolean(lesson9Applies && !lesson9IntroductoryParticleOmissionAllowed);
       const lesson9IntroductoryParticleSatisfied = Boolean(!lesson9Applies || lesson9IntroductoryParticlePresent || lesson9IntroductoryParticleOmissionAllowed);
       const lesson9OptativeVncPresent = Boolean(!lesson9Applies || normalizedMood === "optative" || lesson9FutureIndicativeAsOptative);
@@ -6164,10 +6295,12 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
       const hostileRejectedFormulaSlots = hostileSlots.filter(slot => sentenceParticleSet.has(slot));
       const lesson8IndicativeVncPresent = Boolean(!lesson8Applies || normalizedMood === "indicative");
       const actions = !applies ? [] : [...(lesson8SentenceType === "affirmative-assertion" ? [CLASSICAL_NAHUATL_LESSON8_SENTENCE_SURFACE_ACTIONS.REWRITE_INDICATIVE_VNC_AS_AFFIRMATIVE_ASSERTION] : []), ...(lesson8Applies && negativeRequested ? [CLASSICAL_NAHUATL_LESSON8_SENTENCE_SURFACE_ACTIONS.ADD_NEGATIVE_OUTSIDE_VNC] : []), ...(lesson8Applies && emphaticRequested ? [CLASSICAL_NAHUATL_LESSON8_SENTENCE_SURFACE_ACTIONS.ADD_EMPHATIC_CA_TO_SENTENCE_LEFT_EDGE] : []), ...(lesson8SentenceType === "yes-no-question" && questionMode === "intonation" ? [CLASSICAL_NAHUATL_LESSON8_SENTENCE_SURFACE_ACTIONS.MARK_YES_NO_BY_INTONATION] : []), ...(lesson8SentenceType === "yes-no-question" && questionMode === "cuix" ? [CLASSICAL_NAHUATL_LESSON8_SENTENCE_SURFACE_ACTIONS.ADD_CUIX_TO_SENTENCE_LEFT_EDGE] : []), ...(lesson9Applies ? [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.MARK_LOWER_VNC_PROVISIONAL, ...(lesson9FutureIndicativeAsOptative ? [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.ACCEPT_FUTURE_INDICATIVE_AS_OPTATIVE] : [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.SUBSTITUTE_OPTATIVE_VNC_FOR_INDICATIVE]), ...(lesson9IntroductoryParticle ? [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.ADD_INTRODUCTORY_PARTICLE_OUTSIDE_VNC] : []), ...(lesson9PrefaceParticle ? [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.ADD_PREFACE_PARTICLE_OUTSIDE_VNC] : []), ...(lesson9IntroductoryModifier ? [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.ADD_INTRODUCTORY_MODIFIER_OUTSIDE_VNC] : []), ...(lesson9IntroductoryParticleRequired && lesson9SentenceType === "wish-sentence" ? [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.REQUIRE_INTRODUCTORY_PARTICLE_FOR_WISH] : []), ...(lesson9IntroductoryParticleRequired && ["command-sentence", "exhortation-sentence"].includes(lesson9SentenceType) && !lesson9FutureIndicativeAsOptative ? [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.REQUIRE_INTRODUCTORY_PARTICLE_FOR_FIRST_THIRD] : []), ...(lesson9FutureIndicativeAsOptative ? [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.REQUIRE_INTRODUCTORY_PARTICLE_FOR_FUTURE_COMMAND] : []), ...(lesson9IntroductoryParticleOmissionAllowed ? [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.ALLOW_SECOND_PERSON_COMMAND_OMISSION] : []), ...(lesson9RoleDerivedFromSubject ? [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.DERIVE_COMMAND_EXHORTATION_ROLE_FROM_SUBJECT] : []), ...(lesson9NegativeRequested && !lesson9BrusqueNegativeCommand ? [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.CHANGE_NEGATIVE_AH_TO_CA_WITH_INTRODUCTORY_PARTICLE] : []), ...(lesson9BrusqueNegativeCommand ? [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.KEEP_AH_FOR_BRUSQUE_NEGATIVE_COMMAND_WITHOUT_MA] : []), CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.KEEP_INTRODUCTORY_PARTICLE_OUT_OF_VNC_FORMULA] : []), ...(lesson10Applies ? [CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.MARK_LOWER_VNC_PROVISIONAL, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.CLASSIFY_ADMONITIVE_AS_POSITIVE_WARNING, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.REJECT_VETITIVE_PROHIBITION_READING, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.BLOCK_DONT_TRANSLATION_AUTHORITY, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.REQUIRE_ADMONITIVE_VNC, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.ENFORCE_NONPAST_ONLY, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.USE_PERFECTIVE_STEM, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.RECORD_CLASS_A_H_CONTRAST, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.RECORD_ADMONITIVE_NUMBER_DYADS, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.MARK_NO_TRANSLATION_OUTSIDE_SENTENCE, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.REQUIRE_NONPAST_PERFECTIVE_STEM, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.SUBSTITUTE_ADMONITIVE_FOR_PRESENT_INDICATIVE, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.ADD_MA_OUTSIDE_VNC, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.REQUIRE_MA_SENTENCE_BEGINNING, ...(lesson10Nen ? [CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.ADD_NEN_OUTSIDE_VNC] : []), ...(lesson10Nen ? [CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.RECORD_NEN_ADVERBIALIZED_NNC, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.RECORD_MANEN_TRADITIONAL_SOLID_SPELLING] : []), CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.DERIVE_ADMONITION_ROLE_FROM_SUBJECT, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.AUTHORIZE_WARNING_RENDERINGS, ...(lesson10NegativeRequested ? [CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.REQUIRE_MA_NEN_FOR_NEGATIVE_ADMONITION, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.TRANSFORM_NEGATIVE_ASSERTION_TO_NEGATIVE_ADMONITION, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.AFFIX_AH_TO_ADMONITIVE_VNC, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.RECORD_NEGATIVE_ADMONITION_CANCELS_WARNING, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.REJECT_POSITIVE_VETATIVE_TERM_AUTHORITY, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.KEEP_NEGATIVE_AH_IN_ADMONITION, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.BLOCK_CA_FOR_ADMONITION] : []), ...(lesson10CaNegativeRequested && !lesson10NegativeRequested ? [CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.BLOCK_CA_FOR_ADMONITION] : []), CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.RECORD_ADMONITIVE_OPTATIVE_PRESENT_PRETERIT_CONTRASTS, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.RECORD_SECOND_PERSON_X_XI_OPTATIVE_DISTINCTION, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.RECORD_PLURAL_SUBJECTS_ALWAYS_DISTINCTIVE, CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.RECORD_MA_AS_ADMONITIVE_SENTENCE_DISTINGUISHER, ...(lesson10ClassContrastProfile.glottalStopAmbiguityWarning ? [CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.RECORD_GLOTTAL_STOP_AMBIGUITY_WARNING] : []), ...(lesson10ClassContrastProfile.hMorphRoleContrast ? [CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.RECORD_H_TENSE_VS_NUM1_ROLE_CONTRAST] : []), ...(lesson10AntecessiveRequested ? [CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.BLOCK_ANTECESSIVE_WITH_ADMONITIVE] : []), ...(!lesson10ContrastReadingAuthorized ? [CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.BLOCK_CONTRAST_READING_AS_ADMONITIVE_AUTHORITY] : []), CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.KEEP_ADMONITIVE_PARTICLES_OUT_OF_VNC_FORMULA] : []), CLASSICAL_NAHUATL_LESSON8_SENTENCE_SURFACE_ACTIONS.KEEP_SENTENCE_PARTICLES_OUT_OF_VNC_FORMULA, ...(hostileRejectedFormulaSlots.length ? [...(lesson9Applies ? [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.BLOCK_INTRODUCTORY_PARTICLE_FORMULA_SLOT] : []), ...(lesson10Applies ? [CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.KEEP_ADMONITIVE_PARTICLES_OUT_OF_VNC_FORMULA] : []), CLASSICAL_NAHUATL_LESSON8_SENTENCE_SURFACE_ACTIONS.BLOCK_SENTENCE_PARTICLE_FORMULA_SLOT] : []), ...(lesson9Applies ? [CLASSICAL_NAHUATL_LESSON9_SENTENCE_ACTIONS.CARRY_SENTENCE_FINALIZER_TO_SELECTED_OUTPUT] : []), ...(lesson10Applies ? [CLASSICAL_NAHUATL_LESSON10_SENTENCE_ACTIONS.CARRY_SENTENCE_FINALIZER_TO_SELECTED_OUTPUT] : []), CLASSICAL_NAHUATL_LESSON8_SENTENCE_SURFACE_ACTIONS.CARRY_SENTENCE_SURFACE_TO_SELECTED_OUTPUT];
-      const blocked = Boolean(applies && (lesson8Applies && !lesson8IndicativeVncPresent || lesson9Applies && !lesson9OptativeVncPresent || lesson9Applies && !lesson9IntroductoryParticleSatisfied || lesson9Applies && !lesson9PrefaceParticleAuthorized || lesson9Applies && !lesson9IntroductoryModifierAuthorized || lesson10Applies && !lesson10AdmonitiveVncPresent || lesson10Applies && !lesson10NonpastTensePresent || lesson10Applies && !lesson10PerfectiveStemPresent || lesson10Applies && !lesson10TenseMorphContrastAuthorized || lesson10Applies && !lesson10IntroductoryParticleSatisfied || lesson10Applies && !lesson10NenAuthorized || lesson10Applies && !lesson10RequestedTranslationReadingAuthorized || lesson10Applies && lesson10CaNegativeRequested || lesson10Applies && lesson10AntecessiveRequested || lesson10Applies && !lesson10ContrastReadingAuthorized || lesson10Applies && sentenceNegativePrefix === "ca#" || hostileRejectedFormulaSlots.length));
+      const blocked = Boolean(applies && (!lesson9UseAuthorized || lesson8Applies && !lesson8IndicativeVncPresent || lesson9Applies && !lesson9OptativeVncPresent || lesson9Applies && !lesson9IntroductoryParticleSatisfied || lesson9Applies && !lesson9PrefaceParticleAuthorized || lesson9Applies && !lesson9IntroductoryModifierAuthorized || lesson10Applies && !lesson10AdmonitiveVncPresent || lesson10Applies && !lesson10NonpastTensePresent || lesson10Applies && !lesson10PerfectiveStemPresent || lesson10Applies && !lesson10TenseMorphContrastAuthorized || lesson10Applies && !lesson10IntroductoryParticleSatisfied || lesson10Applies && !lesson10NenAuthorized || lesson10Applies && !lesson10RequestedTranslationReadingAuthorized || lesson10Applies && lesson10CaNegativeRequested || lesson10Applies && lesson10AntecessiveRequested || lesson10Applies && !lesson10ContrastReadingAuthorized || lesson10Applies && sentenceNegativePrefix === "ca#" || hostileRejectedFormulaSlots.length));
       let blockReason = "";
       if (applies) {
-        if (lesson8Applies && !lesson8IndicativeVncPresent) {
+        if (!lesson9UseAuthorized) {
+          blockReason = "lesson-9-command-exhortation-requires-nonpast-or-future";
+        } else if (lesson8Applies && !lesson8IndicativeVncPresent) {
           blockReason = "lesson-8-assertion-sentence-requires-indicative-vnc";
         } else if (lesson9Applies && !lesson9OptativeVncPresent) {
           blockReason = "lesson-9-wish-command-requires-optative-or-future-optative-vnc";
@@ -6201,7 +6334,27 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
           blockReason = "sentence-particle-cannot-be-vnc-formula-slot";
         }
       }
-      return {
+      const modifierDomain=getClassicalNahuatlSentenceModifierChoiceContract({mood:normalizedMood,tense:normalizedTense,introductoryParticle:introductoryParticleForDerivation});
+      const borrowedForm=getClassicalNahuatlBorrowedIndicativeFormUse({mood:normalizedMood,tense:normalizedTense});
+      const introDomain=normalizedMood==="admonitive"?["mā"]:normalizedMood==="optative"?[...(lesson9IntroductoryParticleOmissionAllowed?[""]:[]),...OPTATIVE_INTRODUCTORY_PARTICLES]:[""];
+      const fixedPunctuation=lesson11Construction==="quēn"?"question":lesson11Construction==="quēn-mach"?"exclamation":"";
+      const punctuation=sentenceType==="yes-no-question"?"question":options.punctuationMode||"statement";
+      const punctuationOptions=(fixedPunctuation?[fixedPunctuation]:SENTENCE_PUNCTUATION_MODES).map(optionId=>Object.freeze({optionId,label:optionId,availabilityStatus:"available",
+        ...(normalizedMood==="indicative"?{writeRequestValues:Object.freeze([Object.freeze({path:Object.freeze(["sentenceType"]),value:optionId==="question"?"yes-no-question":negativeRequested?"negative-assertion":"affirmative-assertion"})])}:{})}));
+      const negativeOptions=[false,true].map(optionId=>Object.freeze({optionId,label:optionId?"negative":"positive",availabilityStatus:"available",
+        ...(normalizedMood==="indicative"&&sentenceType!=="yes-no-question"&&sentenceType!=="emphatic-assertion"?{writeRequestValues:Object.freeze([Object.freeze({path:Object.freeze(["sentenceType"]),value:optionId?"negative-assertion":"affirmative-assertion"})])}:{})}));
+      const choiceOptionProjection=Object.freeze({
+        sentenceType:sentenceChoiceField("sentenceType",["",...getOptativeSentenceTypes(normalizedTense)],explicitLesson9SentenceType,options.sentenceType,{applicable:normalizedMood==="optative"}),
+        punctuationMode:sentenceChoiceField("punctuationMode",punctuationOptions,fixedPunctuation||punctuation,options.punctuationMode,{editable:!fixedPunctuation}),
+        negative:sentenceChoiceField("negative",negativeOptions,Boolean(negativeRequested),options.negative),
+        questionMode:sentenceChoiceField("questionMode",["intonation","cuix"],questionMode,options.questionMode,{applicable:sentenceType==="yes-no-question"}),
+        introductoryParticle:sentenceChoiceField("introductoryParticle",introDomain,lesson10Applies?lesson10IntroductoryParticle:introductoryParticleForDerivation,options.introductoryParticle,{applicable:normalizedMood!=="indicative"}),
+        prefaceParticle:sentenceChoiceField("prefaceParticle",modifierDomain.prefaceParticleValues.map(x=>x==="none"?"":x),requestedOptativePrefaceParticle,options.prefaceParticle,{applicable:normalizedMood==="optative"}),
+        introductoryModifier:sentenceChoiceField("introductoryModifier",lesson10Applies?(lesson10NegativeRequested?["nēn"]:["","nēn"]):modifierDomain.introductoryModifierValues.map(x=>x==="none"?"":x),lesson10Applies?requestedNen:requestedOptativeIntroductoryModifier,options.introductoryModifier,{applicable:normalizedMood!=="indicative"}),
+        sentenceAntecessive:sentenceChoiceField("sentenceAntecessive",borrowedForm.antecessiveObligatory?[true]:isAntecessiveTenseAuthorized(normalizedTense)?[false,true]:[false],antecessiveSentenceRequested,options.sentenceAntecessive,{valueKind:"boolean"}),
+        defectiveANegativeVariant:sentenceChoiceField("defectiveANegativeVariant",defectiveAThirdSingular?["","ah"]:[],options.defectiveANegativeVariant||"",options.defectiveANegativeVariant,{applicable:defectiveAThirdSingular}),
+      });
+      const frame = {
         kind: lesson10Applies ? "classical-nahuatl-admonitive-admonitive-sentence-surface-frame" : lesson9Applies ? "classical-nahuatl-optative-sentence-sentence-surface-frame" : "classical-nahuatl-vnc-sentence-sentence-surface-frame",
         parentLedgerTagId: lesson10Applies ? "cn-l10-101-105-admonitive-sentence-layer" : "",
         lesson: lesson10Applies ? "Andrews Lesson 10" : lesson9Applies ? "Andrews Lesson 9" : "Andrews Lesson 8",
@@ -6213,7 +6366,7 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         ruleRefs: lesson10Applies ? getClassicalNahuatlAdmonitionSentenceRules() : lesson9Applies ? [...getClassicalNahuatlOptativeVncRules(), ...getClassicalNahuatlWishCommandSentenceRules()] : getClassicalNahuatlSentenceSurfaceRules(),
         sentenceSurfaceApplies: applies,
         sentenceType,
-        punctuationMode: ["statement", "question", "exclamation"].includes(options.punctuationMode) ? options.punctuationMode : "statement",
+        punctuationMode: SENTENCE_PUNCTUATION_MODES.includes(options.punctuationMode) ? options.punctuationMode : "statement",
         lesson8SentenceType,
         lesson9SentenceType,
         lesson10SentenceType,
@@ -6281,6 +6434,7 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         admonitiveRequestedContrastReadingAuthorized: lesson10ContrastReadingAuthorized,
         admonitiveNumberDyad: lesson10CurrentNumberDyad,
         admonitivePluralEnding: lesson10Applies && lesson10NumberDyad.num1 === "t" ? lesson10NumberDyad.num2 : "",
+        finiteSingularConnector: options.finiteSingularConnector || "",
         admonitiveNumberDyadKind: lesson10NumberDyad.condition || "",
         admonitiveNum1Morpheme: lesson10Applies ? "/ti" : "",
         admonitiveNum1RegularMorphCondition: lesson10Applies ? "only-with-plural-num2" : "",
@@ -6379,6 +6533,9 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         grammarGenerationAllowed: false,
         surfaceGenerationAllowed: false,
       };
+      // Authored presentation intent is retained alongside the actual decision,
+      // not included in semantic machinery reconstruction/equality.
+      return Object.defineProperty(frame,"choiceOptionProjection",{value:choiceOptionProjection});
     }
     function getClassicalNahuatlPriorVncFrame(stemVariant = "", options = {}) {
       const valence = normalizeClassicalNahuatlValence(options.valence || options.transitivity || options.objectKind || options.object || "");
@@ -6392,6 +6549,7 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
             tense: options.tense || options.tenseKey || "",
             verbClass: options.verbClass || options.perfectiveClass || "",
             admonitivePluralEnding: options.admonitivePluralEnding || "",
+            finiteSingularConnector: options.finiteSingularConnector || "",
           }) : null;
         }
         const builder = runtimeTarget?.buildClassicalNahuatlTransitiveVncObjectFrame;
@@ -7770,7 +7928,11 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
       };
     }
     function buildClassicalNahuatlVerbstemClassFrame(stem = "", options = {}) {
-      return buildClassicalNahuatlVerbstemClassFrameInternal(stem, options);
+      const frame = buildClassicalNahuatlVerbstemClassFrameInternal(stem, options);
+      if (frame?.authorizationStatus === "authorized") {
+        recordPortableSource(frame, "vnc:verbstem-class-source", [stem, options]);
+      }
+      return frame;
     }
     // Reuse the actual lower-input construction, stopping before Lesson 11
     // application. The private mode is never a caller-supplied bypass flag.
@@ -7789,7 +7951,10 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         initialVowelKind: source.citationRuleFrame?.initialVowelKind || "",
       }, false, source);
     }
-    function buildClassicalNahuatlVerbstemClassFrameInternal(stem = "", options = {}, lowerInputOnly = false, obsoleteRootSource = null) {
+    const issuedVerbstemSourceClassContexts = new WeakSet();
+    // This is the same pre-finite context used below by actual Source assembly.
+    // It stops before predicate/finite generation and never probes alternatives.
+    function buildClassicalNahuatlVerbstemSourceClassContext(stem = "", options = {}, obsoleteRootSource = null) {
       const normalizedStem = normalizeClassicalNahuatlVerbstem(stem);
       const canonicalSourceSelectionCandidate =
         options.canonicalSourceSelectionFrame || null;
@@ -7882,6 +8047,18 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
       classRuleFrame.progressiveAssimilationRuleIds = progressiveAssimilationFrame?.appliedRuleIds || [];
       classRuleFrame.sourceVerbstem = tlaFusionRuleFrame.sourceStemVariant || normalizedStem;
       classRuleFrame.derivedFusedVerbstem = tlaFusionRuleFrame.fused ? tlaFusionRuleFrame.derivedStem || tlaFusionRuleFrame.derivedStemVariant || "" : "";
+      const frame = Object.freeze({kind:"classical-nahuatl-verbstem-source-class-context",
+        normalizedStem,canonicalSourceSelectionFrame,requestedOptions,lesson11ParadigmPlan,explicitTlaFusionRequested,requestedSourceValence,effectiveSourceValence,sourceOptions,structureRuleFrame,sourceSelectionFrame,citationRuleFrame,tlaFusionRuleFrame,preAssimilationClassTargetStem,progressiveAssimilationFrame,activeProgressiveAssimilationFrame,classTargetStem,classTargetRole,classTargetValence,classRuleFrame,options});
+      issuedVerbstemSourceClassContexts.add(frame);
+      return frame;
+    }
+    function isClassicalNahuatlVerbstemSourceClassContext(frame = null) {
+      return Boolean(frame && issuedVerbstemSourceClassContexts.has(frame));
+    }
+    function buildClassicalNahuatlVerbstemClassFrameInternal(stem = "", options = {}, lowerInputOnly = false, obsoleteRootSource = null) {
+      const {options: effectiveOptions,normalizedStem,canonicalSourceSelectionFrame,requestedOptions,lesson11ParadigmPlan,explicitTlaFusionRequested,requestedSourceValence,effectiveSourceValence,sourceOptions,structureRuleFrame,sourceSelectionFrame,citationRuleFrame,tlaFusionRuleFrame,preAssimilationClassTargetStem,progressiveAssimilationFrame,activeProgressiveAssimilationFrame,classTargetStem,classTargetRole,classTargetValence,classRuleFrame}=buildClassicalNahuatlVerbstemSourceClassContext(stem, options, obsoleteRootSource);
+      options = effectiveOptions;
+      const lesson11RuntimeTarget=getClassicalNahuatlVerbstemRuntimeTarget();
       const predicateFormationRuleFrame = buildClassicalNahuatlPredicateFormationRuleFrame(classTargetStem, {
         ...options,
         classProfile: classRuleFrame.classProfile
@@ -8046,6 +8223,17 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         displayReceiptFrame
       });
       const ruleLogicFrames = [structureRuleFrame, sourceSelectionFrame, zeroRootLowerLessonBridgeFrame, activeProgressiveAssimilationFrame, activeLesson11ParadigmPlan, lesson11VncApplicationFrame, citationRuleFrame, classRuleFrame, predicateFormationRuleFrame, analysisRuleFrame, objectRelationshipRuleFrame, tlaFusionRuleFrame, activeExpandedVncBoundaryFrame, sentenceSurfaceFrame.sentenceSurfaceApplies ? sentenceSurfaceFrame : null, grammarOperationEvaluationFrame, receiptAuthorityFrame].filter(Boolean);
+      const fireOwner = getClassicalNahuatlVerbstemRuntimeTarget();
+      const fireCausative = sourceOptions.denominalFireCausativeOperationFrame;
+      const firePrior = fireCausative?.sourceFrame?.priorOperationFrame;
+      const fireSource = firePrior?.sourceFrame?.canonicalBoundNominalSourceFrame;
+      const exactFireCausative = fireOwner?.isClassicalNahuatlDenominalVncOperationFrame?.(fireCausative) === true
+        && fireOwner.isClassicalNahuatlBoundNominalSourceFrame?.(fireSource) === true
+        && fireSource.lexicalAnalysis.sourceAttestation === "attested-variant-of-fire-nounstem"
+        && firePrior.operationId === "intransitive-tla" && firePrior.targetStem === "tla-tla"
+        && fireCausative.operationId === "intransitive-tla-ti-a-causative"
+        && fireCausative.targetStem === "tla-ti-ā" && normalizedStem === fireCausative.targetStem
+        && fireCausative.targetClass === "C" && classRuleFrame.classId === fireCausative.targetClass;
       const frame = {
         kind: "classical-nahuatl-verbstem-verbstem-class-machinery-frame",
         version: CLASSICAL_NAHUATL_LESSON7_VERBSTEM_CLASSES_VERSION,
@@ -8064,6 +8252,7 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         orthographyPolicy: "transcription-direct",
         stem: normalizedStem,
         canonicalSourceSelectionFrame,
+        ...(exactFireCausative ? {denominalFireCausativeOperationFrame: fireCausative} : {}),
         ...(classRuleFrame.classProfile.denominalCausativeOperationFrame
           ? {denominalCausativeOperationFrame:classRuleFrame.classProfile.denominalCausativeOperationFrame} : {}),
         ...(classRuleFrame.classProfile.vncCausativeOperationFrame
@@ -8087,6 +8276,10 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         structureRuleFrame,
         classRuleFrame,
         predicateFormationRuleFrame,
+        ...(normalizedStem === "temō" && classRuleFrame?.subclass === "A-2"
+          && predicateFormationRuleFrame?.stemVariant === "temo"
+          && predicateFormationRuleFrame.vowelLengthEnvironment === "indicative:present:singular"
+          ? { quantityAuthorityBlock: TEMO_FINITE_QUANTITY_AUTHORITY } : {}),
         analysisRuleFrame,
         objectRelationshipRuleFrame,
         tlaFusionRuleFrame,
@@ -8220,6 +8413,8 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         buildClassicalNahuatlVerbstemDisplayReceiptFrame,
         buildClassicalNahuatlVerbstemReceiptAuthorityFrame,
         buildClassicalNahuatlVerbstemClassFrame,
+        buildClassicalNahuatlVerbstemSourceClassContext,
+        isClassicalNahuatlVerbstemSourceClassContext,
         buildClassicalNahuatlLesson11LowerInput,
         isClassicalNahuatlFuenteSourceSelectionFrame,
         isClassicalNahuatlVerbstemClassFrame
@@ -8608,6 +8803,8 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
     api.getClassicalNahuatlAdmonitionSentenceRules = getClassicalNahuatlAdmonitionSentenceRules;
     api.normalizeClassicalNahuatlQuestionMode = normalizeClassicalNahuatlQuestionMode;
     api.getClassicalNahuatlSentenceHostileFormulaSlots = getClassicalNahuatlSentenceHostileFormulaSlots;
+    api.getClassicalNahuatlSentenceChoiceContract = getClassicalNahuatlSentenceChoiceContract;
+    api.getClassicalNahuatlSentenceModifierChoiceContract = getClassicalNahuatlSentenceModifierChoiceContract;
     api.buildClassicalNahuatlSentencePrefixalStack = buildClassicalNahuatlSentencePrefixalStack;
     api.getClassicalNahuatlPriorVncFrame = getClassicalNahuatlPriorVncFrame;
     api.buildClassicalNahuatlVerbstemLogicProofFrame = buildClassicalNahuatlVerbstemLogicProofFrame;
@@ -8615,6 +8812,8 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
     api.buildClassicalNahuatlVerbstemReceiptInventory = buildClassicalNahuatlVerbstemReceiptInventory;
     api.buildClassicalNahuatlVerbstemDisplayReceiptFrame = buildClassicalNahuatlVerbstemDisplayReceiptFrame;
     api.buildClassicalNahuatlVerbstemReceiptAuthorityFrame = buildClassicalNahuatlVerbstemReceiptAuthorityFrame;
+    api.buildClassicalNahuatlVerbstemSourceClassContext = buildClassicalNahuatlVerbstemSourceClassContext;
+    api.isClassicalNahuatlVerbstemSourceClassContext = isClassicalNahuatlVerbstemSourceClassContext;
     api.buildClassicalNahuatlVerbstemClassFrame = buildClassicalNahuatlVerbstemClassFrame;
     api.buildClassicalNahuatlObsoleteRootVerbstemFrame = buildClassicalNahuatlObsoleteRootVerbstemFrame;
     api.buildClassicalNahuatlLesson11LowerInput = buildClassicalNahuatlLesson11LowerInput;

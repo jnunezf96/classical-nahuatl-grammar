@@ -1,3 +1,4 @@
+import {runCompositionAction} from '../composition/action_feedback.mjs?v=20261023-1';
 // Canonical modern ESM module.
 
 export function installClassicalSourceApplyPointerGuard(button, documentObject) {
@@ -9,6 +10,19 @@ export function installClassicalSourceApplyPointerGuard(button, documentObject) 
       event.preventDefault();
     }
   });
+}
+
+export function runClassicalSourceApplyAction(targetObject, action) {
+  const doc = targetObject.document;
+  const signature = () => JSON.stringify(Array.from(doc.querySelectorAll(
+    "#classical-source-panel input, #classical-source-panel select"
+  )).map(control => [control.id, control.value, control.checked])
+    // Presentation may move existing fields during the paint opportunity.
+    // Only changed selections invalidate the queued Source action.
+    .sort((a, b) => a[0].localeCompare(b[0])));
+  const before = signature();
+  return runCompositionAction(doc, doc.getElementById("verb-entry-apply"), action,
+    {label: "Applying Source…", isCurrent: () => signature() === before});
 }
 
 export function createUiEventsApi(targetObject = globalThis) {
@@ -162,10 +176,10 @@ export function createUiEventsApi(targetObject = globalThis) {
           return;
         }
         if (activeElement && typeof targetObject.commitClassicalSourcePartsEvaluation === "function" && activeElement.matches?.(".classical-source-parts__input")) {
-          targetObject.commitClassicalSourcePartsEvaluation({
+          runSourceApply(() => targetObject.commitClassicalSourcePartsEvaluation({
             force: true,
             source: "enter"
-          });
+          }));
           event.preventDefault();
           return;
         }
@@ -181,6 +195,9 @@ export function createUiEventsApi(targetObject = globalThis) {
         targetObject.LastComposerSpaceTs = 0;
       }
     });
+    function runSourceApply(action) {
+      return runClassicalSourceApplyAction(targetObject, action);
+    }
     function applyVerbEntryInputNow() {
       const verbEl = targetObject.document.getElementById("verb");
       if (!verbEl) {
@@ -191,7 +208,8 @@ export function createUiEventsApi(targetObject = globalThis) {
           force: true,
           source: "manual-entry"
         });
-        const sourceInput = targetObject.document.querySelector(".classical-source-parts__input:not(:disabled)");
+        const sourceInput = targetObject.document.querySelector(targetObject.getClassicalDoubleNucleusSourceDraft?.()
+          ? "#classical-double-nucleus-source input:not(:disabled)" : ".classical-source-parts__input:not(:disabled)");
         if (sourceInput && typeof sourceInput.focus === "function") {
           sourceInput.focus();
         }
@@ -333,7 +351,7 @@ export function createUiEventsApi(targetObject = globalThis) {
           installClassicalSourceApplyPointerGuard(verbEntryApplyButton, targetObject.document);
           verbEntryApplyButton.addEventListener("click", event => {
             event.preventDefault();
-            applyVerbEntryInputNow();
+            runSourceApply(applyVerbEntryInputNow);
           });
         }
         const verbEntryClearButton = targetObject.document.getElementById("verb-entry-clear");

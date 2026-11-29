@@ -4,7 +4,7 @@
 
 import {
   createClassicalNahuatlNncClosureApi,
-} from "./nnc_lessons45_47_closure.mjs?v=20260902-result-partition-375";
+} from "./nnc_lessons45_47_closure.mjs?v=20260902-result-partition-375&interfaceRelease=1.2.36&ownerDecision=20261031-1";
 
 const ISSUED_VALIDATION_FRAMES = new WeakSet();
 
@@ -38,7 +38,7 @@ export function createClassicalLocativeRelationalNncValidationSemanticOperations
     if (!stem) return request;
     const option = request.option || "option-two";
     const sourceKind = request.sourceKind || stem.allowedSourceKinds[0] || "nounstem";
-    const sourceStem = request.embeddedStem || stem.fixedEmbeddedStem || "cal";
+    const sourceStem = request.embeddedStem ?? (stem.fixedEmbeddedStem || "cal");
     const sourceMatrixStem = request.sourceMatrixStem || (
       stem.stemId === "co-c-specific-location"
         ? request.sourceLexemeId === "tle-fire" || !/[aeiouāēīō]$/u.test(sourceStem)

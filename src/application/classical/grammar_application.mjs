@@ -1,5 +1,8 @@
+import {hasPortableSource, recordPortablePreparedInput, recordPortableSource} from "./portable_build_request.mjs";
+import {CLASSICAL_NAHUATL_NNC_NOUNSTEM_REQUEST_KIND,CLASSICAL_NAHUATL_RELATIONAL_SOURCE_COMPOSITION_REQUEST_KIND,CLASSICAL_NAHUATL_RELATIONAL_SOURCE_COMPOSITION_STEM_NODE_KIND,CLASSICAL_NAHUATL_RELATIONAL_SOURCE_COMPOSITION_COMPOUND_NODE_KIND} from "../../core/classical/nnc_lessons45_47_closure.mjs?v=20261009-reader-42-8-234&interfaceRelease=1.2.36&huicContinuation=20261025-1&ownerDecision=20261031-1";
 import { getClassicalNahuatlNncPredicateBoundaryCarrier } from "../../core/classical/nnc_predicate_boundary.mjs";
-import { capitalizeClassicalNahuatlNncSentenceInitial } from "../../core/classical/nnc_layer_evaluator.mjs";
+import {resolveOrdinaryNncActiveSelections,stageOrdinaryNncDependencies} from './participant_choice_coordination.mjs?ownerDecision=20261031-1';
+import { capitalizeClassicalNahuatlNncSentenceInitial } from "../../core/classical/nnc_layer_evaluator.mjs?andrewsRelease=20261024-1&ownerDecision=20261031-2";
 // Canonical application boundary for Classical Nahuatl grammar projections.
 //
 // The renderer supplies genuine selections and already-issued grammar frames.
@@ -528,6 +531,34 @@ function buildClassicalLesson2OwnedWriting(
         : null
     )
     || candidateResult;
+  if (writingCandidate?.kind === "classical-nahuatl-numeral-day-compound-result"
+    && targetObject.isClassicalNahuatlNominalConstructionResult?.(writingCandidate) === true
+    && [writingCandidate.wordSurface, writingCandidate.sentenceSurface].includes(expectedSurface)) {
+    return buildClassicalLesson2WritingFromParts([{role: "numeral-day-compound", value: expectedSurface}],
+      "typed-numeral-day-compound-projection", expectedSurface, targetObject);
+  }
+  if (targetObject.isClassicalNahuatlSupplementationFrame?.(writingCandidate) === true
+    && writingCandidate.operationKind === "such-that-adjunction" && writingCandidate.frozenEllipsis === true) {
+    const principal=targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(writingCandidate.principalClause);
+    if(targetObject.isClassicalNahuatlParticleResultFrame?.(principal) === true)
+      return buildClassicalLesson2OwnedWriting(principal,expectedOutput,targetObject,writingConstituents);
+  }
+  if (targetObject.isClassicalComparisonResultFrame?.(writingCandidate) === true
+    && writingCandidate.authorizationStatus === "authorized"
+    && writingCandidate.routeId === "similarity-ihui-vnc"
+    && !writingCandidate.operationFrame.sourceSlots.topic) {
+    // Without a separate topic, the whole written clause is the exact VNC.
+    // Its canonical slots, not the comparison's symbolic layout labels,
+    // supply the word boundary to the same writing owner.
+    const principal = targetObject.getClassicalComparisonCanonicalSourceResult?.(
+      writingCandidate.operationFrame.sourceSlots.principal,
+    );
+    if (targetObject.isClassicalNahuatlVncApplicationFrame?.(principal) === true) {
+      return buildClassicalLesson2OwnedWriting(
+        principal, expectedOutput, targetObject, writingConstituents,
+      );
+    }
+  }
   if (targetObject.isClassicalNahuatlAttestedPrincipalCollocationResult?.(writingCandidate) === true
     && expectedOutput?.role === "word" && writingCandidate.writingProjection?.mandatoryElision === true) {
     return buildClassicalLesson2WritingFromParts(writingCandidate.writingProjection.parts,
@@ -1238,6 +1269,7 @@ const ROUTE_DEFINITIONS = Object.freeze({
   }),
   "vnc:sentence-result": Object.freeze({
     capabilityName: "buildClassicalNahuatlVncSentenceResultFrame",
+    decisionValidatorName: "isClassicalNahuatlVncSentenceDecisionFrame",
     axisIds: Object.freeze(["authorized-vnc-result", "sentence-composition", "sentence-realization"]),
   }),
   "nnc:attested-cell": Object.freeze({capabilityName:"evaluateClassicalNahuatlAttestedNncCell",axisIds:Object.freeze(["attested-source","explicit-context"])}),
@@ -1278,6 +1310,7 @@ const ROUTE_DEFINITIONS = Object.freeze({
   }),
   "nnc:sentence-surface": Object.freeze({
     capabilityName: "buildClassicalNahuatlNncSentenceSurfaceFrame",
+    decisionValidatorName: "isClassicalNahuatlNncSentenceDecisionFrame",
     axisIds: Object.freeze(["nnc-state", "sentence-force", "polarity", "contextual-interpretation"]),
   }),
   "nnc:diagram": Object.freeze({
@@ -1305,6 +1338,7 @@ const ROUTE_DEFINITIONS = Object.freeze({
       "particle-semantic-marker",
     ]),
   }),
+  "particle:negative-attachment": Object.freeze({capabilityName: "buildClassicalNahuatlNegativeParticleAttachment", axisIds: Object.freeze(["negative-selection", "following-particle"])}),
   "particle:negative-selection": Object.freeze({
     capabilityName: "selectClassicalNahuatlNegativeParticleFrame",
     axisIds: Object.freeze([
@@ -1378,10 +1412,12 @@ const ROUTE_DEFINITIONS = Object.freeze({
   }),
   "grammar:nominal-construction": Object.freeze({
     capabilityName: "evaluateClassicalNahuatlNominalConstruction",
+    decisionValidatorName: "isClassicalNahuatlNominalConstructionResult",
     axisIds: Object.freeze(["nominal-embed", "compound-nnc", "affective-nnc", "cardinal-number", "measure-modification", "vacant-state"]),
   }),
   "nnc:deverbal-construction": Object.freeze({
     capabilityName: "evaluateClassicalNahuatlDeverbalNnc",
+    decisionValidatorName: "isClassicalNahuatlIssuedDeverbalNncDecision",
     axisIds: Object.freeze(["source-stage", "source-voice", "nominalization-family", "patientive-family", "external-object", "double-nucleus-ownerhood"]),
   }),
   "nnc:adjectival-modification": Object.freeze({
@@ -1396,14 +1432,17 @@ const ROUTE_DEFINITIONS = Object.freeze({
   }),
   "nnc:adverbial": Object.freeze({
     capabilityName: "evaluateClassicalNahuatlAdverbialNuclear",
+    decisionValidatorName: "isClassicalNahuatlAdverbialNuclearResult",
     axisIds: Object.freeze(["adverbial-source", "adverbial-context", "adverbialized-subject", "clause-rank"]),
   }),
   "nnc:relational": Object.freeze({
     capabilityName: "evaluateClassicalNahuatlRelationalNnc",
+    decisionValidatorName: "isClassicalNahuatlIssuedRelationalNncDecision",
     axisIds: Object.freeze(["relational-source", "relation-family", "possessor-structure", "voice-source", "relational-result"]),
   }),
   "nnc:place-gentilic": Object.freeze({
     capabilityName: "evaluatePlaceGentilicNnc",
+    decisionValidatorName: "isPlaceGentilicNncFrame",
     axisIds: Object.freeze(["place-source", "place-formation", "gentilic-formation", "collectivity", "profession", "closed-title"]),
   }),
   "clause:adverbial-adjunction": Object.freeze({
@@ -1420,10 +1459,12 @@ const ROUTE_DEFINITIONS = Object.freeze({
   }),
   "vnc:denominal": Object.freeze({
     capabilityName: "evaluateClassicalNahuatlDenominalVnc",
+    decisionValidatorName: "isClassicalNahuatlDenominalVncDecision",
     axisIds: Object.freeze(["denominal-source-family", "denominal-operation", "source-rank", "target-verbstem-class", "target-valence", "finite-participants"]),
   }),
   "nnc:personal-name": Object.freeze({
     capabilityName: "evaluatePersonalNameNnc",
+    decisionValidatorName: "isPersonalNameOwnerDecision",
     axisIds: Object.freeze(["name-source-family", "inner-clause", "outer-subject", "outer-number", "sentence-operation", "reranking"]),
   }),
 });
@@ -1447,7 +1488,7 @@ const CLASSICAL_GRAMMAR_APPLICATION_CONTINUATION_TYPE_CONTRACTS =
     "clause:attested-collocation": Object.freeze({inputUnitKinds:Object.freeze([]),outputUnitKinds:Object.freeze(["clause-result"])}),
     "nnc:quantitative-predicate": Object.freeze({inputUnitKinds:Object.freeze([]),outputUnitKinds:Object.freeze(["nnc-result"])}),
     "nnc:ordinary": Object.freeze({
-      inputUnitKinds: Object.freeze([]),
+      inputUnitKinds: Object.freeze(["nnc-result", "clause-result"]),
       outputUnitKinds: Object.freeze([
         "nnc-result",
         "nnc-diagram-slot-frame",
@@ -1456,7 +1497,9 @@ const CLASSICAL_GRAMMAR_APPLICATION_CONTINUATION_TYPE_CONTRACTS =
       ]),
     }),
     "nnc:sentence-surface": Object.freeze({
-      inputUnitKinds: Object.freeze(["nnc-sentence-slot-frame"]),
+      // The NNC sentence owner can recompose its exact issued sentence.
+      // Other clauses remain subject to that owner's rejection.
+      inputUnitKinds: Object.freeze(["nnc-sentence-slot-frame", "clause-result"]),
       outputUnitKinds: Object.freeze(["clause-result"]),
     }),
     "nnc:diagram": Object.freeze({
@@ -1488,6 +1531,7 @@ const CLASSICAL_GRAMMAR_APPLICATION_CONTINUATION_TYPE_CONTRACTS =
       inputUnitKinds: Object.freeze([]),
       outputUnitKinds: Object.freeze(["particle-result"]),
     }),
+    "particle:negative-attachment": Object.freeze({inputUnitKinds: Object.freeze(["particle-result"]), outputUnitKinds: Object.freeze(["particle-result"])}),
     "particle:negative-selection": Object.freeze({
       inputUnitKinds: Object.freeze(["particle-result"]),
       outputUnitKinds: Object.freeze(["particle-result"]),
@@ -1798,6 +1842,7 @@ const CLASSICAL_GRAMMAR_TYPED_SOURCE_OPERATION_BINDING_CONTRACTS =
 // or supplies selections on an owner's behalf.
 const CLASSICAL_GRAMMAR_APPLICATION_DIRECT_RESULT_PROBE_OPERATION_IDS =
   Object.freeze([
+    "nnc:ordinary",
     "vnc:diagram",
     "nnc:sentence-surface",
     "nnc:diagram",
@@ -1843,6 +1888,7 @@ const CLASSICAL_GRAMMAR_APPLICATION_RESULT_BINDING_CONTRACTS = Object.freeze({
     validatorCapabilityName:
       "isClassicalNahuatlParticleSentenceBindingFrame",
   }),
+  "particle:negative-attachment": Object.freeze({family: "particle-sentence", issuerCapabilityName: "issueClassicalNahuatlParticleSentenceBindingFrame", validatorCapabilityName: "isClassicalNahuatlParticleSentenceBindingFrame"}),
   "particle:negative-selection": Object.freeze({
     family: "particle-sentence",
     issuerCapabilityName:
@@ -2163,6 +2209,7 @@ const FOUNDATION_AXIS_SEMANTIC_FACT_ROLES = Object.freeze({
     "particle-placement": "lexical-fact",
     "particle-semantic-marker": "lexical-fact",
   }),
+  "particle:negative-attachment": defineAxisSemanticFactRoles({"negative-selection": "contextual-fact", "following-particle": "lexical-fact"}),
   "particle:negative-selection": defineAxisSemanticFactRoles({
     polarity: "genuine-user-choice",
     "preceding-particle": "contextual-fact",
@@ -2593,6 +2640,7 @@ const CANONICAL_RESULT_CONTRACTS = Object.freeze({
   "particle:result": defineCanonicalResultContract(
     "classical-nahuatl-particle-result-frame",
   ),
+  "particle:negative-attachment": defineCanonicalResultContract("classical-nahuatl-particle-result-frame"),
   "particle:negative-selection": defineCanonicalResultContract(
     "classical-nahuatl-negative-particle-selection-frame",
   ),
@@ -2629,6 +2677,7 @@ const CANONICAL_RESULT_CONTRACTS = Object.freeze({
   ),
   "grammar:nominal-construction": defineCanonicalResultContract(
     "classical-nahuatl-nominal-construction-result-frame",
+    "classical-nahuatl-numeral-day-compound-result",
   ),
   "nnc:deverbal-construction": defineCanonicalResultContract(
     "classical-nahuatl-deverbal-nnc-grammar-frame",
@@ -2651,6 +2700,7 @@ const CANONICAL_RESULT_CONTRACTS = Object.freeze({
   "clause:composition": defineCanonicalResultContract(
     "classical-nahuatl-clause-complementation-result-frame",
     "classical-nahuatl-clause-conjunction-result-frame",
+    "classical-nahuatl-sentence-sequence-result-frame",
   ),
   "clause:comparison": defineCanonicalResultContract(
     "classical-nahuatl-comparison-result-frame",
@@ -2668,6 +2718,7 @@ function defineAdditionalOutputContract(
   resultKinds,
   {
     resultCollection = false,
+    decisionValidatorName = "",
     validatorNames = [],
   } = {},
 ) {
@@ -2675,6 +2726,7 @@ function defineAdditionalOutputContract(
     capabilityName,
     resultKinds: Object.freeze(resultKinds),
     resultCollection: resultCollection === true,
+    decisionValidatorName,
     validatorNames: Object.freeze(validatorNames),
   });
 }
@@ -2926,6 +2978,7 @@ const ADDITIONAL_OUTPUT_CONTRACTS = Object.freeze({
         "evaluatePersonalNameSentenceOperation",
         ["classical-nahuatl-personal-name-sentence-operation"],
         {
+          decisionValidatorName: "isPersonalNameOwnerDecision",
           validatorNames: [
             "isPersonalNameSentenceOperation",
           ],
@@ -2954,6 +3007,7 @@ function getApplicationOutputContract(
     if (!route || !resultContract) return null;
     return Object.freeze({
       capabilityName: route.capabilityName,
+      decisionValidatorName: route.decisionValidatorName || "",
       resultKinds: resultContract.resultKinds,
       resultCollection: false,
       validatorNames: AUTHORIZED_RESULT_VALIDATOR_NAMES?.[operationId]
@@ -3020,6 +3074,7 @@ const CANONICAL_APPLICATION_SOURCE_BUILDER_NAMES = Object.freeze([
 ]);
 
 const CANONICAL_ARGUMENT_VALIDATOR_NAMES = Object.freeze([
+  "isClassicalNahuatlIssuedDeverbalNncTargetFrame",
   "isClassicalNahuatlTranscriptionSourceFrame",
   "isClassicalNahuatlTranscriptionBindingFrame",
   "isClassicalNahuatlNonactiveStemRecord",
@@ -3078,6 +3133,7 @@ const CANONICAL_ARGUMENT_VALIDATOR_NAMES = Object.freeze([
   "isClassicalNahuatlVncFiniteSurfaceFrame",
   "isClassicalNahuatlVncSentenceResultFrame",
   "isClassicalNahuatlOrdinaryNncSourceFrame",
+  "isClassicalNahuatlContextualFlawedSubjectSourceFrame",
   "isClassicalNahuatlPlaceNominalSourceFrame",
   "isClassicalNahuatlPatientiveCoreSourceFrame",
   "isClassicalNahuatlCharacteristicNounSourceFrame",
@@ -3127,6 +3183,7 @@ const CANONICAL_ARGUMENT_VALIDATOR_NAMES = Object.freeze([
   "isClassicalNahuatlSupplementationOperationRequest",
   "isClassicalNahuatlSupplementationFrame",
   "isClassicalNahuatlNominalConstructionSourceAuthorization",
+  "isClassicalNahuatlOwnerhoodSourceAnalysisFrame",
   "isClassicalNahuatlNominalConstructionTypedSourceFrame",
   "isClassicalNahuatlNominalConstructionTypedSourceBindingFrame",
   "isClassicalNahuatlNominalConstructionResult",
@@ -3153,6 +3210,7 @@ const CANONICAL_ARGUMENT_VALIDATOR_NAMES = Object.freeze([
   "isClassicalNahuatlDenominalVncResultFrame",
   "isClassicalNahuatlDenominalVerbalStemPreparation",
   "isClassicalNahuatlNominalRankCorrectedSourceFrame",
+  "isClassicalNahuatlBoundNominalSourceFrame",
   "isClassicalNahuatlRestrictedContainingVncSourceFrame",
   "isPersonalNameInnerClauseFrame",
   "isPersonalNameNncSourceFrame",
@@ -3323,6 +3381,7 @@ const AUTHORIZED_RESULT_VALIDATOR_NAMES = Object.freeze({
   "particle:result": Object.freeze([
     "isClassicalNahuatlParticleResultFrame",
   ]),
+  "particle:negative-attachment": Object.freeze(["isClassicalNahuatlParticleResultFrame"]),
   "particle:negative-selection": Object.freeze([
     "isClassicalNahuatlNegativeParticleSelectionFrame",
   ]),
@@ -3426,7 +3485,7 @@ function hasCallableCapability(targetObject, capabilityName) {
 
 function canonicalCapabilityNames() {
   return [...new Set([
-    ...Object.values(ROUTE_DEFINITIONS).map((route) => route.capabilityName),
+    ...Object.values(ROUTE_DEFINITIONS).flatMap(route => [route.capabilityName,route.decisionValidatorName].filter(Boolean)),
     ...Object.values(ADDITIONAL_OUTPUT_CONTRACTS).flatMap(
       (contracts) => Object.values(contracts).flatMap((contract) => [
         contract.capabilityName,
@@ -3464,13 +3523,33 @@ function canonicalCapabilityNames() {
     "resolvePersonalNameNncExactSource",
     "isPersonalNameNncExactSourceResolution",
     "getClassicalNahuatlVncContinuationSourceConstituents",
+    "prepareClassicalNahuatlVncTypedSourceApplicationBindingFrame",
     "getClassicalNahuatlNncContinuationSourceConstituents",
     "getClassicalNahuatlParticleSourceEntries",
+    "getClassicalNahuatlParticleReloadInputs","isClassicalNahuatlNncSentenceDecisionFrame","isClassicalNahuatlVncSentenceDecisionFrame",
     "resolveClassicalNahuatlAttestedNncCellSourceFrame",
     "resolveClassicalNahuatlAttestedPlaceSourceFrame",
     "resolveClassicalNahuatlAttestedPrincipalCollocationSourceFrame",
     "buildClassicalNahuatlQuantitativePredicateSourceFrame",
     "buildClassicalNahuatlOrdinaryNncSourceFrame",
+    "getClassicalNahuatlOrdinaryNncSourceDecision",
+    "getClassicalNahuatlOwnerhoodSourceClassDecision",
+    "buildClassicalNahuatlVerbstemSourceClassContext",
+    "getClassicalNahuatlVncApplicationSourceInitialIAnalysis",
+    "getClassicalNahuatlVncSourceObjectDecision",
+    "isClassicalNahuatlVncSourceObjectDecision",
+    "buildClassicalNahuatlFuenteSourceSelectionFrame",
+    "buildClassicalNahuatlSupplementationClauseEnvelope",
+    "buildClassicalNahuatlRelationalNncTypedSourceFrame",
+    "issueClassicalNahuatlNominalConstructionSourceAuthorization",
+    "buildClassicalNahuatlLexicalAdverbialPotentialFrame",
+    "getPersonalNameNncSourceFamilyStructure",
+    "resolveClassicalNahuatlRestrictedContainingVncSourceFrame",
+    "resolveClassicalNahuatlNominalRankCorrectedSourceFrame",
+    "resolveClassicalNahuatlAnalyticalVncSourceFrame",
+    "resolveClassicalNahuatlImperfectiveVncSourceFrame",
+    "resolveClassicalNahuatlPreformedVncSourceFrame",
+    "resolveClassicalNahuatlNonactiveCarrierSourceFrame",
     "buildClassicalNahuatlNominalConstructionTypedSourceFrame",
     "buildClassicalNahuatlPronominalNncSourceFrame",
     "buildClassicalNahuatlOrdinaryNncOperationFrame",
@@ -3538,6 +3617,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
   ]));
   const issuedApplicationResults = new WeakSet();
   const preparedAttitudeResults = new WeakMap();
+  const preparedTypedBindings = new WeakMap();
   const applicationPreviews = new WeakMap();
   const issuedCanonicalResults = new WeakSet();
   const issuedApplicationResultByCanonicalResult = new WeakMap();
@@ -3545,6 +3625,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
   const issuedApplicationResultByContinuationResult = new WeakMap();
   const continuationUnitKindsByResult = new WeakMap();
   const continuationResultsByApplicationResult = new WeakMap();
+  const portableContinuationsByResult = new WeakMap();
   const rhymeFullPinByApplicationResult = new WeakMap();
   const rhymeFullPinByCanonicalResult = new WeakMap();
   const rhymeCalibrationByApplicationResult = new WeakMap();
@@ -4227,6 +4308,9 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
           && targetObject.getClassicalNahuatlVncContinuationSourceConstituents?.(canonicalResult))) {
         return Object.freeze(["vnc-result"]);
       }
+      if (canonicalResult?.kind === "classical-nahuatl-numeral-day-compound-result") {
+        return Object.freeze(["nnc-result"]);
+      }
       if (["compound-nnc", "affective-nnc", "adjectival-nnc"].includes(
         canonicalResult?.constructionKind,
       )) {
@@ -4296,13 +4380,18 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     value,
     found = new Map(),
     seen = new Set(),
+    paths = null,
+    path = [],
   ) {
     if (!value || typeof value !== "object" || seen.has(value)) {
       return found;
     }
     seen.add(value);
     const unitKinds = found.get(value) || getCanonicalContinuationUnitKinds(value);
-    if (unitKinds.length) found.set(value, unitKinds);
+    if (unitKinds.length) {
+      found.set(value, unitKinds);
+      if (paths && path?.length) paths.set(value, Object.freeze(path));
+    }
     Reflect.ownKeys(value).forEach(propertyKey => {
       let descriptor = null;
       try {
@@ -4318,10 +4407,16 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
           descriptor.value,
           found,
           seen,
+          paths,
+          paths && path && typeof propertyKey === "string" ? [...path, propertyKey] : null,
         );
       }
     });
     return found;
+  }
+
+  function getClassicalGrammarApplicationPortableContinuations(result) {
+    return portableContinuationsByResult.get(result) || [];
   }
 
   function getIssuedResultProvenance(value = null) {
@@ -4412,7 +4507,10 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       const whole = outerApplicationResult.canonicalResult;
       const recaptured = args[0]?.sourceApplicationFrame;
       const projection = targetObject.getClassicalNahuatlVncContinuationSourceConstituents?.(recaptured);
-      const exactInnerResult = projection?.canonicalContinuationSourceResultFrame;
+      const nominalWhole = projection?.canonicalNominalSourceResultFrame;
+      const nominalParent = targetObject.isClassicalNahuatlNominalConstructionResult?.(nominalWhole) === true
+        && nominalWhole.constructionKind === "nominal-embed-vnc";
+      const exactInnerResult = nominalParent ? nominalWhole : projection?.canonicalContinuationSourceResultFrame;
       const sourceProvenance = getIssuedResultProvenance(exactInnerResult);
       const sourceApplicationResult = sourceProvenance?.applicationResult;
       const sourceApplication = sourceApplicationResult?.canonicalResult;
@@ -4450,20 +4548,21 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       const lateParent = targetObject.isClassicalNahuatlClosureFrame?.(exactInnerResult) === true;
       const sourceMachinery = denominalParent
         ? exactInnerResult.canonicalVncFrame.resultFrame.selectedMachineryFrame
-        : lateParent ? exactInnerResult.selectedMachineryFrame : null;
+        : lateParent ? exactInnerResult.selectedMachineryFrame
+        : nominalParent ? exactInnerResult.canonicalResult?.resultFrame?.selectedMachineryFrame : null;
       // The late owner consumes its privately issued finite recapture. Observe
       // the exact registered denominal/late whole behind that recapture, rather
       // than relabel its finite child or infer ancestry from matching stems.
       if (targetObject.isClassicalNahuatlClosureFrame?.(whole) === true
         && whole.baseApplicationFrame === recaptured
         && projection?.canonicalApplicationFrame === recaptured
-        && (denominalParent || lateParent)
+        && (denominalParent || lateParent || nominalParent)
         && recaptured.resultFrame?.sourceMachineryFrame === sourceMachinery) {
         const provenance = getIssuedResultProvenance(exactInnerResult);
         const innerApplicationResult = provenance?.applicationResult;
         if (isClassicalGrammarApplicationResult(innerApplicationResult)
           && innerApplicationResult.authorizationStatus === "authorized"
-          && innerApplicationResult.operationId === (denominalParent ? "vnc:denominal" : "vnc:derivational-operation")
+          && innerApplicationResult.operationId === (nominalParent ? "grammar:nominal-construction" : denominalParent ? "vnc:denominal" : "vnc:derivational-operation")
           && innerApplicationResult.canonicalResult === exactInnerResult
           && innerApplicationResult !== outerApplicationResult
           && provenance.resultRole === "canonical-result") return Object.freeze([Object.freeze({
@@ -4746,7 +4845,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       }
     }
     if (operationId === "clause:composition"
-      && ["conjunction", "parallel-structure", "correlative-conjunction", "lexical-conjunction"]
+      && ["conjunction", "parallel-structure", "correlative-conjunction", "lexical-conjunction", "sentence-sequence"]
         .includes(args[0]?.operationKind)
       && isClassicalGrammarApplicationResult(outerApplicationResult)
       && outerApplicationResult.authorizationStatus === "authorized") {
@@ -6791,8 +6890,15 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
 
   function getCanonicalNncBindingChoiceDescriptors(
     selectionFrame = null,
+    callerSelections = {},
   ) {
     if (!selectionFrame) return Object.freeze([]);
+    const humanContext = selectionFrame.sourceKind === "pronominal"
+      ? getCanonicalNncOperationSelectionFrame(selectionFrame.sourceFrame,
+        {specialHumanUse: true, animacy: "animate", humanness: "human"}) : null;
+    const specialHumanUseAvailable = selectionFrame.specialHumanUseAvailable
+      || isCanonicalNncOperationSelectionFrameForExactSource(humanContext, selectionFrame.sourceFrame)
+        && humanContext.specialHumanUseAvailable === true;
     const descriptor = (
       choiceId,
       values,
@@ -6805,6 +6911,8 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       valueKind,
     });
     const shared = [
+      descriptor("sentenceType",selectionFrame.sentenceTypeValues,selectionFrame.selectedSentenceType),
+      descriptor("polarity",selectionFrame.polarityValues,selectionFrame.selectedPolarity),
       descriptor(
         "animacy",
         selectionFrame.animacyValues,
@@ -6910,7 +7018,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
         ),
         descriptor(
           "specialHumanUse",
-          selectionFrame.specialHumanUseAvailable
+          specialHumanUseAvailable
             ? [false, true]
             : [],
           selectionFrame.selectedSpecialHumanUse === true,
@@ -6919,6 +7027,11 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       ];
     return Object.freeze([...shared, ...familyDescriptors].filter(
       candidate => candidate.values.length > 1
+        || candidate.values.length > 0 && Object.hasOwn(callerSelections,candidate.choiceId)
+          && !candidate.values.includes(callerSelections[candidate.choiceId])
+        || candidate.choiceId === "pluralConnector" && candidate.values.length === 1
+          && Boolean(callerSelections.pluralConnector)
+          && !candidate.values.includes(callerSelections.pluralConnector)
         || candidate.choiceId === "singularConnector" && candidate.values.length === 1
           && selectionFrame.sourceFrame?.generalUseOnly === true,
     ));
@@ -6943,6 +7056,27 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       || (previousSelections.subject ?? previousFrame.selectedSubject) !== previousFrame.selectedSubject)
       return nextSelections;
     const retained = { ...nextSelections };
+    if (["compoundMatrix", "predicatePluralization"].includes(choiceId)) {
+      const changed = choiceId === "compoundMatrix"
+        ? ["compoundMatrixValues", "selectedCompoundMatrix"]
+        : ["predicatePluralizationValues", "selectedPredicatePluralization"];
+      if (!previousFrame[changed[0]]?.includes(previousFrame[changed[1]])
+        || !nextFrame[changed[0]]?.includes(nextSelections[choiceId])
+        || nextFrame[changed[1]] !== nextSelections[choiceId]
+        || previousFrame[changed[1]] === nextFrame[changed[1]]
+        || retained.subject !== previousFrame.selectedSubject) return nextSelections;
+      for (const [id, values, selected] of choiceId === "compoundMatrix" ? [
+        ["subject", "subjectValues", "selectedSubject"],
+        ["numberForm", "numberFormValues", "selectedNumberForm"],
+        ["predicatePluralization", "predicatePluralizationValues", "selectedPredicatePluralization"],
+      ] : [["numberForm", "numberFormValues", "selectedNumberForm"]]) {
+        const value = previousSelections[id];
+        if (Object.hasOwn(previousSelections, id) && retained[id] === value
+          && value === previousFrame[selected] && previousFrame[values]?.includes(value)
+          && !nextFrame[values]?.includes(value)) delete retained[id];
+      }
+      return Object.freeze(retained);
+    }
     if (choiceId === "animacy") {
       if (!previousFrame.animacyValues?.includes(previousFrame.selectedAnimacy)
         || !nextFrame.animacyValues?.includes(nextSelections.animacy)
@@ -6985,13 +7119,50 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     optionId = "",
     operationValidator = null,
   } = {}) {
-    const candidateCallerSelections = Object.freeze({
+    let candidateCallerSelections = Object.freeze({
       ...callerSelections,
       [descriptor.choiceId]: getCanonicalNncChoiceValue(
         descriptor,
         optionId,
       ),
     });
+    if (selectionFrame?.sourceKind === "ordinary") {
+      const owner = {getCanonicalNncOperationSelectionFrame,
+        isClassicalNahuatlOrdinaryNncSourceFrame:source=>{const validate=getCanonicalNncCapability('isClassicalNahuatlOrdinaryNncSourceFrame');return Boolean(validate&&Reflect.apply(validate,targetObject,[source])===true);}};
+      const staged = stageOrdinaryNncDependencies(owner,exactSource,candidateCallerSelections,
+        {choiceId:descriptor.choiceId,previousSelections:callerSelections,explicitValidated:true});
+      if (!staged.invalid) candidateCallerSelections=resolveOrdinaryNncActiveSelections(
+        owner,exactSource,staged.active,{preserveDependent:true,
+          resolveReference:descriptor.choiceId==='subject'
+            && callerSelections.subject===selectionFrame.selectedSubject
+            && (!Object.hasOwn(callerSelections,'humanness')
+              || callerSelections.humanness===selectionFrame.selectedHumanness)});
+    }
+    if (selectionFrame?.sourceKind === "pronominal" && descriptor.choiceId === "specialHumanUse"
+      && candidateCallerSelections.specialHumanUse !== selectionFrame.selectedSpecialHumanUse
+      && ["subject", "animacy", "humanness"].every(id => !Object.hasOwn(callerSelections, id)
+        || callerSelections[id] === selectionFrame[({subject:"selectedSubject",animacy:"selectedAnimacy",humanness:"selectedHumanness"})[id]])) {
+      const human = getCanonicalNncOperationSelectionFrame(exactSource,
+        {specialHumanUse:true,animacy:"animate",humanness:"human"});
+      if (isCanonicalNncOperationSelectionFrameForExactSource(human, exactSource)
+        && human.specialHumanUseAvailable === true) {
+        const value = candidateCallerSelections.specialHumanUse;
+        const candidate = {...candidateCallerSelections,animacy:value?"animate":"nonanimate",humanness:value?"human":"nonhuman"};
+        delete candidate.subject;
+        const next = getCanonicalNncOperationSelectionFrame(exactSource,candidate);
+        if (isCanonicalNncOperationSelectionFrameForExactSource(next,exactSource)
+          && next.selectedSpecialHumanUse === value) {
+          candidate.subject=next.selectedSubject;
+          for (const [id,values,selected] of [["numberForm","numberFormValues","selectedNumberForm"],
+            ["predicatePluralization","predicatePluralizationValues","selectedPredicatePluralization"]]) {
+            if (Object.hasOwn(callerSelections,id) && candidate[id]===callerSelections[id]
+              && callerSelections[id]===selectionFrame[selected] && selectionFrame[values]?.includes(callerSelections[id])
+              && !next[values]?.includes(callerSelections[id])) delete candidate[id];
+          }
+          candidateCallerSelections=Object.freeze(candidate);
+        }
+      }
+    }
     let candidateSelectionFrame = null;
     try {
       candidateSelectionFrame = getCanonicalNncOperationSelectionFrame(
@@ -7017,16 +7188,13 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       buildCanonicalNncEffectiveOperationSelections(
         candidateSelectionFrame,
       );
-    const operationSelections =
-      overlayCanonicalNncCallerOperationSelections(
-        effectiveSelections,
-        ["subject", "animacy"].includes(descriptor.choiceId)
-          ? withdrawCanonicalPronominalSubjectDependencies(exactSource, callerSelections,
-            candidateCallerSelections, selectionFrame, candidateSelectionFrame, descriptor.choiceId)
-          : candidateCallerSelections,
-        candidateSelectionFrame,
-        exactSource,
-      );
+    const nextSelections = ["subject", "animacy", "compoundMatrix", "predicatePluralization"].includes(descriptor.choiceId)
+      ? withdrawCanonicalPronominalSubjectDependencies(exactSource, callerSelections,
+        candidateCallerSelections, selectionFrame, candidateSelectionFrame, descriptor.choiceId)
+      : candidateCallerSelections;
+    const operationSelections = overlayCanonicalNncCallerOperationSelections(
+      effectiveSelections,nextSelections,candidateSelectionFrame,exactSource,
+    );
     let operationFrame = null;
     try {
       operationFrame = issueCanonicalNncOperationFrame(
@@ -7050,9 +7218,30 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     } catch {
       available = false;
     }
+    let requiresDependentChoice = '';
+    if (!available && candidateSelectionFrame.sourceKind === 'ordinary') {
+      const missing = getCanonicalNncRequiredChoiceId(operationFrame);
+      const dependent = getCanonicalNncBindingChoiceDescriptors(candidateSelectionFrame,nextSelections)
+        .find(item=>item.choiceId===missing);
+      if (missing && missing !== descriptor.choiceId && dependent?.values.length) {
+        requiresDependentChoice=missing;
+      }
+      if (!requiresDependentChoice && descriptor.choiceId==='metaphoricalUse'
+        && nextSelections.metaphoricalUse===true && candidateSelectionFrame.selectedMetaphoricalUse===true
+        && candidateSelectionFrame.stateValues?.includes('possessive')) {
+        const possessive=issueCanonicalNncOperationFrame(exactSource,{...operationSelections,state:'possessive'});
+        if (Reflect.apply(operationValidator,targetObject,[possessive])===true
+          || getCanonicalNncRequiredChoiceId(possessive)==='possessor') requiresDependentChoice='state';
+      }
+    }
     return Object.freeze({
-      available,
-      blockReason: available
+      available: available || Boolean(requiresDependentChoice),
+      // The same decision that admits this option retains its validated input.
+      // Consumers must not reconstruct participant dependencies independently.
+      nextSelections: available || requiresDependentChoice ? nextSelections : null,
+      requiresDependentChoice,
+      ownerNextBindingStatus: available ? 'ready' : requiresDependentChoice ? 'choices-required' : 'rejected',
+      blockReason: available || requiresDependentChoice
         ? ""
         : String(
           operationFrame?.blockReason
@@ -7068,7 +7257,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     operationValidator = null,
   } = {}) {
     const descriptors = getCanonicalNncBindingChoiceDescriptors(
-      selectionFrame,
+      selectionFrame, callerSelections,
     );
     const entries = descriptors.map((choiceDescriptor) => {
       const options = Object.freeze(choiceDescriptor.values.map((value) => {
@@ -7083,6 +7272,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
         });
         return Object.freeze({
           choiceId: choiceDescriptor.choiceId,
+          valueKind: choiceDescriptor.valueKind,
           ...(choiceDescriptor.choiceId === "singularConnector"
             ? {inventoryFieldRef: "id:classical-rule-logic-nnc-singular-connector"} : {}),
           optionId,
@@ -7091,6 +7281,9 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
             ? "available"
             : "incompatible",
           blockReason: probe.blockReason,
+          nextSelections: probe.nextSelections || null,
+          ...(probe.requiresDependentChoice ? {requiresDependentChoice:probe.requiresDependentChoice} : {}),
+          ownerNextBindingStatus:probe.ownerNextBindingStatus,
           ownerOptionProjected: true,
           ownerOptionAuthority: false,
           grammarAuthority: false,
@@ -7227,12 +7420,16 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     const requiredOptions = requiredChoiceId
       ? choiceOptionProjection[requiredChoiceId] || []
       : [];
+    const recoverableIncompatibleConnector = requiredChoiceId === "pluralConnector"
+      && typeof callerSelections.pluralConnector === "string"
+      && exactSource.pluralConnectorOptions?.includes(callerSelections.pluralConnector)
+      && !selectionFrame.pluralConnectorValues?.includes(callerSelections.pluralConnector);
     const choiceCanCompleteOperation = Boolean(
       requiredChoiceId
-      && !Object.prototype.hasOwnProperty.call(
+      && (recoverableIncompatibleConnector || !Object.prototype.hasOwnProperty.call(
         callerSelections,
         requiredChoiceId,
-      )
+      ))
       && requiredOptions.some(option => (
         option.availabilityStatus === "available"
       )),
@@ -7294,6 +7491,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
         sourceValidator: resolvedSourceValidator.capability,
         operationValidator: resolvedOperationValidator.capability,
         selectionFrame,
+        choiceOptionProjection,
         exactOperationFrame: operationAccepted ? operationFrame : null,
       }),
     );
@@ -7368,7 +7566,8 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     } catch {
       return false;
     }
-    if (frame.ownerSelectionFrame !== context.selectionFrame) return false;
+    if (frame.ownerSelectionFrame !== context.selectionFrame
+      || frame.choiceOptionProjection !== context.choiceOptionProjection) return false;
     if (frame.bindingStatus !== "rejected") {
       if (!isCanonicalNncOperationSelectionFrameForExactSource(
         frame.ownerSelectionFrame,
@@ -7380,8 +7579,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     ).filter(([, options]) => Array.isArray(options));
     if (!projectedChoiceEntries.every(([choiceId, options]) => (
       Object.isFrozen(options)
-      && (options.length > 1 || choiceId === "singularConnector" && options.length === 1
-        && frame.exactSourceFrame?.generalUseOnly === true)
+      && options.length > 0
       && new Set(options.map(option => option.optionId)).size
         === options.length
       && options.every(option => (
@@ -7515,6 +7713,13 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     const exactNavigatorInput =
       getClassicalGrammarCapabilityNavigatorExactInput(navigator);
     if (!callerSelections || !exactNavigatorInput || !contract) return null;
+    const contextUse=callerSelections.contextUse || "independent";
+    if(!["independent","retained"].includes(contextUse))return null;
+    const contextCapability=contextUse==="retained"
+      ? resolveCanonicalCallableCapability(targetObject,"getClassicalNahuatlParticleReloadInputs",api)?.capability : null;
+    const retainedContext=contextCapability ? Reflect.apply(contextCapability,targetObject,[exactNavigatorInput]) : null;
+    if(contextUse==="retained" && !retainedContext)return null;
+    const contextOptions=retainedContext?.options || null;
     const capabilityNames = [
       contract.inventoryCapabilityName,
       contract.sourceBuilderCapabilityName,
@@ -7578,7 +7783,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
           exactParticleResultFrame = Reflect.apply(
             resultBuilder,
             targetObject,
-            [exactParticleSourceFrame],
+            contextOptions?[exactParticleSourceFrame,contextOptions]:[exactParticleSourceFrame],
           );
           resultAccepted = Boolean(
             Reflect.apply(
@@ -7637,7 +7842,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       grammarAuthority: false,
     });
     const unexpectedSelectionKey = Object.keys(callerSelections).find(
-      key => key !== "particleId",
+      key => !["particleId","contextUse"].includes(key),
     ) || "";
     const selectedParticleId = String(
       callerSelections.particleId || "",
@@ -7673,7 +7878,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       bindingStatus === "choices-required" ? ["particleId"] : [],
     );
     const effectiveSelections = Object.freeze(
-      selectedParticleId ? { particleId: selectedParticleId } : {},
+      {...(selectedParticleId ? {particleId:selectedParticleId} : {}),...(contextUse==="retained"?{contextUse}: {})},
     );
     const frame = Object.freeze({
       kind: APPLICATION_CANONICAL_PARTICLE_ROOT_OWNER_BINDING_KIND,
@@ -7686,6 +7891,8 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       operationId: contract.executionOperationId,
       navigatorExactInputFrame: exactNavigatorInput,
       navigatorInputConsumed: false,
+      contextUse,
+      retainedContextSource:contextUse==="retained"?exactNavigatorInput:null,
       exactParticleSourceFrame: bindingStatus === "ready"
         ? selectedProbe.exactParticleSourceFrame
         : null,
@@ -7716,6 +7923,9 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
         contract,
         navigator,
         exactNavigatorInput,
+        contextUse,contextOptions,contextCapability,
+        executionRequest:bindingStatus==="ready"?Object.freeze({operationId:contract.executionOperationId,
+          args:Object.freeze(contextOptions?[selectedProbe.exactParticleSourceFrame,contextOptions]:[selectedProbe.exactParticleSourceFrame])}):null,
         inventoryCapability,
         sourceBuilder,
         sourceValidator,
@@ -7752,6 +7962,9 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       || frame.operationId !== context.contract.executionOperationId
       || frame.navigatorExactInputFrame !== context.exactNavigatorInput
       || frame.navigatorInputConsumed !== false
+      || frame.contextUse!==context.contextUse
+      || frame.retainedContextSource!==(context.contextUse==="retained"?context.exactNavigatorInput:null)
+      || context.contextCapability && resolveCanonicalCallableCapability(targetObject,"getClassicalNahuatlParticleReloadInputs",api)?.capability!==context.contextCapability
       || frame.ownerRootConstructionPreflightValidated !== true
       || frame.ownerInputAcceptanceProven !== false
       || frame.ownerRejectionProven !== false
@@ -8165,8 +8378,8 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     const argumentFamilies = ["attested-nnc-cell", "attested-place", "attested-principal-collocation",
       "quantitative-predicate", "relational-nnc-source", "bound-nominal-denominal",
       "place-nominal-source", "lexicalized-nnc-source", "transcription-source"];
-    return {operationId: frame.executionOperationId, args: mode === "canonical-particle-root"
-      ? [particle?.exactParticleSourceFrame] : mode === "canonical-nnc-operation"
+    if(mode==="canonical-particle-root")return particle?.executionRequest || null;
+    return {operationId: frame.executionOperationId, args: mode === "canonical-nnc-operation"
         ? [frame.exactSource, nnc?.exactOperationFrame] : argumentFamilies.includes(context.contract.family)
           ? [...frame.ownerBindingFrame.executionArgs] : [frame.ownerBindingFrame]};
   }
@@ -8176,14 +8389,18 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     // A few canonical owners consume their binding on evaluation. Reissue an
     // isolated owner binding for inspection; the live Make binding stays unused.
     const bindingContext = typedSourceOperationBindingContextByFrame.get(frame);
-    const inspection = bindingContext.contract.bindingMode === "canonical-owner-binding"
+    const retainedMode=["canonical-particle-root","canonical-nnc-operation"].includes(bindingContext.contract.bindingMode)
+      || bindingContext.contract.family === "vnc-application" || bindingContext.contract.family === "relational-nnc-source";
+    const inspection = !retainedMode && bindingContext.contract.bindingMode === "canonical-owner-binding"
       ? issueClassicalGrammarTypedSourceOperationBindingFrame(frame.navigator, frame.operationId, frame.callerSelections)
       : frame;
     if (!isClassicalGrammarTypedSourceOperationBindingFrame(inspection) || inspection.bindingStatus !== "ready"
       || inspection.exactSource !== frame.exactSource
-      || (bindingContext.contract.bindingMode === "canonical-owner-binding"
+      || (!retainedMode && bindingContext.contract.bindingMode === "canonical-owner-binding"
         && (inspection === frame || inspection.ownerBindingFrame === frame.ownerBindingFrame))) return null;
-    const preview = previewClassicalGrammarApplicationRequest(getTypedSourceExecutionRequest(inspection));
+    const prepared=retainedMode ? prepareClassicalGrammarApplicationRequest(inspection) : null;
+    if(retainedMode && !prepared)return null;
+    const preview = previewClassicalGrammarApplicationRequest(prepared?.request || getTypedSourceExecutionRequest(inspection),prepared);
     const context = applicationPreviews.get(preview);
     if (context) context.binding = frame;
     return preview;
@@ -8227,11 +8444,13 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       : null;
     let applicationResult = null;
     try {
-      applicationResult = executeClassicalGrammarApplicationRequest({
+      const retainedMode=canonicalParticleRootBinding||canonicalNncBinding||bindingContext?.contract.family === "vnc-application"||relationalBinding;
+      const prepared=retainedMode?prepareClassicalGrammarApplicationRequest(frame):null;
+      applicationResult = retainedMode
+        ? prepared?executeClassicalGrammarApplicationRequest(prepared.request,prepared):null
+        : executeClassicalGrammarApplicationRequest({
         operationId: frame.executionOperationId,
-        args: canonicalParticleRootBinding
-          ? [canonicalParticleContext?.exactParticleSourceFrame]
-          : canonicalNncBinding
+        args: canonicalNncBinding
             ? [frame.exactSource, canonicalNncContext?.exactOperationFrame]
             : attestedBinding || quantitativeBinding || relationalBinding || boundNominalBinding || placeNominalBinding || lexicalizedNncBinding || transcriptionBinding
               ? [...frame.ownerBindingFrame.executionArgs]
@@ -8311,6 +8530,11 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       || !exactOwnerResultMatched
     ) {
       return null;
+    }
+    if (frame.exactSource !== applicationResult.canonicalResult) {
+      recordInternalPortableResult(applicationResult.canonicalResult,
+        "grammar:internal-typed-application-source",
+        [frame.operationId, frame.exactSource, frame.callerSelections], true);
     }
     return applicationResult;
   }
@@ -9350,12 +9574,32 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       : `${APPLICATION_REQUEST_DIAGNOSTIC}:issued-authorized-prepared-plan-required`;
   }
 
-  // Capture data, never caller getters or opaque owner frames. The raw attitude
-  // lane is deliberately narrow; continuation/compound requests keep their
-  // existing owner-specific execution contracts.
-  function capturePreparedAttitudeData(value, depth = 0, active = new WeakSet()) {
+  // Capture primitive wrappers without invoking caller getters. Particle
+  // inputs retain frozen opaque references; only their actual owner validators
+  // can recognize them. The existing raw-attitude lane stays data-only.
+  function isPreparedOwnDataGraph(value,seen=new WeakSet()) {
+    if(value===null || typeof value!=="object")return typeof value!=="function";
+    if(seen.has(value))return true;
+    if(![Object.prototype,null,Array.prototype].includes(Object.getPrototypeOf(value)))return false;
+    seen.add(value);
+    return Reflect.ownKeys(value).every(key=>{
+      const descriptor=Object.getOwnPropertyDescriptor(value,key);
+      return descriptor && Object.hasOwn(descriptor,"value") && isPreparedOwnDataGraph(descriptor.value,seen);
+    });
+  }
+  function capturePreparedAttitudeData(value, depth = 0, active = new WeakSet(), retainOpaque = false) {
     if (value === null || value === undefined || typeof value === "string"
       || typeof value === "boolean" || typeof value === "number" && Number.isFinite(value)) return value;
+    if (retainOpaque && value && typeof value==="object"
+      && typeof Object.getOwnPropertyDescriptor(value,"kind")?.value==="string") {
+      if(Object.isFrozen(value) && isPreparedOwnDataGraph(value) && (isRecognizedCanonicalArgumentCarrier(value) || getIssuedTypedSourceProvenance(value)))return value;
+      // Plain constituent descriptors (for example {kind:'ordinary-nnc',
+      // resultFrame:exact}) are authored wrappers, not issued authority.
+      // A canonical frame claim still requires exact private issuance.
+      if(Object.getOwnPropertyDescriptor(value,"kind").value.startsWith("classical-")
+        && ![CLASSICAL_NAHUATL_NNC_NOUNSTEM_REQUEST_KIND,CLASSICAL_NAHUATL_RELATIONAL_SOURCE_COMPOSITION_REQUEST_KIND,CLASSICAL_NAHUATL_RELATIONAL_SOURCE_COMPOSITION_STEM_NODE_KIND,CLASSICAL_NAHUATL_RELATIONAL_SOURCE_COMPOSITION_COMPOUND_NODE_KIND].includes(Object.getOwnPropertyDescriptor(value,"kind").value))
+        throw new TypeError("prepared-owner-issued-argument-required");
+    }
     if (typeof value !== "object" || depth > 5 || active.has(value)
       || ![Object.prototype, null, Array.prototype].includes(Object.getPrototypeOf(value))) throw new TypeError("prepared-attitude-own-data-required");
     active.add(value);
@@ -9370,32 +9614,137 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
         if (Array.isArray(value) && key === "length") continue;
         const descriptor = Object.getOwnPropertyDescriptor(value, key);
         if (typeof key !== "string" || !descriptor || !Object.hasOwn(descriptor, "value")
-          || !descriptor.enumerable || key.endsWith("Frame")) throw new TypeError("prepared-attitude-own-data-required");
-        Object.defineProperty(result, key, {value: capturePreparedAttitudeData(descriptor.value, depth + 1, active), enumerable: true});
+          || !descriptor.enumerable || !retainOpaque && key.endsWith("Frame")) throw new TypeError("prepared-attitude-own-data-required");
+        Object.defineProperty(result, key, {value: capturePreparedAttitudeData(descriptor.value, depth + 1, active, retainOpaque), enumerable: true});
       }
       return Object.freeze(result);
     } finally { active.delete(value); }
   }
 
+  function isRecognizedPreparedOwnerResult(validated,result) {
+    if(isRecognizedCanonicalResult(validated.operationId,validated.outputKind,validated.outputContract,result))return true;
+    const name=validated.outputContract.decisionValidatorName;
+    const validator=name&&resolveCanonicalCallableCapability(targetObject,name,api);
+    return Boolean(validator && validated.outputContract.resultKinds.includes(result?.kind)
+      && Reflect.apply(validator.capability,targetObject,[result])===true);
+  }
+
   function prepareClassicalGrammarApplicationRequest(request = {}) {
+    const bindingValidator=resolveCanonicalCallableCapability(targetObject,"isClassicalNahuatlVncContinuationBindingFrame",api);
+    if(Object.getOwnPropertyDescriptor(request || {},"kind")?.value==="classical-nahuatl-vnc-continuation-binding-frame"
+      && bindingValidator && Reflect.apply(bindingValidator.capability,targetObject,[request])===true
+      && ["vnc:sentence-result","vnc:application","vnc:ordered-voice-application"].includes(request.operationId)) {
+      const retained=preparedTypedBindings.get(request);if(retained)return isClassicalGrammarPreparedApplicationRequest(retained)?retained:null;
+      const result=request.ownerPreflightResult;
+      if(request.operationId === "vnc:sentence-result") {
+        const decisionValidator=resolveCanonicalCallableCapability(targetObject,"isClassicalNahuatlVncSentenceDecisionFrame",api);
+        if(!decisionValidator||Reflect.apply(decisionValidator.capability,targetObject,[result])!==true)return null;
+      } else if(request.bindingStatus !== "ready") return null;
+      const captured=Object.freeze({operationId:request.operationId,args:request.bindingStatus==="ready"?request.executionArgs:Object.freeze([request.continuationInputResult,request.ownerRequest])});
+      const validated=validateClassicalGrammarApplicationRequest(captured),capability=resolveCanonicalCallableCapability(targetObject,validated.outputContract.capabilityName,api);
+      if(!capability||!validated.authorityCarrierClear||!isRecognizedPreparedOwnerResult(validated,result))return null;
+      const prepared=retainPreparedApplicationResult(captured,validated,result,capability.capability,request,true,bindingValidator.capability);
+      preparedTypedBindings.set(request,prepared);return prepared;
+    }
+    const sentenceValidator=resolveCanonicalCallableCapability(targetObject,"isClassicalNahuatlIssuedNncSentenceSurfaceFrame",api);
+    if(Object.getOwnPropertyDescriptor(request || {},"kind")?.value==="classical-nahuatl-nnc-sentence-surface-frame"
+      && sentenceValidator && Reflect.apply(sentenceValidator.capability,targetObject,[request])===true) {
+      const retained=preparedTypedBindings.get(request);if(retained)return isClassicalGrammarPreparedApplicationRequest(retained)?retained:null;
+      const reload=targetObject.getClassicalNahuatlNncSentenceReloadContext?.(request);if(!reload)return null;
+      const captured=Object.freeze({operationId:"nnc:sentence-surface",args:Object.freeze([reload.sourceNncSlotFrame,reload.sentenceOptions])});
+      const validated=validateClassicalGrammarApplicationRequest(captured),capability=resolveCanonicalCallableCapability(targetObject,validated.outputContract.capabilityName,api);
+      if(!capability||!validated.authorityCarrierClear||!isRecognizedPreparedOwnerResult(validated,request))return null;
+      const prepared=retainPreparedApplicationResult(captured,validated,request,capability.capability);
+      preparedTypedBindings.set(request,prepared);return prepared;
+    }
+    const typedContext=typedSourceOperationBindingContextByFrame.get(request);
+    if(typedContext?.contract.family === "vnc-application") {
+      if(!isClassicalGrammarTypedSourceOperationBindingFrame(request)||request.bindingStatus!=="ready")return null;
+      const retained=preparedTypedBindings.get(request);if(retained)return isClassicalGrammarPreparedApplicationRequest(retained)?retained:null;
+      const ownerPrepare=resolveCanonicalCallableCapability(targetObject,"prepareClassicalNahuatlVncTypedSourceApplicationBindingFrame",api);
+      if(!ownerPrepare)return null;
+      const execution=getTypedSourceExecutionRequest(request),captured=Object.freeze({...execution,args:Object.freeze([...execution.args])});
+      const validated=validateClassicalGrammarApplicationRequest(captured),capability=resolveCanonicalCallableCapability(targetObject,validated.outputContract.capabilityName,api);
+      if(!capability||!validated.authorityCarrierClear)return null;
+      const result=Reflect.apply(ownerPrepare.capability,targetObject,[request.ownerBindingFrame]);
+      if(!result||getClassicalVisibleSurfaceViolation(result)||!isRecognizedPreparedOwnerResult(validated,result))return null;
+      const prepared=retainPreparedApplicationResult(captured,validated,result,capability.capability,request);
+      preparedTypedBindings.set(request,prepared);return prepared;
+    }
+    if(typedContext?.contract.bindingMode==="canonical-nnc-operation" || typedContext?.contract.family === "relational-nnc-source") {
+      if(!isClassicalGrammarTypedSourceOperationBindingFrame(request)||request.bindingStatus!=="ready")return null;
+      const retained=preparedTypedBindings.get(request);if(retained)return isClassicalGrammarPreparedApplicationRequest(retained)?retained:null;
+      const execution=getTypedSourceExecutionRequest(request);
+      const captured=Object.freeze({...execution,args:Object.freeze([...execution.args])});
+      const validated=validateClassicalGrammarApplicationRequest(captured),capability=resolveCanonicalCallableCapability(targetObject,validated.outputContract.capabilityName,api);
+      if(!capability||!validated.authorityCarrierClear)return null;
+      const result=Reflect.apply(capability.capability,targetObject,validated.args);
+      if(getClassicalVisibleSurfaceViolation(result)||!isRecognizedPreparedOwnerResult(validated,result))return null;
+      const prepared=retainPreparedApplicationResult(captured,validated,result,capability.capability,request);
+      preparedTypedBindings.set(request,prepared);return prepared;
+    }
+    const rootBinding=typedSourceOperationBindingContextByFrame.has(request)
+      && canonicalParticleRootOwnerBindingContextByFrame.get(request.ownerBindingFrame);
+    if(rootBinding){
+      if(!isClassicalGrammarTypedSourceOperationBindingFrame(request) || request.bindingStatus!=="ready")return null;
+      const retained=preparedTypedBindings.get(request);
+      if(retained)return isClassicalGrammarPreparedApplicationRequest(retained)?retained:null;
+      const captured=rootBinding.executionRequest,validated=validateClassicalGrammarApplicationRequest(captured);
+      const capability=resolveCanonicalCallableCapability(targetObject,validated.outputContract.capabilityName,api);
+      const canonicalResult=rootBinding.exactParticleResultFrame;
+      if(capability?.capability!==rootBinding.resultBuilder || !isRecognizedCanonicalResult(validated.operationId,validated.outputKind,validated.outputContract,canonicalResult))return null;
+      const prepared=retainPreparedApplicationResult(captured,validated,canonicalResult,capability.capability,request);
+      preparedTypedBindings.set(request,prepared);return prepared;
+    }
+    const requestedOperation=Object.getOwnPropertyDescriptor(request || {},"operationId")?.value;
+    const decisionLane=Boolean(ROUTE_DEFINITIONS[requestedOperation]?.decisionValidatorName);
+    const nncLane=["nnc:ordinary","nnc:pronominal"].includes(requestedOperation);
+    const relationCandidate = ["nnc:adjectival-modification", "sentence:supplementation", "clause:adverbial-adjunction", "clause:composition"].includes(requestedOperation);
+    const particleLane=requestedOperation==="particle:result"
+      || CLASSICAL_GRAMMAR_APPLICATION_RESULT_BINDING_CONTRACTS[requestedOperation]?.family==="particle-sentence";
     let captured;
-    try { captured = capturePreparedAttitudeData(request); } catch { return null; }
-    const validated = validateClassicalGrammarApplicationRequest(captured);
-    if (validated.operationId !== "vnc:derivational-operation"
-      || validated.outputKind !== DEFAULT_APPLICATION_OUTPUT_KIND || validated.args.length !== 1
-      || !["honorific", "reverential"].includes(validated.args[0]?.lateOperation)) return null;
+    try { captured = capturePreparedAttitudeData(request,0,new WeakSet(),particleLane||decisionLane||nncLane||relationCandidate); } catch { return null; }
+    let validated;
+    try { validated=validateClassicalGrammarApplicationRequest(captured); } catch { return null; }
+    const relationLane = relationCandidate && (requestedOperation !== "clause:composition"
+      || ["object-complement", "subject-complement", "adverbial-complement"].includes(captured.args?.[0]?.operationKind));
+    if ((validated.outputKind !== DEFAULT_APPLICATION_OUTPUT_KIND && !(validated.operationId === "nnc:personal-name" && validated.outputKind === "sentence-operation")) || !validated.authorityCarrierClear
+      || !validated.typedApplicationRequest || !validated.semanticOperationIdentity
+      || !particleLane && !decisionLane && !nncLane && !relationLane && (validated.operationId !== "vnc:derivational-operation" || validated.args.length !== 1
+        || !["honorific", "reverential"].includes(validated.args[0]?.lateOperation))) return null;
     const capability = resolveCanonicalCallableCapability(targetObject, validated.outputContract.capabilityName, api);
     if (!getCanonicalApplicationState(targetObject, api) || !capability) return null;
     const canonicalResult = Reflect.apply(capability.capability, targetObject, validated.args);
     if (getClassicalVisibleSurfaceViolation(canonicalResult)
-      || !isRecognizedCanonicalResult(validated.operationId, validated.outputKind, validated.outputContract, canonicalResult)) return null;
-    const frame = Object.freeze({kind: "classical-grammar-prepared-attitude-result", version: 1,
+      || !isRecognizedPreparedOwnerResult(validated,canonicalResult)) return null;
+    return retainPreparedApplicationResult(captured,validated,canonicalResult,capability.capability,null,particleLane||decisionLane||nncLane||relationLane);
+  }
+
+  function retainPreparedApplicationResult(captured,validated,canonicalResult,capability,binding=null,particleLane=true,bindingValidator=null) {
+    const frame = Object.freeze({kind: particleLane?"classical-grammar-prepared-owner-result":"classical-grammar-prepared-attitude-result", version: 1,
       request: captured, get canonicalResult() { return preparedAttitudeResults.get(this)?.canonicalResult || null; },
       authorizationStatus: getCanonicalResultAuthorizationStatus(canonicalResult),
       blockReason: canonicalResult.blockReason || ""});
     // No application receipt or continuation provenance is issued until Make.
-    preparedAttitudeResults.set(frame, {request: captured, canonicalResult, capability: capability.capability});
+    preparedAttitudeResults.set(frame, {request: captured, canonicalResult,binding,bindingValidator,
+      operationId:validated.operationId,outputKind:validated.outputKind,capability});
+    recordPortablePreparedInput(frame, binding);
     return frame;
+  }
+
+  function isClassicalGrammarPreparedApplicationRequest(prepared = null) {
+    const context=preparedAttitudeResults.get(prepared);
+    if(!context || prepared.request!==context.request || prepared.canonicalResult!==context.canonicalResult
+      || context.binding && (context.bindingValidator
+        ? resolveCanonicalCallableCapability(targetObject,"isClassicalNahuatlVncContinuationBindingFrame",api)?.capability!==context.bindingValidator
+          || Reflect.apply(context.bindingValidator,targetObject,[context.binding])!==true
+        : !isClassicalGrammarTypedSourceOperationBindingFrame(context.binding)))return false;
+    try {
+      const validated=validateClassicalGrammarApplicationRequest(context.request);
+      const capability=resolveCanonicalCallableCapability(targetObject,validated.outputContract.capabilityName,api);
+      return Boolean(capability?.capability===context.capability && validated.operationId===context.operationId
+        && validated.outputKind===context.outputKind && isRecognizedPreparedOwnerResult(validated,context.canonicalResult));
+    }catch{return false;}
   }
 
   function discardClassicalGrammarPreparedApplicationRequest(prepared = null) {
@@ -9414,7 +9763,8 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
         || !validated.authorityCarrierClear
         || getApplicationOutputPrerequisiteBlockReason(operationId, outputKind, args)) return null;
       const preparation = preparedAttitudeResults.get(prepared);
-      if (prepared && (!preparation || preparation.request !== request || preparation.capability !== capability.capability)) return null;
+      if (prepared && (!isClassicalGrammarPreparedApplicationRequest(prepared) || preparation.request !== request || preparation.operationId!==operationId
+        || preparation.outputKind!==outputKind || preparation.capability !== capability.capability)) return null;
       const exact = preparation?.canonicalResult || Reflect.apply(capability.capability, targetObject, args);
       if (getClassicalVisibleSurfaceViolation(exact)
         || !isRecognizedCanonicalResult(operationId, outputKind, outputContract, exact)
@@ -9423,7 +9773,13 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       const pass = buildClassicalLesson2WritingPass(writing);
       if (pass.required && !pass.entered) return null;
       const nested = exact.resultFrame || {};
-      const surface = [exact.sentenceSurfaceDisplay, exact.sentenceSurface, exact.surface, exact.surfaceRealization,
+      const denominalSentence = targetObject.isClassicalNahuatlDenominalVncResultFrame?.(exact) === true
+        ? targetObject.buildClassicalNahuatlVncSentenceResultFrame?.(exact) : null;
+      const issuedSentence = denominalSentence?.authorizationStatus === "authorized"
+        && denominalSentence.canonicalSourceFrame === exact
+        && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(denominalSentence) === true
+          ? denominalSentence : null;
+      const surface = [issuedSentence?.sentenceSurfaceDisplay, exact.sentenceSurfaceDisplay, exact.sentenceSurface, exact.surface, exact.surfaceRealization,
         exact.wordSurface, exact.wordRealization, exact.canonicalNuclearSurface, exact.nuclearSurface,
         nested.sentenceSurfaceDisplay, nested.sentenceSurface, nested.surface, nested.surfaceRealization,
         nested.wordSurface, nested.wordRealization, writing.find(output => output.writtenResult)?.writtenResult?.surface]
@@ -9493,8 +9849,8 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       && resolvedCapability.dataProperty === true
     );
     const preparation = preparedAttitudeResults.get(prepared);
-    const preparedRequestMatches = prepared === null || Boolean(preparation
-      && preparation.request === request && operationId === "vnc:derivational-operation"
+    const preparedRequestMatches = prepared === null || Boolean(preparation && isClassicalGrammarPreparedApplicationRequest(prepared)
+      && preparation.request === request && operationId === preparation.operationId && outputKind===preparation.outputKind
       && preparation.capability === resolvedCapability?.capability);
     const outputPrerequisiteBlockReason = !preparedRequestMatches
       ? "classical-grammar-prepared-attitude-current-request-required"
@@ -9504,6 +9860,13 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
         outputKind,
         args,
       );
+    // Publishing one prepared attitude Result again must retain its original
+    // producer receipt: cached exact-Result navigators depend on that custody.
+    if (!outputPrerequisiteBlockReason && preparation?.publishedResult
+      && requiredCapabilityResolution
+      && isClassicalGrammarApplicationResult(preparation.publishedResult)) {
+      return preparation.publishedResult;
+    }
     const candidateResult = (
       !canonicalRuntimeInstallation
       || !canonicalCapabilityIdentity
@@ -9643,9 +10006,16 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       const registeredContinuationResults = [];
       // The outer prepared Result was just recognized by its current owner.
       // Its route kinds are already registered; discover every inner node live.
-      collectOwnerIssuedContinuationResults(canonicalResult, preparation
-        ? new Map([[canonicalResult, continuationUnitKindsByResult.get(canonicalResult)]]) : new Map())
-        .forEach((unitKinds, continuationResult) => {
+      const portablePaths = targetObject.classicalPortableMake ? new Map() : null;
+      const ownerContinuations = collectOwnerIssuedContinuationResults(canonicalResult, preparation
+        ? new Map([[canonicalResult, continuationUnitKindsByResult.get(canonicalResult)]]) : new Map(),
+      new Set(), portablePaths);
+      if (portablePaths) {
+        portableContinuationsByResult.set(canonicalResult, Object.freeze(
+          [...portablePaths].map(([source, path]) => Object.freeze({source, path})),
+        ));
+      }
+      ownerContinuations.forEach((unitKinds, continuationResult) => {
           const existingProducer =
             issuedApplicationResultByCanonicalResult.get(
               continuationResult,
@@ -9704,6 +10074,9 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
         result,
         Object.freeze(registeredContinuationResults),
       );
+      if (authorizationStatus === "authorized" && outputKind === DEFAULT_APPLICATION_OUTPUT_KIND) {
+        recordInternalPortableResult(canonicalResult, "grammar:internal-application-source", [operationId, args]);
+      }
     }
     const exactInstanceContinuationFacts =
       authorizationStatus === "authorized" && canonicalResult
@@ -9858,6 +10231,9 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
         evaluationOrderFrame,
       );
       issueClassicalGrammarApplicationAtlasObservation(result);
+    }
+    if (preparation && preparedRequestMatches && authorizationStatus === "authorized") {
+      preparation.publishedResult = result;
     }
     return result;
   }
@@ -10130,16 +10506,37 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     );
   }
 
+  // An Owner can issue an operand before it becomes a workspace Result.
+  function recordInternalPortableResult(result, issuer, args, preferTyped = false) {
+    const portable = targetObject.classicalPortableMake;
+    if (!portable || portable.requestFor(result) || (!preferTyped && hasPortableSource(result))) return;
+    recordPortableSource(result, issuer, args);
+    if (!hasPortableSource(result)) return;
+    for (const {source, path} of getClassicalGrammarApplicationPortableContinuations(result)) {
+      if (!hasPortableSource(source) && !portable.requestFor(source)) {
+        recordPortableSource(source, "grammar:accepted-continuation-source", [result, path, source.kind]);
+      }
+    }
+  }
+
+  function reissueClassicalGrammarInternalApplicationSource(operationId, args) {
+    return typeof operationId === "string" && Array.isArray(args)
+      && Object.hasOwn(ROUTE_DEFINITIONS, operationId)
+      && getApplicationOutputContract(operationId, DEFAULT_APPLICATION_OUTPUT_KIND, targetObject)
+      ? requestCanonicalResult(operationId, args) : null;
+  }
+
   function requestCanonicalResult(
     operationId,
     args = [],
     outputKind = DEFAULT_APPLICATION_OUTPUT_KIND,
   ) {
-    return executeClassicalGrammarApplicationRequest({
+    const application = executeClassicalGrammarApplicationRequest({
       operationId,
       outputKind,
       args,
-    }).canonicalResult;
+    });
+    return application.canonicalResult;
   }
 
   function requestClassicalVncSentenceResultFrame(applicationFrame = null) {
@@ -10653,7 +11050,209 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       ?.capability || null;
   }
 
-  function issueCanonicalNncSourceFrame(source = {}) {
+  function freezeSourceAuthoringEvidence(value,seen=new WeakSet()) {
+    if(!value||typeof value!=="object"||seen.has(value))return value;
+    seen.add(value);for(const descriptor of Object.values(Object.getOwnPropertyDescriptors(value)))
+      if(Object.hasOwn(descriptor,"value"))freezeSourceAuthoringEvidence(descriptor.value,seen);
+    return Object.freeze(value);
+  }
+  const discardedSourceAuthoringDecisions = new WeakSet();
+  const sourceDraftCaptureToken=Symbol("source-draft-capture");
+  const ordinarySourceDecisionBySource=new WeakMap();
+  let currentSourceAuthoringDecision=null;
+  const sourceAuthoringDecisions = new WeakMap();
+  const acceptedSourceAuthoringDecisions = new WeakSet();
+  function getClassicalVncSourceAuthoringClassDecision(stem = "", source = {}) {
+    const valence=source.valence || source.sourceValence || "intransitive";
+    const requestedSourceClass=String(source.verbClass || source.requestedClassId || "").trim().toUpperCase();
+    const compound=Boolean(source.sourceEmbedStem || source.sourceMatrixStem || source.sourceSelectionKind === "embed-matrix");
+    const call=(name,...args)=>{const method=getCanonicalNncCapability(name);return method ? Reflect.apply(method,targetObject,args):null;};
+    const ingressRequest={enteredStem:stem,valence,sourceLexemeId:source.sourceLexemeId || ""};
+    const specialized=!compound ? [
+      "resolveClassicalNahuatlRestrictedContainingVncSourceFrame","resolveClassicalNahuatlNominalRankCorrectedSourceFrame",
+      "resolveClassicalNahuatlAnalyticalVncSourceFrame","resolveClassicalNahuatlImperfectiveVncSourceFrame",
+      "resolveClassicalNahuatlPreformedVncSourceFrame","resolveClassicalNahuatlNonactiveCarrierSourceFrame",
+    ].map(name=>call(name,name.includes("RestrictedContaining")?ingressRequest:{enteredStem:stem,valence}))
+      .find(candidate=>candidate && getIssuedTypedSourceProvenance(candidate)) || null:null;
+    if(specialized) {
+      const effectiveSourceClass=specialized.sourceClass || "";
+      const blockReason=requestedSourceClass && requestedSourceClass !== effectiveSourceClass
+        ? "specialized-source-class-is-readonly":"";
+      return Object.freeze({specializedSource:specialized,requestedSourceClass,effectiveSourceClass,
+        authorizationStatus:blockReason?"blocked":"authorized",blockReason,
+        allowedClassIds:Object.freeze(effectiveSourceClass?[effectiveSourceClass]:[]),dropdownLocked:true,
+        determinate:Boolean(effectiveSourceClass),selectedClassId:requestedSourceClass || effectiveSourceClass,
+        canvasRuleId:"owner-issued-specialized-source",classBasis:"specialized-source-owner"});
+    }
+    const classContext=call("buildClassicalNahuatlVerbstemSourceClassContext",stem,{...source,verbClass:requestedSourceClass,valence});
+    const rule=classContext?.classRuleFrame,profile=rule?.classProfile;
+    const allowedClassIds=Object.freeze([...new Set([...(profile?.classClaimAllowedClassIds || []),
+      ...(rule?.compoundMatrixClassInherited ? [rule.classId]:[])])]);
+    return Object.freeze({classContext,requestedSourceClass,effectiveSourceClass:rule?.classId || "",
+      authorizationStatus:rule?.authorizationStatus || "blocked",blockReason:rule?.blockReason || "classical-source-class-owner-required",
+      allowedClassIds,selectedClassId:requestedSourceClass || rule?.classId || "",
+      dropdownLocked:allowedClassIds.length === 1,determinate:Boolean(profile?.classGuidelineWitnessPresent),
+      canvasRuleId:rule?.guidelineId || "",classBasis:profile?.classBasis || ""});
+  }
+  function issueClassicalSourceAuthoringDecision(request = {}) {
+    let declaration;try {declaration=capturePreparedAttitudeData(request,0,new WeakSet(),true);}catch{return null;}
+    const {unit,revision,signature,parts={},source={},objectDeclaration=null}=declaration;
+    const compound=parts.mode === "embed-matrix";
+    const stem=compound ? [parts.sourceEmbedStem,parts.sourceMatrixStem].filter(Boolean).join("-") : parts.sourceWholeStem || "";
+    const call=(name,...args)=>{const method=getCanonicalNncCapability(name);return method ? Reflect.apply(method,targetObject,args):null;};
+    let structureDecision=null,classDecision=null,nncDecision=null,sourceFrame=null,initialIDecision=null,objectDecision=null,nuclei=null,ownerhoodDecision=null,sourceAuthorization=null,blockReason="";
+    const sourceInput=Object.freeze(unit === "nnc" && source.sourceUse === "quantitative-predicate" ? {...source}
+      : {...source,stem,...(compound?{embedStem:parts.sourceEmbedStem || "",matrixStem:parts.sourceMatrixStem || ""}:{})});
+    if(!["nnc","vnc"].includes(unit)||parts.mode === "two-nucleus-nnc" && unit !== "nnc") {
+      blockReason="source-unit-and-mode-incompatible";
+    } else if(parts.mode === "two-nucleus-nnc") {
+      nuclei={};
+      for(const role of ["principal","supplement"]) {
+        const authored=declaration.nuclei?.[role] || {};
+        const {stem:childStem="",sourceClass="",...selections}=authored;
+        const sourceDecision=call("getClassicalNahuatlOrdinaryNncSourceDecision",{stem:childStem,sourceClass});
+        const childSource=sourceDecision?.sourceFrame;
+        const active=resolveOrdinaryNncActiveSelections({getCanonicalNncOperationSelectionFrame},childSource,
+          {...selections,predicateFormation:"source-stem",stemFormation:"plain",sentenceType:"assertion",polarity:"positive"},
+          {resolveReference:false});
+        const operationDecision=issueCanonicalNncTypedSourceOwnerBindingFrame(childSource,active,
+          CLASSICAL_GRAMMAR_TYPED_SOURCE_OPERATION_BINDING_CONTRACTS["nnc:ordinary"]);
+        const operation=operationDecision && canonicalNncTypedSourceOwnerBindingContextByFrame.get(operationDecision)?.exactOperationFrame;
+        const result=operationDecision?.bindingStatus === "ready" && operation
+          ? call("evaluateClassicalNahuatlOrdinaryNnc",childSource,operation):null;
+        nuclei[role]={sourceDecision,operationDecision,result};
+      }
+      const principal=nuclei.principal.result,supplement=nuclei.supplement.result;
+      const headRole=({"fixed-order-possessor-supplementation":"possessor","fixed-order-subject-supplementation":"subject"})[declaration.analysis];
+      const principalClause=headRole&&principal?call("buildClassicalNahuatlSupplementationClauseEnvelope",principal,{
+        referenceId:"double-nucleus-principal",subjectReferenceId:headRole === "subject"?"double-nucleus-contact":"double-nucleus-principal-subject",
+        ...(headRole === "possessor"?{possessorReferenceId:"double-nucleus-contact"}:{})}):null;
+      const supplementClause=headRole&&supplement?call("buildClassicalNahuatlSupplementationClauseEnvelope",supplement,{
+        referenceId:"double-nucleus-supplement",subjectReferenceId:"double-nucleus-contact"}):null;
+      const relation=principalClause&&supplementClause?call("evaluateClassicalNahuatlSupplementationOperation",{
+        operationKind:"relation",principalClause,supplementClause,options:{referenceMode:"shared",headRole,supplementContactRole:"subject",order:"supplement-first",adjunctor:"none"}}):null;
+      const relationValidator=getCanonicalNncCapability("isClassicalNahuatlSupplementationFrame");
+      const relationReady=relationValidator&&Reflect.apply(relationValidator,targetObject,[relation]) === true;
+      sourceFrame=relationReady?Object.freeze({principalNncResult:principal,supplementNncResult:supplement,
+        canonicalSupplementationResult:relation,supplementationAnalysis:declaration.analysis}):null;
+      blockReason=!principal?nuclei.principal.operationDecision?.blockReason || nuclei.principal.sourceDecision?.blockReason || "principal-source-required"
+        : !supplement?nuclei.supplement.operationDecision?.blockReason || nuclei.supplement.sourceDecision?.blockReason || "supplement-source-required"
+        : !relationReady?relation?.blockReason || "double-nucleus-supplementation-analysis-required":"";
+    } else if(unit === "nnc" && declaration.sourceContext?.construction === "relational-nnc") {
+      const request=declaration.sourceRequest,operand=request?.nounstem;
+      const equal=(a,b)=>String(a || "").normalize("NFC").trim() === String(b || "").normalize("NFC").trim();
+      const coordinates=operand && (compound
+        ? equal(operand.sourceEmbedStem,parts.sourceEmbedStem) && equal(operand.sourceMatrixStem,parts.sourceMatrixStem)
+        : equal(operand.sourceMatrixStem || operand.sourceStem,parts.sourceWholeStem));
+      sourceFrame=coordinates?call("buildClassicalNahuatlRelationalNncTypedSourceFrame",request):null;
+      const validate=getCanonicalNncCapability("isClassicalNahuatlRelationalNncTypedSourceFrame");
+      blockReason=validate&&Reflect.apply(validate,targetObject,[sourceFrame]) === true ? "":sourceFrame?.blockReason || "relational-source-authored-coordinates-required";
+    } else if(unit === "nnc" && declaration.sourceContext?.construction === "personal-name-nnc") {
+      const candidate=declaration.sourceRequest?.sourceFrame;
+      const validate=getCanonicalNncCapability("isPersonalNameNncSourceFrame");
+      const structure=call("getPersonalNameNncSourceFamilyStructure",declaration.sourceContext.sourceFamily);
+      const expected=compound?[parts.sourceEmbedStem,parts.sourceMatrixStem]:[parts.sourceWholeStem];
+      const actual=candidate?.quotedCitation?[candidate.quotedCitation]:candidate?.clauses?.map(clause=>clause.slots?.predicate?.morphs?.join("-")) || [];
+      const same=actual.length === expected.length && actual.every((value,index)=>String(value || "").normalize("NFC").trim().toLowerCase() === String(expected[index] || "").normalize("NFC").trim().toLowerCase());
+      sourceFrame=validate&&Reflect.apply(validate,targetObject,[candidate]) === true && same
+        && structure?.sourceFamily === candidate.sourceFamily ? candidate:null;
+      blockReason=sourceFrame?"":"personal-name-source-authored-coordinates-required";
+    } else if(unit === "vnc") {
+      const options={...source,sourceSelectionKind:parts.sourceSelectionKind || (compound?"embed-matrix":"whole-stem"),
+        sourceEmbedStem:compound?parts.sourceEmbedStem || "":"",sourceMatrixStem:compound?parts.sourceMatrixStem || "":""};
+      classDecision=getClassicalVncSourceAuthoringClassDecision(stem,options);
+      structureDecision=classDecision.classContext?.sourceSelectionFrame
+        || call("buildClassicalNahuatlFuenteSourceSelectionFrame",stem,options);
+      initialIDecision=call("getClassicalNahuatlVncApplicationSourceInitialIAnalysis",stem,source.valence || source.sourceValence || "intransitive",source);
+      sourceFrame=classDecision.specializedSource || null;
+      objectDecision=objectDeclaration ? call("getClassicalNahuatlVncSourceObjectDecision",{...objectDeclaration,stem,
+        valence:source.valence || source.sourceValence || "intransitive"}):null;
+      blockReason=structureDecision?.authorizationStatus !== "authorized" ? structureDecision?.userSelectionContradictionReason || "source-structure-required"
+        : classDecision.authorizationStatus !== "authorized" ? classDecision.blockReason
+        : initialIDecision?.selectionRequired ? "classical-vnc-source-initial-i-selection-required"
+        : objectDecision?.authorizationStatus === "blocked" ? objectDecision.blockReason : "";
+    } else if(unit === "nnc") {
+      if(source.sourceUse === "quantitative-predicate" && (compound || String(source.citation || "").normalize("NFC").trim() !== String(stem).normalize("NFC").trim())) {
+        blockReason="quantitative-source-authored-whole-citation-required";
+      } else if(declaration.selectedSourceFrame) {
+        const selected=declaration.selectedSourceFrame;
+        const provenance=getIssuedTypedSourceProvenance(selected);
+        const sameStem=value=>String(value || "").normalize("NFC").trim().replace(/^\((.*)\)$/u,"$1").toLowerCase();
+        const selectedStem=selected.stem || selected.sourceStem || selected.nounStem || selected.nounstem || "";
+        const ordinaryUse=source.sourceUse || "nounstem";
+        const useMatches=selected.sourceUse ? selected.sourceUse === ordinaryUse
+          : ordinaryUse === "general-use" ? provenance?.sourceUnitKinds?.some(kind=>["nominal-operand-source","place-nominal-source"].includes(kind))
+          : ordinaryUse === "lexicalized-nnc" ? provenance?.sourceUnitKinds?.includes("lexicalized-double-nucleus-nnc-source")
+          : ordinaryUse === "pronominal" ? provenance?.sourceUnitKinds?.includes("pronominal-nnc-source")
+          : ordinaryUse === "nounstem" && provenance?.sourceUnitKinds?.some(kind=>["ordinary-nnc-source","compound-ordinary-nnc-source"].includes(kind));
+        const coordinatesMatch=sameStem(selectedStem) === sameStem(stem) && useMatches
+          && (!source.sourceClass || source.sourceClass === selected.sourceClass)
+          && (parts.sourceEmbedStem || "") === (selected.embedStem || "")
+          && (parts.sourceMatrixStem || "") === (selected.matrixStem || "")
+          && (!Object.hasOwn(source,"supportiveInitialI") || !Object.hasOwn(selected,"supportiveInitialI")
+            || source.supportiveInitialI === selected.supportiveInitialI);
+        sourceFrame=provenance?.exactSource === selected && coordinatesMatch ? selected:null;
+      } else if(!compound && /^[1-9][0-9]*$/u.test(stem) && !source.sourceUse) {
+        sourceFrame=call("buildClassicalNahuatlNominalConstructionTypedSourceFrame",{value:Number(stem)});
+      } else sourceFrame=issueCanonicalNncSourceFrame(sourceInput,sourceDraftCaptureToken);
+      nncDecision=ordinarySourceDecisionBySource.get(sourceFrame) || null;
+      blockReason ||= isIssuedCanonicalNncSourceFrame(sourceFrame)||getIssuedTypedSourceProvenance(sourceFrame)?"":sourceFrame?.blockReason || "issued-authorized-nnc-source-required";
+      if(blockReason && !declaration.selectedSourceFrame && !compound && !source.sourceClass && (!source.sourceUse || source.sourceUse === "nounstem") && !source.supportiveInitialI) {
+        const lexical=call("buildClassicalNahuatlLexicalAdverbialPotentialFrame",{stem});
+        const validate=getCanonicalNncCapability("isClassicalNahuatlAdverbialPotentialFrame");
+        if(validate&&Reflect.apply(validate,targetObject,[lexical])===true && lexical.authorizationStatus === "authorized"
+          && (lexical.sourceInputMode === "owner-issued-lexical-adverbial-nnc-source" && lexical.lexicalNncSourceFrame?.ordinaryNounParadigmAuthorized === false
+            || lexical.sourceInputMode === "owner-issued-lexical-adverbial-vnc-source" && lexical.lexicalVncSourceFrame?.ordinaryVncUseAuthorized === false)) {
+          sourceFrame=lexical;blockReason="";
+        }
+      }
+      if(blockReason === "ordinary-nnc-selected-general-use-coarse-tl-operand-required" && source.sourceUse === "general-use" && declaration.sourceRequest
+        && declaration.sourceContext?.construction === declaration.sourceRequest.constructionKind) {
+        const operand=declaration.sourceRequest.source || {};
+        const matches=compound ? operand.embedStem === parts.sourceEmbedStem && operand.matrixStem === parts.sourceMatrixStem
+          : operand.embedStem === stem && !operand.matrixStem;
+        if(matches && (!source.sourceClass || (operand.embedSourceClass || operand.embedClass) === source.sourceClass)) {
+          sourceAuthorization=call("issueClassicalNahuatlNominalConstructionSourceAuthorization",declaration.sourceRequest);
+          const validate=getCanonicalNncCapability("isClassicalNahuatlNominalConstructionSourceAuthorization");
+          if(validate && Reflect.apply(validate,targetObject,[sourceAuthorization]) === true && sourceAuthorization.authorizationStatus === "authorized") {
+            blockReason="";sourceFrame=null;
+          }
+        }
+      }
+      if(declaration.sourceContext?.construction === "deverbal-nnc" && declaration.sourceContext?.deverbalFamily === "ownerhood") {
+        ownerhoodDecision=call("getClassicalNahuatlOwnerhoodSourceClassDecision",{sourceStem:stem,sourceClass:source.sourceClass || sourceFrame?.sourceClass || ""});
+        if(ownerhoodDecision?.authorizationStatus === "authorized" && blockReason === "open-nounstem-source-class-analysis-not-recognized")blockReason="";
+      }
+    } else blockReason="source-unit-required";
+    const ready=!blockReason;
+    const applyPayload=ready?Object.freeze({unit,revision,signature,sourceInput,sourceFrame,
+      classContext:classDecision?.classContext || null,structureDecision,objectDecision,ownerhoodDecision,sourceAuthorization}):null;
+    const frame=freezeSourceAuthoringEvidence({kind:"classical-source-authoring-decision",declaration,unit,revision,signature,
+      authorizationStatus:ready?"authorized":"blocked",blockReason,structureDecision,classDecision,
+      classContext:classDecision?.classContext || null,nncDecision,initialIDecision,objectDecision,nuclei,ownerhoodDecision,sourceAuthorization,
+      requestedSourceClass:classDecision?.requestedSourceClass ?? nncDecision?.requestedSourceClass ?? source.sourceClass ?? "",
+      effectiveSourceClass:classDecision?.effectiveSourceClass ?? sourceFrame?.sourceClass ?? "",applyPayload});
+    if(currentSourceAuthoringDecision)discardedSourceAuthoringDecisions.add(currentSourceAuthoringDecision);
+    currentSourceAuthoringDecision=frame;
+    sourceAuthoringDecisions.set(frame,Object.freeze({declaration,applyPayload}));return frame;
+  }
+  function isClassicalSourceAuthoringDecision(frame = null) {
+    const context=frame && sourceAuthoringDecisions.get(frame);
+    return Boolean(context && !discardedSourceAuthoringDecisions.has(frame) && frame.declaration===context.declaration && frame.applyPayload===context.applyPayload && Object.isFrozen(frame));
+  }
+  function discardClassicalSourceAuthoringDecision(frame = null) {
+    if(!sourceAuthoringDecisions.has(frame))return false;discardedSourceAuthoringDecisions.add(frame);return true;
+  }
+  function getClassicalAcceptedSourceAuthoringPayload(frame = null) {
+    return frame && acceptedSourceAuthoringDecisions.has(frame) ? sourceAuthoringDecisions.get(frame)?.applyPayload || null:null;
+  }
+  function acceptClassicalSourceAuthoringDecision(frame = null,current = {}) {
+    if(currentSourceAuthoringDecision !== frame||!isClassicalSourceAuthoringDecision(frame)||frame.authorizationStatus !== "authorized"
+      ||frame.revision!==current.revision||frame.signature!==current.signature||acceptedSourceAuthoringDecisions.has(frame))return null;
+    acceptedSourceAuthoringDecisions.add(frame);return sourceAuthoringDecisions.get(frame).applyPayload;
+  }
+
+  function issueCanonicalNncSourceFrame(source = {},captureToken = null) {
     if (source.sourceUse === "attested-collocation") {
       if (Reflect.ownKeys(source).some(key=>!["stem","sourceUse"].includes(key))) return null;
       const builder=getCanonicalNncCapability("resolveClassicalNahuatlAttestedPrincipalCollocationSourceFrame");
@@ -10689,8 +11288,10 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     // Ordinary class selection is not a pronominal construction decision.
     // Let the pronominal owner validate the source before open-noun admission.
     const { sourceClass: ordinarySourceClass, ...pronominalInput } = source;
+    const explicitPronominal = pronominalInput.sourceUse === "pronominal";
+    if (explicitPronominal) delete pronominalInput.sourceUse;
     const pronominal = Reflect.apply(pronominalBuilder, targetObject, [pronominalInput]);
-    if (Reflect.apply(pronominalValidator, targetObject, [pronominal]) === true) {
+    if (explicitPronominal || Reflect.apply(pronominalValidator, targetObject, [pronominal]) === true) {
       return pronominal;
     }
     // A declared compound with only its broad matrix class retains the
@@ -10708,7 +11309,10 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
           "canonical-nominal-compound-source-not-authorized",
         );
     }
-    const ordinary = Reflect.apply(ordinaryBuilder, targetObject, [source]);
+    const decision=captureToken===sourceDraftCaptureToken
+      ? Reflect.apply(getCanonicalNncCapability("getClassicalNahuatlOrdinaryNncSourceDecision"),targetObject,[source]):null;
+    const ordinary=decision?.sourceFrame || Reflect.apply(ordinaryBuilder,targetObject,[source]);
+    if(decision)ordinarySourceDecisionBySource.set(ordinary,decision);
     if (Reflect.apply(ordinaryValidator, targetObject, [ordinary]) === true) {
       return ordinary;
     }
@@ -10836,6 +11440,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     getClassicalGrammarApplicationRhymeOwnerProofObservations,
     isClassicalGrammarApplicationRhymeOwnerProofObservation,
     getClassicalGrammarApplicationRhymeContinuationProvenance,
+    getClassicalGrammarApplicationPortableContinuations,
     getClassicalGrammarApplicationNextOperationInventory,
     hasClassicalGrammarApplicationAvailableOperation,
     getClassicalGrammarApplicationCapabilityNavigator,
@@ -10857,6 +11462,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     previewClassicalGrammarTypedSourceOperationBindingFrame,
     isClassicalGrammarApplicationPreview,
     prepareClassicalGrammarApplicationRequest,
+    isClassicalGrammarPreparedApplicationRequest,
     discardClassicalGrammarPreparedApplicationRequest,
     isClassicalGrammarApplicationResult,
     captureClassicalGrammarApplicationResult,
@@ -10898,6 +11504,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     prepareClassicalAdverbialNncParadigmPlan,
     projectClassicalAdverbialNncParadigmCoordinates,
     requestClassicalRelationalNncResult,
+    reissueClassicalGrammarInternalApplicationSource,
     prepareClassicalRelationalNncParadigmPlan,
     projectClassicalRelationalNncParadigmCoordinates,
     requestClassicalPlaceGentilicResult,
@@ -10914,6 +11521,12 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     prepareClassicalPersonalNameNncParadigmPlan,
     projectClassicalPersonalNameNncParadigmCoordinates,
     issueCanonicalNncSourceFrame,
+    getClassicalVncSourceAuthoringClassDecision,
+    issueClassicalSourceAuthoringDecision,
+    isClassicalSourceAuthoringDecision,
+    discardClassicalSourceAuthoringDecision,
+    acceptClassicalSourceAuthoringDecision,
+    getClassicalAcceptedSourceAuthoringPayload,
     isIssuedCanonicalNncSourceFrame,
     getCanonicalNncOperationSelectionFrame,
     issueCanonicalNncOperationFrame,

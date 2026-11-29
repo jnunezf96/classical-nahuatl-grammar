@@ -1,7 +1,7 @@
 import {orderVncSubjectFields,presentNncBuildOptions} from './build_composition.mjs?v=20261023-1';
-import {nativeChoiceAddress,BUILD_SLOT_LABELS,BUILD_SLOT_ORDER,CONDITIONAL_NATIVE_FIELDS} from './build_choice_catalog.mjs?v=20261023-all-build-2';
+import {nativeChoiceAddress,CONDITIONAL_NATIVE_FIELDS} from './build_choice_catalog.mjs?v=20261023-all-build-2&andrewsRelease=20261024-1';
 import {ownerChoiceRoots,findOwnerChoice} from './owner_choice_roots.mjs?v=20261023-core-1';
-import {arrangeNuclearClauseSlots,arrangeProjectedFormulaChoices,stemCollectorCaption,vncSubjectCaption,uniteCoreStemChoices,uniteNounstemChoices,arrangeProjectedClauseChoices,preserveDisclosureChoice} from './formula_layout.mjs?v=20261023-slots-17';
+import {arrangeNuclearClauseSlots,arrangeProjectedFormulaChoices,stemCollectorCaption,vncSubjectCaption,uniteCoreStemChoices,uniteNounstemChoices,arrangeProjectedClauseChoices,preserveDisclosureChoice} from './formula_layout.mjs?clauseHarmony=20261023-5&v=20261023-slots-17&andrewsRelease=20261024-1&interfaceRelease=1.2.36&adjunctionSession=20261028-2';
 import {validateWorkspaceOrganization,DEFAULT_WORKSPACE_ORGANIZATION,loadWorkspaceOrganization} from './workspace_organization_model.mjs?v=20261013-canvas-workspace-1&choicesLayout=20261014-4&startupDelivery=20261022-1';
 import {createParticleChoices} from './particle_choices.mjs?v=20261021-particle-clear-2';
 
@@ -17,6 +17,21 @@ export function resolveWorkspaceChoiceGroup(model,choice='',explicitClause='',op
 const NOMINAL_NUMBER_ENDING_IDS=new Set([
   'classical-rule-logic-nnc-singular-connector','classical-rule-logic-nnc-plural-connector',
 ]);
+export function hasAvailableNativeFormulaControl(doc,wrapper,organizer){
+  return [...wrapper.querySelectorAll('select,input,button')].some(field=>{
+    if(field.type==='hidden')return false;
+    for(let n=field;n&&n!==organizer;n=n.parentElement){
+      if(n.dataset.buildFormula!==undefined||n.dataset.buildFormulaPart!==undefined)continue;
+      if(n.hidden)return false;
+      // The task gate settles after layout. Its previous CSS state cannot
+      // make an available native choice permanently empty for the new task.
+      if(n.dataset.compositionOperationGated!==undefined
+        &&doc.getElementById('classical-workbench')?.dataset.compositionOperationSelected==='false')continue;
+      if(doc.defaultView.getComputedStyle(n).display==='none')return false;
+    }
+    return true;
+  });
+}
 function nominalNumberEndingContext(doc,section){
   const fields=[...section?.querySelectorAll('select,input') || []].filter(control=>{
     if(control.disabled||control.readOnly||control.type==='hidden')return false;
@@ -78,11 +93,12 @@ export function createWorkspaceOrganization(doc,initialModel=DEFAULT_WORKSPACE_O
           const buttons=field.querySelector('.composition-choice-buttons');if(buttons)buttons.setAttribute('aria-label',label);
         }
       }
-      return {field,group,choice,family:doc.getElementById('classical-rule-logic-controls')?.dataset.classicalRuleLogicSurfaceUnit,
+      return {field,group,choice,clause:Boolean(control?.dataset.classicalClauseRelationDecision),family:doc.getElementById('classical-rule-logic-controls')?.dataset.classicalRuleLogicSurfaceUnit,
         operation:doc.getElementById('classical-capability-operation-plan')?.dataset.classicalCapabilityOperationId||'',hidden:!visibleField(field,ownerChoiceRoots(doc).find(root=>root.contains(field))||host)};
     });
     for(const heading of host.querySelectorAll(':scope > [data-workspace-choice-heading]'))heading.remove();
-    arrangeProjectedFormulaChoices(doc,host,entries);
+    arrangeProjectedFormulaChoices(doc,host,entries,model.groups);
+    organizeWorkspaceDecisionHeadings(doc,entries,model.groups);
   }
 
   function organizeNativeSections(){
@@ -103,6 +119,8 @@ export function createWorkspaceOrganization(doc,initialModel=DEFAULT_WORKSPACE_O
         const summary=row.wrapper.querySelector(':scope > summary');if(!summary)continue;
         const labels={verbstem:'Stem',state:'State and possession',nounstem:'Nounstem',predicate:'Predicate choices',
           subject:family==='vnc'?vncSubjectCaption({
+            isCauser:Boolean(doc.getElementById('classical-rule-logic-causative-result-subject')
+              &&visibleField(doc.getElementById('classical-rule-logic-causative-result-subject'),row.section)),
             isTarget:doc.getElementById('classical-workbench')?.dataset.compositionTargetSubject==='true',
             derivation:findOwnerChoice(doc,'[data-classical-capability-choice-id="requestedDerivation"]')?.value,
             voice:findOwnerChoice(doc,'[data-classical-capability-choice-id="requestedVoice"]')?.value,
@@ -265,14 +283,7 @@ export function createChoicesLayout(doc,initialModel){
       const clause=arrangeNuclearClauseSlots(doc,organizer,family,entries);
       // Ignore presentation wrappers when measuring native availability. A
       // formerly empty slot must reveal itself when its owner offers controls.
-      const available=entry=>[...entry.wrapper.querySelectorAll('select,input,button')].some(field=>{
-        if(field.type==='hidden')return false;
-        for(let n=field;n&&n!==organizer;n=n.parentElement){
-          if(n.dataset.buildFormula!==undefined||n.dataset.buildFormulaPart!==undefined)continue;
-          if(n.hidden||doc.defaultView.getComputedStyle(n).display==='none')return false;
-        }
-        return true;
-      });
+      const available=entry=>hasAvailableNativeFormulaControl(doc,entry.wrapper,organizer);
       for(const part of clause.querySelectorAll('[data-build-formula-part]')){
         const members=entries.filter(entry=>part.contains(entry.wrapper));
         part.hidden=!members.some(available);
@@ -288,9 +299,7 @@ export function createChoicesLayout(doc,initialModel){
       if(!control||!controls.contains(control)||control.type==='hidden')continue;
       const field=control.closest('.classical-rule-control,label');
       if(!field||!field.parentElement)continue;
-      const collector=field.closest('[data-classical-nnc-grammar-section],[data-classical-vnc-authority-disclosure]');
-      const family=controls.dataset.classicalRuleLogicSurfaceUnit;
-      const group=nativeChoiceAddress(id,inventoryGroup,collector?.dataset.classicalNncGrammarSection||collector?.dataset.classicalVncAuthorityDisclosure||'',family);
+      const group=inventoryGroup;
       field.dataset.choicesNativeGroup=group;field.dataset.choicesNativeField=id;
       if(!hosts.has(field.parentElement))hosts.set(field.parentElement,new Map());
       hosts.get(field.parentElement).set(field,group);
@@ -326,12 +335,12 @@ export function createChoicesLayout(doc,initialModel){
         const members=[...host.children].filter(n=>n.dataset.choicesNativeGroup===group);
         const available=members.some(field=>visible(field,controls));
         const context=host.closest('[data-choices-native-bucket]')?.dataset.choicesNativeBucket;
-        heading.hidden=(!context||context===group)&&new Set([...host.children].filter(n=>visible(n,controls)).map(n=>n.dataset.choicesNativeGroup).filter(Boolean)).size<2||!available;
+        heading.hidden=(context===group)&&new Set([...host.children].filter(n=>visible(n,controls)).map(n=>n.dataset.choicesNativeGroup).filter(Boolean)).size<2||!available;
       }else if(!heading.hidden&&projected?.contains(heading))seenGroups.add(group);
     }
   }
   return function refresh(){
-    model=readModel();groups=BUILD_SLOT_ORDER.map((id,order)=>({id,label:BUILD_SLOT_LABELS[id],order}));ranks=new Map(groups.map(g=>[g.id,g.order]));
+    model=readModel();groups=[...model.groups].sort((a,b)=>a.order-b.order);ranks=new Map(groups.map(g=>[g.id,g.order]));
     const controls=doc.getElementById('classical-rule-logic-controls');
     const plan=doc.getElementById('classical-capability-operation-plan');
     if(!controls||!plan)return;
@@ -357,4 +366,20 @@ export function createChoicesLayout(doc,initialModel){
     after(requirements,grid);after(effects,requirements||grid);
     const ids=doc.querySelector('[data-build-inventory-inspector]');after(ids,effects||requirements||grid);
   };
+}
+
+export function organizeWorkspaceDecisionHeadings(doc,entries,groups){
+  const parents=new Set(entries.map(entry=>entry.field.parentElement));
+    for(const parent of parents){
+      const local=[...parent.children].map(field=>entries.find(entry=>entry.field===field)).filter(Boolean);
+      for(const group of [...groups].sort((a,b)=>a.order-b.order)){
+        const members=local.filter(entry=>entry.group===group.id);
+        let heading=parent.querySelector(`:scope > [data-workspace-choice-heading="${group.id}"]`);
+        if(!members.length){heading?.remove();continue;}
+        if(!heading){heading=doc.createElement('h3');heading.className='workspace-choice-heading';heading.dataset.workspaceChoiceHeading=group.id;}
+        if(heading.textContent!==group.label)heading.textContent=group.label;
+        if(members[0].field.previousElementSibling!==heading)members[0].field.before(heading);
+        heading.hidden=!members.some(entry=>!entry.hidden);
+      }
+    }
 }

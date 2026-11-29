@@ -1,3 +1,4 @@
+import {recordPortableSource} from '../../application/classical/portable_build_request.mjs';
 // Canonical Classical Nahuatl similarity/comparison grammar.
 //
 // Production owns semantic routes, typed source units, operation ordering,
@@ -118,6 +119,14 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       "in-ahmo-mach-iuh": "in ahmō mach iuh",
       "in-ahmo-mach-iuhqui": "in ahmō mach iuhqui"
     });
+    // Andrews 53.5.2: the standard's adjunctor is independent of the īc adjunct.
+    const NEGATIVE_STANDARD_WITHOUT_IN = freeze({
+      inahmo: {surface: "ahmō", formula: "ahmō"},
+      "in-ahmo-iuh": {surface: "ahmō iuh", formula: "ahmō + iuh"},
+      "in-ahmo-iuhqui": {surface: "ahmō iuhqui", formula: "ahmō + #0-0(iuh-Ø-qui)0-0#"},
+      "in-ahmo-mach-iuh": {surface: "ahmō mach iuh", formula: "ahmō + mach + iuh"},
+      "in-ahmo-mach-iuhqui": {surface: "ahmō mach iuhqui", formula: "ahmō + mach + #0-0(iuh-Ø-qui)0-0#"}
+    });
     const COMPARATIVE_DEGREE_MARKERS = freeze({
       "oc-achi": "oc achi",
       "oc-cencah": "oc cencah",
@@ -132,6 +141,26 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       cencah: "cencah",
       oc: "oc",
       none: ""
+    });
+    // Andrews 53.5.2a: each listed collocation may be intensified with huel.
+    const NEGATIVE_COMPARATIVE_BASE_DEGREES = freeze({
+      "oc-achi": "oc achi",
+      "oc-cencah": "oc cencah",
+      "oc-cencah-yeh": "oc cencah yeh",
+      "oc-cencah-yehhuatl": "oc cencah yehhuātl",
+      "oc-yeh": "oc yeh",
+      "oc-yeh-cencah": "oc yeh cencah"
+    });
+    const NEGATIVE_COMPARATIVE_DEGREES = freeze({
+      ...NEGATIVE_COMPARATIVE_BASE_DEGREES,
+      ...Object.fromEntries(Object.entries(NEGATIVE_COMPARATIVE_BASE_DEGREES)
+        .map(([id, surface]) => [`huel-${id}`, `huel ${surface}`]))
+    });
+    // The adversative comparative requires cencah in a conjunct (53.5.1).
+    const ADVERSATIVE_COMPARATIVE_DEGREES = freeze({
+      cencah: "cencah",
+      ...Object.fromEntries(Object.entries(NEGATIVE_COMPARATIVE_DEGREES)
+        .filter(([id]) => id.split("-").includes("cencah")))
     });
     const SIMILARITY_DEGREE_MARKERS = freeze({
       achi: "achi",
@@ -258,7 +287,11 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         "oc-yeh-cencah": "oc + yeh + cencah",
         "huel-oc": "huel + oc",
         "huel-oc-achi": "huel + oc + achi",
-        "huel-oc-cencah": "huel + oc + cencah"
+        "huel-oc-cencah": "huel + oc + cencah",
+        "huel-oc-cencah-yeh": "huel + oc + cencah + yeh",
+        "huel-oc-cencah-yehhuatl": "huel + oc + cencah + yehhuātl",
+        "huel-oc-yeh": "huel + oc + yeh",
+        "huel-oc-yeh-cencah": "huel + oc + yeh + cencah"
       },
       adversativeMarker: {
         zan: "zan",
@@ -354,7 +387,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       route("similarity-tloc-relational-nnc", COMPARISON_RELATION.similarity, "compose-relational-nnc-similarity", ["comparand", "standard"], "COMPARAND+DEGREE+POSSESSIVE(tloc)+in+STANDARD", ["degreeMarker", "sentenceType"], ["principal-nnc", "relational", "degree"]),
       route("similarity-same-as-pronominal", COMPARISON_RELATION.similarity, "compose-nonpreposed-same-as", ["comparand", "standard"], "COMPARAND+SAME_AS_MARKER+in+STANDARD", ["sameAsMarker", "sentenceType"], ["principal-clause", "nonpreposed-adjectival", "marker-variant"]),
       route("similarity-incorporated-nehnequi", COMPARISON_RELATION.similarity, "derive-incorporated-complement-resemblance-vnc", ["source"], "mo+INCORPORATED_NOUNSTEM+nehnequi", ["degreeMarker", "sentenceType"], ["compound-verbstem", "incorporation", "reflexive-matrix"]),
-      route("similarity-resemblance-verbstem-nnc", COMPARISON_RELATION.similarity, "compose-resemblance-verbstem-nnc", ["principal", "standard"], "RESEMBLANCE_NNC+in+STANDARD", ["sentenceType"], ["principal-nnc", "resemblance-verbstem"]),
+      route("similarity-resemblance-verbstem-nnc", COMPARISON_RELATION.similarity, "compose-resemblance-verbstem-vnc", ["principal", "standard"], "RESEMBLANCE_VNC+in+STANDARD", ["sentenceType"], ["principal-vnc", "resemblance-verbstem"]),
       route("similarity-ihui-vnc", COMPARISON_RELATION.similarity, "compose-ihui-vnc-similarity", ["principal"], "TOPIC+ihui_VNC", ["sentenceType"], ["ihui", "vnc", "topic"]),
       route("similarity-iuhqui-principal", COMPARISON_RELATION.similarity, "compose-iuhqui-principal-clause", ["adjoined"], "TOPIC+MODIFIER+iuhqui+(in)+ADJOINED+(ic)+DIMENSION", ["iuhquiModifier", "adjunctorIn", "icRelation", "sentenceType"], ["iuhqui", "principal-nnc", "impersonal", "adjoined-clause", "topic", "ic"]),
       route("similarity-iuhqui-larger-concatenate", COMPARISON_RELATION.similarity, "adjoin-iuhqui-to-larger-concatenate", ["similarityClause", "headClause"], "IUHQUI_CONCATENATE+HEAD_CONCATENATE", ["position", "sentenceType"], ["iuhqui", "larger-concatenate", "clause-rank"]),
@@ -364,9 +397,9 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       route("size-quezqui-no-izqui", COMPARISON_RELATION.size, "compose-quezqui-no-izqui-correlative", ["leftClause", "rightClause"], "in+quēzquipa+LEFT+no+izquipa+RIGHT", ["sentenceType"], ["size", "quantity", "correlative"]),
       route("size-more-more-correlative", COMPARISON_RELATION.size, "compose-more-more-correlative", ["leftClause", "rightClause"], "in+īc+cencah+LEFT+oc+cencah+RIGHT", ["sentenceType"], ["proportional", "more-more", "correlative"]),
       route("comparative-adversative", COMPARISON_RELATION.comparativeDegree, "compose-two-affirmative-adversative-comparison", ["baseClause", "superiorClause"], "AFFIRMATIVE+ADVERSATIVE+DEGREE+AFFIRMATIVE", ["adversativeMarker", "degreeMarker", "sentenceType"], ["inequality", "two-conjunct", "adversative", "affirmative"]),
-      route("comparative-negative-adverbial", COMPARISON_RELATION.comparativeDegree, "compose-affirmative-negative-adverbial-comparison", ["principal", "standard"], "TOPIC+DEGREE+PRINCIPAL+NEGATIVE_INTRODUCER+STANDARD", ["degreeMarker", "negativeIntroducer", "sentenceType"], ["inequality", "affirmative-negative", "adverbial-collocation"]),
-      route("comparative-tachcauh-hualcah", COMPARISON_RELATION.comparativeDegree, "compose-principal-nnc-ic-comparison", ["point", "standard"], "TOPIC+COPULA+DEGREE+PRINCIPAL_NNC+(in)+īc+POINT+NEGATIVE_INTRODUCER+STANDARD", ["principalNnc", "degreeMarker", "negativeIntroducer", "copula", "adjunctorIn", "sentenceType"], ["inequality", "principal-nnc", "ic-adjunct", "topic"]),
-      route("comparative-panahuia-unspecified", COMPARISON_RELATION.comparativeDegree, "compose-unspecified-object-panahuia-comparison", ["principal", "point"], "TOPIC+DEGREE+PANAHUIA_UNSPECIFIED+(in)+īc+POINT+NEGATIVE_STANDARD", ["degreeMarker", "negativeIntroducer", "adjunctorIn", "sentenceType"], ["inequality", "applicative", "unspecified-object", "ic-adjunct"]),
+      route("comparative-negative-adverbial", COMPARISON_RELATION.comparativeDegree, "compose-affirmative-negative-adverbial-comparison", ["principal", "standard"], "TOPIC+DEGREE+PRINCIPAL+NEGATIVE_INTRODUCER+STANDARD", ["degreeMarker", "negativeIntroducer", "negativeStandardIn", "sentenceType"], ["inequality", "affirmative-negative", "adverbial-collocation"]),
+      route("comparative-tachcauh-hualcah", COMPARISON_RELATION.comparativeDegree, "compose-principal-nnc-ic-comparison", ["point", "standard"], "TOPIC+COPULA+DEGREE+PRINCIPAL_NNC+(in)+īc+POINT+NEGATIVE_INTRODUCER+STANDARD", ["principalNnc", "degreeMarker", "negativeIntroducer", "negativeStandardIn", "copula", "adjunctorIn", "sentenceType"], ["inequality", "principal-nnc", "ic-adjunct", "topic"]),
+      route("comparative-panahuia-unspecified", COMPARISON_RELATION.comparativeDegree, "compose-unspecified-object-panahuia-comparison", ["principal", "point"], "TOPIC+DEGREE+PANAHUIA_UNSPECIFIED+(in)+īc+POINT+NEGATIVE_STANDARD", ["degreeMarker", "negativeIntroducer", "negativeStandardIn", "adjunctorIn", "sentenceType"], ["inequality", "applicative", "unspecified-object", "ic-adjunct"]),
       route("comparative-panahuia-specified", COMPARISON_RELATION.comparativeDegree, "compose-specified-object-panahuia-comparison", ["principal", "point"], "COMPARAND+DEGREE+PANAHUIA_SPECIFIED+STANDARD+(in)+īc+POINT", ["degreeMarker", "adjunctorIn", "sentenceType"], ["inequality", "applicative", "specified-object", "ic-adjunct"]),
       route("question-how-much-more", COMPARISON_RELATION.comparisonQuestion, "insert-quen-before-comparative-collocation", ["baseClause", "degreeClause"], "BASE+quēn+COMPARATIVE_COLLOCATION+DEGREE_CLAUSE", ["questionCollocation", "sentenceType"], ["question", "how-much-more", "comparative-collocation"]),
       route("superlative-adverbial", COMPARISON_RELATION.superlativeDegree, "compose-superlative-adverbial", ["topic", "predicate"], "TOPIC+(ca)+SUPERLATIVE_ADVERBIAL+PREDICATE", ["superlativeAdverbial", "copula", "sentenceType"], ["superlative", "negative-contrast-deletion", "adverbial"]),
@@ -395,7 +428,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         comparand: ANY_CLAUSE_SOURCE_KINDS
       },
       "similarity-resemblance-verbstem-nnc": {
-        principal: ["nnc"],
+        principal: ["vnc"],
         standard: ["nnc"]
       },
       "similarity-ihui-vnc": {
@@ -409,7 +442,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       },
       "similarity-iuhqui-larger-concatenate": {
         similarityClause: ["composition"],
-        headClause: ["composition"]
+        headClause: ANY_CLAUSE_SOURCE_KINDS
       },
       "equality-iuhqui": {
         comparand: ANY_CLAUSE_SOURCE_KINDS,
@@ -529,6 +562,13 @@ export function createComparisonApi(targetObject = globalThis, installationConte
     }
     function getClassicalComparisonRouteInventory() {
       return clone(COMPARISON_ROUTE_INVENTORY);
+    }
+    function getClassicalComparisonDegreeChoiceInventory(routeId = "") {
+      const inventory = routeId === "comparative-adversative"
+        ? ADVERSATIVE_COMPARATIVE_DEGREES
+        : routeId === "comparative-negative-adverbial"
+          ? NEGATIVE_COMPARATIVE_DEGREES : null;
+      return inventory ? Object.keys(inventory) : null;
     }
     function getClassicalComparisonLcmInventory() {
       return {
@@ -938,7 +978,10 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       const nncSlotFrame = getComparisonNncSlotFrame(canonicalResult);
       const vncSlotFrame = getComparisonVncSlotFrame(canonicalResult);
       const compositionResultAuthorized = Boolean(
-        targetObject.isClassicalNahuatlSupplementationFrame?.(canonicalResult) === true
+        targetObject.isAdverbialAdjunctionResult?.(canonicalResult) === true
+        || (isClassicalComparisonResultFrame(canonicalResult)
+          && canonicalResult.routeId === "similarity-iuhqui-principal")
+        || targetObject.isClassicalNahuatlSupplementationFrame?.(canonicalResult) === true
         || (
           typeof targetObject
             .isClassicalNahuatlClauseComplementationResultFrame === "function"
@@ -1047,6 +1090,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         sourceTypedSlots.set(frame, baseUnitKind === "nnc" ? nncSlotFrame : vncSlotFrame);
       }
       sourceCanonicalResults.set(frame, canonicalResult);
+      recordPortableSource(frame, "clause:comparison-source", [sourceRequest]);
       return frame;
     }
     // Read only the opaque parent retained by this exact owner-issued wrapper.
@@ -1088,6 +1132,65 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         return { ok: false, id: value, surface: "", diagnostic: `comparison-${field}-choice-not-recognized` };
       }
       return { ok: true, id: value, surface: inventory[value], diagnostic: "" };
+    }
+    // Read-only grammar description. It cannot authenticate a Source or authorize Make.
+    function getComparisonDegreeDomain(routeId) {
+      return ["similarity-tloc-relational-nnc", "similarity-incorporated-nehnequi"].includes(routeId)
+        ? SIMILARITY_DEGREE_MARKERS : routeId === "size-ixquich" ? SIZE_DEGREE_MARKERS
+        : routeId === "comparative-tachcauh-hualcah" ? TACHCAUH_DEGREE_MARKERS
+        : routeId.startsWith("comparative-panahuia") ? PANAHUIA_DEGREE_MARKERS
+        : routeId === "comparative-adversative" ? ADVERSATIVE_COMPARATIVE_DEGREES
+        : routeId === "comparative-negative-adverbial" ? NEGATIVE_COMPARATIVE_DEGREES : COMPARATIVE_DEGREE_MARKERS;
+    }
+    function getClassicalComparisonChoiceContract(routeId, choices = {}, source = null, presentSlots = null) {
+      const spec = ROUTES_BY_ID.get(routeId);
+      if (!spec) return null;
+      const ic = spec.choiceFields.includes("icRelation") && (choices.icRelation === true || choices.icRelation === "yes");
+      const requiredSlots = [...spec.requiredSlots, ...(ic ? ["dimension"] : [])];
+      const domains = {icRelation: ["yes", "no"], adjunctorIn: ["yes", "no"],
+        negativeStandardIn: ["yes", "no"], copula: ["yes", "no"],
+        iuhquiModifier: Object.keys(IUHQUI_MODIFIERS), sentenceType: SENTENCE_TYPES,
+        degreeMarker: Object.keys(getComparisonDegreeDomain(routeId)), sameAsMarker: Object.keys(SAME_AS_MARKERS),
+        negativeIntroducer: Object.keys(NEGATIVE_STANDARD_INTRODUCERS), adversativeMarker: Object.keys(ADVERSATIVE_MARKERS),
+        questionCollocation: Object.keys(QUESTION_COLLOCATIONS), superlativeAdverbial: Object.keys(SUPERLATIVE_ADVERBIALS),
+        incorporatedSuperlative: Object.keys(SUPERLATIVE_INCORPORATED), superlativePrincipal: Object.keys(SUPERLATIVE_PRINCIPALS),
+        principalNnc: Object.keys(PRINCIPAL_COMPARISON_NNCS), continuationFamily: Object.keys(REDUPLICATIVE_CONTINUATIONS),
+        position: ["preposed", "postposed"]};
+      const sourceReference = routeId.startsWith("superlative-") ? "Andrews-53.7"
+        : routeId.startsWith("question-") ? "Andrews-53.6" : routeId.startsWith("comparative-") ? "Andrews-53.5"
+        : routeId.startsWith("size-") ? "Andrews-53.4" : routeId.startsWith("equality-") ? "Andrews-53.3"
+        : "Andrews-53.1";
+      const diagnostics = [], facts = [], fields = [...spec.choiceFields];
+      const continuation = key(choices.continuationFamily || "bare");
+      let sourceChoices = null;
+      if (routeId === "similarity-reduplicative-prefix") {
+        sourceChoices = continuation === "ti-agentive" ? getClassicalComparisonTiAgentiveChoiceInventory(source)
+          : continuation === "oyotl-nehnemi" ? getClassicalComparisonNehnemiChoiceInventory(source)
+          : continuation === "cihuatl-tlahtoa" ? getClassicalComparisonTlahtoaChoiceInventory(source)
+          : ["bare", "absolutive-tl", "absolutive-tli", "absolutive-li"].includes(continuation)
+            ? getClassicalComparisonCitationChoiceInventory(source) : null;
+        if (sourceChoices && sourceChoices.authorizationStatus !== "authorized") diagnostics.push(sourceChoices.blockReason);
+        domains.reduplicationShape = sourceChoices?.reduplicationShapes || [];
+        domains.tiClass = sourceChoices?.classChoices || [];
+      }
+      const decisions = fields.flatMap(field => {
+        if (field === "tiClass" && continuation !== "ti-agentive") return [];
+        if (field === "reduplicationShape" && !sourceChoices) return [];
+        const values = domains[field] || [];
+        const fixed = (field === "tiClass" || (field === "reduplicationShape" && ["bare", "absolutive-tl", "absolutive-tli", "absolutive-li"].includes(continuation))) && values.length === 1;
+        if (fixed) { facts.push(freeze({key:field,value:values[0],responsibility:"owner"})); return []; }
+        return [{key:field,id:field.replace(/[A-Z]/gu, letter => `-${letter.toLowerCase()}`),
+          values:freeze(values),responsibility:"user",regularity:"unclassified",productivity:"unclassified",
+          linguisticJudgment:"licensed",implementationSupport:values.length ? "implemented" : "source-required",
+          evidence:field === "sentenceType" ? "existing-sentence-realization-owner" : sourceReference,
+          applicability:routeId === "comparative-panahuia-unspecified" && presentSlots && !presentSlots.includes("standard")
+            && ["negativeIntroducer", "negativeStandardIn"].includes(field) ? "inactive" : "relevant",
+          determinesCaptureRoles:field === "icRelation"}];
+      });
+      return freeze({routeId,sourceReference,requiredSlots:freeze(requiredSlots),decisions:freeze(decisions),facts:freeze(facts),diagnostics:freeze(diagnostics),
+        inputs:freeze(Object.keys(ROUTE_SLOT_SOURCE_KINDS[routeId]).map(slot => ({slot,
+          requirement:requiredSlots.includes(slot) ? "required" : "optional",
+          contribution:slot === "dimension" && spec.choiceFields.includes("icRelation") && !ic ? "retained-not-included" : "included"})))});
     }
     function normalizeBooleanChoice(request, field, fallback = false) {
       const value = request?.choices?.[field] ?? request?.[field];
@@ -1198,17 +1301,19 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         choices[field] = choice;
       };
       if (routeSpec.choiceFields.includes("sameAsMarker")) addChoice("sameAsMarker", SAME_AS_MARKERS, "zan-no-yehhuatl");
-      if (routeSpec.choiceFields.includes("negativeIntroducer")) addChoice("negativeIntroducer", NEGATIVE_STANDARD_INTRODUCERS, "in-ahmo-iuhqui");
+      const requestedStandardIn = operationRequest.choices?.negativeStandardIn ?? operationRequest.negativeStandardIn;
+      if (requestedStandardIn !== undefined && (
+        !routeSpec.choiceFields.includes("negativeStandardIn") || typeof requestedStandardIn !== "boolean"
+      )) diagnostics.push("comparison-negative-standard-in-not-licensed");
+      if (routeSpec.choiceFields.includes("negativeIntroducer")) {
+        choices.negativeStandardIn = normalizeBooleanChoice(operationRequest, "negativeStandardIn", true);
+        addChoice("negativeIntroducer", choices.negativeStandardIn
+          ? NEGATIVE_STANDARD_INTRODUCERS
+          : Object.fromEntries(Object.entries(NEGATIVE_STANDARD_WITHOUT_IN).map(([id, entry]) => [id, entry.surface])),
+        "in-ahmo-iuhqui");
+      }
       if (routeSpec.choiceFields.includes("degreeMarker")) {
-        const degreeInventory = ["similarity-tloc-relational-nnc", "similarity-incorporated-nehnequi"].includes(routeId)
-          ? SIMILARITY_DEGREE_MARKERS
-          : routeId === "size-ixquich"
-            ? SIZE_DEGREE_MARKERS
-            : routeId === "comparative-tachcauh-hualcah"
-              ? TACHCAUH_DEGREE_MARKERS
-              : routeId.startsWith("comparative-panahuia")
-                ? PANAHUIA_DEGREE_MARKERS
-                : COMPARATIVE_DEGREE_MARKERS;
+        const degreeInventory = getComparisonDegreeDomain(routeId);
         addChoice("degreeMarker", degreeInventory, degreeInventory.none !== undefined ? "none" : Object.keys(degreeInventory)[0]);
       }
       if (routeSpec.choiceFields.includes("adversativeMarker")) addChoice("adversativeMarker", ADVERSATIVE_MARKERS, "yeceh");
@@ -1221,6 +1326,11 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       if (routeSpec.choiceFields.includes("continuationFamily")) addChoice("continuationFamily", REDUPLICATIVE_CONTINUATIONS, "bare");
       if (routeSpec.choiceFields.includes("adjunctorIn")) choices.adjunctorIn = normalizeBooleanChoice(operationRequest, "adjunctorIn", true);
       if (routeSpec.choiceFields.includes("icRelation")) choices.icRelation = normalizeBooleanChoice(operationRequest, "icRelation", Boolean(slots.dimension));
+      if (getClassicalComparisonChoiceContract(routeId, choices)?.requiredSlots.includes("dimension")
+        && (!isClassicalComparisonSourceUnit(slots.dimension)
+          || slots.dimension.authorizationStatus !== "authorized")) {
+        diagnostics.push("comparison-dimension-typed-source-required");
+      }
       if (routeSpec.choiceFields.includes("copula")) choices.copula = normalizeBooleanChoice(operationRequest, "copula", false);
       if (routeSpec.choiceFields.includes("position")) {
         const position = key(
@@ -1234,6 +1344,14 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       if (routeId === "similarity-downgraded-possessive-tla"
         && (!text(slots.source?.stem) || !text(slots.source?.absolutiveSuffix))) {
         diagnostics.push("comparison-possessive-nounstem-and-absolutive-required");
+      }
+      if (routeId === "similarity-iuhqui-larger-concatenate") {
+        const child = getClassicalComparisonCanonicalSourceResult(slots.similarityClause);
+        if (!isClassicalComparisonResultFrame(child)
+          || child.authorizationStatus !== "authorized"
+          || child.routeId !== "similarity-iuhqui-principal") {
+          diagnostics.push("comparison-authentic-iuhqui-concatenate-required");
+        }
       }
       if (routeId === "similarity-reduplicative-prefix" && !text(slots.source?.stem)) {
         diagnostics.push("comparison-reduplicative-source-stem-required");
@@ -1265,7 +1383,9 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         }
       }
       if (!diagnostics.length && citationSourceUseFrame) {
-        addChoice("reduplicationShape", TI_REDUPLICATION_SHAPES, "");
+        // §53.1.1 ca-cal is similarity; §14.3 cā-cal/cah-cal are
+        // distinct nominal affinity/distribution operations.
+        addChoice("reduplicationShape", {"short-cv": "short-cv"}, "short-cv");
         if (!diagnostics.length) {
           citationNounFrame = getCitationNounFrame(slots.source, citationSourceUseFrame,
             absolutiveContinuationFrame, choices.reduplicationShape.id);
@@ -1312,12 +1432,19 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       }
       if (
         routeId === "similarity-resemblance-verbstem-nnc"
-        && slots.principal?.lexicalFormation
-          !== "verbstem-resemblance-predicate-nnc"
+        && (!['nenehuilia', 'nehuihuilia'].includes(slots.principal?.lexeme)
+          || slots.principal?.objectSpecificity !== "specified")
       ) {
         diagnostics.push(
-          "comparison-resemblance-verbstem-nnc-source-required"
+          "comparison-objective-resemblance-verbstem-source-required"
         );
+      }
+      if (routeId === "similarity-resemblance-verbstem-nnc") {
+        const principal = getClassicalComparisonCanonicalSourceResult(slots.principal);
+        const objects = (principal?.resultFrame || principal)?.participantProjection?.targetObjects || [];
+        if (objects.length !== 1 || objects[0].category !== slots.standard?.person) {
+          diagnostics.push("comparison-resemblance-standard-object-agreement-required");
+        }
       }
       if (
         routeId === "similarity-ihui-vnc"
@@ -1511,7 +1638,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
           reduplicationShapes: [] });
       }
       return freeze({ authorizationStatus: "authorized", blockReason: "", sourceUseFrame,
-        reduplicationShapes: Object.keys(TI_REDUPLICATION_SHAPES),
+        reduplicationShapes: ["short-cv"],
         formulaStringAuthority: false, surfaceStringAuthority: false });
     }
     function getClassicalComparisonTiAgentiveChoiceInventory(source) {
@@ -1685,7 +1812,8 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         embedReduplication: "similarity", similarityReduplicationShape: reduplicationShape,
         subject: "3sg", mood: "indicative", tense: "present", voice: "active",
       });
-      if (!targetObject.isClassicalNahuatlNominalConstructionResult(nominalConstruction)) {
+      if (!targetObject.isClassicalNahuatlNominalConstructionResult(nominalConstruction)
+        || nominalConstruction.authorizationStatus !== "authorized") {
         return blocked(`comparison-${matrixId}-incorporation:${nominalConstruction?.blockReason || "canonical-nominal-construction-required"}`);
       }
       const compoundStem = text(nominalConstruction.operationFrame?.compoundStem);
@@ -1964,8 +2092,13 @@ export function createComparisonApi(targetObject = globalThis, installationConte
     }
     function choiceFormula(operationFrame, field) {
       const choiceId = key(operationFrame.choices?.[field]?.id);
+      if (field === "negativeIntroducer" && operationFrame.choices?.negativeStandardIn === false) {
+        return text(NEGATIVE_STANDARD_WITHOUT_IN[choiceId]?.formula);
+      }
       return text(COMPARISON_CHOICE_FORMULAS[field]?.[choiceId]);
     }
+    const IUHQUI_PRINCIPAL_FORMULA = "#0-0(iuh-Ø-qui)0-0#";
+
     function slotFormula(operationFrame, slotId) {
       return text(operationFrame.sourceSlots?.[slotId]?.formula);
     }
@@ -2120,11 +2253,11 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         formula = joinComparisonFormula(
           slotFormula(operationFrame, "topic"),
           choiceFormula(operationFrame, "iuhquiModifier"),
-          "#0-0(iuh-Ø-qui)0-0#",
+          IUHQUI_PRINCIPAL_FORMULA,
           choices.adjunctorIn ? "in" : "",
           slotFormula(operationFrame, "adjoined"),
           choices.icRelation ? "īc" : "",
-          slotFormula(operationFrame, "dimension")
+          choices.icRelation ? slotFormula(operationFrame, "dimension") : ""
         );
       } else if (routeId === "similarity-iuhqui-larger-concatenate") {
         const similarity = slotFormula(operationFrame, "similarityClause");
@@ -2144,7 +2277,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
           "in",
           slotFormula(operationFrame, "standard"),
           choices.icRelation ? "īc" : "",
-          slotFormula(operationFrame, "dimension")
+          choices.icRelation ? slotFormula(operationFrame, "dimension") : ""
         );
       } else if (routeId === "size-ixquich") {
         formula = joinComparisonFormula(
@@ -2300,15 +2433,15 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         formulaSlots = ["mo", slotStem(operationFrame, "source"), "nehnequi"];
       } else if (routeId === "similarity-resemblance-verbstem-nnc") {
         surface = join(slotSurface(operationFrame, "principal"), "in", slotSurface(operationFrame, "standard"));
-        formulaSlots = ["RESEMBLANCE_NNC", "in", "STANDARD"];
+        formulaSlots = ["RESEMBLANCE_VNC", "in", "STANDARD"];
       } else if (routeId === "similarity-ihui-vnc") {
         surface = comma(slotSurface(operationFrame, "topic"), slotSurface(operationFrame, "principal"));
         formulaSlots = ["TOPIC", "ihui_VNC"];
       } else if (routeId === "similarity-iuhqui-principal") {
         const adjoined = join(choices.adjunctorIn ? "in" : "", slotSurface(operationFrame, "adjoined"));
-        const dimension = join(choices.icRelation ? "īc" : "", slotSurface(operationFrame, "dimension"));
+        const dimension = choices.icRelation ? join("īc", slotSurface(operationFrame, "dimension")) : "";
         surface = join(slotSurface(operationFrame, "topic"), choiceSurface(operationFrame, "iuhquiModifier"), "iuhqui", adjoined, dimension);
-        formulaSlots = ["TOPIC", "MODIFIER", "iuhqui", choices.adjunctorIn ? "in" : "", "ADJOINED", choices.icRelation ? "īc" : "", slots.dimension ? "DIMENSION" : ""].filter(Boolean);
+        formulaSlots = ["TOPIC", "MODIFIER", "iuhqui", choices.adjunctorIn ? "in" : "", "ADJOINED", choices.icRelation ? "īc" : "", choices.icRelation && slots.dimension ? "DIMENSION" : ""].filter(Boolean);
       } else if (routeId === "similarity-iuhqui-larger-concatenate") {
         const similarity = embeddedSlotSurface(
           operationFrame,
@@ -2326,9 +2459,9 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         formulaSlots = choices.position === "postposed" ? ["HEAD", "IUHQUI_CONCATENATE"] : ["IUHQUI_CONCATENATE", "HEAD"];
       } else if (routeId === "equality-iuhqui" || routeId === "equality-ihuan") {
         const marker = routeId === "equality-iuhqui" ? "iuhqui" : "īhuān";
-        const dimension = join(choices.icRelation ? "īc" : "", slotSurface(operationFrame, "dimension"));
+        const dimension = choices.icRelation ? join("īc", slotSurface(operationFrame, "dimension")) : "";
         surface = comma(slotSurface(operationFrame, "comparand"), join(marker, "in", slotSurface(operationFrame, "standard"), dimension));
-        formulaSlots = ["COMPARAND", marker, "in", "STANDARD", choices.icRelation ? "īc" : "", slots.dimension ? "DIMENSION" : ""].filter(Boolean);
+        formulaSlots = ["COMPARAND", marker, "in", "STANDARD", choices.icRelation ? "īc" : "", choices.icRelation && slots.dimension ? "DIMENSION" : ""].filter(Boolean);
       } else if (routeId === "size-ixquich") {
         surface = join(slotSurface(operationFrame, "comparand"), choiceSurface(operationFrame, "degreeMarker"), "ixquich", choices.adjunctorIn ? "in" : "", slotSurface(operationFrame, "standard"));
         formulaSlots = ["COMPARAND", "DEGREE", "ixquich", choices.adjunctorIn ? "in" : "", "STANDARD"].filter(Boolean);
@@ -2375,6 +2508,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         formulaSlots = ["TOPIC", "SUPERLATIVE_PRINCIPAL", choices.adjunctorIn ? "in" : "", "īc", "PREDICATE"].filter(Boolean);
       }
       return {
+        embeddedSurface: surface,
         surface: terminal(surface, statementType),
         formulaSlots
       };
@@ -2560,6 +2694,8 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         surface: realization.surface,
         surfaceForms: [realization.surface],
         selectedResult: realization.surface,
+        ...(operationFrame.routeId === "similarity-iuhqui-principal"
+          ? {embeddedSurface: realization.embeddedSurface} : {}),
         formula: formulaRealization,
         formulaRealization,
         formulaRecord,
@@ -2621,6 +2757,40 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       issuedResultFrames.add(output);
       return output;
     }
+    function getClassicalFiniteIuhquiComparisonProjection(result = null) {
+      if (!isClassicalComparisonResultFrame(result) || result.authorizationStatus !== "authorized"
+        || result.routeId !== "similarity-iuhqui-principal") return null;
+      const operation = result.operationFrame;
+      const measure = sourceCanonicalResults.get(operation.sourceSlots.adjoined);
+      if (Object.keys(operation.sourceSlots).length !== 1
+        || operation.choices.icRelation
+        || targetObject.isClassicalNahuatlVncApplicationFrame?.(measure) !== true) return null;
+      const marked = operation.choices.adjunctorIn === true;
+      const rows = [
+        {expression: IUHQUI_PRINCIPAL_FORMULA, role: "Similarity principal"},
+        ...(marked ? [{expression: "in", role: "Adjunctor"}] : []),
+        {expression: slotFormula(operation, "adjoined"), role: "Finite measure"},
+      ];
+      if (rows.some(row => !row.expression)
+        || joinComparisonFormula(...rows.map(row => row.expression)) !== result.formulaRealization) return null;
+      return freeze({authorizationStatus: "authorized", projectionAuthority: "issued-finite-similarity",
+        measure, marked, rows, linearFormula: result.formulaRealization});
+    }
+
+    function getClassicalComparisonCitationMatrix(result = null) {
+      const citation = result?.citationNounFrame;
+      const base = citation?.canonicalNncResult;
+      if (!isClassicalComparisonResultFrame(result) || result.authorizationStatus !== "authorized"
+        || result.routeId !== "similarity-reduplicative-prefix"
+        || result.operationFrame?.citationNounFrame !== citation
+        || citation?.authorizationStatus !== "authorized" || !citation.numberFrame?.num1
+        || targetObject.isClassicalNahuatlOrdinaryNncResult?.(base) !== true
+        || base.sourceFrame?.restrictedUseOnly === true) return null;
+      return Object.freeze({kind: "comparison-citation-noun", stem: citation.predicateStem,
+        nounClass: base.sourceFrame.nounClass, sourceClass: base.sourceFrame.sourceClass,
+        sourceClassFrame: base.sourceFrame, resultFrame: result});
+    }
+
     function isClassicalComparisonResultFrame(frame = null) {
       return Boolean(
         frame
@@ -2720,6 +2890,8 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       getComparisonAntiConflationRules,
       getComparisonStructuralQuestions,
       getClassicalComparisonRouteInventory,
+      getClassicalComparisonChoiceContract,
+      getClassicalComparisonDegreeChoiceInventory,
       getClassicalComparisonTiAgentiveChoiceInventory,
       getClassicalComparisonNehnemiChoiceInventory,
       getClassicalComparisonTlahtoaChoiceInventory,
@@ -2735,6 +2907,8 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       isClassicalComparisonAst,
       realizeClassicalComparison,
       isClassicalComparisonResultFrame,
+      getClassicalFiniteIuhquiComparisonProjection,
+      getClassicalComparisonCitationMatrix,
       evaluateClassicalNahuatlComparison,
       evaluateClassicalNahuatlComparisonBatch,
       buildComparisonBoundaryMetadata,

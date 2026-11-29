@@ -470,3 +470,13 @@ body.is-language-classical #classical-workbench[data-workspace-organization="can
     grid-row: 2;
   }
 }
+
+body.is-language-classical #classical-workbench[data-workspace-organization="canvas"] #classical-authority-panel #classical-capability-operation-plan > .composition-route-status[data-workbench-feedback="no-result"] {
+  position: static;
+  grid-column: 1 / -1;
+  max-width: none;
+  padding: 8px 12px !important;
+  border: 1px solid var(--workbench-pending);
+  background: var(--workbench-pending-soft);
+  color: var(--workbench-pending);
+}

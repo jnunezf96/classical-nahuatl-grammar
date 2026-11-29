@@ -1,10 +1,28 @@
+import { getTemporalConjunctionWriting } from "./conjunction_boundary.mjs";
+import { getFuturePerfectBoundary } from "./future_perfect_boundary.mjs";
+import { getKnownShoutingBoundary } from "./known_shouting_boundary.mjs";
+import { getMexihcoContentBoundary } from "./mexihco_content_boundary.mjs";
+import { licensesNomatiTerminalPeriod } from "./nomati_punctuation.mjs";
 // Canonical modern ESM module.
+
+const CONCESSION_MARKERS = Object.freeze({
+  "in-tla-nel": Object.freeze(["in-tla-nel"]), "in-ma-nel": Object.freeze(["in-ma-nel", "ma-nel"]),
+  "ma-zo": Object.freeze(["ma-zo"]), "ma-zo-tel": Object.freeze(["ma-zo-tel"]),
+  "at-least": Object.freeze(["ma-nel-zan", "ma-zan-nel", "ma-nel-za", "ma-za-nel", "ma-tel-za", "ma-tel-za-yeh"]),
+});
+export function getAdverbialAdjunctionMarkerProfiles(relation, profile = "") {
+  if (relation === "concession") return Object.freeze(profile ? [...(CONCESSION_MARKERS[profile] || [])] : [...new Set(Object.values(CONCESSION_MARKERS).flat())]);
+  if (relation === "purpose" && ["ma-optative", "ma-admonitive-lest"].includes(profile)) return Object.freeze(["ma", "in-ma"]);
+  return Object.freeze(({place: ["in"], time: ["in"], manner: ["in"], condition: ["tla", "in-tla"],
+    purpose: ["unmarked", "in", "ma", "in-ma"], reason: ["ca"], consequence: ["in"], proviso: ["ahzo"]})[relation] || []);
+}
 
 export function createAdverbialAdjunctionGlobals(targetObject = globalThis, installationContext = null) {
     const grammarFrameOwnerCapability = installationContext?.grammarFrameOwnerCapability || null;
     const ADVERBIAL_ADJUNCTION_BOUNDARY_VERSION = 2;
     const issuedAdverbialAdjunctionResults = new WeakSet();
     const issuedAdverbialAdjunctionSelectionContracts = new WeakSet();
+    const adjunctionAvailabilityInputs = new WeakMap();
     const issuedRelationalNumeralCoCContracts = new WeakSet();
     const ADVERBIAL_ADJUNCTION_APPLICATION_SOURCE_UNIT_BY_OPERATION =
       Object.freeze({
@@ -81,6 +99,12 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       inTlaNel: "in-tla-nel",
       inMaNel: "in-ma-nel",
       maNel: "ma-nel",
+      maNelZan: "ma-nel-zan",
+      maZanNel: "ma-zan-nel",
+      maNelZa: "ma-nel-za",
+      maZaNel: "ma-za-nel",
+      maTelZa: "ma-tel-za",
+      maTelZaYeh: "ma-tel-za-yeh",
       maZo: "ma-zo",
       maZoTel: "ma-zo-tel",
       ca: "ca",
@@ -461,6 +485,11 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           result.operationFrame?.contextFrame) === true) {
         return String(result.operationFrame.contextFrame.phraseSurface || "").trim();
       }
+      // A genuine complementary whole owns separate sentence and embedded
+      // realizations. Its terminal punctuation belongs only to the outer clause.
+      if (targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(result) === true) {
+        return String(result.embeddedSurface || "").trim();
+      }
       const sentence = result?.sentenceFrame;
       if (sentence?.polarity === "negative"
         && targetObject.isClassicalNahuatlIssuedNncSentenceSurfaceFrame?.(sentence) === true) {
@@ -580,8 +609,12 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
             result,
             ["sentenceType"]
           ) || ""),
-          sentencePunctuation: String(result.sentenceSurfaceDisplay || result.sentenceSurface
-            || result.sentenceFrame?.sentenceSurface || "").match(/[.?!]$/u)?.[0] || "",
+          sentencePunctuation: String(
+            targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(result) === true
+              ? result.surfaceRealization
+              : result.sentenceSurfaceDisplay || result.sentenceSurface
+                || result.sentenceFrame?.sentenceSurface || ""
+          ).match(/[.?!]$/u)?.[0] || "",
           adverbialCenter: operationId === "nnc:adverbial"
             && (lexicalEntryId === "44.3-iuh" || surface.toLowerCase() === "iuh")
             ? "iuh"
@@ -643,6 +676,26 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         children: Object.freeze(children)});
     }
     function getCanonicalAdverbialAdjunctionSourceUnit(input = null, role = "unknown") {
+      // Andrews 53.1.7: the actual iuhqui concatenate may modify a further
+      // clause. Keep its issued whole and owner-written embedded form intact.
+      if (targetObject.isClassicalComparisonResultFrame?.(input) === true
+        && input.authorizationStatus === "authorized"
+        && input.routeId === "similarity-iuhqui-principal") {
+        const surface = input.embeddedSurface;
+        return Object.freeze({
+          kind: "canonical-adverbial-adjunction-source-unit", role,
+          ok: Boolean(surface && input.formulaRealization),
+          sourceKind: "composition-ast", unitType: "clause", surface,
+          surfaceForms: Object.freeze(surface ? [surface] : []),
+          formulaRealizationRecordId: input.formulaRealizationRecord.id,
+          formulaRecordId: input.formulaRecord.id, astKind: input.astFrame.kind,
+          features: Object.freeze({unitKind: "clause", mood: "", tense: "",
+            antecessive: false, futureEmbed: false, sentenceType: "comparison",
+            sentencePunctuation: String(input.surface).match(/[.?!]$/u)?.[0] || "",
+            adverbialCenter: "", negativizedParticle: ""}),
+          grammarFrame: null, issuedResult: input,
+        });
+      }
       const attestedCell=targetObject.getClassicalNahuatlAttestedNncCellExternalProjection?.(input);
       const attestedPlace=targetObject.getClassicalNahuatlAttestedPlaceExternalProjection?.(input);
       const attestedCollocation=targetObject.isClassicalNahuatlAttestedPrincipalCollocationResult?.(input)===true;
@@ -682,6 +735,11 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         return Object.freeze({
           ...principal,
           features: Object.freeze({...principal.features,
+            // Andrews 50.7.2.b: the exact issued clause retains its conditional
+            // cue when a manner adjunct supplies it; caller flags are not evidence.
+            conditionalCue: principal.features?.conditionalCue === true
+              || (input.ruleProfile?.relation === "manner"
+                && input.sourceContract.adjoined?.features?.conditionalCue === true),
             sentencePunctuation: input.sentencePunctuation || principal.features.sentencePunctuation,
             ...(exactIuh ? {adverbialCenter: "iuh", canonicalAdverbialResultFrame: exactIuh} : {})}),
           role,
@@ -724,7 +782,8 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           surface, surfaceForms: Object.freeze([surface]),
           formulaRealizationRecordId: input.sentenceFormulaDisplay,
           formulaRecordId: input.consumedNuclearFormula, astKind: "",
-          features: Object.freeze({ unitKind: input.nuclearClauseKind, mood: "", tense: input.tense || "", antecessive: false, futureEmbed: false, sentenceType: "particle-sentence", sentencePunctuation: String(input.sentenceSurfaceDisplay || "").trim().match(/[.?!]$/u)?.[0] || "", adverbialCenter: "", negativizedParticle }),
+          features: Object.freeze({ ...innerClauseSource.features, unitKind: input.nuclearClauseKind, sentenceType: "particle-sentence", conditionalCue: actualParticleSource.ok && actualParticleSource.features?.conditionalCue === true
+            || innerClauseSource.ok && innerClauseSource.features?.conditionalCue === true, sentencePunctuation: String(input.sentenceSurfaceDisplay || "").trim().match(/[.?!]$/u)?.[0] || "", adverbialCenter: "", negativizedParticle }),
           grammarFrame: null, issuedResult: input,
         });
       }
@@ -793,6 +852,10 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         && targetObject.isClassicalNahuatlSupplementationFrame(input) === true
         && input.authorizationStatus === "authorized"
       );
+      if (issuedSupplementation
+        && ["exclamatory-utterance", "such-that-adjunction"].includes(input.operationKind)) {
+        return getCanonicalAdverbialAdjunctionSourceUnit(null, role);
+      }
       if (issuedSupplementation
         && input.operationKind === "contextual-first-person-realization") {
         const envelope = targetObject.buildClassicalNahuatlSupplementationClauseEnvelope?.(input);
@@ -944,6 +1007,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
             tense: semanticTense,
             antecessive,
             futureEmbed,
+            purposiveVnc: input.operationFrame?.operation === "purposive",
             sentenceType: String(
               baseNormalizedRequest.sentenceOptions?.sentenceType
               || baseNormalizedRequest.sentenceType
@@ -1558,7 +1622,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           && request.sourceInitialISelection === "real"
           && request.sourceVoice === "active" && request.voice === "active"
           && ["direct", ""].includes(request.requestedDerivation || "")
-          && exact.resultFrame?.sourceMachineryFrame?.predicateTableCell === "B:indicative:preterit";
+          && exact.resultFrame?.selectedMachineryFrame?.predicateTableCell === "B:indicative:preterit";
         return {...empty, iuhState: iuh ? exact : null};
       }
       if (targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(exact) === true
@@ -1718,6 +1782,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         storedStateAuthority: false
       });
       issuedAdverbialAdjunctionSelectionContracts.add(contract);
+      adjunctionAvailabilityInputs.set(contract, {principalClause, adjoinedUnit, markerUnit, principalSource, adjoinedSource});
       return contract;
     }
     function isAdverbialAdjunctionAvailabilityContract(contract = null) {
@@ -1785,6 +1850,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         recursion,
         marking,
         contrast,
+        ...(request.boundaryPunctuation ? { boundaryPunctuation: request.boundaryPunctuation } : {}),
         timeProfile,
         conditionType,
         purposeType,
@@ -1793,7 +1859,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         intensifier: Boolean(intensityUse) || request.intensifier === true,
         intensityUse,
         selectedUse: intensityUse ? "intensifier" : "ordinary-adverb",
-        inherentlyInterrogative: request.inherentlyInterrogative === true,
+        inherentlyInterrogative: request.inherentlyInterrogative === true || hasInterrogativeAdverbialForce(request.adjoinedUnit),
         interrogativeForceRetained: request.interrogativeForceRetained === true,
         includedInLargerSentence: request.includedInLargerSentence === true,
         conditionalCuePresent: request.conditionalCuePresent === true,
@@ -1874,6 +1940,149 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           || result?.lexicalAuthorizationFrame?.lexicalEntryId === "44.3-iuh"
           || grammarFrame?.nuclearClauseFrame?.adverbialCenter === "iuh"
           || grammarFrame?.morphBoundaryFrame?.adverbialCenter === "iuh");
+    }
+    function validateAdverbialAdjunctionRelationProfile({principalSource, adjoinedSource, markerSource, profile}) {
+      const diagnostics = [];
+        if (profile.relation === ADVERBIAL_ADJUNCTION_RELATION.purpose) {
+          if (profile.purposeType === ADVERBIAL_ADJUNCTION_PURPOSE.unknown) {
+            diagnostics.push("adverbial-adjunction-purpose-profile-required");
+          }
+          if (profile.purposeType === ADVERBIAL_ADJUNCTION_PURPOSE.purposiveVnc
+            && adjoinedSource?.features?.purposiveVnc !== true) {
+            diagnostics.push("adverbial-adjunction-purpose-purposive-vnc-source-required");
+          }
+          if (profile.purposeType === ADVERBIAL_ADJUNCTION_PURPOSE.maOptative
+            && adjoinedSource?.features?.mood !== "optative") {
+            diagnostics.push("adverbial-adjunction-purpose-ma-requires-optative");
+          }
+          if (profile.purposeType === ADVERBIAL_ADJUNCTION_PURPOSE.maOptative
+            && !getAdverbialAdjunctionMarkerProfiles("purpose", profile.purposeType).includes(profile.marking)) {
+            diagnostics.push("adverbial-adjunction-purpose-optative-requires-ma-marker");
+          }
+          if (profile.purposeType === ADVERBIAL_ADJUNCTION_PURPOSE.maAdmonitiveLest
+            && adjoinedSource?.features?.mood !== "admonitive") {
+            diagnostics.push("adverbial-adjunction-purpose-lest-requires-admonitive");
+          }
+          if (profile.purposeType === ADVERBIAL_ADJUNCTION_PURPOSE.maAdmonitiveLest
+            && !getAdverbialAdjunctionMarkerProfiles("purpose", profile.purposeType).includes(profile.marking)) {
+            diagnostics.push("adverbial-adjunction-purpose-lest-requires-ma-marker");
+          }
+        }
+        if (profile.relation === ADVERBIAL_ADJUNCTION_RELATION.condition) {
+          if (profile.conditionType === ADVERBIAL_ADJUNCTION_CONDITION.unknown) {
+            diagnostics.push("adverbial-adjunction-condition-profile-required");
+          }
+          const hasConditionMarker = getAdverbialAdjunctionMarkerProfiles("condition").includes(profile.marking);
+          if (!hasConditionMarker && !profile.conditionalCuePresent) {
+            diagnostics.push("adverbial-adjunction-condition-marker-or-cue-required");
+          }
+          if (profile.conditionType === ADVERBIAL_ADJUNCTION_CONDITION.open
+            && ![ADVERBIAL_ADJUNCTION_UNIT.nnc, ADVERBIAL_ADJUNCTION_UNIT.vnc, ADVERBIAL_ADJUNCTION_UNIT.clause].includes(profile.unitType)
+            && !((adjoinedSource?.features?.sentenceType === "supplementation"
+                && adjoinedSource.features.nuclearCenter === "nnc")
+              || adjoinedSource?.features?.nuclearCenter === "vnc")) {
+            diagnostics.push("adverbial-adjunction-open-condition-center-required");
+          }
+          if (profile.conditionType === ADVERBIAL_ADJUNCTION_CONDITION.open
+            && (profile.unitType === ADVERBIAL_ADJUNCTION_UNIT.vnc
+              || adjoinedSource?.features?.nuclearCenter === "vnc")) {
+            const mood = adjoinedSource?.features?.mood;
+            const tense = adjoinedSource?.features?.tense;
+            const licensedOpenVnc = (mood === "optative" && ["nonpast", "future", "preterit", "past"].includes(tense))
+              || (mood === "indicative" && tense === "present");
+            if (!licensedOpenVnc) {
+              diagnostics.push("adverbial-adjunction-open-vnc-mood-tense-not-licensed");
+            }
+          }
+          if (profile.conditionType === ADVERBIAL_ADJUNCTION_CONDITION.hypotheticalPresentFuture
+            || profile.conditionType === ADVERBIAL_ADJUNCTION_CONDITION.hypotheticalPast) {
+            if (adjoinedSource?.features?.mood !== "optative" || adjoinedSource?.features?.tense !== "past") {
+              diagnostics.push("adverbial-adjunction-hypothetical-requires-past-optative-adjunct");
+            }
+            if (!principalSource?.features?.futureEmbed) {
+              diagnostics.push("adverbial-adjunction-hypothetical-requires-future-embed-principal");
+            }
+          }
+          if (profile.conditionType === ADVERBIAL_ADJUNCTION_CONDITION.hypotheticalPresentFuture
+            && adjoinedSource?.features?.antecessive) {
+            diagnostics.push("adverbial-adjunction-present-future-hypothetical-forbids-antecessive");
+          }
+          if (profile.conditionType === ADVERBIAL_ADJUNCTION_CONDITION.hypotheticalPast
+            && principalSource?.features?.antecessive !== adjoinedSource?.features?.antecessive) {
+            diagnostics.push("adverbial-adjunction-past-hypothetical-antecessive-must-match");
+          }
+        }
+        if (profile.relation === ADVERBIAL_ADJUNCTION_RELATION.concession) {
+          if (profile.concessionType === ADVERBIAL_ADJUNCTION_CONCESSION.unknown) {
+            diagnostics.push("adverbial-adjunction-concession-profile-required");
+          }
+          const concessionMarkers = CONCESSION_MARKERS;
+          if (concessionMarkers[profile.concessionType]
+            && !concessionMarkers[profile.concessionType].includes(profile.marking)) {
+            diagnostics.push("adverbial-adjunction-concession-marker-profile-mismatch");
+          }
+        }
+      return Object.freeze(diagnostics);
+    }
+    function adverbialAdjunctionAppositionRelationLicensed(relation) {
+      return [ADVERBIAL_ADJUNCTION_RELATION.place, ADVERBIAL_ADJUNCTION_RELATION.time].includes(relation);
+    }
+    function adverbialAdjunctionOrderBlockReason(profile) {
+      if (profile.intensifier && profile.order !== ADVERBIAL_ADJUNCTION_ORDER.modifierHead) return "adverbial-adjunction-intensifier-must-precede-head";
+      if (profile.inherentlyInterrogative && ![ADVERBIAL_ADJUNCTION_ORDER.modifierHead, ADVERBIAL_ADJUNCTION_ORDER.principalAdverbialHead].includes(profile.order)) return "adverbial-adjunction-interrogative-modifier-must-be-initial";
+      if (profile.structure === ADVERBIAL_ADJUNCTION_STRUCTURE.apposition && profile.order !== ADVERBIAL_ADJUNCTION_ORDER.appositiveHeadModifier) return "adverbial-adjunction-appositive-modifier-must-follow-head";
+      if (profile.structure === ADVERBIAL_ADJUNCTION_STRUCTURE.adverbialPrincipal && profile.order !== ADVERBIAL_ADJUNCTION_ORDER.principalAdverbialHead) return "adverbial-adjunction-adverbial-principal-rank-order-required";
+      return "";
+    }
+    function hasInterrogativeAdverbialForce(result) {
+      const context = getIssuedAdverbialNucleus(result)?.operationFrame?.contextFrame;
+      return targetObject.isClassicalNahuatlAdverbialContextFrame?.(context) === true && context.interrogativeForce === true
+        || targetObject.isClassicalNahuatlRelationalResult?.(result) === true && result.sentenceFrame?.discourseFrame?.interrogativeReadingActive === true;
+    }
+    function getAdverbialAdjunctionChoiceDomains({availability, relation = "", degree = "", structureProfile = "modification"} = {}) {
+      const context = adjunctionAvailabilityInputs.get(availability);
+      if (!context || !isAdverbialAdjunctionAvailabilityContract(availability)) return null;
+      const {principalClause, adjoinedUnit, markerUnit, principalSource, adjoinedSource} = context;
+      const unitType = adjoinedSource?.features?.unitKind || "";
+      const fixed = availability.relationalNumeralCoCContract?.authorizationStatus === "authorized";
+      const intensity = relation === "intensification" ? availability.intensityUse : null;
+      const apposition = !fixed && ["first", "second"].includes(degree) && adverbialAdjunctionAppositionRelationLicensed(relation) && unitType === "nnc";
+      const adverbialPrincipal = !fixed && degree === "second" && unitType === "nnc" && ["place", "time", "manner"].includes(relation);
+      const structures = ["modification", ...(apposition ? ["apposition"] : []), ...(adverbialPrincipal ? ["adverbial-principal"] : [])];
+      const orders = !relation ? [] : fixed || intensity ? ["modifier-head"]
+        : structureProfile === "adverbial-principal" ? ["principal-adverbial-head"]
+        : structureProfile === "apposition" ? ["appositive-head-modifier"]
+        : relation === "reason" ? ["head-modifier"] : ["modifier-head", "head-modifier"];
+      orders.splice(0, orders.length, ...orders.filter(order => !adverbialAdjunctionOrderBlockReason({order,
+        intensifier: Boolean(intensity), inherentlyInterrogative: hasInterrogativeAdverbialForce(adjoinedUnit),
+        structure: structureProfile === "apposition" ? "apposition" : structureProfile === "adverbial-principal" ? "adverbial-principal" : "simple"})));
+      if (relation === "place" && degree === "first" && adjoinedUnit?.operationKind === "adjectival-modification"
+        && targetObject.getClassicalSupplementationIntervenerSource?.(adjoinedUnit) === principalClause) orders.push("discontinuous");
+      const markerUse = targetObject.getClassicalNahuatlParticleRelationalUse?.(markerUnit);
+      const sourceRelationProfile = markerUse?.relation === relation && (!degree || markerUse.degree === degree) ? markerUse.relationProfile : "";
+      const profiles = {time: ADVERBIAL_ADJUNCTION_TIME_PROFILE, condition: ADVERBIAL_ADJUNCTION_CONDITION,
+        purpose: ADVERBIAL_ADJUNCTION_PURPOSE, concession: ADVERBIAL_ADJUNCTION_CONCESSION}[relation];
+      const relationProfiles = sourceRelationProfile ? [sourceRelationProfile]
+        : degree === "nonadverbialized" ? Object.values(profiles || {}).filter(value => value !== "unknown") : [];
+      const temporal = relation === "time" && degree === "nonadverbialized" ? availability.temporalProfileEligibility : null;
+      const profileAvailability = relationProfiles.map(value => {
+        const temporalEntry = temporal?.profiles.find(entry => entry.profile === value);
+        if (temporalEntry) return Object.freeze({value, status: temporalEntry.status === "needs-capture" ? "missing-prerequisite" : temporalEntry.status,
+          reasonCode: temporalEntry.blockReason, requiredCaptureRoles: temporalEntry.requiredCaptureRoles, missingCaptureRoles: temporalEntry.missingCaptureRoles});
+        // This is the evaluator's pure rule-profile guard, never an evaluator
+        // probe. Only diagnostics of this candidate coordinate restrict it.
+        const request = {semanticRelation: relation, adverbializationDegree: degree, adjoinedUnitType: unitType,
+          structureKind: "complex", order: orders[0], recursion: "none", marking: markerUnit?.semanticMarker || "unmarked",
+          timeProfile: value, conditionType: value, purposeType: value, concessionType: value};
+        const profileDiagnostics = validateAdverbialAdjunctionRelationProfile({principalSource, adjoinedSource,
+          markerSource: markerUnit ? getCanonicalAdverbialAdjunctionSourceUnit(markerUnit, "marker") : null,
+          profile: buildAdverbialAdjunctionRuleProfile({...request, conditionalCuePresent: adjoinedSource?.features?.conditionalCue === true})});
+        const relevant = profileDiagnostics[0] || "";
+        return Object.freeze({value, status: relevant ? "incompatible" : "available", reasonCode: relevant || ""});
+      });
+      return Object.freeze({degrees: getAdverbialAdjunctionRanksFromAvailability(availability, relation), structures: Object.freeze(structures),
+        orders: Object.freeze(orders), relationProfiles: Object.freeze(relationProfiles), profileAvailability: Object.freeze(profileAvailability),
+        sourceRelationProfile, temporalEligibility: temporal, unitType});
     }
     function validateAdverbialAdjunctionRuleProfile({
       principalSource = null,
@@ -1969,30 +2178,18 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           && profile.contrast !== ADVERBIAL_ADJUNCTION_CONTRAST.adverbialModification) {
           diagnostics.push("adverbial-adjunction-compared-manner-contrast-required");
         }
-        if (profile.intensifier && profile.order !== ADVERBIAL_ADJUNCTION_ORDER.modifierHead) {
-          diagnostics.push("adverbial-adjunction-intensifier-must-precede-head");
-        }
-        if (profile.inherentlyInterrogative
-          && ![ADVERBIAL_ADJUNCTION_ORDER.modifierHead, ADVERBIAL_ADJUNCTION_ORDER.principalAdverbialHead].includes(profile.order)) {
-          diagnostics.push("adverbial-adjunction-interrogative-modifier-must-be-initial");
-        }
+        const orderFailure = adverbialAdjunctionOrderBlockReason(profile);
+        if (orderFailure) diagnostics.push(orderFailure);
         if (profile.includedInLargerSentence && profile.interrogativeForceRetained) {
           diagnostics.push("adverbial-adjunction-included-interrogative-loses-force");
         }
         if (profile.structure === ADVERBIAL_ADJUNCTION_STRUCTURE.apposition) {
-          if (![ADVERBIAL_ADJUNCTION_RELATION.place, ADVERBIAL_ADJUNCTION_RELATION.time].includes(profile.relation)) {
+          if (!adverbialAdjunctionAppositionRelationLicensed(profile.relation)) {
             diagnostics.push("adverbial-adjunction-apposition-requires-place-or-time");
-          }
-          if (profile.order !== ADVERBIAL_ADJUNCTION_ORDER.appositiveHeadModifier) {
-            diagnostics.push("adverbial-adjunction-appositive-modifier-must-follow-head");
           }
           if (profile.recursion !== ADVERBIAL_ADJUNCTION_RECURSION.appositive) {
             diagnostics.push("adverbial-adjunction-appositive-recursion-profile-required");
           }
-        }
-        if (profile.structure === ADVERBIAL_ADJUNCTION_STRUCTURE.adverbialPrincipal
-          && profile.order !== ADVERBIAL_ADJUNCTION_ORDER.principalAdverbialHead) {
-          diagnostics.push("adverbial-adjunction-adverbial-principal-rank-order-required");
         }
         const principalIsAst = principalSource?.sourceKind === "composition-ast";
         const adjoinedIsAst = adjoinedSource?.sourceKind === "composition-ast";
@@ -2037,87 +2234,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           && profile.contrast !== ADVERBIAL_ADJUNCTION_CONTRAST.adverbialModification) {
           diagnostics.push("adverbial-adjunction-consideration-supplementation-contrast-required");
         }
-        if (profile.relation === ADVERBIAL_ADJUNCTION_RELATION.purpose) {
-          if (profile.purposeType === ADVERBIAL_ADJUNCTION_PURPOSE.unknown) {
-            diagnostics.push("adverbial-adjunction-purpose-profile-required");
-          }
-          if (profile.purposeType === ADVERBIAL_ADJUNCTION_PURPOSE.maOptative
-            && adjoinedSource?.features?.mood !== "optative") {
-            diagnostics.push("adverbial-adjunction-purpose-ma-requires-optative");
-          }
-          if (profile.purposeType === ADVERBIAL_ADJUNCTION_PURPOSE.maOptative
-            && ![ADVERBIAL_ADJUNCTION_MARKING.ma, ADVERBIAL_ADJUNCTION_MARKING.inMa].includes(profile.marking)) {
-            diagnostics.push("adverbial-adjunction-purpose-optative-requires-ma-marker");
-          }
-          if (profile.purposeType === ADVERBIAL_ADJUNCTION_PURPOSE.maAdmonitiveLest
-            && adjoinedSource?.features?.mood !== "admonitive") {
-            diagnostics.push("adverbial-adjunction-purpose-lest-requires-admonitive");
-          }
-          if (profile.purposeType === ADVERBIAL_ADJUNCTION_PURPOSE.maAdmonitiveLest
-            && ![ADVERBIAL_ADJUNCTION_MARKING.ma, ADVERBIAL_ADJUNCTION_MARKING.inMa].includes(profile.marking)) {
-            diagnostics.push("adverbial-adjunction-purpose-lest-requires-ma-marker");
-          }
-        }
-        if (profile.relation === ADVERBIAL_ADJUNCTION_RELATION.condition) {
-          if (profile.conditionType === ADVERBIAL_ADJUNCTION_CONDITION.unknown) {
-            diagnostics.push("adverbial-adjunction-condition-profile-required");
-          }
-          const hasConditionMarker = [ADVERBIAL_ADJUNCTION_MARKING.tla, ADVERBIAL_ADJUNCTION_MARKING.inTla].includes(profile.marking);
-          if (!hasConditionMarker && !profile.conditionalCuePresent) {
-            diagnostics.push("adverbial-adjunction-condition-marker-or-cue-required");
-          }
-          if (profile.conditionType === ADVERBIAL_ADJUNCTION_CONDITION.open
-            && ![ADVERBIAL_ADJUNCTION_UNIT.nnc, ADVERBIAL_ADJUNCTION_UNIT.vnc, ADVERBIAL_ADJUNCTION_UNIT.clause].includes(profile.unitType)
-            && !((adjoinedSource?.features?.sentenceType === "supplementation"
-                && adjoinedSource.features.nuclearCenter === "nnc")
-              || adjoinedSource?.features?.nuclearCenter === "vnc")) {
-            diagnostics.push("adverbial-adjunction-open-condition-center-required");
-          }
-          if (profile.conditionType === ADVERBIAL_ADJUNCTION_CONDITION.open
-            && (profile.unitType === ADVERBIAL_ADJUNCTION_UNIT.vnc
-              || adjoinedSource?.features?.nuclearCenter === "vnc")) {
-            const mood = adjoinedSource?.features?.mood;
-            const tense = adjoinedSource?.features?.tense;
-            const licensedOpenVnc = (mood === "optative" && ["nonpast", "future", "preterit", "past"].includes(tense))
-              || (mood === "indicative" && tense === "present");
-            if (!licensedOpenVnc) {
-              diagnostics.push("adverbial-adjunction-open-vnc-mood-tense-not-licensed");
-            }
-          }
-          if (profile.conditionType === ADVERBIAL_ADJUNCTION_CONDITION.hypotheticalPresentFuture
-            || profile.conditionType === ADVERBIAL_ADJUNCTION_CONDITION.hypotheticalPast) {
-            if (adjoinedSource?.features?.mood !== "optative" || adjoinedSource?.features?.tense !== "past") {
-              diagnostics.push("adverbial-adjunction-hypothetical-requires-past-optative-adjunct");
-            }
-            if (!principalSource?.features?.futureEmbed) {
-              diagnostics.push("adverbial-adjunction-hypothetical-requires-future-embed-principal");
-            }
-          }
-          if (profile.conditionType === ADVERBIAL_ADJUNCTION_CONDITION.hypotheticalPresentFuture
-            && adjoinedSource?.features?.antecessive) {
-            diagnostics.push("adverbial-adjunction-present-future-hypothetical-forbids-antecessive");
-          }
-          if (profile.conditionType === ADVERBIAL_ADJUNCTION_CONDITION.hypotheticalPast
-            && principalSource?.features?.antecessive !== adjoinedSource?.features?.antecessive) {
-            diagnostics.push("adverbial-adjunction-past-hypothetical-antecessive-must-match");
-          }
-        }
-        if (profile.relation === ADVERBIAL_ADJUNCTION_RELATION.concession) {
-          if (profile.concessionType === ADVERBIAL_ADJUNCTION_CONCESSION.unknown) {
-            diagnostics.push("adverbial-adjunction-concession-profile-required");
-          }
-          const concessionMarkers = {
-            [ADVERBIAL_ADJUNCTION_CONCESSION.inTlaNel]: [ADVERBIAL_ADJUNCTION_MARKING.inTlaNel],
-            [ADVERBIAL_ADJUNCTION_CONCESSION.inMaNel]: [ADVERBIAL_ADJUNCTION_MARKING.inMaNel, ADVERBIAL_ADJUNCTION_MARKING.maNel],
-            [ADVERBIAL_ADJUNCTION_CONCESSION.maZo]: [ADVERBIAL_ADJUNCTION_MARKING.maZo],
-            [ADVERBIAL_ADJUNCTION_CONCESSION.maZoTel]: [ADVERBIAL_ADJUNCTION_MARKING.maZoTel],
-            [ADVERBIAL_ADJUNCTION_CONCESSION.atLeast]: [ADVERBIAL_ADJUNCTION_MARKING.maNel, ADVERBIAL_ADJUNCTION_MARKING.maZo, ADVERBIAL_ADJUNCTION_MARKING.maZoTel]
-          };
-          if (concessionMarkers[profile.concessionType]
-            && !concessionMarkers[profile.concessionType].includes(profile.marking)) {
-            diagnostics.push("adverbial-adjunction-concession-marker-profile-mismatch");
-          }
-        }
+        diagnostics.push(...validateAdverbialAdjunctionRelationProfile({principalSource, adjoinedSource, markerSource, profile}));
         if (profile.relation === ADVERBIAL_ADJUNCTION_RELATION.consequence
           && adjoinedSource?.features?.adverbialCenter !== "iuh") {
           diagnostics.push("adverbial-adjunction-consequence-requires-adverbialized-iuh");
@@ -2128,7 +2245,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           diagnostics.push("adverbial-adjunction-proviso-requires-negativized-ahzo");
         }
         if (profile.relation === ADVERBIAL_ADJUNCTION_RELATION.reason) {
-          if (profile.marking !== ADVERBIAL_ADJUNCTION_MARKING.ca) {
+          if (!getAdverbialAdjunctionMarkerProfiles("reason").includes(profile.marking)) {
             diagnostics.push("adverbial-adjunction-reason-requires-ca-principal-introducer");
           }
           if (profile.unitType !== ADVERBIAL_ADJUNCTION_UNIT.sentence) {
@@ -2147,12 +2264,13 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       markerSource,
       profile,
       surface = "",
-      sharedIntervenerProjection = null
+      sharedIntervenerProjection = null,
+      conjunctionFormula = ""
     } = {}) {
       const markerFormulaId = String(markerSource?.formulaRecordId || markerSource?.formulaRealizationRecordId || "");
       const principalFormulaId = String(principalSource?.formulaRecordId || principalSource?.formulaRealizationRecordId || principalSource?.astKind || "");
       const adjoinedFormulaId = String(adjoinedSource?.formulaRecordId || adjoinedSource?.formulaRealizationRecordId || adjoinedSource?.astKind || "");
-      const formulaText = sharedIntervenerProjection?.formula || (profile.order === ADVERBIAL_ADJUNCTION_ORDER.headModifier
+      const formulaText = sharedIntervenerProjection?.formula || conjunctionFormula || (profile.order === ADVERBIAL_ADJUNCTION_ORDER.headModifier
         || profile.order === ADVERBIAL_ADJUNCTION_ORDER.appositiveHeadModifier
         ? "PRINCIPAL(CN) + MARKER? + ADJOINED(CN)"
         : profile.order === ADVERBIAL_ADJUNCTION_ORDER.principalAdverbialHead
@@ -2230,6 +2348,29 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         formulaRealizationRecord
       });
     }
+    function getPurposeIntroductionProjection(adjoinedSource, markerSource, profile) {
+      const sentence = adjoinedSource?.issuedResult;
+      if (profile.relation !== ADVERBIAL_ADJUNCTION_RELATION.purpose
+        || ![ADVERBIAL_ADJUNCTION_PURPOSE.maOptative, ADVERBIAL_ADJUNCTION_PURPOSE.maAdmonitiveLest].includes(profile.purposeType)
+        || !getAdverbialAdjunctionMarkerProfiles("purpose", profile.purposeType).includes(profile.marking)
+        || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(sentence) !== true
+        || markerSource?.ok !== true) return null;
+      const sentenceFrame = sentence.sentenceSurfaceFrame;
+      const particles = sentenceFrame?.sentenceParticles;
+      if (!Array.isArray(particles) || particles.filter(particle => particle === "mā").length !== 1) return null;
+      // §50.6.2 supplies the same mā introduction at the clause boundary.
+      // Consume its structural occurrence once, retaining all other particles
+      // and prefix carriers. This is a realization projection, not a new owner.
+      const remainingParticles = Object.freeze(particles.filter(particle => particle !== "mā"));
+      const realizationFrame = {...sentenceFrame, sentenceParticles: remainingParticles, finalPunctuation: ""};
+      const surface = targetObject.buildClassicalNahuatlVncSentenceSurfaceRealization(
+        realizationFrame, sentence.consumedNuclearSurface, null, {embedded: true});
+      const formula = targetObject.buildClassicalNahuatlVncSentenceFormulaRealization(
+        realizationFrame, sentence.consumedNuclearFormula);
+      return surface && formula ? Object.freeze({exactSentence: sentence,
+        exactMarker: markerSource.issuedResult, consumedIntroduction: "mā",
+        remainingParticles, surface, formula, grammarAuthority: false}) : null;
+    }
     function evaluateAdverbialAdjunction(request = {}) {
       const principalSource = getCanonicalAdverbialAdjunctionSourceUnit(request.principalClause, "principal");
       const adjoinedSource = getCanonicalAdverbialAdjunctionSourceUnit(request.adjoinedUnit, "adjoined");
@@ -2274,9 +2415,14 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         markerSource,
         profile
       });
+      const purposeIntroductionProjection = getPurposeIntroductionProjection(adjoinedSource, markerSource, profile);
+      const realizedAdjoinedSource = purposeIntroductionProjection
+        ? Object.freeze({...adjoinedSource, surface: purposeIntroductionProjection.surface,
+            surfaceForms: Object.freeze([purposeIntroductionProjection.surface])})
+        : adjoinedSource;
       const composed = buildAdverbialAdjunctionAst({
         principalClause: principalSource,
-        adjoinedUnit: adjoinedSource,
+        adjoinedUnit: realizedAdjoinedSource,
         semanticRelation: profile.relation,
         adjoinedUnitType: profile.unitType,
         order: profile.order,
@@ -2324,7 +2470,27 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         relationalNumeralCoCContract?.authorizationStatus === "blocked"
           ? [relationalNumeralCoCContract.blockReason]
           : [];
+      const considerationBoundary = profile.relation === "consideration"
+        && profile.degree === "nonadverbialized" && profile.order === "head-modifier"
+        && !request.markerUnit;
+      const mexihcoContent = considerationBoundary
+        ? getMexihcoContentBoundary(targetObject, request.principalClause, request.adjoinedUnit) : null;
+      const nomati = considerationBoundary
+        && licensesNomatiTerminalPeriod(targetObject, request.principalClause, request.adjoinedUnit);
+      const temporalBoundary = profile.relation === "time" && profile.degree === "nonadverbialized"
+        && (getFuturePerfectBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult)
+          || getKnownShoutingBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult));
+      const conjunctionWriting = profile.relation === "time" && profile.degree === "second"
+        && profile.order === "modifier-head" && !request.markerUnit
+        ? getTemporalConjunctionWriting(targetObject, request.principalClause, request.adjoinedUnit) : null;
+      const punctuation = profile.boundaryPunctuation || "none";
+      const invalidBoundary = temporalBoundary
+        ? punctuation !== "comma" || profile.order !== "modifier-head" || profile.timeProfile !== "implicit"
+        : conjunctionWriting ? !["none", "comma"].includes(punctuation)
+        : mexihcoContent ? punctuation !== "comma"
+        : punctuation !== "none" && !(nomati && punctuation === "period");
       const supported = validation.ok
+        && !invalidBoundary
         && composed.supported === true
         && relationalFamilyDiagnostics.length === 0
         && (!sharedIntervenerRequested || sharedIntervenerAuthorized);
@@ -2380,14 +2546,59 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         && sentencePunctuation
         ? `${composed.surface.charAt(0).toUpperCase()}${composed.surface.slice(1)}${sentencePunctuation}`
         : composed.surface;
-      const surface = supported ? sharedIntervenerProjection?.surface || wishAdverbialProjection?.surface || composedSentenceSurface : "";
+      const considerationSurface = mexihcoContent?.surface || (nomati
+        ? composed.surface.replace(/^./u, letter => letter.toUpperCase()).replace(/[.?!]+$/u, "") + (punctuation === "period" ? "." : "") : "");
+      const temporalSurface = temporalBoundary
+        ? `In ${adjoinedSource.surface.replace(/^./u, letter => letter.toLowerCase()).replace(/[.?!]+$/u, "")}, ${principalSource.surface.replace(/^./u, letter => letter.toLowerCase()).replace(/[.?!]+$/u, "")}.`
+        : "";
+      const locativeConjunctionWriting = supported
+        && profile.relation === ADVERBIAL_ADJUNCTION_RELATION.place
+        && profile.order === ADVERBIAL_ADJUNCTION_ORDER.modifierHead
+        && profile.degree === ADVERBIAL_ADJUNCTION_DEGREE.second
+        ? (() => {
+          const locatives = adjoinedSource.issuedResult;
+          const motion = principalSource.issuedResult;
+          const closure = motion?.canonicalResultFrame;
+          const use = getConjoinedRelationalAdverbialUse(locatives);
+          const exactLocatives = use?.children?.map(child => child.canonicalResult);
+          if (targetObject.isClassicalNahuatlVncSentenceResultFrame?.(motion) !== true
+            || closure?.operationFrame?.operation !== "purposive"
+            || closure.operationFrame.sourceStem !== "tlā-liā"
+            || motion.sentenceSurfaceDisplay !== "Ommotlālīcoh"
+            || locatives.relationFrame?.unmarkedAsyndeton !== true
+            || locatives.relationFrame?.coordinationType !== "additive"
+            || locatives.relationFrame?.boundaryPunctuation !== "comma"
+            || exactLocatives?.length !== 2
+            || exactLocatives[0].sourceFrame?.stemId !== "tzalan-between"
+            || exactLocatives[1].sourceFrame?.stemId !== "tzalan-between"
+            || exactLocatives[0].sourceFrame?.predicateStemFrame?.sourceEmbedStem !== "tōl"
+            || exactLocatives[1].sourceFrame?.predicateStemFrame?.sourceEmbedStem !== "āca") return null;
+          const formulas = [...exactLocatives.map(result => result.formula), motion.consumedNuclearFormula];
+          if (!formulas.every(Boolean)) return null;
+          const formula = formulas.join(" + ");
+          const writtenMotion = "onmotlālīcoh";
+          const surface = `${locatives.surfaceRealization.replace(/\.$/u, "")} ${writtenMotion}.`;
+          return Object.freeze({
+            kind: "classical-nahuatl-52.2.1-locative-conjunction-writing",
+            exactLocativeGroup: locatives, exactMotionSentence: motion,
+            canonicalMotion: motion.sentenceSurfaceDisplay, writtenMotion, surface, formula,
+            embeddedSurface: surface.charAt(0).toLocaleLowerCase() + surface.slice(1, -1),
+            callerSuppliedAuthorityAccepted: false,
+          });
+        })() : null;
+      const temporalConjunctionWriting = supported && punctuation === "comma" ? conjunctionWriting : null;
+      const conjunctionSurface = temporalConjunctionWriting || locativeConjunctionWriting;
+      const boundarySurface = conjunctionSurface?.surface || temporalSurface || considerationSurface;
+      const surface = supported ? sharedIntervenerProjection?.surface || wishAdverbialProjection?.surface
+        || boundarySurface || composedSentenceSurface : "";
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
-        adjoinedSource,
+        adjoinedSource: realizedAdjoinedSource,
         markerSource,
         profile,
         surface,
-        sharedIntervenerProjection
+        sharedIntervenerProjection,
+        conjunctionFormula: conjunctionSurface?.formula
       });
       const result = targetObject.attachGrammarAstContract({
         ...composed,
@@ -2411,27 +2622,31 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         ...(profile.intensityUse ? {
           quantitativePredicateParent: request.principalClause,
           intensityAdverbParent: request.adjoinedUnit,
-          savedStateCapability: "deliberately-unsupported",
-          savedStateNote: "Session only",
+          savedStateCapability: "supported",
         } : {}),
         formulaRecord: artifacts.formulaRecord,
         formulaRealizationRecord: artifacts.formulaRealizationRecord,
-        surfaceSequence: supported ? sharedIntervenerProjection || wishAdverbialProjection ? [surface] : composed.surfaceSequence : [],
+        surfaceSequence: supported ? sharedIntervenerProjection || wishAdverbialProjection || boundarySurface ? [surface] : composed.surfaceSequence : [],
         wishAdverbialProjection,
         sharedIntervenerProjection,
+        purposeIntroductionProjection,
+        ...(mexihcoContent && supported ? { mexihcoContent } : {}),
+        temporalConjunctionWriting,
+        locativeConjunctionWriting,
         surface,
-        sentencePunctuation,
+        sentencePunctuation: temporalSurface || conjunctionSurface ? "." : nomati ? (punctuation === "period" ? "." : "") : sentencePunctuation,
         embeddedSurface: supported
           ? sharedIntervenerProjection ? sharedSurface
             : wishAdverbialProjection
               ? wishAdverbialProjection.embeddedSurface
-              : composed.surface
+              : conjunctionSurface?.embeddedSurface || (boundarySurface ? boundarySurface.replace(/[.?!]+$/u, "") : composed.surface)
           : "",
         changesCanonicalSurfaceForms: false,
         newWordGenerationAllowed: false,
         generationAllowed: supported,
         diagnostics: Array.from(new Set([
           ...validation.diagnostics,
+          ...(invalidBoundary ? ["adverbial-adjunction-boundary-punctuation-not-licensed"] : []),
           ...(sharedIntervenerRequested && !sharedIntervenerAuthorized
             ? ["discontinuous-place-requires-exact-shared-intervener"] : []),
           ...relationalFamilyDiagnostics,
@@ -2447,6 +2662,10 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         ].filter(Boolean).join("+")
       }, grammarFrameOwnerCapability);
       if (result?.supported === true && result.ok === true) {
+        const seen = new WeakSet();
+        const freeze = value => {if (!value || typeof value !== "object" || seen.has(value)) return value;
+          seen.add(value); Object.values(value).forEach(freeze); return Object.freeze(value);};
+        freeze(result);
         issuedAdverbialAdjunctionResults.add(result);
       }
       return result;
@@ -3007,6 +3226,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       isAdverbialAdjunctionAvailabilityContract;
     api.getAdverbialAdjunctionRanksFromAvailability =
       getAdverbialAdjunctionRanksFromAvailability;
+    api.getAdverbialAdjunctionChoiceDomains = getAdverbialAdjunctionChoiceDomains;
     api.buildAdverbialAdjunctionRuleProfile = buildAdverbialAdjunctionRuleProfile;
     api.validateAdverbialAdjunctionRuleProfile = validateAdverbialAdjunctionRuleProfile;
     api.buildAdverbialAdjunctionFormulaArtifacts = buildAdverbialAdjunctionFormulaArtifacts;

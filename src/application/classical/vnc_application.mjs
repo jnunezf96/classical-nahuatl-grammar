@@ -1,3 +1,4 @@
+import {portableSourceIssuer, recordPortableContinuation, recordPortableSource} from './portable_build_request.mjs';
 // Canonical modern ESM module.
 import { isForbiddenClassicalGrammarAuthorityKey } from "../../core/concepts/classical_grammar_foundation.mjs?v=20260811-lesson1-multigroup-024";
 
@@ -5,20 +6,27 @@ import {
   CLASSICAL_NAHUATL_VNC_DERIVATION_TYPES,
   normalizeClassicalNahuatlVncDerivationType,
   validateClassicalNahuatlVncDerivationTypeSelection,
-} from "../../core/classical/vnc_derivation_evaluator.mjs?v=20261008-reader-40-9-190";
+} from "../../core/classical/vnc_derivation_evaluator.mjs?v=20261008-reader-40-9-190&andrewsRelease=20261024-1&ownerDecision=20261031-2";
 import {
   CLASSICAL_NAHUATL_VNC_CAUSATIVE_SOURCE_VOICES,
   CLASSICAL_NAHUATL_VNC_TARGET_VOICES,
   validateClassicalNahuatlVncVoiceSelection,
-} from "../../core/classical/vnc_layer_evaluator.mjs?v=20261001-reader-26-4-optional-weather-2";
+  getClassicalNahuatlVncSemanticInputVocabulary,
+  getClassicalNahuatlVncParadigmTensesForMood,
+} from "../../core/classical/vnc_layer_evaluator.mjs?v=20261001-reader-26-4-optional-weather-2&andrewsRelease=20261024-1&ownerDecision=20261031-2";
 import {
   buildClassicalResultOutputScopeSelectionFrame,
 } from "../../core/output/scope.mjs?v=20260726-lessons2-58-one-system-094";
 import {
   buildClassicalNahuatlParticipantFrame,
   isClassicalNahuatlParticipantFrame,
+  getClassicalNahuatlParticipantAgreementValues,
+  getClassicalNahuatlParticipantReferenceOptions,
+  getClassicalNahuatlParticipantReferenceChoiceOptions,
+  isClassicalNahuatlParticipantReferenceSelectionCompatible,
   doesClassicalNahuatlParticipantTransitionRetireSourceRole,
-} from "../../core/classical/participant_frame.mjs?v=20260823-passive-formation-continuity-238";
+} from "../../core/classical/participant_frame.mjs?v=20260823-passive-formation-continuity-238&ownerDecision=20261031-2";
+import {resolveReflexiveInterpretationChoice} from "./reflexive_choice_coordination.mjs";
 
 export function createClassicalNahuatlVncApplicationModule(targetObject = globalThis) {
     const CLASSICAL_NAHUATL_VNC_APPLICATION_VERSION = 1;
@@ -42,7 +50,9 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
     const classicalNahuatlVncApplicationBuiltParadigmPlans = new WeakSet();
     const classicalNahuatlVncApplicationBuiltParadigmCoordinates = new WeakSet();
     const classicalNahuatlVncApplicationIssuedSentenceResultFrames = new WeakSet();
+    const classicalNahuatlVncIssuedSentenceDecisions = new WeakSet();
     const classicalNahuatlVncSentenceEnvelopeReceipts = new WeakMap();
+    const explicitlySelectedVncSentenceEnvelopes = new WeakSet();
     const classicalNahuatlVncSentenceValidationReceipts = new WeakMap();
     const classicalNahuatlVncSentenceImmutableDataGraphs = new WeakSet();
     const classicalNahuatlWidowhoodInterpretationSources = new WeakSet();
@@ -73,9 +83,12 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
     const CLASSICAL_NAHUATL_VNC_TYPED_SOURCE_APPLICATION_SELECTION_FIELDS =
       Object.freeze([
         "subject",
+        "subjectAnimacy",
+        "subjectHumanness",
         "mood",
         "tense",
         "admonitivePluralEnding",
+        "finiteSingularConnector",
         "requestedDerivation",
         "derivationOptionId",
         "causativeObjectKind",
@@ -101,6 +114,9 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       new WeakMap();
     const classicalNahuatlVncTypedSourceApplicationExecutedBindings =
       new WeakSet();
+    const classicalNahuatlVncTypedSourceApplicationPreparedResults = new WeakMap();
+    const typedSourceImpersonalReloadChoices = new WeakMap();
+    const typedSourceReloadChoices = new WeakMap();
     const classicalNahuatlVncTypedSourceApplicationProvenanceBySource =
       new WeakMap();
     const classicalNahuatlVncParticipantProvenanceByMachinery = new WeakMap();
@@ -124,6 +140,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         "rejected",
       ]);
     const classicalNahuatlVncContinuationBindingFrames = new WeakSet();
+    const lateContinuationBindingsByRequest = new WeakMap();
+    const compoundAllomorphBindingsBySource = new WeakMap();
     const CLASSICAL_NAHUATL_ORDERED_VOICE_VNC_APPLICATION_KIND =
       "classical-nahuatl-ordered-voice-vnc-application-frame";
     const CLASSICAL_NAHUATL_VNC_MEANING_PRESENTATION_FRAME_KIND =
@@ -637,6 +655,38 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         "human-reciprocal": "mainline-reflexive"
       }[normalizedValence] || normalizeClassicalNahuatlVncApplicationToken(requestedObjectKind) || "specific-projective";
     }
+    const sourceObjectDecisions = new WeakSet();
+    function getClassicalNahuatlVncSourceObjectDecision(declaration = {}) {
+      const {stem="",valence="intransitive",subject="3sg",count=1,firstObjectPerson="",rows=[]}=declaration;
+      const applicable=valence !== "intransitive";
+      const firstKind=getClassicalNahuatlVncApplicationObjectKind(valence);
+      const lexicalKind=firstKind === "mainline-reflexive" || firstKind === "shuntline-reflexive" ? "reflexive":firstKind;
+      const objectRequests=applicable ? Array.from({length:Number.isInteger(count)&&count>=1&&count<=3?count:0},(_,index)=>{
+        const row=index===0?{objectKind:lexicalKind,objectPerson:firstObjectPerson}:rows[index-1] || {};
+        const objectKind=row.objectKind;
+        const objectPerson=objectKind === "reflexive" ? row.objectPerson || subject:objectKind === "specific-projective" ? row.objectPerson || "":"";
+        const participantFrame=objectKind === "specific-projective" ? buildClassicalNahuatlParticipantFrame({role:"object",agreement:objectPerson,
+          ...(objectPerson === "3common"?{animacy:"nonanimate",humanness:"nonhuman",number:"common"}:{}),
+          ...Object.fromEntries(["person","animacy","humanness","number","referenceId"].filter(key=>Object.hasOwn(row,key)).map(key=>[key,row[key]]))}):null;
+        return Object.freeze({objectId:row.objectId || `source-object-${index+1}`,objectKind,objectPerson,
+          governor:count===1&&objectKind === "specific-projective"&&objectPerson === "3common"?"directive":"lexical",derivationalLevel:index+1,
+          ...(participantFrame?{participantFrame,person:row.person || participantFrame.person,animacy:row.animacy || participantFrame.animacy,
+            humanness:row.humanness || participantFrame.humanness,number:row.number || participantFrame.number}:{}),
+          ...Object.fromEntries(["governor","derivationalLevel"].filter(key=>Object.hasOwn(row,key)).map(key=>[key,row[key]]))});
+      }):[];
+      const clusterDecision=applicable ? targetObject.buildClassicalNahuatlObjectClusterFrame?.(stem,{subject,objectRequests,minimumPositionCount:1}):null;
+      const blockReason=!Number.isInteger(count)||count<1||count>3?"source-object-count-not-supported"
+        : !applicable&&count>1?"intransitive-source-cannot-declare-object-rows"
+        : applicable&&clusterDecision?.authorizationStatus !== "authorized"?clusterDecision?.blockReason || "source-object-owner-required":"";
+      const frame=deepFreezeClassicalNahuatlVncApplicationValue({kind:"classical-nahuatl-vnc-source-object-decision",declaration,
+        authorizationStatus:blockReason?"blocked":"authorized",blockReason,applicable,minimumPositionCount:1,
+        objectRequests:Object.freeze(objectRequests),clusterDecision,
+        // Ordinary singleton reference is supplied by the existing finite owner;
+        // retain explicit common-reference and multiple-object declarations only.
+        sourceObjectRequests:Object.freeze(count>1||objectRequests[0]?.objectPerson === "3common"?objectRequests:[])});
+      sourceObjectDecisions.add(frame);return frame;
+    }
+    function isClassicalNahuatlVncSourceObjectDecision(frame=null) {return Boolean(frame&&sourceObjectDecisions.has(frame));}
     function normalizeClassicalNahuatlVncApplicationDerivation(value = "direct") {
       return normalizeClassicalNahuatlVncDerivationType(value || "direct") || "direct";
     }
@@ -760,6 +810,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         sentenceType: getToken("sentenceType"),
         punctuationMode: getToken("punctuationMode"),
         admonitivePluralEnding: getToken("admonitivePluralEnding"),
+        finiteSingularConnector: getToken("finiteSingularConnector"),
         defectiveANegativeVariant: getToken("defectiveANegativeVariant"),
         negative: getClassicalNahuatlVncApplicationRequestValue(request, "negative") === true,
         questionMode: getToken("questionMode"),
@@ -1157,6 +1208,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           ? "unlisted-source"
           : "unlisted-source-unresolved",
         defaultedToReal: false,
+        allowedResolvedKinds: CLASSICAL_NAHUATL_VNC_APPLICATION_SOURCE_INITIAL_I_KINDS,
         userSelectionAccepted: Boolean(selectedKind)
       });
     }
@@ -1241,10 +1293,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       // preserving every explicit scalar, reference axis and compound coordinate.
       const implicitDirectActiveSourceSubject = derivationType === "direct"
         && normalizedRequestedVoice === "active" && sourceVoice === "active"
-        && !sourceSubjectExplicit && !sourceEmbedStem && !sourceMatrixStem
-        && !["sourceSubjectPerson", "sourceSubjectAnimacy", "sourceSubjectHumanness",
-          "sourceSubjectNumber", "sourceSubjectFrame"].some(field =>
-          Object.prototype.hasOwnProperty.call(request, field));
+        && !sourceSubjectExplicit && !sourceEmbedStem && !sourceMatrixStem;
       const requestedSourceSubject = normalizeClassicalNahuatlVncApplicationToken(
         request.sourceSubject || request.embeddedSubject
         || (implicitDirectActiveSourceSubject ? subject : "3sg"));
@@ -1302,12 +1351,20 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         sourceInitialISelection,
         sourceInitialIAnalysis,
         subject,
+        ...(request.subjectAnimacy || request.subjectHumanness ? {
+          subjectAnimacy: normalizeClassicalNahuatlVncApplicationToken(request.subjectAnimacy),
+          subjectHumanness: normalizeClassicalNahuatlVncApplicationToken(request.subjectHumanness),
+        } : {}),
         sourceSubject,
         sourceSubjectPerson,
         sourceSubjectAnimacy,
         sourceSubjectHumanness,
         sourceSubjectNumber,
         sourceSubjectFrame,
+        sourceSubjectDeclarationCompatible:request.sourceSubjectDeclarationCompatible !== false
+          && isClassicalNahuatlParticipantReferenceSelectionCompatible({role:"subject",agreement:requestedSourceSubjectCategory,
+            ...Object.fromEntries(["Person","Animacy","Humanness","Number"].filter(axis=>Object.hasOwn(request,`sourceSubject${axis}`))
+              .map(axis=>[axis.toLowerCase(),request[`sourceSubject${axis}`]]))}),
         sourceSubjectExplicit,
         mood: normalizeClassicalNahuatlVncApplicationToken(request.mood || "indicative"),
         tense: normalizeClassicalNahuatlVncApplicationToken(request.tense || "present"),
@@ -1595,6 +1652,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         sentenceType: sentenceOptions.sentenceType,
         punctuationMode: sentenceOptions.punctuationMode,
         admonitivePluralEnding: sentenceOptions.admonitivePluralEnding,
+        finiteSingularConnector: sentenceOptions.finiteSingularConnector,
         defectiveANegativeVariant: sentenceOptions.defectiveANegativeVariant,
         negative: sentenceOptions.negative,
         questionMode: sentenceOptions.questionMode,
@@ -1643,8 +1701,21 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           buildClassicalNahuatlVncApplicationSentenceOptions({}),
       });
     }
+    function isSignedDenominalFireCausative(dependencySource, operation) {
+      const prior = operation?.sourceFrame?.priorOperationFrame;
+      const source = prior?.sourceFrame?.canonicalBoundNominalSourceFrame;
+      return dependencySource.isClassicalNahuatlDenominalVncOperationFrame?.(operation) === true
+        && operation.operationId === "intransitive-tla-ti-a-causative"
+        && operation.targetStem === "tla-ti-ā" && operation.targetClass === "C"
+        && prior?.operationId === "intransitive-tla" && prior.targetStem === "tla-tla"
+        && dependencySource.isClassicalNahuatlBoundNominalSourceFrame?.(source) === true
+        && source.lexicalAnalysis?.sourceAttestation === "attested-variant-of-fire-nounstem";
+    }
     function buildClassicalNahuatlVncApplicationSourceMachinery(dependencySource = {}, normalizedRequest = {}, { canonicalSelectionForConstitution = false, denominalCausativeOperationFrame = null, formulaProjectionSourceFrame = null } = {}) {
       const sourceObjectRequests = Array.isArray(normalizedRequest.sourceObjectRequests) ? normalizedRequest.sourceObjectRequests : [];
+      const signedFire = isSignedDenominalFireCausative(dependencySource, denominalCausativeOperationFrame)
+        && normalizedRequest.sourceStem === denominalCausativeOperationFrame.targetStem
+        && normalizedRequest.verbClass === denominalCausativeOperationFrame.targetClass;
       const sourceAttestation = getClassicalNahuatlVncApplicationCanonicalSourceRecord(
         normalizedRequest.sourceStem, "intransitive")?.sourceAttestedObjectFact;
       if (sourceAttestation && (normalizedRequest.sourceValence !== sourceAttestation.ordinarySourceValence
@@ -1690,6 +1761,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         normalizedRequest.derivationType === "direct"
         && !requiresMultipleObjectBase
         && !requiresDistinctSourceSubject
+        && sourceStem === normalizedRequest.sourceStem
           ? normalizedRequest
           : Object.freeze({
           ...normalizedRequest,
@@ -1702,7 +1774,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           });
       const sourceOptions = {
         ...buildClassicalNahuatlVncApplicationOptions(sourceRequest),
-        ...(denominalCausativeOperationFrame ? {denominalCausativeOperationFrame} : {}),
+        ...(signedFire ? {denominalFireCausativeOperationFrame: denominalCausativeOperationFrame}
+          : denominalCausativeOperationFrame ? {denominalCausativeOperationFrame} : {}),
         ...(canonicalSourceSelectionFrame
           ? { canonicalSourceSelectionFrame }
           : {})
@@ -1710,7 +1783,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       let sourceMachineryFrame = dependencySource.buildClassicalNahuatlVerbstemClassFrame(sourceRequest.sourceStem, sourceOptions);
       if (denominalCausativeOperationFrame
         && dependencySource.isClassicalNahuatlDenominalVncOperationFrame?.(denominalCausativeOperationFrame) === true
-        && sourceMachineryFrame?.denominalCausativeOperationFrame === denominalCausativeOperationFrame
+        && (signedFire ? sourceMachineryFrame?.denominalFireCausativeOperationFrame === denominalCausativeOperationFrame
+          : sourceMachineryFrame?.denominalCausativeOperationFrame === denominalCausativeOperationFrame)
         && dependencySource.isClassicalNahuatlVerbstemClassFrame?.(sourceMachineryFrame) === true) {
         classicalNahuatlDenominalCausativeOperationByMachinery.set(sourceMachineryFrame, denominalCausativeOperationFrame);
       }
@@ -2441,6 +2515,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         sentenceType: sentenceFrame.sentenceType || "",
         punctuationMode: sentenceFrame.punctuationMode || "",
         admonitivePluralEnding: sentenceFrame.admonitivePluralEnding || "",
+        finiteSingularConnector: sentenceFrame.finiteSingularConnector || "",
         defectiveANegativeVariant: sentenceFrame.defectiveANegativeVariant || "",
         negative,
         questionMode: sentenceFrame.questionMode || "",
@@ -2552,7 +2627,12 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         || (activeMachineryFrame.targetObjectRequests || [])[0]
         || (machineryFrame.sourceObjectClusterFrame?.objectRequests || [])[0]
         || null;
-      const sourceObjectPerson = firstSpecificObject?.objectPerson
+      // Preserve the exact lower owner's source-object coordinate. Its
+      // morphological alias can be 3sg for a semantic 3common patient;
+      // the promoted patient may also differ from the first source object.
+      const sourceObjectPerson = retainedPatient?.canonicalVoiceMachineryFrame
+        ?.voiceTransformationFrame?.sourceSpecificObject
+        || firstSpecificObject?.objectPerson
         || activeMachineryFrame.priorVncFrame?.objectFrame?.objectPerson || "";
       // Late operations keep their participants in the issued Source analysis,
       // rather than the ordinary machinery's direct object aliases.
@@ -4863,7 +4943,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         && rebuiltAllowedVoices[0] === "impersonal";
       const rebuiltSelectedVoice = rebuiltAllowedVoices.includes(normalizedRequestedVoice)
         ? normalizedRequestedVoice
-        : rebuiltAutomaticInherentImpersonalVoice ? "impersonal" : "active";
+        : rebuiltAllowedVoices.includes("active") ? "active" : rebuiltAllowedVoices[0] || "active";
       let rebuiltVoiceNormalizationReason = "";
       if (!frame.normalizedRequest.requestedVoiceRecognized) {
         rebuiltVoiceNormalizationReason = "unknown-voice-normalized-to-active";
@@ -6006,6 +6086,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           ? canonicalSource.lateOperationClosureFrame
           : null,
         sentenceSurfaceFrame: authorizationStatus === "authorized" ? sentenceSurfaceFrame : null,
+        choiceOptionProjection: canonicalSource && sentenceSurfaceFrame?.choiceOptionProjection || Object.freeze({}),
         consumedNuclearFormula: authorizationStatus === "authorized" ? nuclearFormula : "",
         consumedNuclearSurface: authorizationStatus === "authorized" ? nuclearSurface : "",
         sentenceFormulaDisplay: authorizationStatus === "authorized" ? sentenceFormulaDisplay : "",
@@ -6031,13 +6112,16 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         surfaceStringAuthority: false,
         displayStringsAreAuthority: false
       });
+      classicalNahuatlVncIssuedSentenceDecisions.add(frame);
       if (authorizationStatus === "authorized") {
         classicalNahuatlVncApplicationIssuedSentenceResultFrames.add(frame);
+        if (envelopeSelections !== null) explicitlySelectedVncSentenceEnvelopes.add(frame);
         if (selectedEnvelope !== null) classicalNahuatlVncSentenceEnvelopeReceipts.set(frame,
           buildClassicalNahuatlVncSentenceEnvelopeSelections(selectedEnvelope));
       }
       return frame;
     }
+    function isClassicalNahuatlVncSentenceDecisionFrame(frame) { return Boolean(frame && classicalNahuatlVncIssuedSentenceDecisions.has(frame)); }
     function getClassicalNahuatlVncSentenceValidationCapabilities(runtime) {
       if (!runtime || typeof runtime !== "object") return null;
       const capabilities = [], names = new Set(), owners = new Set();
@@ -7353,10 +7437,10 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         ) || null;
       const derivationExplanationProjection = projectCanonicalClassicalNahuatlVncDerivationExplanation(applicationFrame, runtimeTarget || getClassicalNahuatlVncApplicationRuntimeTarget());
       const projectedApplicationFrame =
-        finalizeBuiltClassicalNahuatlVncApplicationFrame({
+        finalizeBuiltClassicalNahuatlVncApplicationFrame(Object.defineProperty({
         ...applicationFrame,
         derivationExplanationProjection
-      });
+      },'choiceOptionProjection',{value:applicationFrame.choiceOptionProjection}));
       const inherentRoleContext =
         classicalNahuatlVncInherentSubjectRoleContextByApplicationFrame.get(applicationFrame);
       if (inherentRoleContext) {
@@ -7447,6 +7531,20 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         && normalizedRequest.sourceVoice === "active"
         && (normalizedRequest.subject === normalizedRequest.sourceSubject
           || normalizedRequest.subject === normalizedRequest.sourceSubjectFrame?.category);
+      // Raw direct authoring can change reference while its third-person
+      // morphology stays the same. Keep the input Source role as provenance;
+      // the explicitly selected current target is a separate coordinate.
+      const authoredTargetSubject = normalizedRequest.derivationType === "direct"
+        && normalizedRequest.requestedVoice === "active"
+        && normalizedRequest.sourceVoice === "active"
+        && normalizedRequest.subjectAnimacy && normalizedRequest.subjectHumanness
+        ? buildClassicalNahuatlParticipantFrame({
+          role: "subject", agreement: normalizedRequest.subject,
+          animacy: normalizedRequest.subjectAnimacy,
+          humanness: normalizedRequest.subjectHumanness,
+          number: normalizedRequest.subject.endsWith("common") ? "common"
+            : normalizedRequest.subject.endsWith("pl") ? "plural" : "singular",
+        }) : null;
       const transformedImpersonalSubject = selectedMachineryFrame?.authorizationStatus === "authorized"
         && ["impersonal", "inherent-impersonal", "tla-impersonal"].includes(selectedMachineryFrame.voice)
         && selectedMachineryFrame.voiceTransformationFrame?.impersonalSubjectReferent === "none";
@@ -7503,7 +7601,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       return Object.freeze({
         kind: "classical-nahuatl-vnc-participant-projection",
         sourceSubject: normalizedRequest.sourceSubjectFrame,
-        targetSubject: passiveTargetSubject || reflexiveCausativeSubject || (directActiveSubject || directInherentSubject || applicativePreservedSubject ? normalizedRequest.sourceSubjectFrame : buildClassicalNahuatlParticipantFrame({
+        targetSubject: passiveTargetSubject || reflexiveCausativeSubject || authoredTargetSubject || (directActiveSubject || directInherentSubject || applicativePreservedSubject ? normalizedRequest.sourceSubjectFrame : buildClassicalNahuatlParticipantFrame({
           role: "subject",
           agreement: transformedImpersonalSubject ? selectedMachineryFrame.subject : normalizedRequest.subject,
           ...(transformedImpersonalSubject ? {impersonal: true, hasReferent: false, specificity: "nonspecific"} : {}),
@@ -7517,6 +7615,73 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         sourceObjects: Object.freeze((normalizedRequest.sourceObjectRequests || []).map(projectObject)),
         targetObjects: Object.freeze(targetObjectRequests.map(projectObject)),
       });
+    }
+    function projectClassicalNahuatlFiniteTargetDecision({request,control,participant,selected,formation,source,operation,continuation,runtime}) {
+      const field=(key,values,value=request[key],extra={})=>Object.freeze({choiceId:key,inputKind:'enum',valueKind:typeof value==='boolean'?'boolean':'string',
+        requestPath:Object.freeze([key]),applicable:true,editable:true,selectedValue:value,authoredValue:request[key],
+        options:Object.freeze(values.map(item=>typeof item==='object'?item:Object.freeze({optionId:item,label:String(item),availabilityStatus:'available'}))),...extra});
+      const transform=operation?.participantTransformFrame,voice=selected?.voiceTransformationFrame;
+      const attestation=operation?.selectedOption?.sourceAttestationFrame||continuation?.sourceMachineryFrame?.derivationOperationFrame?.selectedOption?.sourceAttestationFrame;
+      const retainedPlan=selected?.lesson11ParadigmPlan||selected?.proofFrame?.conclusion?.lesson11ParadigmPlan||formation?.lesson11ParadigmPlan;
+      const plan=retainedPlan?.requestedMood===request.mood&&retainedPlan?.requestedParadigmTense===request.tense?retainedPlan:runtime.buildClassicalNahuatlIrregularVncParadigmPlan?.(request.targetStem||request.sourceStem,{subject:request.subject,mood:request.mood,tense:request.tense});
+      const fixed=formation?.sourceSelectionFrame?.typedSourceSelectsWholeStem===true?plan?.fixedSourceCell:null;
+      const fixedSubject=attestation?.targetScope.subject||fixed?.subject
+        ||(participant.targetSubject?.hasReferent===false?participant.targetSubject.morphologicalAgreement:'')
+        ||(participant.passivePatientPromotion?participant.targetSubject.category:'')
+        ||(transform?.sourceSubjectPreservedByApplicative?transform.sourceSubject:'');
+      const retired=doesClassicalNahuatlParticipantTransitionRetireSourceRole(voice?.participantRoleTransitionFrame,'subject');
+      const objects=transform?.targetObjectRequests||request.sourceObjectRequests||[];
+      const subjects=fixedSubject?[fixedSubject]:getClassicalNahuatlParticipantAgreementValues().filter(subject=>retired||!getClassicalNahuatlVncApplicationSpecificCoreferenceBlockReason({subject,derivationType:request.derivationType,objectRequests:objects}));
+      const fixedMood=attestation?.targetScope.mood||fixed?.mood;
+      const fixedTense=attestation?.targetScope.tense||fixed?.tense;
+      const moodTenses=getClassicalNahuatlVncParadigmTensesForMood(request.mood);
+      const tenseDomain=fixedTense?[fixedTense]:plan?.allowedParadigmTenses?.length?plan.allowedParadigmTenses.filter(value=>moodTenses.includes(value)):moodTenses;
+      const inventories=Object.fromEntries(CLASSICAL_NAHUATL_VNC_APPLICATION_DERIVATIONS.filter(type=>type!=='direct').map(type=>[type,runtime.getClassicalNahuatlVncDerivationOptionInventory?.(source,{derivationType:type,applicativeObjectKind:request.applicativeObjectKind})]));
+      const applicative=request.derivationType==='applicative'?(transform?.applicativeChoiceDecision||runtime.getClassicalNahuatlApplicativeParticipantChoiceDecision?.(source,{...request,targetSubject:request.subject})):null;
+      const fields={requestedDerivation:field('requestedDerivation',CLASSICAL_NAHUATL_VNC_APPLICATION_DERIVATIONS.map(type=>Object.freeze({optionId:type,label:type,withdrawRequestPaths:Object.freeze((type===request.requestedDerivation?[]:['derivationOptionId','nonactiveOptionId',...(type!=='applicative'?['applicativeObjectKind','applicativeObjectPerson']:[]),...(type!=='causative'?['causativeObjectKind','causativeSpecificShuntlineRealization']:[])]).map(key=>Object.freeze([key]))),availabilityStatus:type==='direct'||inventories[type]?.authorizationStatus==='authorized'&&inventories[type]?.options.length?'available':'incompatible'})),request.requestedDerivation),
+        subject:field('subject',subjects,fixedSubject||request.subject,{editable:!fixedSubject||request.subject!==fixedSubject}),
+        mood:field('mood',fixedMood?[fixedMood]:getClassicalNahuatlVncSemanticInputVocabulary().moods,fixedMood||request.mood,{editable:!fixedMood||request.mood!==fixedMood}),
+        tense:field('tense',tenseDomain,fixedTense||request.tense,{editable:!fixedTense||request.tense!==fixedTense}),
+        requestedVoice:field('requestedVoice',attestation?[attestation.targetScope.voice]:control?.allowedVoices||[],request.requestedVoice,{editable:!attestation||request.requestedVoice!==attestation.targetScope.voice}),
+        nonactiveOptionId:field('nonactiveOptionId',(control?.nonactiveOptionInventory?.options||[]).map(item=>Object.freeze({...item,availabilityStatus:'available'})),control?.selectedNonactiveOptionId||'',{applicable:request.requestedVoice!=='active'}),
+        derivationOptionId:field('derivationOptionId',(control?.derivationOptionInventory?.options||[]).map(item=>Object.freeze({...item,availabilityStatus:'available'})),control?.selectedDerivationOptionId||'',{applicable:request.derivationType!=='direct'}),
+        causativeObjectKind:field('causativeObjectKind',transform?.allowedCausativeObjectKinds||[],transform?.causativeObjectKind||request.causativeObjectKind,{applicable:request.derivationType==='causative'}),
+        causativeSpecificShuntlineRealization:field('causativeSpecificShuntlineRealization',control?.allowedCausativeSpecificShuntlineRealizations||[],request.causativeSpecificShuntlineRealization,{applicable:control?.causativeSpecificShuntlineChoiceEligible===true})};
+      fields.applicativeObjectKind=field('applicativeObjectKind',applicative?.objectKinds||[],request.applicativeObjectKind,{applicable:request.derivationType==='applicative'});
+      fields.applicativeObjectPerson=field('applicativeObjectPerson',applicative?.objectPersons||[],request.applicativeObjectPerson,{applicable:request.derivationType==='applicative'&&applicative?.objectKind==='specific-projective'});
+      fields.applicativeObject=field('applicativeObject',(applicative?.objectKinds||[]).flatMap(kind=>(kind==='specific-projective'?applicative.objectPersons:['']).map(person=>Object.freeze({optionId:kind==='specific-projective'?`${kind}:${person}`:kind,label:kind==='specific-projective'?`${kind} · ${person}`:kind,availabilityStatus:'available',writeRequestValues:Object.freeze([{path:Object.freeze(['applicativeObjectKind']),value:kind},{path:Object.freeze(['applicativeObjectPerson']),value:person}])}))),request.applicativeObjectKind==='specific-projective'?`${request.applicativeObjectKind}:${request.applicativeObjectPerson}`:request.applicativeObjectKind,{requestPath:Object.freeze(['applicativeObjectKind']),applicable:request.derivationType==='applicative'});
+
+      const applicativeInventories=new Map();
+      fields.applicativeObject=Object.freeze({...fields.applicativeObject,options:Object.freeze(fields.applicativeObject.options.map(option=>{
+        const kind=option.writeRequestValues[0].value;
+        if(!applicativeInventories.has(kind))applicativeInventories.set(kind,runtime.getClassicalNahuatlVncDerivationOptionInventory?.(source,{derivationType:'applicative',applicativeObjectKind:kind}));
+        const inventory=applicativeInventories.get(kind);
+        return Object.freeze({...option,...(request.derivationOptionId&&!inventory?.options.some(item=>item.optionId===request.derivationOptionId)?{withdrawRequestPaths:Object.freeze([Object.freeze(['derivationOptionId'])])}:{})});
+      }))});
+      for(const key of ['animacy','humanness'])fields[`subject${key[0].toUpperCase()}${key.slice(1)}`]=field(`subject${key[0].toUpperCase()}${key.slice(1)}`,[],participant.targetSubject?.[key]||'',{editable:false,applicable:Boolean(participant.targetSubject)});
+      const sentence=selected?.sentenceSurfaceFrame?.choiceOptionProjection?selected.sentenceSurfaceFrame:runtime.buildClassicalNahuatlVncSentenceSurfaceFrame?.({
+        selectedFormula:selected?.formulaRealization||selected?.proofFrame?.conclusion?.selectedFormula||'',mood:request.mood,
+        expandedVncBoundaryFrame:selected?.expandedVncBoundaryFrame,priorVncFrame:selected?.priorVncFrame,
+        predicateFormationRuleFrame:selected?.predicateFormationRuleFrame,lesson11ParadigmPlan:plan,
+        options:{...request.sentenceOptions,subject:request.subject,tense:request.tense}});
+      for(const [key,value] of Object.entries(sentence?.choiceOptionProjection||{}))fields[key]=Object.freeze({...value,requestPath:Object.freeze(['sentenceOptions',key]),
+        options:Object.freeze(value.options.map(option=>Object.freeze({...option,withdrawRequestPaths:Object.freeze([Object.freeze([key]),...(option.writeRequestValues||[]).map(write=>Object.freeze([...write.path])),...(option.withdrawRequestPaths||[]).map(path=>Object.freeze(['sentenceOptions',...path]))]),...(option.writeRequestValues?{writeRequestValues:Object.freeze(option.writeRequestValues.map(write=>Object.freeze({...write,path:Object.freeze(['sentenceOptions',...write.path])})))}:{})})))});
+      const interpretation=resolveReflexiveInterpretationChoice(runtime,{valence:request.derivationType==='direct'&&request.requestedVoice==='active'?request.sourceValence:'',subject:request.subject,stem:request.sourceStem,requestedValue:request.objectInterpretation});
+      fields.objectInterpretation=field('objectInterpretation',interpretation.values,interpretation.effectiveValue,{applicable:interpretation.state!=='inactive'});
+      const number=getClassicalNahuatlVncApplicationFinalTypedFrame(selected)?.slots.number;
+      fields.finiteSingularConnector=field('finiteSingularConnector',isClassicalNahuatlOptionalFiniteConnectorFrame(getClassicalNahuatlVncApplicationFinalTypedFrame(selected),request)?['silent','qui']:[''],request.sentenceOptions.finiteSingularConnector||(isClassicalNahuatlOptionalFiniteConnectorFrame(getClassicalNahuatlVncApplicationFinalTypedFrame(selected),request)?'silent':''),{requestPath:Object.freeze(['sentenceOptions','finiteSingularConnector']),applicable:isClassicalNahuatlOptionalFiniteConnectorFrame(getClassicalNahuatlVncApplicationFinalTypedFrame(selected),request)||Boolean(request.sentenceOptions.finiteSingularConnector)});
+      fields.admonitivePluralEnding=field('admonitivePluralEnding',number?.condition==='nonpast-admonitive'?number.num2Variants||[]:[],request.sentenceOptions.admonitivePluralEnding||number?.num2||'',{requestPath:Object.freeze(['sentenceOptions','admonitivePluralEnding']),applicable:number?.condition==='nonpast-admonitive'&&String(request.subject).endsWith('pl')});
+      const directionalSystem=runtime.buildClassicalNahuatlDirectionalPrefixSystemFrame?.();
+      const directionalValues=runtime.isClassicalNahuatlDirectionalPrefixSystemFrame?.(directionalSystem)===true?directionalSystem.prefixes:[];
+      const external=plan?.fusedDirectionalSlotOwnership?.externalDirectionalAuthorized!==false;
+      fields.directionalPrefix=field('directionalPrefix',attestation?[attestation.targetScope.directionalPrefix]:['',...(external?directionalValues:[])],request.sentenceOptions.directionalPrefix||'',{requestPath:Object.freeze(['sentenceOptions','directionalPrefix']),editable:!attestation||(request.sentenceOptions.directionalPrefix||'')!==attestation.targetScope.directionalPrefix});
+      const contraction=selected?.expandedVncBoundaryFrame?.directionalIttaContractionFrame;
+      fields.directionalIttaContraction=field('directionalIttaContraction',contraction?.contextAuthorized?['','rare-contracted']:[''],request.sentenceOptions.directionalIttaContraction||'',{requestPath:Object.freeze(['sentenceOptions','directionalIttaContraction']),applicable:contraction?.contextAuthorized===true||Boolean(request.sentenceOptions.directionalIttaContraction)});
+      const alternatives=[...new Set([plan?.defaultStemOverride,plan?.selectedAlternativeStem,...(plan?.authorizedAlternatives||[]).map(x=>x.stemOverride)].filter(Boolean))];
+      fields.irregularStemChoice=field('irregularStemChoice',alternatives,plan?.selectedAlternativeStem||plan?.defaultStemOverride||'',{requestPath:Object.freeze(['sentenceOptions','irregularStemChoice']),applicable:alternatives.length>1||Boolean(request.sentenceOptions.irregularStemChoice)});
+      const fusion=request.derivationType==='direct'&&request.requestedVoice==='active'?runtime.getClassicalNahuatlVncTlaFusionContinuationChoice?.(source):null;
+      fields.tlaFusion=field('tlaFusion',fusion?[false,true]:[false],request.tlaFusion===true,{applicable:Boolean(fusion)||request.tlaFusion===true});
+      return Object.freeze(fields);
     }
     function buildClassicalNahuatlVncApplicationFrame({
       normalizedRequest,
@@ -7538,6 +7703,16 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       directActiveRecoordinate = null,
       runtimeTarget = null
     } = {}) {
+      if(normalizedRequest?.sourceSubjectDeclarationCompatible === false)
+        forcedBlockReason = "classical-vnc-source-participant-reference-contradiction";
+      const connector = normalizedRequest?.sentenceOptions?.finiteSingularConnector || "";
+      const finalTyped = getClassicalNahuatlVncApplicationFinalTypedFrame(selectedMachineryFrame);
+      const finalNumber = finalTyped?.slots?.number;
+      if (connector && (!["silent", "qui"].includes(connector)
+        || !isClassicalNahuatlOptionalFiniteConnectorFrame(finalTyped, normalizedRequest)
+        || connector === "qui" && finalNumber.num1 !== "qui")) {
+        forcedBlockReason = "classical-vnc-finite-singular-connector-not-licensed";
+      }
       const selectedAuthorizationStatus = normalizeClassicalNahuatlVncApplicationToken(selectedMachineryFrame?.authorizationStatus || selectedMachineryFrame?.proofFrame?.authorizationStatus);
       const machineryAuthorized = !forcedBlockReason && selectedAuthorizationStatus === "authorized";
       const applicationRuntimeTarget = runtimeTarget && typeof runtimeTarget === "object"
@@ -7681,6 +7856,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         formulaStringAuthority: false,
         surfaceStringAuthority: false
       };
+      Object.defineProperty(applicationFrame,'choiceOptionProjection',{value:rejectedAuthorityFields.length||unsupportedIntentFields.length?Object.freeze({}):projectClassicalNahuatlFiniteTargetDecision({request:normalizedRequest,control:resultControlFrame,participant:participantProjection,selected:selectedMachineryFrame,formation:formationSourceMachineryFrame,source:sourceMachineryFrame,operation:derivationOperationFrame,continuation:continuationSource,runtime:applicationRuntimeTarget})});
       if (inherentFormationRequest) {
         classicalNahuatlVncInherentSubjectRoleContextByApplicationFrame.set(
           applicationFrame, Object.freeze({
@@ -8100,7 +8276,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         );
         let selectedVoice = allowedVoices.includes(normalizedBaseRequest.voice)
           ? normalizedBaseRequest.voice
-          : automaticInherentImpersonalVoice ? "impersonal" : "active";
+          : allowedVoices.includes("active") ? "active" : allowedVoices[0] || "active";
         let voiceNormalizationReason = "";
         if (!normalizedBaseRequest.requestedVoiceRecognized) {
           voiceNormalizationReason = "unknown-voice-normalized-to-active";
@@ -8991,7 +9167,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       // never turn its spelling or a caller's finalMorphRole into authority.
       const evaluateDenominalFormation = (request = {}, operation = null) => {
         if (dependencySource.isClassicalNahuatlDenominalVncOperationFrame?.(operation) !== true
-          || !operation.causativeFormationFrame) return null;
+          || (!operation.causativeFormationFrame && !isSignedDenominalFireCausative(dependencySource, operation))) return null;
         const normalized = normalizeClassicalNahuatlVncApplicationRequest(request);
         const expectedObjects = normalizeClassicalNahuatlVncApplicationRequest({...request,
           sourceObjectRequests: operation.objectRequests}).sourceObjectRequests;
@@ -9108,14 +9284,32 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             retainedDescriptor.sourceAnalysisFrame, dependencySource,
           )
         );
-        const sourceDescriptor = retainedDescriptorAuthorized
+        // A finite direct Result can have a different subject from the raw
+        // Source used to form it. Its continuation must retain that Result's
+        // issued target reference, not the older machinery's Source reference.
+        const exactTargetSubject = applicationResultAuthorized
+          && sourceResultFrame.selectedDerivation === "direct"
+          && sourceResultFrame.selectedVoice === "active"
+          ? sourceResultFrame.participantProjection?.targetSubject : null;
+        const targetReference = isClassicalNahuatlParticipantFrame(exactTargetSubject)
+          ? exactTargetSubject : null;
+        const retainedTargetReferenceMatches = !targetReference
+          || [
+            ["sourceSubjectPerson", "person"], ["sourceSubjectAnimacy", "animacy"],
+            ["sourceSubjectHumanness", "humanness"], ["sourceSubjectNumber", "number"],
+          ].every(([sourceKey, participantKey]) =>
+            retainedDescriptor?.[sourceKey] === targetReference[participantKey]);
+        const sourceDescriptor = retainedDescriptorAuthorized && retainedTargetReferenceMatches
           ? retainedDescriptor
           : getClassicalNahuatlVncContinuationSourceDescriptor(
             sourceMachineryFrame,
             dependencySource,
             lateOperationResultAuthorized
               ? getClassicalNahuatlLateParticipantProvenance(sourceResultFrame, currentRuntimeTarget)
-              : null,
+              : targetReference ? Object.freeze({
+                ...classicalNahuatlVncParticipantProvenanceByMachinery.get(sourceMachineryFrame),
+                subjectFrame: targetReference,
+              }) : null,
           );
         return sourceDescriptor.sourceStem
           && sourceDescriptor.verbClass
@@ -9164,7 +9358,10 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             getClassicalNahuatlVncContinuationSourceDescriptor(
               sourceResultFrame.selectedMachineryFrame,
               currentRuntimeTarget,
-              getClassicalNahuatlLateParticipantProvenance(sourceResultFrame, currentRuntimeTarget),
+              // An exact late whole may lack a complete Participant receipt.
+              // A sibling recapture of its machinery must not invent one later.
+              getClassicalNahuatlLateParticipantProvenance(sourceResultFrame, currentRuntimeTarget)
+                || Object.freeze({}),
             );
           const facts = operationFrame.operationFacts;
           if (!sourceDescriptor.sourceStem
@@ -9289,6 +9486,10 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       ) => {
         const continuationSource =
           getContinuationSourceForResult(sourceResultFrame);
+        // Reference edits belong to an unasserted raw Source's target. An
+        // exact made Result supplies its own participant reference.
+        if (["subjectAnimacy", "subjectHumanness"].some(field =>
+          request[field] != null && request[field] !== "")) return null;
         // Passive deletes the expressed active subject (Andrews22/52).
         // Keep the exact whole Source as history, without a passive agent.
         if (continuationSource?.subjectSupplementedSourceResultFrame
@@ -9302,6 +9503,12 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             getClassicalNahuatlVncApplicationRequestValue(request, key) !== undefined
           )).map(key => [key, getClassicalNahuatlVncApplicationRequestValue(request, key)]),
         );
+        // The optional connector belongs to the target finite coordinate. An
+        // omitted target selection uses its default rather than inheriting qui
+        // from an accepted Source whose new tense/person may forbid it.
+        if (getClassicalNahuatlVncApplicationRequestValue(request, "finiteSingularConnector") === undefined) {
+          selectedSentenceOptions.finiteSingularConnector = "";
+        }
         const continuationRequest =
           buildClassicalNahuatlVncContinuationRequest(
             { ...request, sentenceOptions: { ...inheritedSentenceOptions, ...selectedSentenceOptions } },
@@ -10051,7 +10258,14 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         );
       }
       if (!continuationSourceResultOrDependencies) {
-        return sharedService.evaluate(request);
+        const application = sharedService.evaluate(request);
+        const machinery = application?.resultFrame?.sourceMachineryFrame;
+        const machineryIssuer = machinery ? portableSourceIssuer(machinery) : null;
+        if (application?.authorizationStatus === "authorized" && machinery
+          && (!machineryIssuer || machineryIssuer === "vnc:verbstem-class-source")) {
+          recordPortableSource(machinery, "vnc:application-source-machinery", [request]);
+        }
+        return application;
       }
       const dependencySource =
         continuationSourceResultOrDependencies
@@ -10067,6 +10281,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
     function exportClassicalNahuatlVncApplicationRecipe(result = null) {
       const steps = [];
       const visiting = new Set();
+      let latestScalarRequest = null;
       const owner = getClassicalNahuatlVncApplicationRuntimeTarget();
       function visit(value) {
         // This family's typed stem/patient recipe is deliberately not serialized
@@ -10085,14 +10300,32 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         }
         if (owner.isClassicalNahuatlClosureFrame?.(value)) {
           const operation = value.operationFrame;
+          const futureObject = operation?.operation === "compound"
+            && operation.variant === "future-embed";
           if (value.authorizationStatus !== "authorized" || visiting.has(value)
-            || operation?.operation !== "frequentative"
-            || !["frequentative-prefix-shape", "frequentative-tla"].includes(operation.ruleFamily)) return false;
+            || !(futureObject || operation?.operation === "frequentative"
+              && ["frequentative-prefix-shape", "frequentative-tla"].includes(operation.ruleFamily))) return false;
           visiting.add(value);
           if (!visit(value.baseApplicationFrame)) return false;
-          const baseRequest = steps.at(-1)?.request;
+          const previousStep = steps.at(-1);
+          const baseRequest = previousStep?.operationId === "vnc:typed-source"
+            ? latestScalarRequest : previousStep?.request;
           if (!baseRequest) return false;
-          steps.push(Object.freeze({operationId: "vnc:derivational-operation",
+          if (futureObject) {
+            // Store inputs, not a flattened finite compound. Replay captures the
+            // freshly reissued future parent through the continuation owner.
+            const matrix = value.matrixApplicationFrame;
+            const sentence = buildClassicalNahuatlVncApplicationScalarCoordinateRequest(
+              matrix, {}, Object.fromEntries(Object.entries(matrix.normalizedRequest.sentenceOptions || {})
+                .filter(([key]) => !isForbiddenClassicalGrammarAuthorityKey(key))),
+            );
+            steps.push(Object.freeze({operationId: "vnc:derivational-operation",
+              request: Object.freeze({subject: sentence.subject, mood: sentence.mood,
+                tense: sentence.tense, sentenceOptions: sentence.sentenceOptions,
+                lateOperation: "compound", lateVariant: "future-embed",
+                compoundMatrixStem: operation.operationFacts.futureMatrixLexicalStem,
+              })}));
+          } else steps.push(Object.freeze({operationId: "vnc:derivational-operation",
             request: Object.freeze({...baseRequest,
               lateOperation: operation.operation, lateVariant: operation.variant,
               frequentativeRepetitions: operation.operationFacts.repetitions,
@@ -10114,8 +10347,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         if (classicalNahuatlDenominalCausativeOperationByMachinery.has(
           frame.resultFrame.formationSourceMachineryFrame)) return false;
         visiting.add(frame);
-        const parent = classicalNahuatlVncContinuationSourceByApplicationFrame
-          .get(frame)?.sourceResultFrame || null;
+        const ancestry = classicalNahuatlVncContinuationSourceByApplicationFrame.get(frame);
+        const parent = ancestry?.sourceResultFrame || null;
         if (parent && !visit(parent)) return false;
         const normalized = frame.normalizedRequest;
         const sentenceEntries = Object.entries(normalized.sentenceOptions || {});
@@ -10129,12 +10362,23 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             || (value === "none" ? "" : value) !==
               (normalized.sentenceOptions[canonicalAliasKeys[key]] === "none"
                 ? "" : normalized.sentenceOptions[canonicalAliasKeys[key]])))) return false;
+        const impersonalChoices = typedSourceImpersonalReloadChoices.get(frame);
         const request = {
           ...buildClassicalNahuatlVncApplicationScalarCoordinateRequest(
             frame, {}, Object.fromEntries(Object.entries(normalized.sentenceOptions || {})
               .filter(([key]) => !isForbiddenClassicalGrammarAuthorityKey(key))),
           ),
           impersonalDerivationPath: normalized.impersonalDerivationPath,
+          ...(impersonalChoices ? {
+            requestedVoice: impersonalChoices.requestedVoice,
+            nonactiveOptionId: impersonalChoices.nonactiveOptionId,
+          } : {}),
+          // These authored participant axes belong to the accepted input.
+          // A later continuation validates its source participant against them.
+          ...(normalized.subjectAnimacy || normalized.subjectHumanness ? {
+            subjectAnimacy: normalized.subjectAnimacy,
+            subjectHumanness: normalized.subjectHumanness,
+          } : {}),
         };
         if (!normalized.sourceSubjectExplicit) {
           delete request.sourceSubject;
@@ -10144,7 +10388,11 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             request[key] = normalized[key];
           }
         }
-        steps.push(Object.freeze({ request: Object.freeze(request) }));
+        const typedChoices = typedSourceReloadChoices.get(frame);
+        latestScalarRequest = Object.freeze(request);
+        steps.push(Object.freeze(parent && typedChoices && !ancestry.canonicalNominalSourceResultFrame
+          ? { operationId: "vnc:typed-source", request: typedChoices }
+          : { request: latestScalarRequest }));
         visiting.delete(frame);
         return true;
       }
@@ -10155,6 +10403,34 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         steps: Object.freeze(steps),
       });
     }
+    // Expose only an authenticated input edge and semantic coordinates. The
+    // graph serializer must retain this parent instead of flattening its stem.
+    function getClassicalNahuatlVncContinuationReloadInputs(value = null) {
+      if (isClassicalNahuatlVncSentenceResultFrame(value)) return Object.freeze({
+        parent: value.vncApplicationFrame || value.lateOperationClosureFrame,
+        step: Object.freeze({operationId: "vnc:sentence-result"}),
+      });
+      const frame = classicalNahuatlVncApplicationFrameByResultFrame.get(value)
+        || (isClassicalNahuatlVncApplicationFrame(value) ? value : null);
+      if (!frame || frame.authorizationStatus !== "authorized") return null;
+      const context = classicalNahuatlVncContinuationSourceByApplicationFrame.get(frame);
+      const parent = context?.canonicalNominalSourceResultFrame || context?.sourceResultFrame;
+      if (!parent) return null;
+      const step = exportClassicalNahuatlVncApplicationRecipe(frame)?.steps?.at(-1);
+      return step && Object.freeze({parent, step});
+    }
+    function reissueLegacyVncParticipant(frame) {
+      if (frame?.kind !== "classical-nahuatl-participant-frame" || portableSourceIssuer(frame)) return frame;
+      const {role, requestedAgreement, person, number, animacy, humanness,
+        specificity, referenceId, impersonal} = frame;
+      const issued = buildClassicalNahuatlParticipantFrame({
+        role, agreement: requestedAgreement, person, number, animacy, humanness,
+        case: frame.case, specificity, referenceId, impersonal,
+      });
+      return Object.keys(frame).length === Object.keys(issued).length
+        && Object.keys(issued).every(key => issued[key] === frame[key]) ? issued : frame;
+    }
+
     function getClassicalNahuatlVncRecipeStepExecutionRequest(step = null, parent = null) {
       if (!step || typeof step !== "object" || Array.isArray(step)
         || Object.keys(step).some(key => !["operationId", "request"].includes(key))) return null;
@@ -10165,10 +10441,32 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           || owner.isClassicalNahuatlClosureFrame?.(parent))) return null;
         return Object.freeze({ operationId, args: Object.freeze([parent]) });
       }
+      if (["vnc:typed-source", "vnc:typed-impersonal"].includes(operationId)) {
+        const choices = step.request;
+        if (!isClassicalNahuatlVncApplicationFrame(parent)
+          || !choices || typeof choices !== "object" || Array.isArray(choices)
+          || Object.keys(choices).some(key => !CLASSICAL_NAHUATL_VNC_TYPED_SOURCE_APPLICATION_SELECTION_FIELDS.includes(key))
+          || operationId === "vnc:typed-impersonal" && (choices.requestedDerivation !== "direct"
+            || choices.requestedVoice !== "impersonal"
+            || !["inherent-impersonal", "tla-impersonal"].includes(choices.nonactiveOptionId))) return null;
+        const binding = issueClassicalNahuatlVncTypedSourceApplicationBindingFrame(
+          parent.resultFrame.sourceMachineryFrame, choices,
+        );
+        return binding?.bindingStatus === "ready"
+          ? Object.freeze({ operationId: "vnc:application", args: Object.freeze([binding]) }) : null;
+      }
       if (operationId === "vnc:derivational-operation") {
         if (!isClassicalNahuatlVncApplicationFrame(parent) || !step.request
           || typeof step.request !== "object" || Array.isArray(step.request)
-          || step.request.lateOperation !== "frequentative") return null;
+          || !["frequentative", "compound"].includes(step.request.lateOperation)) return null;
+        if (step.request.lateOperation === "compound") {
+          if (step.request.lateVariant !== "future-embed") return null;
+          const binding = issueClassicalNahuatlVncContinuationBindingFrame(
+            operationId, parent, step.request,
+          );
+          return binding?.bindingStatus === "ready"
+            ? Object.freeze({operationId, args: binding.executionArgs}) : null;
+        }
         // The recipe contains the underlying Source inputs. The late owner
         // reissues its finite base and prefix operation; a direct base is not
         // a continuation-derived SourceApplicationFrame.
@@ -10180,8 +10478,16 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         ? parent.resultFrame : parent;
       if (sourceResult && !isClassicalNahuatlVncApplicationIssuedResultFrame(sourceResult)
         && !isClassicalNahuatlVncSentenceResultFrame(sourceResult)) return null;
+      const request = {...step.request};
+      if (request.sourceSubjectFrame) {
+        request.sourceSubjectFrame = reissueLegacyVncParticipant(request.sourceSubjectFrame);
+      }
+      if (Array.isArray(request.sourceObjectRequests)) {
+        request.sourceObjectRequests = request.sourceObjectRequests.map(row => row?.participantFrame
+          ? {...row, participantFrame: reissueLegacyVncParticipant(row.participantFrame)} : row);
+      }
       return Object.freeze({ operationId, args: Object.freeze(
-        sourceResult ? [step.request, sourceResult] : [step.request]),
+        sourceResult ? [request, sourceResult] : [request]),
       });
     }
     function prepareClassicalNahuatlVncApplicationRecipeReplay(recipe = null) {
@@ -10215,6 +10521,37 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         classicalNahuatlVncApplicationSharedService = createClassicalNahuatlVncApplication(getClassicalNahuatlVncApplicationRuntimeTarget() || {});
       }
       return classicalNahuatlVncApplicationSharedService;
+    }
+    // Editing replaces the current operation over its original typed Source.
+    // Continuation is different: it applies a new operation to the made stem.
+    function getClassicalNahuatlVncApplicationEditContext(exact = null) {
+      const sentence = isClassicalNahuatlVncSentenceResultFrame(exact) ? exact : null;
+      const application = sentence ? sentence.vncApplicationFrame
+        : isClassicalNahuatlVncApplicationIssuedFrame(exact) ? exact
+        : classicalNahuatlVncApplicationFrameByResultFrame.get(exact);
+      if (!isClassicalNahuatlVncApplicationIssuedFrame(application)
+        || classicalNahuatlVncApplicationFrameByResultFrame.get(application.resultFrame) !== application
+        || (!sentence && exact !== application && exact !== application.resultFrame)) return null;
+      const sourceFrame = application.resultFrame.sourceMachineryFrame;
+      if (!classicalNahuatlVncTypedSourceApplicationProvenanceBySource.has(sourceFrame)) return null;
+      const normalized = application.normalizedRequest;
+      const selections = Object.fromEntries(CLASSICAL_NAHUATL_VNC_TYPED_SOURCE_APPLICATION_SELECTION_FIELDS
+        .filter(key => Object.hasOwn(normalized, key)).map(key => [key, normalized[key]]));
+      // Normalization contains defaults for inactive operations. They are not
+      // choices authored for this operation and must not become new requests.
+      if (normalized.requestedDerivation !== "causative") {
+        delete selections.causativeObjectKind; delete selections.causativeSpecificShuntlineRealization;
+      }
+      if (normalized.requestedDerivation !== "applicative") {
+        delete selections.applicativeObjectKind; delete selections.applicativeObjectPerson;
+      }
+      if (normalized.requestedDerivation === "direct") delete selections.derivationOptionId;
+      if (normalized.requestedVoice !== "active") selections.subject = application.resultFrame.participantProjection.targetSubject.agreement;
+      const envelope = sentence && classicalNahuatlVncSentenceEnvelopeReceipts.get(sentence);
+      if (envelope) selections.sentenceOptions = {...selections.sentenceOptions, ...envelope};
+      return Object.freeze({exactInput: exact, applicationFrame: application, sourceFrame,
+        sourceSubject: classicalNahuatlVncTypedSourceApplicationProvenanceBySource.get(sourceFrame).sourceDescriptor.sourceSubject,
+        selections: deepFreezeClassicalNahuatlVncApplicationValue(cloneClassicalNahuatlVncApplicationCompactValue(selections))});
     }
     function getClassicalNahuatlVncContinuationSourceConstituents(
       sourceResultFrame = null,
@@ -10266,9 +10603,9 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           canonicalContinuationSourceResultFrame,
         }) : null;
       return exactProjection && nominalApplication
-        && (!isClassicalNahuatlVncApplicationFrame(nominalApplication)
-          || nucleus.constructionKind === "cardinal-numeral-nnc")
-        ? Object.freeze({...exactProjection, canonicalResultFrame: nucleus}) : exactProjection;
+        ? Object.freeze({...exactProjection, canonicalResultFrame: nucleus,
+          canonicalNominalSourceResultFrame: nucleus,
+          canonicalNominalConstructionResultFrame: nucleus}) : exactProjection;
     }
     function getClassicalNahuatlVncTypedSourceApplicationInventory(
       provenance = null,
@@ -10339,6 +10676,21 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         surfaceStringAuthority: false,
       });
     }
+    // Inspect the final canonical number cell, after lexical and object/voice overrides.
+    function isClassicalNahuatlOptionalFiniteConnectorFrame(typed, request) {
+      const number = typed?.slots?.number;
+      const plans = [typed?.lesson11Alternative, typed?.lesson11Plan];
+      return request?.mood === "indicative" && ["future", "preterit"].includes(request.tense)
+        && number?.condition === "future-preterit-indicative"
+        && ["⎕", "qui"].includes(number.num1) && number.num2 === "0"
+        && !number.rule && !plans.some(plan => plan?.num1Override || plan?.deletePostStemK || plan?.kDeletionAfterStem);
+    }
+    function projectClassicalNahuatlFiniteConnectorOptions(available) {
+      return available ? Object.freeze(["silent", "qui"].map(optionId =>
+        projectClassicalNahuatlVncTypedSourceApplicationOption("finiteSingularConnector", {
+          optionId, label: optionId === "qui" ? "qui · archaic" : "Silent · usual",
+        }))) : null;
+    }
     function getClassicalNahuatlVncAdmonitiveNumberChoiceFrame(request = {}) {
       if (request.mood !== "admonitive" || request.tense !== "nonpast"
         || !String(request.subject || "").endsWith("pl")) return null;
@@ -10366,6 +10718,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       allowedVoices = ["active"],
       nonactiveOptionInventory = null,
       admonitiveNumberFrame = null,
+      finiteConnectorOptions = null,
+      applicativeDecision = null,
     } = {}) {
       const requestedDerivation = Object.freeze([
         projectClassicalNahuatlVncTypedSourceApplicationOption(
@@ -10423,25 +10777,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           )
         )),
       );
-      const applicativeObjectKind = Object.freeze([
-        "specific-projective",
-        "reflexive",
-        "nonspecific-human",
-        "nonspecific-nonhuman",
-      ].map(optionId => (
-        projectClassicalNahuatlVncTypedSourceApplicationOption(
-          "applicativeObjectKind",
-          { optionId, label: optionId },
-        )
-      )));
-      const applicativeObjectPerson = Object.freeze([
-        "1sg", "2sg", "3sg", "1pl", "2pl", "3pl",
-      ].map(optionId => (
-        projectClassicalNahuatlVncTypedSourceApplicationOption(
-          "applicativeObjectPerson",
-          { optionId, label: optionId },
-        )
-      )));
+      const applicativeObjectKind = Object.freeze((applicativeDecision?.objectKinds||[]).map(optionId=>projectClassicalNahuatlVncTypedSourceApplicationOption('applicativeObjectKind',{optionId,label:optionId})));
+      const applicativeObjectPerson = Object.freeze((applicativeDecision?.objectPersons||[]).map(optionId=>projectClassicalNahuatlVncTypedSourceApplicationOption('applicativeObjectPerson',{optionId,label:optionId})));
       const requestedVoice = Object.freeze(
         allowedVoices.map(optionId => (
           projectClassicalNahuatlVncTypedSourceApplicationOption(
@@ -10469,6 +10806,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         applicativeObjectPerson,
         requestedVoice,
         nonactiveOptionId,
+        ...(finiteConnectorOptions ? {finiteSingularConnector: finiteConnectorOptions} : {}),
         ...(admonitiveNumberFrame ? {
           admonitivePluralEnding: Object.freeze(admonitiveNumberFrame.num2Variants.map(optionId => (
             projectClassicalNahuatlVncTypedSourceApplicationOption(
@@ -10519,28 +10857,75 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         &&frame.source===c.source&&frame.vncSlotFrame===c.slot&&frame.source.stem===c.formation.targetStem
         &&frame.source.verbClass===""&&Object.isFrozen(frame)&&Object.isFrozen(c.slot));
     }
+    function finalizeSpecializedFiniteChoices(projection,caller,effective,required,fixed={}) {
+      for(const [key,value]of Object.entries(fixed))if(!Object.hasOwn(projection,key))projection[key]=Object.freeze([Object.freeze({optionId:value,label:String(value),availabilityStatus:"available"})]);
+      for(const [key,domain]of Object.entries(projection)) {
+        if(!Array.isArray(domain))continue;
+        const inputKind=domain[0]?.inputKind==='text'?'text':'enum',authored=caller[key]??effective[key]??'';
+        projection[key]=Object.freeze({choiceId:key,controlChoiceId:key,inputKind,valueKind:'string',requestPath:Object.freeze([key]),applicable:true,
+          editable:inputKind==='text'||domain.length>1||!domain.some(option=>option.optionId===authored),required:required.includes(key),
+          selectedValue:authored,authoredValue:authored,options:inputKind==='text'?Object.freeze([]):domain});
+      }
+      return Object.freeze(projection);
+    }
+    function projectSpecializedFiniteReferenceChoices(projection,selections,{hasReferent=true,exactAgreement=false}={}) {
+      const keys={agreement:"subject",animacy:"subjectAnimacy",humanness:"subjectHumanness"};
+      const domains=Object.fromEntries(Object.entries(keys).map(([axis,key])=>[axis,(projection[key]||[]).map(option=>option.optionId)]));
+      const reference={agreement:selections.subject,animacy:selections.subjectAnimacy,humanness:selections.subjectHumanness,hasReferent};
+      const decisions=getClassicalNahuatlParticipantReferenceChoiceOptions(reference,domains,{exactAgreement});
+      for(const [axis,key] of Object.entries(keys)) {
+        if(!projection[key])continue;
+        const options=decisions[axis].map(option=>Object.freeze({optionId:option.value,label:option.value,availabilityStatus:"available",
+          writeRequestValues:Object.freeze(Object.entries(option.selections).map(([name,value])=>Object.freeze({path:Object.freeze([keys[name]]),value})))}));
+        projection[key]=Object.freeze({choiceId:key,controlChoiceId:key,inputKind:"enum",valueKind:"string",requestPath:Object.freeze([key]),applicable:true,
+          editable:options.length>1||!options.some(option=>option.optionId===selections[key]),selectedValue:selections[key]||"",authoredValue:selections[key]||"",options:Object.freeze(options)});
+      }
+      return isClassicalNahuatlParticipantReferenceSelectionCompatible(reference,{exactAgreement});
+    }
+    function buildRestrictedFiniteEnvelopeDecision(envelope={}, {directionalFixed=true}={}) {
+      const input=envelope||{}, fixed={sentenceType:"affirmative-assertion",negative:false,antecessive:false,
+        introductoryParticle:"",introductoryModifier:"",prefaceParticle:"",...(directionalFixed?{directionalPrefix:""}:{})};
+      const fields={};
+      for(const [key,value] of Object.entries(fixed)) {
+        const authored=key==="antecessive"?(input.antecessive===true||input.sentenceAntecessive===true?true:input.antecessive??input.sentenceAntecessive??false):input[key]??value;
+        const compatible=typeof value==="boolean"?authored!==true:key==="sentenceType"?["","affirmative-assertion"].includes(authored):["","none"].includes(authored);
+        fields[key]=Object.freeze({choiceId:key,inputKind:"enum",valueKind:typeof value,requestPath:Object.freeze(["sentenceOptions",key]),
+          applicable:true,editable:!compatible,selectedValue:compatible?value:authored,authoredValue:authored,
+          options:Object.freeze([Object.freeze({optionId:value,label:String(value),availabilityStatus:"available",
+            ...(key==="antecessive"?{withdrawRequestPaths:Object.freeze([Object.freeze(["sentenceOptions","sentenceAntecessive"])])}:{})})])});
+      }
+      const blocked=typeof input!=="object"||Array.isArray(input)||Object.values(fields).some(field=>field.editable)
+        ||Boolean(input.outsidePrefixes?.length)
+        ||getClassicalNahuatlVncApplicationPresentFields(input,CLASSICAL_NAHUATL_VNC_APPLICATION_CALLER_AUTHORITY_FIELDS).length>0
+        ||getClassicalNahuatlVncApplicationCurriculumCarrierFields(input).length>0;
+      return Object.freeze({blocked,fields:Object.freeze(fields)});
+    }
     function issueRestrictedContainingBinding(source,selections={}) {
       const r=getClassicalNahuatlVncApplicationRuntimeTarget(),family=source.sourceAnalysis.containingFamily;
       const allowed=["subject","subjectAnimacy","subjectHumanness","mood","tense","reading","embedStem","adverbialEntryId","requestedVoice","requestedDerivation","sentenceOptions"];
       const options=values=>Object.freeze(values.map(value=>Object.freeze({optionId:value,value,label:value,availabilityStatus:"available",grammarAuthority:false})));
-      const projection={subject:options(family==="tla-impersonal"?["3sg"]:["1sg","2sg","3sg","1pl","2pl","3pl","3common"]),
+      const projection={subject:options(family==="tla-impersonal"?["3sg"]:getClassicalNahuatlParticipantAgreementValues()),
         subjectAnimacy:options(family==="tla-impersonal"?["unspecified"]:["animate","nonanimate"]),
         subjectHumanness:options(family==="tla-impersonal"?["unspecified"]:["human","nonhuman"]),mood:options(["indicative"]),
         tense:options(family==="adverbial-matrix"?["imperfect"]:["present"]),
         ...(family==="tla-impersonal"?{reading:options(r.getClassicalNahuatlTlaImpersonalSourceAnalysis?.(source.sourceStem)?.availableReadings || [])}:{}),
-        ...(family==="archaic-motion-matrix"?{embedStem:options(["hui"])}:{}),
+        ...(family==="archaic-motion-matrix"?{// This existing finite lane has no object declaration. The lower
+        // formation inventory also contains transitive carrying compounds;
+        // their morphological admission is not finite ingress here (§11.4.5).
+        embedStem:options(["hui"])}:{}),
         ...(family==="adverbial-matrix"?{adverbialEntryId:options([source.sourceAnalysis.requiredAdverbialEntryId])}:{})};
       const caller=deepFreezeClassicalNahuatlVncApplicationValue(cloneClassicalNahuatlVncApplicationCompactValue(selections || {}));
-      const effective=Object.freeze({requestedVoice:"active",requestedDerivation:"direct",...caller});
+      const targetFixed={"requestedVoice":"active","requestedDerivation":"direct"};
+      const effective=Object.freeze({...targetFixed,...caller});
       let reason=!selections||typeof selections!=="object"||Array.isArray(selections)||Object.keys(selections).some(k=>!allowed.includes(k))
-        ?"restricted-containing-selection-not-supported":effective.requestedVoice!=="active"||effective.requestedDerivation!=="direct"?"restricted-containing-active-direct-target-required":"";
+        ?"restricted-containing-selection-not-supported":Object.entries(targetFixed).some(([key,value])=>effective[key]!==value)?"restricted-containing-active-direct-target-required":"";
       if(!reason&&Object.entries(projection).some(([k,domain])=>selections[k]&&!domain.some(o=>o.optionId===selections[k])))reason="restricted-containing-selection-not-licensed";
       const envelope=selections.sentenceOptions;
-      if(!reason&&envelope&&(typeof envelope!=="object"||Array.isArray(envelope)||envelope.negative===true||envelope.antecessive===true||envelope.sentenceAntecessive===true
-        ||![undefined,"","affirmative-assertion"].includes(envelope.sentenceType)||[envelope.directionalPrefix,envelope.introductoryParticle,envelope.prefaceParticle,envelope.introductoryModifier].some(v=>v&&v!=="none")
-        ||envelope.outsidePrefixes?.length||getClassicalNahuatlVncApplicationPresentFields(envelope,CLASSICAL_NAHUATL_VNC_APPLICATION_CALLER_AUTHORITY_FIELDS).length
-        ||getClassicalNahuatlVncApplicationCurriculumCarrierFields(envelope).length))reason="restricted-containing-envelope-outside-context";
+      const envelopeDecision=buildRestrictedFiniteEnvelopeDecision(envelope);
+      if(!reason&&envelopeDecision.blocked)reason="restricted-containing-envelope-outside-context";
       const required=!reason?Object.keys(projection).filter(k=>!selections[k]):[];
+      const referenceCompatible=projectSpecializedFiniteReferenceChoices(projection,effective,{hasReferent:family!=="tla-impersonal"});
+      if(!reason&&!required.length&&!referenceCompatible)reason="finite-subject-reference-declaration-conflict";
       let participant=null,formation=null,finite=null,targetApplication=null,nominal=null,adverbial=null;
       if(!reason&&!required.length) {
         const agreement=/^(1|2|3)(sg|pl|common)$/u.exec(selections.subject);
@@ -10559,7 +10944,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           targetApplication=evaluateClassicalNahuatlVncApplication({sourceStem:formation.targetStem,verbClass:formation.targetClass,sourceValence:"intransitive",
             subject:participant.morphologicalAgreement,sourceSubject:selections.subject,sourceSubjectAnimacy:selections.subjectAnimacy,sourceSubjectHumanness:selections.subjectHumanness,sourceSubjectNumber:participant.number,
             objectKind:"none",requestedVoice:"active",requestedDerivation:"direct",mood:selections.mood,tense:selections.tense});
-          if(!isClassicalNahuatlVncApplicationFrameInternal(targetApplication))reason=targetApplication?.blockReason||"archaic-motion-actual-target-required";
+          if(!isClassicalNahuatlVncApplicationFrameInternal(targetApplication)||targetApplication.authorizationStatus!=="authorized")reason=targetApplication?.blockReason||"archaic-motion-actual-target-required";
         } else if(!reason&&family==="adverbial-matrix") {
           const potential=r.buildClassicalNahuatlLexicalAdverbialPotentialFrame({stem:source.sourceAnalysis.requiredAdverbialStem});
           adverbial=r.evaluateClassicalNahuatlAdverbialNuclear({adverbialPotentialFrame:potential,degree:source.sourceAnalysis.requiredAdverbialDegree,scope:"external-clause"});
@@ -10580,10 +10965,11 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           reason="containing-target-semantic-context-not-retained";
         else participant=actual;
       }
+      Object.assign(projection,envelopeDecision.fields);
       const status=reason?"rejected":required.length?"choices-required":"ready";
       const binding=Object.freeze({kind:CLASSICAL_NAHUATL_VNC_TYPED_SOURCE_APPLICATION_BINDING_FRAME_KIND,version:1,operationId:"vnc:application",bindingStatus:status,
         authorizationStatus:reason?"blocked":"authorized",blockReason:reason,exactSourceMachineryFrame:source,inputSourceMachineryFrame:source,callerSelections:caller,effectiveSelections:effective,
-        requiredChoiceIds:Object.freeze(required),choiceOptionProjection:Object.freeze(projection),executionArgs:Object.freeze(status==="ready"?[source,effective]:[]),
+        requiredChoiceIds:Object.freeze(required),choiceOptionProjection:finalizeSpecializedFiniteChoices(projection,caller,effective,required,targetFixed),executionArgs:Object.freeze(status==="ready"?[source,effective]:[]),
         ownerInputAcceptanceProven:true,exactSourceIdentityPreserved:true,ownerExecutionStillRequired:status==="ready",grammarAuthority:false,sourceFiniteEventAsserted:false});
       restrictedContainingBindings.set(binding,Object.freeze({source,effective,participant,formation,finite,targetApplication,nominal,adverbial}));return binding;
     }
@@ -10617,7 +11003,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         formulaRealization:surface.formulaRealization,surfaceRealization:surface.wordRealization,typedFrameAuthority:true,callerSuppliedAuthorityAccepted:false,formulaStringAuthority:false,surfaceStringAuthority:false});
       const projection=Object.freeze({kind:"classical-nahuatl-vnc-continuation-source-constituents",authorizationStatus:"authorized",...custody,canonicalSourceFrame:c.source,canonicalApplicationFrame:app,canonicalResultFrame:result,
         sourceStem:targetStem,sourceIdentityStem:c.source.sourceStem,verbClass:c.source.sourceClass,sourceValence:"intransitive",sourceVoice:"active",sourceSubject:c.effective.subject,sourceSubjectFrame:participant,sourceObjectRequests:objects,grammarAuthority:false});
-      const context=Object.freeze({...c,app,result,typed,machinery,surface,projection,coordinate:Object.freeze({subject:participant.morphologicalAgreement,mood:c.effective.mood,tense:c.effective.tense})});
+      const context=Object.freeze({...c,app,result,typed,machinery,surface,projection,selections:binding.callerSelections,coordinate:Object.freeze({subject:participant.morphologicalAgreement,mood:c.effective.mood,tense:c.effective.tense})});
       restrictedContainingApplications.set(app,context);restrictedContainingApplications.set(result,context);classicalNahuatlVncApplicationFrameByResultFrame.set(result,app);return app;
     }
     function isRestrictedContainingApplication(frame=null) {
@@ -10640,10 +11026,11 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       const r=getClassicalNahuatlVncApplicationRuntimeTarget();
       const allowed=["subject","subjectAnimacy","subjectHumanness","mood","tense","objectSelection","requestedVoice","requestedDerivation","sentenceOptions"];
       const caller=deepFreezeClassicalNahuatlVncApplicationValue(cloneClassicalNahuatlVncApplicationCompactValue(selections||{}));
-      const effective=Object.freeze({requestedVoice:"active",requestedDerivation:"causative",...caller});
+      const targetFixed={"requestedVoice":"active","requestedDerivation":"causative"};
+      const effective=Object.freeze({...targetFixed,...caller});
       const fullOperand=isClassicalNahuatlImperfectiveVncSourceFrame(source);
       const projection={};
-      for(const [id,values]of Object.entries({subject:["1sg","2sg","3sg","1pl","2pl","3pl","3common"],subjectAnimacy:["animate","nonanimate"],subjectHumanness:["human","nonhuman","unspecified"],mood:["indicative"],tense:["present"]}))
+      for(const [id,values]of Object.entries({subject:getClassicalNahuatlParticipantAgreementValues(),subjectAnimacy:["animate","nonanimate"],subjectHumanness:["human","nonhuman","unspecified"],mood:["indicative"],tense:["present"]}))
         projection[id]=Object.freeze(values.map(optionId=>Object.freeze({choiceId:id,optionId,label:optionId,availabilityStatus:"available",ownerOptionProjected:true,grammarAuthority:false})));
       projection.objectSelection=Object.freeze([
         ...(fullOperand?[{optionId:"reflexive:",label:"reflexive"}]:[]),
@@ -10653,12 +11040,12 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       const required=Object.keys(projection).filter(key=>typeof selections?.[key]!=="string"||!selections[key]);
       let reason=!selections||typeof selections!=="object"||Array.isArray(selections)||Object.keys(selections).some(key=>!allowed.includes(key))
         ||Object.entries(projection).some(([key,options])=>Object.hasOwn(selections,key)&&selections[key]&&!options.some(option=>option.optionId===selections[key]))
-        ?"analytical-vnc-selection-not-supported":effective.requestedVoice!=="active"||effective.requestedDerivation!=="causative"?"analytical-vnc-attested-causative-use-required":"";
+        ?"analytical-vnc-selection-not-supported":Object.entries(targetFixed).some(([key,value])=>effective[key]!==value)?"analytical-vnc-attested-causative-use-required":"";
       const envelope=selections?.sentenceOptions;
-      if(!reason&&envelope&&(typeof envelope!=="object"||Array.isArray(envelope)||!["",undefined,"affirmative-assertion"].includes(envelope.sentenceType)||envelope.negative===true||envelope.antecessive===true||envelope.sentenceAntecessive===true
-        ||[envelope.directionalPrefix,envelope.introductoryParticle,envelope.introductoryModifier,envelope.prefaceParticle].some(value=>value&&value!=="none")||envelope.outsidePrefixes?.length
-        ||getClassicalNahuatlVncApplicationPresentFields(envelope,CLASSICAL_NAHUATL_VNC_APPLICATION_CALLER_AUTHORITY_FIELDS).length
-        ||getClassicalNahuatlVncApplicationCurriculumCarrierFields(envelope).length))reason="analytical-vnc-envelope-outside-admitted-context";
+      const envelopeDecision=buildRestrictedFiniteEnvelopeDecision(envelope);
+      if(!reason&&envelopeDecision.blocked)reason="analytical-vnc-envelope-outside-admitted-context";
+      const referenceCompatible=projectSpecializedFiniteReferenceChoices(projection,effective,{});
+      if(!reason&&!required.length&&!referenceCompatible)reason="finite-subject-reference-declaration-conflict";
       let participant=null,causee=null,context=null,operation=null,machinery=null;
       if(!reason&&!required.length){
         const match=/^(1|2|3)(sg|pl|common)$/u.exec(selections.subject);
@@ -10681,10 +11068,11 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         if(!reason){machinery=r.buildClassicalNahuatlDerivedVncMachineryFrame(context,operation,{targetSubject:participant.morphologicalAgreement,mood:selections.mood,tense:selections.tense});
           if(!r.isClassicalNahuatlDerivedVncMachineryFrame(machinery))reason=machinery?.blockReason||"analytical-vnc-derived-target-required";}
       }
+      Object.assign(projection,envelopeDecision.fields);
       const status=reason?"rejected":required.length?"choices-required":"ready";
       const frame=Object.freeze({kind:CLASSICAL_NAHUATL_VNC_TYPED_SOURCE_APPLICATION_BINDING_FRAME_KIND,version:1,operationId:"vnc:application",bindingStatus:status,authorizationStatus:reason?"blocked":"authorized",
         blockReason:reason||(required.length?"analytical-vnc-explicit-target-context-required":""),exactSourceMachineryFrame:source,inputSourceMachineryFrame:source,callerSelections:caller,effectiveSelections:effective,
-        requiredChoiceIds:Object.freeze(reason?[]:required),choiceOptionProjection:Object.freeze(projection),executionArgs:Object.freeze(status==="ready"?[source,effective]:[]),
+        requiredChoiceIds:Object.freeze(reason?[]:required),choiceOptionProjection:finalizeSpecializedFiniteChoices(projection,caller,effective,required,targetFixed),executionArgs:Object.freeze(status==="ready"?[source,effective]:[]),
         ownerChoicesRequired:status==="choices-required",ownerInputAcceptanceProven:true,exactSourceIdentityPreserved:true,ownerExecutionStillRequired:status==="ready",grammarAuthority:false,
         finiteCoordinateCapabilityScope:"positive-indicative-present",sourceFiniteEventAsserted:false});
       analyticalVncBindings.set(frame,Object.freeze({source,effective,participant,causee,context,operation,machinery}));return frame;
@@ -10721,7 +11109,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         canonicalApplicationFrame:app,canonicalResultFrame:result,analyticalDerivationContextFrame:c.context,derivationOperationFrame:c.operation,
         sourceStem:c.operation.targetStem,sourceIdentityStem:c.source.sourceStem,verbClass:c.operation.targetClass,sourceValence:c.operation.targetValence,sourceVoice:"active",
         sourceSubject:c.effective.subject,sourceSubjectFrame:c.participant,sourceObjectRequests:objects,grammarAuthority:false});
-      const context=Object.freeze({...c,app,result,typed,surface,projection,coordinate:Object.freeze({subject:c.participant.morphologicalAgreement,mood:c.effective.mood,tense:c.effective.tense})});
+      const context=Object.freeze({...c,app,result,typed,surface,projection,selections:binding.callerSelections,coordinate:Object.freeze({subject:c.participant.morphologicalAgreement,mood:c.effective.mood,tense:c.effective.tense})});
       analyticalVncApplications.set(app,context);analyticalVncApplications.set(result,context);classicalNahuatlVncApplicationFrameByResultFrame.set(result,app);return app;
     }
     function isAnalyticalVncApplication(frame) {
@@ -10751,6 +11139,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       if(imperfectiveSources.has(record))return imperfectiveSources.get(record);
       const frame=Object.freeze({kind:"classical-nahuatl-imperfective-vnc-source-frame",sourceStem:record.stem,sourceValence:analysis.sourceValence || record.defaultSourceValence,sourceRank:analysis.sourceRank || "full-imperfective-verbstem",
         perfectiveClassStatus:analysis.perfectiveClassStatus,canonicalSourceStemRecord:record,sourceAnalysis:analysis,grammarAuthority:false});
+      recordPortableSource(frame, "vnc:imperfective-source", [request]);
       imperfectiveSources.set(record,frame);imperfectiveSourceContexts.set(frame,Object.freeze({record,analysis}));return frame;
     }
     function isClassicalNahuatlImperfectiveVncSourceFrame(frame=null) {
@@ -10762,6 +11151,15 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       const context=source&&imperfectiveSourceContexts.get(source);
       if(!context)return null;
       return context.analysis.attestedFiniteCells?.find(cell=>Object.entries(cell.selections).every(([key,value])=>selections[key]===value))||null;
+    }
+    function isImperfectiveFiniteContextAdmitted(source,selections={},partial=false) {
+      const analysis=source.sourceAnalysis,transitive=["specific-projective","projective-nonhuman","mainline-reflexive"].includes(source.sourceValence);
+      const ordinaryTense=(analysis.classIndependentTenses||["present","future"]).includes(selections.tense);
+      const ordinaryObject=!transitive||Boolean(analysis.containedObjectKind)||String(selections.objectSelection||"").startsWith("specific-projective:")
+        ||(analysis.classIndependentObjectKinds||[]).includes(String(selections.objectSelection||"").split(":")[0]);
+      if((ordinaryTense||partial&&!selections.tense)&&(ordinaryObject||partial&&!selections.objectSelection))return true;
+      return partial?(analysis.attestedFiniteCells||[]).some(cell=>Object.entries(cell.selections).every(([key,value])=>!selections[key]||selections[key]===value))
+        :Boolean(getImperfectiveAttestedFiniteCell(source,selections));
     }
     function isClassicalNahuatlImperfectiveVncFiniteResult(frame=null) {
       const c=frame&&imperfectiveFiniteResults.get(frame),r=getClassicalNahuatlVncApplicationRuntimeTarget();
@@ -10807,15 +11205,18 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       const inherent=source.sourceAnalysis.sourceVoice==="inherent-impersonal"
         && r.getClassicalNahuatlInherentImpersonalSourceAnalysis(source.sourceStem).inherentImpersonalFixedByKnownLexicon===true;
       const fixedContext=inherent?{subject:"3sg",subjectAnimacy:"unspecified",subjectHumanness:"unspecified",requestedVoice:"impersonal"}:{};
-      const allowed=["subject","subjectAnimacy","subjectHumanness","mood","tense","requestedVoice","requestedDerivation","sentenceOptions",...(transitive?["objectSelection"]:[])];
+      const directionalCell = !transitive && !inherent && source.sourceStem === "aqui";
+      const allowed=["subject","subjectAnimacy","subjectHumanness","mood","tense","requestedVoice","requestedDerivation","sentenceOptions",
+        ...(transitive?["objectSelection"]:[]), ...(directionalCell?["directionalPrefix"]:[])];
       const caller=deepFreezeClassicalNahuatlVncApplicationValue(cloneClassicalNahuatlVncApplicationCompactValue(selections||{}));
       const fixedObjectSelection=source.sourceAnalysis.containedObjectKind ? source.sourceAnalysis.containedObjectKind+":" : "";
-      const effective=Object.freeze({requestedVoice:"active",requestedDerivation:"direct",...caller,...fixedContext,...(fixedObjectSelection?{objectSelection:fixedObjectSelection}:{})});
+      const targetFixed={requestedVoice:inherent?"impersonal":"active",requestedDerivation:"direct",...fixedContext,...(fixedObjectSelection?{objectSelection:fixedObjectSelection}:{})};
+      const effective=Object.freeze({...targetFixed,...caller,...fixedContext,...(fixedObjectSelection?{objectSelection:fixedObjectSelection}:{})});
       const classIndependentTenses=source.sourceAnalysis.classIndependentTenses||["present","future"];
       const attestedFiniteCells=source.sourceAnalysis.attestedFiniteCells||[];
       const projectedTenses=[...new Set([...classIndependentTenses,...attestedFiniteCells.map(cell=>cell.selections.tense)])];
       const projection={};
-      for(const [id,values]of Object.entries({...(inherent?{}:{subject:source.sourceAnalysis.allowedSubjects || ["1sg","2sg","3sg","1pl","2pl","3pl","3common"],subjectAnimacy:["animate","nonanimate"],subjectHumanness:["human","nonhuman","unspecified"]}),mood:["indicative"],tense:projectedTenses}))
+      for(const [id,values]of Object.entries({...(inherent?{}:{subject:source.sourceAnalysis.allowedSubjects || getClassicalNahuatlParticipantAgreementValues(),subjectAnimacy:["animate","nonanimate"],subjectHumanness:["human","nonhuman","unspecified"]}),mood:["indicative"],tense:projectedTenses}))
         projection[id]=Object.freeze(values.map(optionId=>Object.freeze({choiceId:id,optionId,label:optionId,availabilityStatus:"available",ownerOptionProjected:true,grammarAuthority:false})));
       if(source.sourceAnalysis.licensedOperationRuleIds?.length)projection.requestedDerivation=Object.freeze(["direct","causative"].map(optionId=>Object.freeze({
         choiceId:"requestedDerivation",optionId,label:optionId,availabilityStatus:"available",ownerOptionProjected:true,grammarAuthority:false})));
@@ -10827,22 +11228,29 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           ...(source.sourceAnalysis.classIndependentObjectKinds||[]).filter(kind=>kind!=="specific-projective").map(kind=>kind+":")])]
           .map(optionId=>({optionId,label:optionId.split(":")[0].replaceAll("-"," ")}))
       ].map(option=>Object.freeze({...option,choiceId:"objectSelection",inventoryFieldRef:"id:classical-rule-logic-object",availabilityStatus:"available",ownerOptionProjected:true,grammarAuthority:false})));
-      const required=Object.keys(projection).filter(k=>k!=="requestedDerivation" && (typeof selections?.[k]!=="string"||!selections[k]));
+      if (directionalCell) projection.directionalPrefix = Object.freeze(["none", "on"].map(optionId =>
+        Object.freeze({choiceId:"directionalPrefix",optionId,label:optionId,
+          availabilityStatus:"available",ownerOptionProjected:true,grammarAuthority:false})));
+      const required=Object.keys(projection).filter(k=>k!=="requestedDerivation" && k!=="directionalPrefix" && (typeof selections?.[k]!=="string"||!selections[k]));
       const envelope=selections?.sentenceOptions;
       let reason=!selections||typeof selections!=="object"||Array.isArray(selections)||Object.keys(selections).some(k=>!allowed.includes(k))
         ||Object.entries(projection).some(([id,options])=>Object.hasOwn(selections,id)&&selections[id]&&!options.some(x=>x.optionId===selections[id]))
         ||fixedObjectSelection && Object.hasOwn(selections,"objectSelection") && selections.objectSelection!==fixedObjectSelection
         ||inherent && Object.entries(fixedContext).some(([k,v])=>Object.hasOwn(selections,k)&&selections[k]!==v)
-        ?"imperfective-vnc-selection-not-supported":effective.requestedVoice!==(inherent?"impersonal":"active")||effective.requestedDerivation!=="direct"?"imperfective-vnc-class-independent-active-direct-required":"";
-      if(!reason&&envelope&&(typeof envelope!=="object"||Array.isArray(envelope)||!["",undefined,"affirmative-assertion"].includes(envelope.sentenceType)||envelope.negative===true||envelope.antecessive===true||envelope.sentenceAntecessive===true
-        ||[envelope.introductoryParticle,envelope.introductoryModifier,envelope.prefaceParticle].some(v=>v&&v!=="none")||envelope.outsidePrefixes?.length
-        ||getClassicalNahuatlVncApplicationPresentFields(envelope,CLASSICAL_NAHUATL_VNC_APPLICATION_CALLER_AUTHORITY_FIELDS).length
-        ||getClassicalNahuatlVncApplicationCurriculumCarrierFields(envelope).length)) reason="imperfective-vnc-envelope-outside-admitted-context";
-      if(!reason&&!required.length
-        &&(!classIndependentTenses.includes(effective.tense)
-          ||transitive&&!fixedObjectSelection&&!effective.objectSelection.startsWith("specific-projective:")
-            &&!(source.sourceAnalysis.classIndependentObjectKinds||[]).includes(effective.objectSelection.split(":")[0]))
-        &&!getImperfectiveAttestedFiniteCell(source,effective))reason="imperfective-vnc-attested-finite-cell-context-required";
+        ?"imperfective-vnc-selection-not-supported":Object.entries(targetFixed).some(([key,value])=>effective[key]!==value)?"imperfective-vnc-class-independent-active-direct-required":"";
+      const direction = caller.directionalPrefix ?? envelope?.directionalPrefix ?? "";
+      const markedDirection = direction !== "" && direction !== "none";
+      if (!reason && ((caller.directionalPrefix !== undefined && envelope?.directionalPrefix !== undefined
+        && caller.directionalPrefix !== envelope.directionalPrefix)
+        || (markedDirection && (!directionalCell || direction !== "on" || (!required.length
+          && (effective.subject !== "3sg" || effective.mood !== "indicative" || effective.tense !== "present")))))) {
+        reason = "imperfective-vnc-directional-outside-attested-finite-cell";
+      }
+      const envelopeDecision=buildRestrictedFiniteEnvelopeDecision(envelope,{directionalFixed:!directionalCell});
+      if(!reason&&envelopeDecision.blocked)reason="imperfective-vnc-envelope-outside-admitted-context";
+      if(!reason&&!required.length&&!isImperfectiveFiniteContextAdmitted(source,effective))reason="imperfective-vnc-attested-finite-cell-context-required";
+      const referenceCompatible=projectSpecializedFiniteReferenceChoices(projection,effective,{hasReferent:!inherent});
+      if(!reason&&!required.length&&!referenceCompatible)reason="finite-subject-reference-declaration-conflict";
       let finite=null,participant=null,transitiveMachinery=null,objects=Object.freeze([]);
       if(!reason&&!required.length){
         const match=/^(1|2|3)(sg|pl|common)$/u.exec(effective.subject);
@@ -10862,7 +11270,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             if(!transitiveMachinery)reason="imperfective-vnc-issued-transitive-machinery-required";
           }
         }else{
-        finite=r.buildClassicalNahuatlFiniteVncResult(source.sourceStem,{subject:participant.morphologicalAgreement,mood:selections.mood,tense:selections.tense});
+        finite=r.buildClassicalNahuatlFiniteVncResult(source.sourceStem,{subject:participant.morphologicalAgreement,mood:selections.mood,tense:selections.tense,
+          directionalPrefix:markedDirection ? direction : ""});
         if(inherent)finite.vncSlotFrame.slots.subject.participantFrame=participant;
         // Freeze the genuine issued slot in place. Its finite-source receipt
         // remains exact; semantic participant context is carried separately.
@@ -10871,10 +11280,22 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         if(!isClassicalNahuatlImperfectiveVncFiniteResult(finite))reason="imperfective-vnc-issued-finite-required";
         }
       }
+      for(const [key,field]of Object.entries(projection)) {
+        const offered=Array.isArray(field)?field:field.options||[];
+        if(!["subject","subjectAnimacy","subjectHumanness","tense","objectSelection"].includes(key))continue;
+        const filtered=offered.filter(option=>{
+          const candidate={...effective,[key]:option.optionId};
+          for(const write of option.writeRequestValues||[])candidate[write.path[0]]=write.value;
+          if(key!=="tense"&&!projectedTenses.includes(candidate.tense))return true;
+          return isImperfectiveFiniteContextAdmitted(source,candidate,true);
+        });
+        projection[key]=Array.isArray(field)?Object.freeze(filtered):Object.freeze({...field,options:Object.freeze(filtered)});
+      }
+      Object.assign(projection,envelopeDecision.fields);
       const status=reason?"rejected":required.length?"choices-required":"ready";
       const frame=Object.freeze({kind:CLASSICAL_NAHUATL_VNC_TYPED_SOURCE_APPLICATION_BINDING_FRAME_KIND,version:1,operationId:"vnc:application",bindingStatus:status,authorizationStatus:reason?"blocked":"authorized",
         blockReason:reason||(required.length?"imperfective-vnc-explicit-finite-context-required":""),exactSourceMachineryFrame:source,inputSourceMachineryFrame:source,callerSelections:caller,effectiveSelections:effective,
-        requiredChoiceIds:Object.freeze(reason?[]:required),choiceOptionProjection:Object.freeze(projection),executionArgs:Object.freeze(status==="ready"?[source,effective]:[]),
+        requiredChoiceIds:Object.freeze(reason?[]:required),choiceOptionProjection:finalizeSpecializedFiniteChoices(projection,caller,effective,required,targetFixed),executionArgs:Object.freeze(status==="ready"?[source,effective]:[]),
         ownerChoicesRequired:status==="choices-required",ownerInputAcceptanceProven:true,ownerRejectionProven:false,exactSourceIdentityPreserved:true,ownerExecutionStillRequired:status==="ready",grammarAuthority:false});
       imperfectiveBindings.set(frame,Object.freeze({source,effective,finite,participant,transitiveMachinery,objects,inherent}));return frame;
     }
@@ -10890,7 +11311,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         subject:c.effective.subject,subjectFrame:participant,sourceSubject:c.inherent?"":participant.morphologicalAgreement,sourceSubjectFrame:sourceParticipant,
         sourceSubjectPerson:participant.person,sourceSubjectAnimacy:participant.animacy,sourceSubjectHumanness:participant.humanness,sourceSubjectNumber:participant.number,sourceObjectRequests:objects,
         ...(objects.length?{objectKind:objects[0].objectKind,objectPerson:objects[0].objectPerson}:{}),
-        voice:sourceVoice,sourceVoice,targetVoiceOperation:sourceVoice,derivationType:"direct",...(c.inherent?{inherentImpersonal:true}:{}),mood:c.effective.mood,tense:c.effective.tense,sentenceOptions:Object.freeze({...c.effective.sentenceOptions})});
+        voice:sourceVoice,sourceVoice,targetVoiceOperation:sourceVoice,derivationType:"direct",...(c.inherent?{inherentImpersonal:true}:{}),mood:c.effective.mood,tense:c.effective.tense,sentenceOptions:Object.freeze({...c.effective.sentenceOptions,
+          ...(finite?.source.directionalPrefix ? {directionalPrefix: finite.source.directionalPrefix} : {})})});
       const result=Object.freeze({kind:"classical-nahuatl-vnc-application-result-frame",version:CLASSICAL_NAHUATL_VNC_APPLICATION_VERSION,authorizationStatus:"authorized",blockReason:"",
         canonicalImperfectiveSourceFrame:c.source,...custody,sourceMachineryFrame:c.source,selectedMachineryFrame:machinery,finalTypedVncSlotFrame:typed,
         selectedSourceVoice:sourceVoice,selectedVoice:sourceVoice,selectedVoiceOperation:sourceVoice,selectedDerivation:"direct",subjectParticipantFrame:participant,
@@ -10912,6 +11334,10 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       &&(c.source.sourceValence==="intransitive"?isClassicalNahuatlImperfectiveVncFiniteResult(c.finite)&&c.result.canonicalFiniteVncResult===c.finite:isClassicalNahuatlImperfectiveTransitiveVncMachineryFrame(c.transitiveMachinery)&&c.result.transitiveMachineryFrame===c.transitiveMachinery)
       &&c.app.resultFrame===c.result&&c.result.sourceMachineryFrame===c.source&&c.result.finalTypedVncSlotFrame===c.typed&&c.result.subjectParticipantFrame===c.participant);}
     function getImperfectiveVncContext(frame){const nucleus=isClassicalNahuatlVncSentenceResultFrame(frame)?frame.canonicalResultFrame:frame;return isClassicalNahuatlImperfectiveVncApplicationFrame(nucleus)?imperfectiveApplications.get(nucleus):null;}
+    function getClassicalNahuatlImperfectiveVncReloadInputs(frame) {
+      const c=getImperfectiveVncContext(frame);
+      return c && (frame===c.app || frame===c.result) ? Object.freeze({source:c.source,selections:c.effective,projection:frame===c.result?'nucleus':'application'}) : null;
+    }
     const preformedVncSources = new WeakMap();
     const preformedVncSourceContexts = new WeakMap();
     const preformedVncBindings = new WeakMap();
@@ -10926,6 +11352,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       const source=Object.freeze({kind:"classical-nahuatl-preformed-vnc-source-frame",sourceStem:record.stem,
         sourceValence:record.defaultSourceValence,canonicalSourceStemRecord:record,formationAnalysis:analysis,
         sourceRank:"preformed-verbstem",grammarAuthority:false,formulaStringAuthority:false,surfaceStringAuthority:false});
+      recordPortableSource(source, "vnc:preformed-source", [request]);
       preformedVncSources.set(record,source);preformedVncSourceContexts.set(source,Object.freeze({record,analysis}));return source;
     }
     function isClassicalNahuatlPreformedVncSourceFrame(source = null) {
@@ -10934,6 +11361,12 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         && c.record.canonicalPreformedDerivation===c.analysis && source.canonicalSourceStemRecord===c.record
         && source.formationAnalysis===c.analysis && source.sourceStem===c.record.stem);
     }
+    function getPreformedFiniteMemberPlan(source,selections) {
+      const r=getClassicalNahuatlVncApplicationRuntimeTarget(),base=source.formationAnalysis.baseStem;
+      const subject=buildClassicalNahuatlParticipantFrame({agreement:selections.subject}).morphologicalAgreement;
+      const plan=r.buildClassicalNahuatlIrregularVncParadigmPlan(base,{subject,mood:selections.mood,tense:selections.tense,requestedSemanticTense:selections.tense});
+      return plan.authorizationStatus==="authorized"&&plan.applies&&plan.selectedStemOverride===base&&plan.selectedClassOverride?plan:null;
+    }
     function buildPreformedVncClosure(source,selections) {
       if (!isClassicalNahuatlPreformedVncSourceFrame(source)) return null;
       const r=getClassicalNahuatlVncApplicationRuntimeTarget(),a=source.formationAnalysis;
@@ -10941,9 +11374,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       const subject=buildClassicalNahuatlParticipantFrame({role:"subject",agreement:selections.subject,
         animacy:selections.subjectAnimacy,humanness:selections.subjectHumanness,
         number:agreement?.[2]==="common"?"common":agreement?.[2]==="pl"?"plural":"singular",hasReferent:true});
-      const plan=r.buildClassicalNahuatlIrregularVncParadigmPlan(a.baseStem,{subject:subject.morphologicalAgreement,
-        mood:selections.mood,tense:selections.tense,requestedSemanticTense:selections.tense});
-      if (plan?.authorizationStatus!=="authorized" || !plan.applies || !plan.selectedClassOverride) return null;
+      const plan=getPreformedFiniteMemberPlan(source,selections);if(!plan)return null;
       const closure=r.evaluateClassicalNahuatlLateVncDerivation({ ...selections.sentenceOptions,
         sourceStem:a.baseStem,verbClass:plan.selectedClassOverride,sourceValence:source.sourceValence,
         subject:subject.morphologicalAgreement,sourceSubject:selections.subject,sourceSubjectNumber:subject.number,
@@ -10959,36 +11390,36 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       const allowed=["subject","subjectAnimacy","subjectHumanness","mood","tense","requestedVoice","requestedDerivation","sentenceOptions"];
       const caller=deepFreezeClassicalNahuatlVncApplicationValue(cloneClassicalNahuatlVncApplicationCompactValue(selections || {}));
       const required=["subject","subjectAnimacy","subjectHumanness","mood","tense"].filter(k=>typeof selections?.[k]!=="string" || !selections[k]);
-      const effective=Object.freeze({requestedVoice:"active",requestedDerivation:"direct",...selections,
+      const targetFixed={"requestedVoice":"active","requestedDerivation":"direct"};
+      const effective=Object.freeze({...targetFixed,...selections,
         ...(selections.sentenceOptions?{sentenceOptions:deepFreezeClassicalNahuatlVncApplicationValue(cloneClassicalNahuatlVncApplicationCompactValue(selections.sentenceOptions))}:{})});
       let reason=!selections || typeof selections!=="object" || Array.isArray(selections) || Object.keys(selections).some(k=>!allowed.includes(k))
         || (Object.hasOwn(selections,"sentenceOptions") && (!selections.sentenceOptions || typeof selections.sentenceOptions!=="object" || Array.isArray(selections.sentenceOptions)))
         || getClassicalNahuatlVncApplicationPresentFields(selections.sentenceOptions,CLASSICAL_NAHUATL_VNC_APPLICATION_CALLER_AUTHORITY_FIELDS).length
         || getClassicalNahuatlVncApplicationCurriculumCarrierFields(selections.sentenceOptions).length
         ? "preformed-vnc-selection-not-supported"
-        : effective.requestedVoice!=="active" || effective.requestedDerivation!=="direct" ? "preformed-vnc-personal-active-source-required" : "";
-      const closure=!reason && !required.length ? buildPreformedVncClosure(source,effective) : null;
-      if (!reason && !required.length && !closure) reason="preformed-vnc-exact-inherited-coordinate-required";
-      let status=reason?"rejected":required.length?"choices-required":"ready";
+        : Object.entries(targetFixed).some(([key,value])=>effective[key]!==value) ? "preformed-vnc-personal-active-source-required" : "";
       const projection={},r=getClassicalNahuatlVncApplicationRuntimeTarget();
-      const base=source.formationAnalysis.baseStem;
-      const keepsMember=(subject,mood,tense)=>{
-        const plan=r.buildClassicalNahuatlIrregularVncParadigmPlan(base,{subject,mood,tense});
-        return plan.authorizationStatus==="authorized" && plan.applies && plan.selectedStemOverride===base;
-      };
-      const subjects=["1sg","2sg","3sg","1pl","2pl","3pl","3common"].filter(subject=>keepsMember(subject==="3common"?"3sg":subject,"indicative","present"));
-      const moods=["indicative","optative","admonitive"].filter(mood=>keepsMember("3sg",mood,"present"));
-      const sourcePlan=r.buildClassicalNahuatlIrregularVncParadigmPlan(base,{subject:"3sg",mood:"indicative",tense:"present"});
-      const tenses=(sourcePlan.allowedSemanticTenses || []).filter(tense=>keepsMember("3sg","indicative",tense));
+      const keepsMember=(subject,mood,tense)=>Boolean(getPreformedFiniteMemberPlan(source,{subject,mood,tense}));
+      const hasMember=(subject,mood)=>getClassicalNahuatlVncParadigmTensesForMood(mood).some(tense=>keepsMember(subject,mood,tense));
+      const selectedSubject=selections.subject||"3sg",selectedMood=selections.mood||"indicative";
+      const subjects=getClassicalNahuatlParticipantAgreementValues().filter(subject=>hasMember(subject,selectedMood));
+      const moods=getClassicalNahuatlVncSemanticInputVocabulary().moods.filter(mood=>hasMember(selectedSubject,mood));
+      const tenses=getClassicalNahuatlVncParadigmTensesForMood(selectedMood).filter(tense=>keepsMember(selectedSubject,selectedMood,tense));
       for(const [id,values] of Object.entries({subject:subjects,subjectAnimacy:["animate","nonanimate"],subjectHumanness:["human","nonhuman","unspecified"],mood:moods,tense:tenses}))
         projection[id]=Object.freeze(values.map(optionId=>Object.freeze({choiceId:id,optionId,label:optionId,availabilityStatus:"available",ownerOptionProjected:true,grammarAuthority:false})));
       if (!reason && Object.entries(projection).some(([id,options])=>Object.hasOwn(selections,id) && !options.some(option=>option.optionId===selections[id]))) {
-        reason="preformed-vnc-selection-not-supported";status="rejected";
+        reason="preformed-vnc-selection-not-supported";
       }
+      const referenceCompatible=projectSpecializedFiniteReferenceChoices(projection,effective);
+      if(!reason&&!required.length&&!referenceCompatible)reason="finite-subject-reference-declaration-conflict";
+      const closure=!reason && !required.length ? buildPreformedVncClosure(source,effective) : null;
+      if (!reason && !required.length && !closure) reason="preformed-vnc-exact-inherited-coordinate-required";
+      const status=reason?"rejected":required.length?"choices-required":"ready";
       const frame=Object.freeze({kind:CLASSICAL_NAHUATL_VNC_TYPED_SOURCE_APPLICATION_BINDING_FRAME_KIND,version:1,operationId:"vnc:application",
         authorizationStatus:reason?"blocked":"authorized",bindingStatus:status,blockReason:reason || (required.length?"preformed-vnc-finite-context-required":""),
         exactSourceMachineryFrame:source,inputSourceMachineryFrame:source,callerSelections:caller,effectiveSelections:effective,
-        requiredChoiceIds:Object.freeze(reason?[]:required),choiceOptionProjection:Object.freeze(projection),executionArgs:Object.freeze(status==="ready"?[source,effective]:[]),
+        requiredChoiceIds:Object.freeze(reason?[]:required),choiceOptionProjection:finalizeSpecializedFiniteChoices(projection,caller,effective,required,targetFixed),executionArgs:Object.freeze(status==="ready"?[source,effective]:[]),
         ownerChoicesRequired:status==="choices-required",ownerInputAcceptanceProven:true,ownerRejectionProven:false,exactSourceIdentityPreserved:true,
         ownerExecutionStillRequired:status==="ready",grammarAuthority:false,sourceStringAuthority:false,formulaStringAuthority:false,surfaceStringAuthority:false});
       preformedVncBindings.set(frame,Object.freeze({source,effective,closure}));return frame;
@@ -11029,7 +11460,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         sourceValence:c.source.sourceValence,sourceSubject:c.effective.subject,sourceSubjectFrame:participant,
         sourceSubjectPerson:participant.person,sourceSubjectAnimacy:participant.animacy,sourceSubjectHumanness:participant.humanness,sourceSubjectNumber:participant.number,
         sourceObjectRequests:Object.freeze([]),grammarAuthority:false,formulaStringAuthority:false,surfaceStringAuthority:false});
-      const context=Object.freeze({source:c.source,closure,machinery,typed,participant,result,app,projection});
+      const context=Object.freeze({source:c.source,closure,machinery,typed,participant,result,app,projection,selections:binding.callerSelections});
       preformedVncApplications.set(app,context);preformedVncApplications.set(result,context);
       classicalNahuatlVncApplicationFrameByResultFrame.set(result,app);return app;
     }
@@ -11053,6 +11484,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       if (r.isClassicalNahuatlNonactiveCarrierSourceFrame?.(prior) === true) return prior;
       const record = r.deriveClassicalNahuatlNonactiveStemRecord(analysis.sourceStem,{sourceValence:analysis.sourceValence,optionId:analysis.optionId});
       if (r.isClassicalNahuatlNonactiveCarrierSourceFrame?.(record) !== true || record.nonactiveStem !== lexical.stem) return null;
+      recordPortableSource(record, "vnc:nonactive-carrier-source", [request]);
       nonactiveCarrierSources.set(lexical,record);return record;
     }
     function issueNonactiveCarrierBinding(source, selections = {}) {
@@ -11060,21 +11492,34 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       const allowed = new Set(["subject","subjectAnimacy","subjectHumanness","patientReferenceId","mood","tense","requestedVoice","requestedDerivation","sentenceOptions"]);
       const unsupported = Object.keys(selections).filter(key=>!allowed.has(key));
       const projection = {};
-      for (const [id,values] of Object.entries({subject:["1sg","2sg","3sg","1pl","2pl","3pl","3common"],subjectAnimacy:["animate","nonanimate"],subjectHumanness:["human","nonhuman"],mood:["indicative","optative","admonitive"],tense:["present","future","imperfect","preterit","distant-past","pluperfect"]}))
+      const moods = getClassicalNahuatlVncSemanticInputVocabulary().moods;
+      const tenses = (selections.mood
+        ? r.getClassicalNahuatlVncParadigmTensesForMood(selections.mood)
+        : [...new Set(moods.flatMap(mood=>r.getClassicalNahuatlVncParadigmTensesForMood(mood)))])
+        .filter(tense=>!["preterit-as-present","distant-past-as-past"].includes(tense));
+      for (const [id,values] of Object.entries({subject:getClassicalNahuatlParticipantAgreementValues(),subjectAnimacy:["animate","nonanimate"],subjectHumanness:["human","nonhuman"],mood:moods,tense:tenses}))
         projection[id]=Object.freeze(values.map(optionId=>Object.freeze({choiceId:id,optionId,label:optionId,availabilityStatus:"available",ownerOptionProjected:true,ownerOptionAuthority:false,grammarAuthority:false})));
       projection.patientReferenceId=Object.freeze([Object.freeze({choiceId:"patientReferenceId",optionId:"text",label:"Patient",inputKind:"text",availabilityStatus:"available",ownerOptionProjected:true,ownerOptionAuthority:false,grammarAuthority:false})]);
       const required = ["subject","subjectAnimacy","subjectHumanness","patientReferenceId","mood","tense"].filter(key=>typeof selections[key] !== "string" || !selections[key].trim());
-      const effective = Object.freeze({requestedDerivation:"direct",requestedVoice:"passive",...selections});
+      const caller=deepFreezeClassicalNahuatlVncApplicationValue(cloneClassicalNahuatlVncApplicationCompactValue(selections||{}));
+      const targetFixed={"requestedVoice":"passive","requestedDerivation":"direct"};
+      const effective = Object.freeze({...targetFixed,...selections});
       let reason = unsupported.length ? "nonactive-carrier-finite-selection-not-recognized"
-        : effective.requestedVoice !== "passive" || effective.requestedDerivation !== "direct" ? "nonactive-carrier-personal-passive-required" : "";
+        : Object.entries(targetFixed).some(([key,value])=>effective[key]!==value) ? "nonactive-carrier-personal-passive-required" : "";
+      if (!reason && selections.mood && selections.tense
+        && (r.validateClassicalNahuatlVncSemanticSelection({mood:selections.mood,tense:selections.tense}).authorizationStatus !== "authorized"
+          || !tenses.includes(selections.tense)))
+        reason = "nonactive-carrier-mood-tense-not-authorized";
+      const referenceCompatible=projectSpecializedFiniteReferenceChoices(projection,effective,{exactAgreement:true});
+      if(!reason&&!required.length&&!referenceCompatible)reason="finite-subject-reference-declaration-conflict";
       const finite = !reason && !required.length ? r.buildClassicalNahuatlNonactiveCarrierFiniteFrame(source,effective) : null;
       if (finite && r.isClassicalNahuatlNonactiveCarrierFiniteFrame(finite) !== true) reason=finite.blockReason;
       const status=reason?"rejected":required.length?"choices-required":"ready";
       const frame=Object.freeze({kind:CLASSICAL_NAHUATL_VNC_TYPED_SOURCE_APPLICATION_BINDING_FRAME_KIND,version:1,
         operationId:"vnc:application",authorizationStatus:status==="rejected"?"blocked":"authorized",bindingStatus:status,
         blockReason:reason || (required.length?"explicit-specific-passive-patient-and-finite-context-required":""),
-        exactSourceMachineryFrame:source,inputSourceMachineryFrame:source,callerSelections:Object.freeze({...selections}),effectiveSelections:effective,
-        requiredChoiceIds:Object.freeze(reason?[]:required),choiceOptionProjection:Object.freeze(projection),executionArgs:Object.freeze(status==="ready"?[source,effective]:[]),
+        exactSourceMachineryFrame:source,inputSourceMachineryFrame:source,callerSelections:caller,effectiveSelections:effective,
+        requiredChoiceIds:Object.freeze(reason?[]:required),choiceOptionProjection:finalizeSpecializedFiniteChoices(projection,caller,effective,required,targetFixed),executionArgs:Object.freeze(status==="ready"?[source,effective]:[]),
         ownerChoicesRequired:status==="choices-required",ownerInputAcceptanceProven:true,ownerRejectionProven:false,exactSourceIdentityPreserved:true,
         ownerExecutionStillRequired:status==="ready",sourceStringAuthority:false,formulaStringAuthority:false,surfaceStringAuthority:false,lessonMetadataAuthority:false,storedStateAuthority:false,grammarAuthority:false});
       nonactiveCarrierBindings.set(frame,Object.freeze({source,effective,finite}));return frame;
@@ -11114,7 +11559,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         sourceSubjectPerson:patient.person,sourceSubjectAnimacy:patient.animacy,sourceSubjectHumanness:patient.humanness,sourceSubjectNumber:patient.number,
         sourceObjectRequests:Object.freeze([]),patientReferenceId:patient.referenceId,sourceSubjectDeleted:true,
         grammarAuthority:false,formulaStringAuthority:false,surfaceStringAuthority:false});
-      const context=Object.freeze({source:c.source,machinery,typed,patient,result,app,surface,projection});
+      const context=Object.freeze({source:c.source,machinery,typed,patient,result,app,surface,projection,
+        selections:binding.callerSelections});
       nonactiveCarrierApplications.set(app,context);nonactiveCarrierApplications.set(result,context);
       classicalNahuatlVncApplicationFrameByResultFrame.set(result,app);return app;
     }
@@ -11123,6 +11569,33 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       return Boolean(c && r.isClassicalNahuatlNonactiveCarrierSourceFrame(c.source) && r.isClassicalNahuatlNonactiveCarrierFiniteFrame(c.machinery)
         && c.app.resultFrame===c.result && c.result.sourceMachineryFrame===c.source && c.result.selectedMachineryFrame===c.machinery
         && c.result.finalTypedVncSlotFrame===c.typed && c.typed.slots.subject.participantFrame===c.patient && Object.isFrozen(frame));
+    }
+    function getClassicalNahuatlNonactiveCarrierReloadInputs(frame) {
+      if (!isNonactiveCarrierApplication(frame)) return null;
+      const context = nonactiveCarrierApplications.get(frame);
+      const source = {enteredStem:context.source.nonactiveStem,valence:"intransitive"};
+      if (resolveClassicalNahuatlNonactiveCarrierSourceFrame(source) !== context.source) return null;
+      return {source,selections:context.selections,projection:frame === context.app ? "application" : "nucleus"};
+    }
+    function getClassicalNahuatlSpecializedFiniteReloadInputs(frame) {
+      const runtime = getClassicalNahuatlVncApplicationRuntimeTarget();
+      const families = [
+        ["restricted-containing", isRestrictedContainingApplication, restrictedContainingApplications, runtime.resolveClassicalNahuatlRestrictedContainingVncSourceFrame],
+        ["analytical", isAnalyticalVncApplication, analyticalVncApplications, runtime.resolveClassicalNahuatlAnalyticalVncSourceFrame],
+        ["preformed", isPreformedVncApplication, preformedVncApplications, resolveClassicalNahuatlPreformedVncSourceFrame],
+      ];
+      for (const [family, isApplication, contexts, resolve] of families) {
+        if (!contexts.has(frame) || !isApplication(frame)) continue;
+        const context = contexts.get(frame), ownerSource = context.source;
+        const imperfectiveOperand = family === "analytical" && isClassicalNahuatlImperfectiveVncSourceFrame(ownerSource);
+        const source = {enteredStem:ownerSource.sourceStem,valence:ownerSource.sourceValence};
+        if (family === "restricted-containing" && ownerSource.sourceLexemeId) source.sourceLexemeId = ownerSource.sourceLexemeId;
+        const reissued = imperfectiveOperand ? resolveClassicalNahuatlImperfectiveVncSourceFrame(source) : resolve?.(source);
+        if (reissued !== ownerSource) return null;
+        return {family:imperfectiveOperand ? "analytical-imperfective" : family,source,
+          selections:context.selections,projection:frame === context.app ? "application" : "nucleus"};
+      }
+      return null;
     }
     function issueClassicalNahuatlVncTypedSourceApplicationBindingFrame(
       exactSourceMachineryFrame = null,
@@ -11230,10 +11703,33 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             : {}),
         })
         : Object.freeze({});
+      const subjectReferenceAuthoringAllowed = provenance?.rawSubjectAuthoringAllowed === true;
+      const hasSubjectReferenceSelection = ["subjectAnimacy", "subjectHumanness"]
+        .some(field => Object.hasOwn(selections || {}, field));
+      const selectedSubjectReference = hasSubjectReferenceSelection
+        ? buildClassicalNahuatlParticipantFrame({
+          role: "subject", agreement: effectiveSelections.subject,
+          animacy: effectiveSelections.subjectAnimacy,
+          humanness: effectiveSelections.subjectHumanness,
+          number: String(effectiveSelections.subject).endsWith("common") ? "common"
+            : String(effectiveSelections.subject).endsWith("pl") ? "plural" : "singular",
+        }) : null;
+      const subjectReferenceBlockReason = hasSubjectReferenceSelection
+        && (!subjectReferenceAuthoringAllowed
+          || effectiveSelections.requestedDerivation !== "direct"
+          || (effectiveSelections.requestedVoice || "active") !== "active"
+          || !["animate", "nonanimate"].includes(effectiveSelections.subjectAnimacy)
+          || !["human", "nonhuman", "unspecified"].includes(effectiveSelections.subjectHumanness)
+          || !isClassicalNahuatlParticipantFrame(selectedSubjectReference)
+          || ![selectedSubjectReference.category, selectedSubjectReference.morphologicalAgreement]
+            .includes(effectiveSelections.subject)
+          || selectedSubjectReference.animacy !== effectiveSelections.subjectAnimacy
+          || selectedSubjectReference.humanness !== effectiveSelections.subjectHumanness)
+        ? "classical-vnc-typed-source-authored-subject-reference-not-licensed" : "";
       let evaluationProvenance = provenance;
       let evaluationSourceMachineryFrame = exactSourceMachineryFrame;
       let preparedSourceApplicationFrame = null;
-      let subjectPreparationBlockReason = "";
+      let subjectPreparationBlockReason = subjectReferenceBlockReason;
       if (!initialBlockReason && provenance?.rawSubjectAuthoringAllowed === true
         && effectiveSelections.requestedDerivation === "applicative"
         && (effectiveSelections.requestedVoice || "active") === "active"
@@ -11613,6 +12109,30 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           }
         }
       }
+      const targetPreflight = provenance && !initialBlockReason
+        ? evaluationProvenance.ownerEvaluate(buildClassicalNahuatlVncTypedSourceApplicationOwnerRequest(evaluationProvenance,effectiveSelections)) : null;
+      if(targetPreflight && bindingStatus!=='rejected' && !requiredChoiceIds.length && targetPreflight.authorizationStatus!=='authorized') {
+        bindingStatus='rejected';blockReason=targetPreflight.blockReason||'classical-vnc-target-preflight-rejected';
+      }
+      let finiteConnectorOptions = null;
+      if (provenance && !initialBlockReason && bindingStatus !== "rejected" && !requiredChoiceIds.length
+        && (buildClassicalNahuatlVncApplicationSentenceOptions(effectiveSelections).finiteSingularConnector
+          || effectiveSelections.mood === "indicative" && ["future", "preterit"].includes(effectiveSelections.tense)
+            && !String(effectiveSelections.subject).endsWith("pl"))) {
+        // A preview calls the same finite owner as Make; it never accepts a Result.
+        const request = buildClassicalNahuatlVncTypedSourceApplicationOwnerRequest(evaluationProvenance, effectiveSelections);
+        const preview = targetPreflight;
+        if (preview?.authorizationStatus === "authorized") {
+          finiteConnectorOptions = projectClassicalNahuatlFiniteConnectorOptions(
+            isClassicalNahuatlOptionalFiniteConnectorFrame(preview.resultFrame?.finalTypedVncSlotFrame, preview.normalizedRequest));
+          if (finiteConnectorOptions) effectiveSelections = deepFreezeClassicalNahuatlVncApplicationValue({
+            ...effectiveSelections, finiteSingularConnector: request.finiteSingularConnector || request.sentenceOptions?.finiteSingularConnector || "silent",
+          });
+        } else if (buildClassicalNahuatlVncApplicationSentenceOptions(effectiveSelections).finiteSingularConnector) {
+          bindingStatus = "rejected";
+          blockReason = preview?.blockReason || "classical-vnc-finite-singular-connector-not-licensed";
+        }
+      }
       let admonitiveNumberFrame = null;
       const pluralAdmonitive = effectiveSelections.mood === "admonitive"
         && effectiveSelections.tense === "nonpast"
@@ -11640,6 +12160,28 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         }
       }
       if (!initialBlockReason && bindingStatus !== "rejected") {
+        // A retained typed Source may already contain a valid reflexive
+        // machinery frame from an earlier subject. Re-evaluate meaning for
+        // the current direct-active cell before issuing its execution lease.
+        const source = provenance?.sourceDescriptor;
+        if (source?.sourceValence === "mainline-reflexive"
+          && selectedDerivation === "direct" && requestedVoice === "active") {
+          const interpretation = resolveReflexiveInterpretationChoice(
+            getClassicalNahuatlVncApplicationRuntimeTarget(), {
+              valence: source.sourceValence, subject: effectiveSelections.subject,
+              stem: source.sourceStem,
+              requestedValue: effectiveSelections.objectInterpretation,
+            },
+          );
+          if (interpretation.state !== "licensed") {
+            bindingStatus = "rejected";
+            blockReason = interpretation.state === "unresolved"
+              ? "classical-vnc-typed-source-object-interpretation-owner-unavailable"
+              : "classical-vnc-typed-source-object-interpretation-not-licensed";
+          }
+        }
+      }
+      if (!initialBlockReason && bindingStatus !== "rejected") {
         if (requiredChoiceIds.length) {
           bindingStatus = "choices-required";
         } else {
@@ -11648,7 +12190,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         }
       }
       requiredChoiceIds = Object.freeze([...new Set(requiredChoiceIds)]);
-      const choiceOptionProjection =
+      const legacyChoices =
         buildClassicalNahuatlVncTypedSourceApplicationChoiceProjection({
           derivationInventories,
           selectedDerivation,
@@ -11656,7 +12198,16 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           allowedVoices,
           nonactiveOptionInventory,
           admonitiveNumberFrame,
+          finiteConnectorOptions,
+          applicativeDecision: evaluationProvenance && getClassicalNahuatlVncApplicationRuntimeTarget().getClassicalNahuatlApplicativeParticipantChoiceDecision?.(evaluationSourceMachineryFrame,{...effectiveSelections,targetSubject:effectiveSelections.subject}),
         });
+      const choiceOptionProjection = Object.freeze({...legacyChoices,...targetPreflight?.choiceOptionProjection,
+        // Derivation availability is the authenticated typed Source inventory.
+        requestedDerivation:targetPreflight?.choiceOptionProjection?.requestedDerivation
+          ? Object.freeze({...targetPreflight.choiceOptionProjection.requestedDerivation,options:Object.freeze(targetPreflight.choiceOptionProjection.requestedDerivation.options.map(option=>Object.freeze({...option,availabilityStatus:legacyChoices.requestedDerivation.find(item=>item.optionId===option.optionId)?.availabilityStatus||'incompatible'})))})
+          : legacyChoices.requestedDerivation,
+        ...(!targetPreflight?.choiceOptionProjection?.derivationOptionId?{derivationOptionId:legacyChoices.derivationOptionId}:{}),
+      });
       const sourceAccepted = Boolean(provenance);
       const authorizationStatus = bindingStatus === "rejected"
         ? "blocked"
@@ -11682,6 +12233,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         choiceOptionProjection,
         ownerDerivationOptionInventory: selectedInventory,
         preparedSourceApplicationFrame,
+        subjectReferenceAuthoringAllowed,
         ownerInventoryValidated: selectedDerivation === "direct"
           ? true
           : Boolean(selectedInventory),
@@ -11714,11 +12266,16 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           evaluationProvenance,
           evaluationSourceMachineryFrame,
           preparedSourceApplicationFrame,
+          targetPreflight,
           ownerRequest,
           participantOperationFrame,
           selectedInventory,
         }),
       );
+      if (bindingStatus === "ready") {
+        recordPortableSource(frame, "vnc:typed-application-binding",
+          [exactSourceMachineryFrame, frozenCallerSelections]);
+      }
       return frame;
     }
     function isClassicalNahuatlVncTypedSourceApplicationBindingFrame(
@@ -11793,6 +12350,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       ) {
         return false;
       }
+      if (frame.subjectReferenceAuthoringAllowed !== (provenance.rawSubjectAuthoringAllowed === true)) return false;
       if (frame.preparedSourceApplicationFrame !== context.preparedSourceApplicationFrame) return false;
       if (context.preparedSourceApplicationFrame) {
         const prepared = context.preparedSourceApplicationFrame;
@@ -11833,7 +12391,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       if (frame.bindingStatus === "choices-required") {
         const projectedChoicesAreUsable = frame.requiredChoiceIds.every(
           choiceId => {
-            const options = frame.choiceOptionProjection?.[choiceId];
+            const field = frame.choiceOptionProjection?.[choiceId];
+            const options = Array.isArray(field)?field:field?.options;
             if (!Array.isArray(options) || options.length === 0) return false;
             const optionIds = options.map(option => String(
               option?.optionId || ""
@@ -11843,10 +12402,10 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
               && new Set(optionIds).size === optionIds.length
               && options.every(option => (
                 Object.isFrozen(option)
-                && option.choiceId === choiceId
-                && option.ownerOptionProjected === true
-                && option.ownerOptionAuthority === false
-                && option.grammarAuthority === false
+                && (Array.isArray(field) ? option.choiceId === choiceId
+                  && option.ownerOptionProjected === true
+                  && option.ownerOptionAuthority === false
+                  && option.grammarAuthority === false : field.choiceId===choiceId)
               ))
               && options.some(option => (
                 option.availabilityStatus === "available"
@@ -11882,52 +12441,48 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         && frame.ownerExecutionStillRequired === true
       );
     }
-    function executeClassicalNahuatlVncTypedSourceApplicationBindingFrame(
-      bindingFrame = null,
-    ) {
-      if (
-        !isClassicalNahuatlVncTypedSourceApplicationBindingFrame(bindingFrame)
-        || bindingFrame.bindingStatus !== "ready"
-        || classicalNahuatlVncTypedSourceApplicationExecutedBindings.has(
-          bindingFrame,
-        )
-      ) {
-        return null;
+    function prepareClassicalNahuatlVncTypedSourceApplicationBindingFrame(bindingFrame = null) {
+      if (!isClassicalNahuatlVncTypedSourceApplicationBindingFrame(bindingFrame)
+        || bindingFrame.bindingStatus !== "ready") return null;
+      if (classicalNahuatlVncTypedSourceApplicationPreparedResults.has(bindingFrame))
+        return classicalNahuatlVncTypedSourceApplicationPreparedResults.get(bindingFrame);
+      let result = null;
+      if (restrictedContainingBindings.has(bindingFrame)) result = buildRestrictedContainingApplication(bindingFrame);
+      else if (analyticalVncBindings.has(bindingFrame)) result = buildAnalyticalVncApplication(bindingFrame);
+      else if (imperfectiveBindings.has(bindingFrame)) result = buildImperfectiveVncApplication(bindingFrame);
+      else if (preformedVncBindings.has(bindingFrame)) result = buildPreformedVncApplication(bindingFrame);
+      else if (nonactiveCarrierBindings.has(bindingFrame)) result = buildNonactiveCarrierApplication(bindingFrame);
+      else {
+        const context = classicalNahuatlVncTypedSourceApplicationBindingContexts.get(bindingFrame);
+        result = context.targetPreflight || context.evaluationProvenance.ownerEvaluate(context.ownerRequest);
+        if (!isClassicalNahuatlVncApplicationFrame(result)
+          || result.authorizationStatus !== "authorized"
+          || result.resultFrame?.authorizationStatus !== "authorized"
+          || result.normalizedRequest?.sourceStem !== context.ownerRequest.sourceStem
+          || result.normalizedRequest?.sourceValence !== context.ownerRequest.sourceValence
+          || result.normalizedRequest?.derivationType !== context.ownerRequest.requestedDerivation) result = null;
+        if (result) typedSourceReloadChoices.set(result, bindingFrame.callerSelections);
       }
-      if (restrictedContainingBindings.has(bindingFrame)) {classicalNahuatlVncTypedSourceApplicationExecutedBindings.add(bindingFrame);return buildRestrictedContainingApplication(bindingFrame);}
-      if (analyticalVncBindings.has(bindingFrame)) {classicalNahuatlVncTypedSourceApplicationExecutedBindings.add(bindingFrame);return buildAnalyticalVncApplication(bindingFrame);}
-      if (imperfectiveBindings.has(bindingFrame)) {classicalNahuatlVncTypedSourceApplicationExecutedBindings.add(bindingFrame);return buildImperfectiveVncApplication(bindingFrame);}
-      if (preformedVncBindings.has(bindingFrame)) {
-        classicalNahuatlVncTypedSourceApplicationExecutedBindings.add(bindingFrame);return buildPreformedVncApplication(bindingFrame);
+      const { requestedDerivation, requestedVoice, nonactiveOptionId } = bindingFrame.effectiveSelections;
+      if (result && requestedDerivation === "direct" && requestedVoice === "impersonal"
+        && ["inherent-impersonal", "tla-impersonal"].includes(nonactiveOptionId)) {
+        // These preflight results retain the original active Source controls.
+        // The issued binding records which impersonal operation produced them.
+        const { subject, mood, tense, sentenceOptions } = bindingFrame.effectiveSelections;
+        typedSourceImpersonalReloadChoices.set(result, Object.freeze({
+          requestedDerivation, requestedVoice, nonactiveOptionId, subject, mood, tense,
+          ...(sentenceOptions ? { sentenceOptions } : {}),
+        }));
       }
-      if (nonactiveCarrierBindings.has(bindingFrame)) {
-        classicalNahuatlVncTypedSourceApplicationExecutedBindings.add(bindingFrame);
-        return buildNonactiveCarrierApplication(bindingFrame);
-      }
-      const context =
-        classicalNahuatlVncTypedSourceApplicationBindingContexts.get(
-          bindingFrame,
-        );
-      classicalNahuatlVncTypedSourceApplicationExecutedBindings.add(
-        bindingFrame,
-      );
-      const result = context.evaluationProvenance.ownerEvaluate(
-        context.ownerRequest,
-      );
-      if (
-        !isClassicalNahuatlVncApplicationFrame(result)
-        || result.authorizationStatus !== "authorized"
-        || result.resultFrame?.authorizationStatus !== "authorized"
-        || result.normalizedRequest?.sourceStem
-          !== context.ownerRequest.sourceStem
-        || result.normalizedRequest?.sourceValence
-          !== context.ownerRequest.sourceValence
-        || result.normalizedRequest?.derivationType
-          !== context.ownerRequest.requestedDerivation
-      ) {
-        return null;
-      }
+      classicalNahuatlVncTypedSourceApplicationPreparedResults.set(bindingFrame, result);
       return result;
+    }
+    function executeClassicalNahuatlVncTypedSourceApplicationBindingFrame(bindingFrame = null) {
+      if (!isClassicalNahuatlVncTypedSourceApplicationBindingFrame(bindingFrame)
+        || bindingFrame.bindingStatus !== "ready"
+        || classicalNahuatlVncTypedSourceApplicationExecutedBindings.has(bindingFrame)) return null;
+      classicalNahuatlVncTypedSourceApplicationExecutedBindings.add(bindingFrame);
+      return prepareClassicalNahuatlVncTypedSourceApplicationBindingFrame(bindingFrame);
     }
     const CLASSICAL_NAHUATL_VNC_CONTINUATION_SOURCE_FIELDS = Object.freeze([
       "sourceStem",
@@ -12010,7 +12565,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           : exactInputResult;
       // A nominal compound can receive a sentence envelope over its exact
       // issued nucleus. This does not admit its spelling as a new stem Source.
-      const nominalSentenceApplication = ["vnc:sentence-result", "vnc:application"].includes(operationId)
+      const nominalSentenceApplication = ["vnc:sentence-result", "vnc:application", "vnc:derivational-operation", "vnc:ordered-voice-application"].includes(operationId)
         ? getClassicalNahuatlIssuedNominalSentenceApplication(continuationInputResult)
           || (operationId === "vnc:sentence-result"
             ? getClassicalNahuatlIssuedDenominalSentenceApplication(continuationInputResult) : null)
@@ -12082,6 +12637,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       return Object.freeze({
         exactInputResult,
         continuationInputResult,
+        nominalApplicationFrame: nominalSentenceApplication,
         // Sentence consumes the authenticated nominal finite whole. A stem
         // recapture projection is not a prerequisite of that separate port.
         continuationSourceProjection: nominalSentenceSource ? null : continuationSourceProjection,
@@ -12119,6 +12675,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       if (!projection) return null;
       const sourceCoordinate =
         sourceRecord.outerVncApplicationFrame?.normalizedRequest
+        || sourceRecord.nominalApplicationFrame?.normalizedRequest
         || sourceRecord.continuationInputResult?.normalizedRequest
         || sourceRecord.continuationInputResult?.baseApplicationFrame
           ?.normalizedRequest
@@ -12184,7 +12741,9 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       const recaptureRequest =
         buildClassicalNahuatlVncContinuationRecaptureRequest(sourceRecord);
       const recaptured = recaptureRequest
-        ? getClassicalNahuatlVncApplicationSharedService()
+        ? sourceRecord.nominalApplicationFrame
+          ? evaluateClassicalNahuatlVncApplication(recaptureRequest, sourceRecord.continuationInputResult)
+          : getClassicalNahuatlVncApplicationSharedService()
           .continueFromResult(
             sourceRecord.continuationInputResult,
             recaptureRequest,
@@ -12347,6 +12906,34 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           : "",
       });
     }
+    function projectClassicalNahuatlOrderedVoiceChoices(inventory, selections = {}, outerApplication = null) {
+      const base = inventory?.baseOperations || [];
+      const authored = Array.isArray(selections?.operations) ? selections.operations : [];
+      const second = authored[base.length] || "";
+      const third = authored[base.length + 1] || "";
+      const firstDomain = inventory?.ownerInventory;
+      const secondAvailable = firstDomain?.options?.some(option => option.operationId === second);
+      const nextDomain = secondAvailable
+        ? getClassicalNahuatlVncApplicationRuntimeTarget().getClassicalNahuatlOrderedVoiceLayerCascadeOptions(
+            inventory.sourceStem, [...base, second],
+            inventory.baseOperation === "passive" ? outerApplication || inventory.outerVncApplicationFrame : undefined)
+        : null;
+      const field = (choiceId, selected, domain, prefix, required) => Object.freeze({
+        choiceId, inputKind: "enum", applicable: Boolean(domain), editable: Boolean(domain),
+        authoredValue: selected, selectedValue: selected, required,
+        options: Object.freeze([
+          ...(!required && domain?.mayStopAtCurrentLayer ? [{operationId:"",label:"Keep the current ordered voice"}] : []),
+          ...(domain?.options || []),
+        ].map(option => Object.freeze({optionId:option.operationId,label:option.label || option.operationId,
+          availabilityStatus:"available",nextSelections:deepFreezeClassicalNahuatlVncApplicationValue({
+            ...selections,operations:[...prefix,...(option.operationId?[option.operationId]:[])],
+          })}))),
+      });
+      return Object.freeze({
+        voiceLayer2: field("voiceLayer2", second, firstDomain, base, true),
+        voiceLayer3: field("voiceLayer3", third, nextDomain, [...base, second], false),
+      });
+    }
     function getClassicalNahuatlVncContinuationAdditionalResults(
       additionalResults = {},
     ) {
@@ -12489,10 +13076,12 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       operationId = "", exactInputResult = null,
       callerSelections = {}, additionalResults = {},
     ) {
-      return runClassicalNahuatlVncApplicationValidationTransaction(() =>
+      const binding = runClassicalNahuatlVncApplicationValidationTransaction(() =>
         issueClassicalNahuatlVncContinuationBindingFrameInternal(
           operationId, exactInputResult, callerSelections, additionalResults,
         ));
+      recordPortableContinuation(binding);
+      return binding;
     }
     function issueClassicalNahuatlVncContinuationBindingFrameInternal(
       operationId = "",
@@ -12593,6 +13182,19 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           sourceRecord,
         )
         : null;
+      const reflexiveSource = sourceRecord?.continuationSourceProjection;
+      const reflexiveMeaning = normalizedOperationId === "vnc:application"
+        && reflexiveSource?.sourceValence === "mainline-reflexive"
+        && (selections?.requestedDerivation || "direct") === "direct"
+        && (selections?.requestedVoice || "active") === "active"
+        ? resolveReflexiveInterpretationChoice(
+          getClassicalNahuatlVncApplicationRuntimeTarget(), {
+            valence: reflexiveSource.sourceValence,
+            subject: selections?.subject || reflexiveSource.sourceSubject,
+            stem: reflexiveSource.sourceStem,
+            requestedValue: selections?.objectInterpretation,
+          },
+        ) : null;
       const initialBlockReason = !operationRecognized
         ? "classical-vnc-continuation-binding-operation-not-recognized"
         : !sourceRecord
@@ -12603,6 +13205,9 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
               ? "classical-vnc-continuation-caller-authority-rejected"
               : sourceFieldOverride
                 ? "classical-vnc-continuation-source-provenance-is-owner-issued"
+                : normalizedOperationId === "vnc:application"
+                  && ["subjectAnimacy", "subjectHumanness"].some(field => Object.hasOwn(selections, field))
+                  ? "classical-vnc-continuation-subject-reference-is-owner-issued"
                 : !additional.valid
                   ? additional.blockReason
                   : normalizedOperationId === "vnc:derivational-operation"
@@ -12613,6 +13218,10 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
                     ? "compound-attitude-exact-parent-required"
                   : orderedVoiceChoiceInventory?.ownerRejectionProven
                     ? orderedVoiceChoiceInventory.blockReason
+                  : reflexiveMeaning && reflexiveMeaning.state !== "licensed"
+                    ? reflexiveMeaning.state === "unresolved"
+                      ? "classical-vnc-continuation-object-interpretation-owner-unavailable"
+                      : "classical-vnc-continuation-object-interpretation-not-licensed"
                   : "";
       let bindingStatus = initialBlockReason ? "rejected" : "choices-required";
       let blockReason = initialBlockReason;
@@ -12672,7 +13281,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             requiredResultRoles.push("attitude-source-closure");
           }
         }
-        if (requiredResultRoles.length) {
+        if (normalizedOperationId === 'vnc:derivational-operation') requiredChoiceIds = [];
+        if (requiredResultRoles.length && normalizedOperationId !== 'vnc:derivational-operation') {
           bindingStatus = "additional-result-required";
           blockReason = "classical-vnc-continuation-additional-result-required";
         } else if (requiredChoiceIds.length) {
@@ -13009,6 +13619,14 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
               );
             requiredChoiceIds = sourceRecord.compoundPredicateSourceFrame && ownerBlockReason === "typed-compound-matrix-required"
               ? ["compoundMatrixStem"] : [...requirements.choiceIds];
+            if (normalizedOperationId === 'vnc:derivational-operation' && ownerPreflightValidated) {
+              requiredChoiceIds.push(...Object.values(ownerPreflightResult.choiceOptionProjection || {})
+                .filter(field => field.required === true && field.applicable === true
+                  && (field.inputKind === 'enum' ? !field.options?.some(option => option.availabilityStatus === 'available'
+                    && option.optionId === (field.authoredValue ?? field.selectedValue))
+                    : !String(field.authoredValue ?? field.selectedValue ?? '').trim()))
+                .map(field => field.choiceId));
+            }
             requiredResultRoles = sourceRecord.compoundPredicateSourceFrame && ownerBlockReason === "typed-compound-matrix-required"
               ? [] : [...requirements.resultRoles];
             if (requiredResultRoles.length) {
@@ -13028,6 +13646,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       const numberRequest = normalizedOperationId === "vnc:application"
         && ownerPreflightValidated && ownerPreflightAuthorized
         ? ownerPreflightResult.normalizedRequest : null;
+      const finiteConnectorOptions = projectClassicalNahuatlFiniteConnectorOptions(numberRequest
+        && isClassicalNahuatlOptionalFiniteConnectorFrame(ownerPreflightResult.resultFrame?.finalTypedVncSlotFrame, numberRequest));
       const admonitiveNumberFrame = numberRequest
         ? getClassicalNahuatlVncAdmonitiveNumberChoiceFrame(numberRequest) : null;
       const pluralAdmonitive = numberRequest?.mood === "admonitive"
@@ -13059,7 +13679,13 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       const bindingIds = Object.freeze(sourceAccepted
         ? [`${normalizedOperationId}:source-result`]
         : []);
-      const ownerChoiceOptionProjection = deepFreezeClassicalNahuatlVncApplicationValue({
+      const ownerChoiceOptionProjection = normalizedOperationId === 'vnc:application' && ownerPreflightValidated ? ownerPreflightResult.choiceOptionProjection
+        : normalizedOperationId === 'vnc:ordered-voice-application'
+        ? projectClassicalNahuatlOrderedVoiceChoices(orderedVoiceChoiceInventory,selections,outerVncApplicationFrame)
+        : normalizedOperationId === 'vnc:sentence-result' && isClassicalNahuatlVncSentenceDecisionFrame(ownerPreflightResult) ? ownerPreflightResult.choiceOptionProjection : normalizedOperationId === 'vnc:derivational-operation'
+        && ownerPreflightValidated && ownerPreflightResult?.choiceOptionProjection
+        ? ownerPreflightResult.choiceOptionProjection : deepFreezeClassicalNahuatlVncApplicationValue({
+        ...(finiteConnectorOptions ? {finiteSingularConnector: finiteConnectorOptions} : {}),
         ...(admonitiveNumberFrame ? {
           admonitivePluralEnding: admonitiveNumberFrame.num2Variants.map(optionId => (
             projectClassicalNahuatlVncTypedSourceApplicationOption(
@@ -13068,10 +13694,13 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           )),
         } : {}),
       });
-      const selectedOwnerChoices = Object.freeze(admonitiveNumberFrame ? {
+      const selectedOwnerChoices = Object.freeze({
+        ...(finiteConnectorOptions ? {finiteSingularConnector: numberRequest.sentenceOptions.finiteSingularConnector || "silent"} : {}),
+        ...(admonitiveNumberFrame ? {
         admonitivePluralEnding: numberRequest.sentenceOptions.admonitivePluralEnding
           || admonitiveNumberFrame.num2,
-      } : {});
+      } : {}),
+      });
       const frame = Object.freeze({
         kind: CLASSICAL_NAHUATL_VNC_CONTINUATION_BINDING_FRAME_KIND,
         version: 1,
@@ -13132,6 +13761,14 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         grammarAuthority: false,
       });
       classicalNahuatlVncContinuationBindingFrames.add(frame);
+      if (frame.operationId === "vnc:derivational-operation" && frame.bindingStatus === "ready"
+        && frame.exactInputResult && frame.executionArgs.length === 1 && frame.executionArgs[0] === frame.ownerRequest) {
+        lateContinuationBindingsByRequest.set(frame.ownerRequest,frame);
+        const {compoundEmbedAllomorphSourceClosureFrame, sourceApplicationFrame} = frame.ownerRequest;
+        if (sourceApplicationFrame && compoundEmbedAllomorphSourceClosureFrame === frame.exactInputResult) {
+          compoundAllomorphBindingsBySource.set(sourceApplicationFrame,frame);
+        }
+      }
       return frame;
     }
     function isClassicalNahuatlVncContinuationBindingFrame(frame = null) {
@@ -13315,14 +13952,17 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         resolveClassicalNahuatlImperfectiveVncSourceFrame,
         isClassicalNahuatlImperfectiveVncSourceFrame,
         isClassicalNahuatlRestrictedContainingVncFiniteResult,
+        getClassicalNahuatlImperfectiveVncReloadInputs,
         isClassicalNahuatlImperfectiveVncFiniteResult,
         isClassicalNahuatlImperfectiveTransitiveVncMachineryFrame,
         isClassicalNahuatlImperfectiveVncApplicationFrame,
         resolveClassicalNahuatlPreformedVncSourceFrame,
         isClassicalNahuatlPreformedVncSourceFrame,
         resolveClassicalNahuatlNonactiveCarrierSourceFrame,
+        getClassicalNahuatlNonactiveCarrierReloadInputs,
         isClassicalNahuatlVncTypedSourceApplicationBindingFrame,
         executeClassicalNahuatlVncTypedSourceApplicationBindingFrame,
+        prepareClassicalNahuatlVncTypedSourceApplicationBindingFrame,
         issueClassicalNahuatlVncContinuationBindingFrame,
         isClassicalNahuatlVncContinuationBindingFrame,
         prepareClassicalNahuatlVncParadigmPlan,
@@ -13355,6 +13995,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         buildClassicalNahuatlVncSentenceSurfaceRealization,
         getClassicalNahuatlVncSentenceFormulaAttachment,
         buildClassicalNahuatlVncSentenceResultFrame,
+        isClassicalNahuatlVncSentenceDecisionFrame,
         isClassicalNahuatlVncSentenceResultFrame,
         isClassicalNahuatlVncParadigmPlan,
         isClassicalNahuatlVncParadigmCoordinateFrame,
@@ -13396,14 +14037,17 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         resolveClassicalNahuatlImperfectiveVncSourceFrame,
         isClassicalNahuatlImperfectiveVncSourceFrame,
         isClassicalNahuatlRestrictedContainingVncFiniteResult,
+        getClassicalNahuatlImperfectiveVncReloadInputs,
         isClassicalNahuatlImperfectiveVncFiniteResult,
         isClassicalNahuatlImperfectiveTransitiveVncMachineryFrame,
         isClassicalNahuatlImperfectiveVncApplicationFrame,
         resolveClassicalNahuatlPreformedVncSourceFrame,
         isClassicalNahuatlPreformedVncSourceFrame,
         resolveClassicalNahuatlNonactiveCarrierSourceFrame,
+        getClassicalNahuatlNonactiveCarrierReloadInputs,
         isClassicalNahuatlVncTypedSourceApplicationBindingFrame,
         executeClassicalNahuatlVncTypedSourceApplicationBindingFrame,
+        prepareClassicalNahuatlVncTypedSourceApplicationBindingFrame,
         issueClassicalNahuatlVncContinuationBindingFrame,
         isClassicalNahuatlVncContinuationBindingFrame,
         prepareClassicalNahuatlVncParadigmPlan,
@@ -13434,6 +14078,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         isClassicalNahuatlOrderedVoiceVncApplicationFrame,
         isClassicalNahuatlOrderedVoiceVncMachineryFrame,
         buildClassicalNahuatlVncSentenceResultFrame,
+        isClassicalNahuatlVncSentenceDecisionFrame,
         isClassicalNahuatlVncSentenceResultFrame,
         buildClassicalNahuatlVncDerivationExplanationProjection,
         buildClassicalNahuatlVncSourceConstitutionProjection,
@@ -13539,6 +14184,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
     api.getClassicalNahuatlVncApplicationRequestValue = getClassicalNahuatlVncApplicationRequestValue;
     api.buildClassicalNahuatlVncApplicationSentenceOptions = buildClassicalNahuatlVncApplicationSentenceOptions;
     api.normalizeClassicalNahuatlVncApplicationRequest = normalizeClassicalNahuatlVncApplicationRequest;
+    api.getClassicalNahuatlVncSourceObjectDecision = getClassicalNahuatlVncSourceObjectDecision;
+    api.isClassicalNahuatlVncSourceObjectDecision = isClassicalNahuatlVncSourceObjectDecision;
     api.getClassicalNahuatlVncApplicationSourceInitialIAnalysis = getClassicalNahuatlVncApplicationSourceInitialIAnalysis;
     api.getClassicalNahuatlVncApplicationAllowedVoices = getClassicalNahuatlVncApplicationAllowedVoices;
     api.getClassicalNahuatlVncApplicationPublicAllowedVoices = getClassicalNahuatlVncApplicationPublicAllowedVoices;
@@ -13599,6 +14246,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
     api.buildClassicalNahuatlVncSentenceSurfaceRealization = buildClassicalNahuatlVncSentenceSurfaceRealization;
     api.getClassicalNahuatlVncSentenceFormulaAttachment = getClassicalNahuatlVncSentenceFormulaAttachment;
     api.buildClassicalNahuatlVncSentenceResultFrame = buildClassicalNahuatlVncSentenceResultFrame;
+    api.isClassicalNahuatlVncSentenceDecisionFrame = isClassicalNahuatlVncSentenceDecisionFrame;
     api.isClassicalNahuatlVncSentenceResultFrame = isClassicalNahuatlVncSentenceResultFrame;
     api.buildClassicalNahuatlWidowhoodCompoundInterpretationSource = buildClassicalNahuatlWidowhoodCompoundInterpretationSource;
     api.isClassicalNahuatlWidowhoodCompoundInterpretationSource = isClassicalNahuatlWidowhoodCompoundInterpretationSource;
@@ -13617,15 +14265,32 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       getClassicalNahuatlVncApplicationSharedService().deriveObsoleteRootFromResult(whole);
     api.exportClassicalNahuatlVncApplicationRecipe =
       exportClassicalNahuatlVncApplicationRecipe;
+    api.getClassicalNahuatlVncApplicationReloadParent = result => {
+      const parent = classicalNahuatlVncApplicationFrameByResultFrame.get(result);
+      return isClassicalNahuatlVncApplicationIssuedResultFrame(result)
+        && isClassicalNahuatlVncApplicationIssuedFrame(parent)
+        && parent.resultFrame === result ? parent : null;
+    };
     api.prepareClassicalNahuatlVncApplicationRecipeReplay =
       prepareClassicalNahuatlVncApplicationRecipeReplay;
+    api.getClassicalNahuatlVncSelectedSentenceReloadInputs = frame =>
+      explicitlySelectedVncSentenceEnvelopes.has(frame) && isClassicalNahuatlVncSentenceResultFrame(frame)
+        ? Object.freeze({source:frame.canonicalSourceFrame, selections:classicalNahuatlVncSentenceEnvelopeReceipts.get(frame)})
+        : null;
+    api.getClassicalNahuatlVncContinuationReloadInputs = getClassicalNahuatlVncContinuationReloadInputs;
+    api.getClassicalNahuatlCompoundAllomorphBindingForSource = source => compoundAllomorphBindingsBySource.get(source);
+    api.getClassicalNahuatlLateContinuationBindingForRequest = request => lateContinuationBindingsByRequest.get(request);
     api.getClassicalNahuatlVncRecipeStepExecutionRequest =
       getClassicalNahuatlVncRecipeStepExecutionRequest;
+    api.getClassicalNahuatlVncApplicationEditContext = getClassicalNahuatlVncApplicationEditContext;
     api.getClassicalNahuatlVncContinuationSourceConstituents =
       getClassicalNahuatlVncContinuationSourceConstituents;
     api.resolveClassicalNahuatlImperfectiveVncSourceFrame = resolveClassicalNahuatlImperfectiveVncSourceFrame;
     api.isClassicalNahuatlImperfectiveVncSourceFrame = isClassicalNahuatlImperfectiveVncSourceFrame;
     api.isClassicalNahuatlRestrictedContainingVncFiniteResult = isClassicalNahuatlRestrictedContainingVncFiniteResult;
+    api.getClassicalNahuatlImperfectiveVncReloadInputs = getClassicalNahuatlImperfectiveVncReloadInputs;
+    api.getClassicalNahuatlNonactiveCarrierReloadInputs = getClassicalNahuatlNonactiveCarrierReloadInputs;
+    api.getClassicalNahuatlSpecializedFiniteReloadInputs = getClassicalNahuatlSpecializedFiniteReloadInputs;
     api.isClassicalNahuatlImperfectiveVncFiniteResult = isClassicalNahuatlImperfectiveVncFiniteResult;
     api.isClassicalNahuatlImperfectiveTransitiveVncMachineryFrame = isClassicalNahuatlImperfectiveTransitiveVncMachineryFrame;
     api.isClassicalNahuatlImperfectiveVncApplicationFrame = isClassicalNahuatlImperfectiveVncApplicationFrame;
@@ -13638,6 +14303,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       issueClassicalNahuatlVncTypedSourceApplicationBindingFrame;
     api.isClassicalNahuatlVncTypedSourceApplicationBindingFrame =
       isClassicalNahuatlVncTypedSourceApplicationBindingFrame;
+    api.prepareClassicalNahuatlVncTypedSourceApplicationBindingFrame = prepareClassicalNahuatlVncTypedSourceApplicationBindingFrame;
     api.executeClassicalNahuatlVncTypedSourceApplicationBindingFrame =
       executeClassicalNahuatlVncTypedSourceApplicationBindingFrame;
     api.issueClassicalNahuatlVncContinuationBindingFrame =

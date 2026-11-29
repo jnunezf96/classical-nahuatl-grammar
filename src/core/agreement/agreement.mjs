@@ -1180,7 +1180,16 @@ export function createAgreementModule(targetObject = globalThis, installationCon
       if (!value) {
         return;
       }
-      value.classList.remove("conjugation-error", "conjugation-reflexive");
+      value.classList.remove("conjugation-error", "conjugation-input-error", "conjugation-reflexive");
+      if (diagnosticIds.some(id => [
+        CONJUGATION_DIAGNOSTIC_IDS.invalidCombo,
+        CONJUGATION_DIAGNOSTIC_IDS.personAgreement,
+        CONJUGATION_DIAGNOSTIC_IDS.hierarchyOrder,
+        CONJUGATION_DIAGNOSTIC_IDS.subjectPossessorCollision,
+        CONJUGATION_DIAGNOSTIC_IDS.valence4Matrix
+      ].includes(id))) {
+        value.classList.add("conjugation-input-error");
+      }
       value.classList.remove("conjugation-value--no-output");
       value.dataset.availabilityState = availabilityState;
       value.dataset.diagnosticState = availabilityState;

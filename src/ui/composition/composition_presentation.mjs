@@ -1,18 +1,21 @@
-import {preserveDisclosureChoice} from './formula_layout.mjs?v=20261023-slots-17';
-import {organizeSourceComposition} from './source_composition.mjs?v=20261023-source-composition-1';
+import {syncOperationChoiceGate} from './operation_choice_gate.mjs?v=20261023-2';
+import {organizeClauseWorkflow,presentIdleClauseComposition} from './clause_composition.mjs?v=20261023-4&andrewsRelease=20261024-1&adjunctionSession=20261028-2';
+import {preserveDisclosureChoice} from './formula_layout.mjs?clauseHarmony=20261023-5&v=20261023-slots-17&andrewsRelease=20261024-1&interfaceRelease=1.2.36&adjunctionSession=20261028-2';
+import {organizeSourceComposition} from './source_composition.mjs?embedVoiceVisibility=20261026-1&v=20261023-source-composition-1&interfaceRelease=1.2.36';
 import {createFlowDesign} from './flow_design.mjs?v=20261022-reset-eligibility-1&writingSource=20261022-1&makePreview=20261022-1&fixedChoices=20261022-1';
-import {createLiveDesign} from './live_design.mjs?v=20261008-apple-panel-navigation-7';
-import {createGrammarPresentation} from './grammar_presentation.mjs?allBuild=20261023-4&coreStem=20261023-1&v=20261014-construction-click-1&choicesLayout=20261014-4&ownerPresentation=20261021-2';
-import {createWorkspacePresentation} from './workspace_presentation.mjs?v=20261023-whole-fit-1';
+import {createLiveDesign} from './live_design.mjs?v=20261128-panel-landings-2';
+import {createGrammarPresentation,reconcileOrdinaryNncSharedChoices} from './grammar_presentation.mjs?operationFirst=20261023-4&clickFeedback=20261023-1&allBuild=20261023-4&coreStem=20261023-1&v=20261014-construction-click-1&choicesLayout=20261014-4&ownerPresentation=20261021-2&interfaceRelease=1.2.36';
+import {createWorkspacePresentation} from './workspace_presentation.mjs?clickFeedback=20261023-1&v=20261023-whole-fit-1';
 // Presentation only: existing controls, handlers and owner availability survive.
 import {createResultInformation} from './result_information.mjs?v=20261023-result-composition-1&reader=42-6-227&journeyOrganization=20261019-1&writingSource=20261022-1';
-import {createPathPresentation} from './path_presentation.mjs?v=20261011-path-targets-7&routeShapes=20261021-1&writtenPreview=20261022-1&writingSource=20261022-1';
-import {createRouteDesign} from './route_design.mjs?v=20261014-task-menu-1&routeShapes=20261021-1';
-import {createStructureDesign,readStructureDesignContext} from './structure_design.mjs?v=20261011-structure-15&routeShapes=20261021-1&clauseCoordinate=20261021-1&resetEligibility=20261022-1&writingSource=20261022-1&makePreview=20261022-1&fixedChoices=20261022-1';
-import {createChoiceDesign} from './choice_design.mjs?coreStem=20261023-1&v=20261022-reset-eligibility-1&writingSource=20261022-1&fixedChoices=20261022-1';
-import {createWorkspaceOrganization} from './workspace_organization.mjs?formulaSlots=20261023-22&v=20261014-task-menu-1&choicesLayout=20261014-4&objectsPlacement=20261014-1&ownerOrganization=20261021-4&startupDelivery=20261022-1';
+import {createPathPresentation} from './path_presentation.mjs?undoBuild=20261028-1&v=20261011-path-targets-7&routeShapes=20261021-1&writtenPreview=20261022-1&writingSource=20261022-1&historyQuickUse=20261128-1';
+import {createRouteDesign} from './route_design.mjs?clauseHarmony=20261023-5&clickFeedback=20261023-1&v=20261014-task-menu-1&routeShapes=20261021-1';
+import {createStructureDesign,readStructureDesignContext} from './structure_design.mjs?historyCompare=20261028-1&choiceArchitecture=20261026-6&icDimension=20261026-1&reasonPresentation=20261026-1&nucleusEdit=20261024-9&clauseHarmony=20261023-5&v=20261011-structure-15&routeShapes=20261021-1&clauseCoordinate=20261021-1&resetEligibility=20261022-1&writingSource=20261022-1&makePreview=20261022-1&fixedChoices=20261022-1&interfaceRelease=1.2.36&choiceGuidance=20261027-2&operationPilot=20261027-1&supplementationSession=20261028-1&utteranceProjection=20261028-1';
+import {createChoiceDesign} from './choice_design.mjs?clickFeedback=20261023-1&coreStem=20261023-1&v=20261022-reset-eligibility-1&writingSource=20261022-1&fixedChoices=20261022-1';
+import {createWorkspaceOrganization} from './workspace_organization.mjs?clauseHarmony=20261023-5&formulaSlots=20261023-22&v=20261014-task-menu-1&choicesLayout=20261014-4&objectsPlacement=20261014-1&ownerOrganization=20261024-andrews-decisions&startupDelivery=20261022-1&andrewsRelease=20261024-1&interfaceRelease=1.2.36&adjunctionSession=20261028-2';
 import {createBuildConstructionPresentation} from './build_constructions.mjs?v=20261014-construction-click-1&choicesLayout=20261014-4';
-import {createBuildNavigation} from './build_navigation.mjs?v=20261021-ending-reference-2&writingSource=20261022-2&fixedChoices=20261022-1';
+import {createBuildNavigation} from './build_navigation.mjs?sourceLabel=20261026-1&deverbalReload=20261024-8&operationFirst=20261023-4&clickFeedback=20261023-1&v=20261021-ending-reference-2&writingSource=20261022-2&fixedChoices=20261022-1&interfaceRelease=1.2.36&negativeAttachment=20261025-1';
+import {presentParticleComposition} from './particle_composition.mjs?v=20261023-particle-composition-2&negativeAttachment=20261025-1';
 
 export function hasVisibleCompositionControls(node,disclosure){
   if(!node)return false;
@@ -52,6 +55,29 @@ export function createCompositionPresentation(doc,organizationModel) {
   const organizeStructure=createStructureDesign(doc);
   const organizeFlow=createFlowDesign(doc,()=>readStructureDesignContext(doc.getElementById('classical-workbench')));
   const disclosureState = new Map();
+  const hasActiveClauseRoute = () => doc.getElementById('classical-capability-navigator')
+    ?.dataset.classicalCapabilityBindingFamily === 'clause-relation';
+  const analysisDisclosureStates = new WeakMap();
+  function syncAnalysisDisclosure(details, analysisMode) {
+    if (!details) return;
+    const summary = details.querySelector(':scope > summary');
+    if (analysisMode) {
+      if (!analysisDisclosureStates.has(details)) {
+        analysisDisclosureStates.set(details, details.open);
+        details.dataset.compositionAlwaysOpen = 'true';
+        summary?.setAttribute('aria-disabled', 'true');
+      }
+      if (!details.open) details.open = true;
+    } else if (analysisDisclosureStates.has(details)) {
+      details.open = analysisDisclosureStates.get(details);
+      analysisDisclosureStates.delete(details);
+      delete details.dataset.compositionAlwaysOpen;
+      summary?.removeAttribute('aria-disabled');
+    }
+  }
+  doc.addEventListener('click', event => {
+    if (event.target.closest?.('[data-composition-always-open] > summary')) event.preventDefault();
+  });
   const organizeWorkspaceFromCanvas=createWorkspaceOrganization(doc,organizationModel,disclosureState);
   const organizeBuildConstructions=createBuildConstructionPresentation(doc);
   const organizeBuildNavigation=createBuildNavigation(doc);
@@ -93,7 +119,9 @@ export function createCompositionPresentation(doc,organizationModel) {
       }
       details.append(node);
     }
-    const hidden=node.hidden||(key==='composition-controls'&&!hasVisibleCompositionControls(node,details));
+    const hidden=key==='composition-controls'
+      ? !hasActiveClauseRoute()&&!hasVisibleCompositionControls(node,details)
+      : node.hidden;
     if(details.hidden!==hidden)details.hidden=hidden;
     return details;
   }
@@ -157,7 +185,8 @@ export function createCompositionPresentation(doc,organizationModel) {
     // individual control keeps its owner's hidden/disabled state.
     const hasIssuedResult=Array.from(doc.querySelectorAll('#classical-rule-logic-surface .classical-result-continuation-card'))
       .some(node=>!node.closest('[data-composition-information="analysis"]') && Boolean(getIdentity?.(node)));
-    if(hasIssuedResult && doc.getElementById('ui-density-advanced')?.getAttribute('aria-pressed')==='true') {
+    const analysisMode = doc.getElementById('ui-density-advanced')?.getAttribute('aria-pressed') === 'true';
+    if(hasIssuedResult && analysisMode) {
       const grammar=doc.getElementById('classical-rule-logic-controls');
       if(grammar?.hidden)grammar.hidden=false;
       if(grammar?.parentElement?.classList.contains('formula-controls-grid') && grammar.parentElement.hidden)
@@ -169,6 +198,7 @@ export function createCompositionPresentation(doc,organizationModel) {
       && (plan.dataset.classicalCapabilityRequiredChoiceIds||'').split('|').includes('discontinuous-head-position');
     const overview=disclose(doc.querySelector('[data-classical-composition-path-summary]'),'Overview','overview');
     overview?.classList.add('composition-overview');
+    syncAnalysisDisclosure(overview, analysisMode);
     const sourceAnalysis=doc.querySelector('[data-classical-source-outline-section="analysis"]');
     if(sourceAnalysis) {
       // The native shell requires this section to stay a direct child of its root.
@@ -252,8 +282,12 @@ export function createCompositionPresentation(doc,organizationModel) {
     for (const id of ['classical-vnc-source-stem-choices','classical-nnc-source-example']) {
       disclose(doc.getElementById(id)?.closest('label'),'Try an example',id);
     }
-    disclose(doc.querySelector('#classical-grammar-continuation > .classical-clause-relation-workflow'),'Compose options','composition-controls');
-    organizeResult({card,action,getIdentity,isCurrentComposition});
+    disclose(doc.querySelector('#classical-grammar-continuation > .classical-clause-relation-workflow'),'Clause details','composition-controls');
+    organizeResult({card,action,getIdentity,isCurrentComposition,
+      syncAnalysisDisclosure: details => syncAnalysisDisclosure(details, analysisMode)});
+    for (const details of doc.querySelectorAll(
+      '#classical-result-panel details:is([data-classical-analysis-format="Linear format"], [data-classical-analysis-format="Diagrammatic format"])'
+    )) syncAnalysisDisclosure(details, analysisMode);
     organizePath();
     const guide=doc.getElementById('classical-vnc-source-class-guidance');
     const stemClass=doc.getElementById('classical-rule-logic-class');
@@ -278,12 +312,19 @@ export function createCompositionPresentation(doc,organizationModel) {
     organizeBuildNavigation();
     organizeChoicesLayout();
     organizeSourceComposition(doc);
+    presentParticleComposition(doc,{acceptedResult,card,action});
+    presentIdleClauseComposition(doc,readStructureDesignContext(doc.getElementById('classical-workbench')));
+    for(const workflow of doc.querySelectorAll('.classical-clause-relation-workflow'))organizeClauseWorkflow(doc,workflow);
     const composition=doc.querySelector('[data-composition-disclosure="composition-controls"]');
     if(composition){
       const content=composition.querySelector(':scope > .classical-clause-relation-workflow');
-      const hidden=!hasVisibleCompositionControls(content,composition);
+      const hidden=!hasActiveClauseRoute()&&!hasVisibleCompositionControls(content,composition);
       if(composition.hidden!==hidden)composition.hidden=hidden;
     }
+    syncOperationChoiceGate(doc);
+    // Final placement/gating can reveal native editors after the first mirror
+    // pass. Reconcile only those shared fields, without reparenting the plan.
+    if(reconcileOrdinaryNncSharedChoices(doc))organizeChoicesLayout();
     lastAction=action;
   };
 }

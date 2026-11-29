@@ -133,6 +133,7 @@ const references=new Map(Object.entries(access).map(([id,[family,...members]])=>
   menuOrder:menu.get(id).order,
 })]));
 export const getBuildOperationReference=id=>references.get(id)||null;
+export const getAuthoredBuildOperationIds=()=>Object.freeze([...references.keys()]);
 // One display location per inventory operation. Shared access relationships
 // remain references above; they never create duplicate menu options.
 export const getBuildOperationGroup=id=>references.get(id)?.menuGroup||'Other operations';
@@ -204,13 +205,14 @@ export function formatBuildOperationLabel(operationId = "") {
     "sentence:adverbial-adjunction": "Add a modifier",
     "particle:result": "Make a particle",
     "particle:negative-selection": "Choose a negative expression",
+    "particle:negative-attachment": "Attach the negative prefix",
     "nnc:adjectival-modification": "Add a description",
-    "nnc:deverbal-construction": "Make a noun from a verb",
+    "nnc:deverbal-construction": "Form a noun construction",
     "vnc:denominal": "Make a verb from a noun",
     "nnc:personal-name": "Form a personal name",
     "nnc:place-gentilic": "Form a place or inhabitant name",
     "nnc:relational": "Build a relational noun",
-    "nnc:adverbial": "Make an adverb",
+    "nnc:adverbial": "Form an adverbial clause",
     "vnc:derivational-operation": "Change the verb stem",
     "vnc:ordered-voice-application": "Change voice",
   };

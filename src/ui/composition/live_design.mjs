@@ -29,6 +29,14 @@ export function createLiveDesign(doc) {
       navigation.addEventListener('click',event=>{
         const button=event.target.closest('[data-classical-panel-jump]');
         if(!button || button.dataset.classicalPanelJump==='classical-path-panel')return;
+        const panel=doc.getElementById(button.dataset.classicalPanelJump);
+        if(panel){
+          root.dataset.classicalSelectedStage=panel.id;
+          panel.focus({preventScroll:true});
+          const win=doc.defaultView;
+          const top=panel.getBoundingClientRect().top+win.scrollY-navigation.getBoundingClientRect().height-12;
+          win.scrollTo({top:Math.max(0,top),behavior:'instant'});
+        }
         navigation.querySelectorAll('[data-classical-panel-jump]:not([data-classical-panel-jump="classical-path-panel"])').forEach(item=>{
           if(item===button)item.setAttribute('aria-current','step');
           else item.removeAttribute('aria-current');
@@ -52,7 +60,13 @@ export function createLiveDesign(doc) {
           const rect=panel.getBoundingClientRect();
           return rect.top>navBottom && rect.top<=navBottom+120;
         }).at(-1);
-        const current=nearNext || panels.filter(panel=>{
+        const scroller=doc.scrollingElement;
+        const scrollLimit=scroller ? scroller.scrollHeight-scroller.clientHeight : 0;
+        const result=panels.find(panel=>panel.id==='classical-result-panel');
+        const bounds=result?.getBoundingClientRect();
+        const resultVisibleAtEnd=scrollLimit>1 && scroller.scrollTop>=scrollLimit-1
+          && bounds && bounds.top<win.innerHeight && bounds.bottom>navBottom;
+        const current=(resultVisibleAtEnd ? result : nearNext) || panels.filter(panel=>{
           const rect=panel.getBoundingClientRect();
           return rect.top<=navBottom+1 && rect.bottom>navBottom;
         }).at(-1) || panels.find(panel=>panel.getBoundingClientRect().top>navBottom) || panels.at(-1);

@@ -1,0 +1,483 @@
+import { decodeClassicalConstructionNumber } from "./construction_number_codec.mjs";
+import { decodeBuildRequestSuffix } from "./portable_build_request.mjs";
+import { encodePortableRequestGraph } from "./portable_request_graph.mjs";
+import { exportClassicalResultReloadRecipe } from "./result_reload.mjs";
+
+function choicesFor(node, expected) {
+  if (node.choices.length !== expected.length) return null;
+  const choices = Object.fromEntries(node.choices.map(({ choiceId, value }) => [choiceId, value]));
+  return expected.every(key => Object.hasOwn(choices, key)) ? choices : null;
+}
+
+function translateOrdinaryNominalLink(nodes, root) {
+  const sentence = nodes[root].operationId === "nnc:sentence-surface";
+  if (root !== (sentence ? 2 : 1) || nodes.length !== root + 1) return null;
+  const [source, ordinary, sentenceNode] = nodes;
+  if (source.constructorId !== "nnc:whole-stem" || source.arguments.length !== 2
+    || ordinary.operationId !== "nnc:ordinary" || ordinary.inputRefs.join() !== "0"
+    || ordinary.slots.length) return null;
+  const fields = ["stem", "source-class", "subject", "state"];
+  const optional = new Map([["plural-connector", "pluralConnector"], ["possessor", "possessor"]]);
+  const choices = choicesFor(ordinary, [...fields,
+    ...ordinary.choices.map(choice => choice.choiceId).filter(id => optional.has(id))]);
+  const [stem, sourceClass] = source.arguments;
+  if (!choices || !Object.values(choices).every(value => typeof value === "string")
+    || choices.stem !== stem || choices["source-class"] !== sourceClass) return null;
+  const recipeNodes = [{
+    type: "nnc:ordinary", source: {stem, sourceClass},
+    choices: {subject: choices.subject, state: choices.state,
+      ...Object.fromEntries([...optional].filter(([id]) => Object.hasOwn(choices, id))
+        .map(([id, key]) => [key, choices[id]]))},
+  }];
+  if (sentence) {
+    if (sentenceNode.inputRefs.join() !== "1" || sentenceNode.slots.length) return null;
+    const options = choicesFor(sentenceNode, ["sentence-kind", "polarity"]);
+    if (!options || !Object.values(options).every(value => typeof value === "string" && value)) return null;
+    recipeNodes.push({type: "nnc:sentence", source: 0,
+      choices: {sentenceType: options["sentence-kind"], polarity: options.polarity}});
+  }
+  return {kind: "classical-grammar-result-reload-recipe", version: 1,
+    nodes: recipeNodes, roots: {result: recipeNodes.length - 1}};
+}
+
+function translateDirectionalLocation(runtime, { root, nodes }) {
+  if (root !== 1 || nodes.length !== 2) return null;
+  const [location, direction] = nodes;
+  if (nodes.some(node => node.operationId !== "nnc:relational" || node.inputRefs.length)
+    || location.slots.length || direction.slots.length !== 1
+    || direction.slots[0].roleId !== "location-parent" || direction.slots[0].nodeRef !== 0) return null;
+  const keys = ["stem-id", "possessor", "subject", "sentence-position"];
+  const read = (node, extra) => {
+    const profile = node.choices.some(choice => choice.choiceId === "source-profile");
+    const values = choicesFor(node, [...keys, ...extra, ...(profile ? ["source-profile"] : [])]);
+    return values && (!profile || values["source-profile"] === "typed") ? values : null;
+  };
+  const inner = read(location, ["location-stems"]);
+  const outer = read(direction, []);
+  const stems = inner?.["location-stems"];
+  if (inner?.["stem-id"] !== "co-c-specific-location" || outer?.["stem-id"] !== "pa-direction"
+    || !Array.isArray(stems) || ![2, 3].includes(stems.length)
+    || typeof stems[0] !== "string" || !stems[0] || !["c", "co"].includes(stems[1])
+    || (stems.length === 3 && stems[2] !== "body-part-stem")) return null;
+  const make = (values, source) => {
+    const request = {
+      state: "possessive", subjectMode: "adverbialized",
+      possessorId: values.possessor, subjectId: values.subject,
+      sentencePosition: values["sentence-position"],
+      nounstem: { kind: "classical-nahuatl-nnc-nounstem-request", operation: "relational-nnc",
+        stemId: values["stem-id"], formation: "option-two", sourceMode: "embed-matrix", ...source },
+    };
+    if (![values.possessor, values.subject].every(value => typeof value === "string" && value)
+      || !["initial", "noninitial"].includes(request.sentencePosition)) return null;
+    const input = values["source-profile"] === "typed"
+      ? runtime.buildClassicalNahuatlRelationalNncTypedSourceFrame(request) : request;
+    const receipt = runtime.executeClassicalGrammarApplicationRequest({ operationId: "nnc:relational", args: [input] });
+    return receipt?.authorizationStatus === "authorized" ? receipt.canonicalResult : null;
+  };
+  const sourceKind = stems[2] || "nounstem";
+  const parent = make(inner, { sourceKind, sourceFormation: "plain-nounstem",
+    sourceEmbedStem: stems[0], sourceMatrixStem: stems[1] });
+  if (parent?.sourceFrame?.sourceKind !== sourceKind) return null;
+  const result = make(outer, { sourceFormation: "relational-nnc-predicate", upstreamResult: parent });
+  if (result?.sourceFrame?.upstreamSourceCarrier?.ownerResult !== parent) return null;
+  return exportClassicalResultReloadRecipe(runtime, { result });
+}
+
+function translateLegacyImperfective(runtime, [source, finite]) {
+  if (source.constructorId !== "vnc:whole-stem" || source.arguments.length !== 3
+    || finite.operationId !== "vnc:application" || finite.inputRefs.join() !== "0"
+    || finite.slots.length) return null;
+  const optional = ["directional-prefix"].filter(key =>
+    finite.choices.some(choice => choice.choiceId === key));
+  const values = choicesFor(finite, ["source-stem", "verb-class", "source-valence",
+    "object-kind", "subject", "mood", "tense", "introductory-particle",
+    "subject-animacy", "subject-humanness", ...optional]);
+  if (!values || values["verb-class"] !== "" || values["object-kind"] !== ""
+    || values["introductory-particle"] !== ""
+    || !["source-stem", "verb-class", "source-valence"].every((key, index) =>
+      values[key] === source.arguments[index])) return null;
+  const stem = runtime.resolveClassicalNahuatlImperfectiveVncSourceFrame({
+    enteredStem: values["source-stem"], valence: values["source-valence"],
+  });
+  if (!stem) return null;
+  const navigator = runtime.getClassicalGrammarApplicationCapabilityNavigator(stem);
+  const binding = runtime.issueClassicalGrammarTypedSourceOperationBindingFrame(navigator, "vnc:application", {
+    subject: values.subject, mood: values.mood, tense: values.tense,
+    subjectAnimacy: values["subject-animacy"], subjectHumanness: values["subject-humanness"],
+    ...(optional.length ? {directionalPrefix: values["directional-prefix"]} : {}),
+  });
+  if (binding?.bindingStatus !== "ready") return null;
+  const result = runtime.classicalPortableMake?.make({typedBinding: binding})?.canonicalResult;
+  if (!result || result.canonicalImperfectiveSourceFrame !== stem
+    || result.normalizedRequest.sourceSubjectAnimacy !== values["subject-animacy"]
+    || result.normalizedRequest.sourceSubjectHumanness !== values["subject-humanness"]) return null;
+  return exportClassicalResultReloadRecipe(runtime, {result});
+}
+
+function translateInternalPreterit(runtime, { root, nodes }, ordinary) {
+  if (root !== 1 || nodes.length !== 2) return null;
+  const [source, nominal] = nodes;
+  if (source.constructorId !== "vnc:whole-stem" || source.arguments.length !== 3
+    || nominal.operationId !== "nnc:deverbal-construction"
+    || nominal.inputRefs.join() !== "0" || nominal.slots.length) return null;
+  const profileKey = ordinary ? "internal-ordinary-preterit" : "internal-obsolete-root";
+  const choices = choicesFor(nominal, ["nominalization-kind", "number-connector", "subject",
+    "state", "animacy", "humanness", "matrix-verb-class", profileKey,
+    ...(!ordinary ? ["obsolete-root-spelling"] : [])]);
+  const profile = choices?.[profileKey];
+  const [sourceStem, verbClass, sourceValence] = source.arguments;
+  const spelling = choices?.["obsolete-root-spelling"];
+  if (choices?.["nominalization-kind"] !== "preterit-agentive"
+    || !Array.isArray(profile) || profile.length !== (ordinary ? 3 : 2)
+    || !profile.every(value => typeof value === "string") || !profile[0]
+    || (ordinary && profile[2] !== verbClass)
+    || (sourceValence !== "intransitive" && !(ordinary && sourceValence === "projective-human"))
+    || (!ordinary && (!["productive", "retained-lexical"].includes(spelling)
+      || choices.state !== "absolutive"))) return null;
+
+  const engine = runtime.classicalPortableMake;
+  const finite = engine?.make({ operationId: "vnc:application", args: [{
+    sourceStem, verbClass, sourceValence, subject: profile[0], sourceInitialISelection: profile[1],
+    ...(sourceValence === "projective-human" ? { objectKind: "nonspecific-human" } : {}),
+    tense: "preterit", mood: "indicative", requestedVoice: "active",
+  }] })?.canonicalResult;
+  if (!finite?.resultFrame) return null;
+  const result = engine.make({ operationId: "nnc:deverbal-construction", args: [{
+    constructionKind: "predicate-nominalization", nominalizationKind: "preterit-agentive",
+    canonicalVncResult: finite.resultFrame, subject: choices.subject, state: choices.state,
+    animacy: choices.animacy, humanness: choices.humanness, numberConnector: choices["number-connector"],
+    preteritSourceAnalysis: ordinary ? "ordinary" : "obsolete-root",
+    ...(!ordinary ? { nominalSpelling: spelling } : {}),
+  }] })?.canonicalResult;
+  const capture = result?.sourceFrame?.preteritVncCaptureFrame;
+  if (!capture || Boolean(capture.obsoleteRootPreteritAnalysis) === ordinary
+    || (!ordinary && result.operationFrame.nominalSpelling !== spelling)) return null;
+  return exportClassicalResultReloadRecipe(runtime, { result });
+}
+
+const frequentativeChoiceKeys = {
+  variant: "lateVariant",
+  target: "frequentativeTarget",
+  repetitions: "frequentativeRepetitions",
+  scope: "frequentativeScope",
+  "initial-i-treatment": "frequentativeInitialITreatment",
+};
+
+function translateLegacyDerivation(runtime, { nodes }, family) {
+  const pejorative = family === "pejorative";
+  const frequentative = family === "frequentative";
+  const [source, finite, derivation] = nodes;
+  if (source.constructorId !== "vnc:whole-stem" || source.arguments.length !== 3
+    || finite.operationId !== "vnc:application" || finite.inputRefs.join() !== "0" || finite.slots.length
+    || derivation.operationId !== "vnc:derivational-operation"
+    || derivation.inputRefs.join() !== "1" || derivation.slots.length) return null;
+  const optional = ["object-person", "source-initial-i"].filter(key =>
+    finite.choices.some(choice => choice.choiceId === key));
+  const choices = choicesFor(finite, ["source-stem", "verb-class", "source-valence",
+    "object-kind", "subject", "mood", "tense", "introductory-particle", ...optional]);
+  const hasTense = derivation.choices.some(choice => choice.choiceId === "honorific-tense");
+  const frequentativeKeys = Object.keys(frequentativeChoiceKeys)
+    .filter(key => derivation.choices.some(choice => choice.choiceId === key));
+  const variant = choicesFor(derivation, frequentative ? frequentativeKeys : pejorative ? ["disparaged-participant"]
+    : ["honorific-participant", "honorific-formation", ...(hasTense ? ["honorific-tense"] : [])]);
+  const target = variant?.["disparaged-participant"];
+  if (!choices || !variant || (frequentative ? !variant.variant || !variant.target : pejorative ? !["subject", "object"].includes(target)
+    : !variant["honorific-participant"] || !variant["honorific-formation"]
+      || (hasTense && !variant["honorific-tense"])) || choices["introductory-particle"] !== ""
+    || !["source-stem", "verb-class", "source-valence"].every((key, index) =>
+      source.arguments[index] === choices[key])) return null;
+  const engine = runtime.classicalPortableMake;
+  const parent = engine?.make({ operationId: "vnc:application", args: [{
+    sourceStem: choices["source-stem"], verbClass: choices["verb-class"],
+    sourceValence: choices["source-valence"], objectKind: choices["object-kind"],
+    objectPerson: choices["object-person"] || "", sourceInitialISelection: choices["source-initial-i"] || "",
+    subject: choices.subject, mood: choices.mood, tense: choices.tense,
+  }] })?.canonicalResult;
+  if (!parent) return null;
+  const operationId = "vnc:derivational-operation";
+  const binding = runtime.issueClassicalNahuatlVncContinuationBindingFrame(operationId, parent, frequentative ? {
+    lateOperation: "frequentative",
+    ...Object.fromEntries(frequentativeKeys.map(key => [frequentativeChoiceKeys[key], variant[key]])),
+  } : pejorative ? {
+    lateOperation: "pejorative", lateVariant: "preterit-embed", honoredParticipant: target,
+  } : {
+    lateOperation: "honorific", lateVariant: "causative",
+    honoredParticipant: variant["honorific-participant"],
+    honorificDerivationOptionId: variant["honorific-formation"],
+    ...(hasTense ? { tense: variant["honorific-tense"] } : {}),
+  });
+  if (binding?.bindingStatus !== "ready") return null;
+  const result = engine.make({ operationId, args: binding.executionArgs })?.canonicalResult;
+  if (!result) return null;
+  if (frequentative) {
+    if (result.baseApplicationFrame !== parent
+      || result.operationFrame.operation !== "frequentative"
+      || result.operationFrame.variant !== variant.variant
+      || result.operationFrame.operationFacts.reduplicationTarget !== variant.target) return null;
+    return exportClassicalResultReloadRecipe(runtime, { result });
+  }
+  if (pejorative) {
+    if (result.operationFrame.operationFacts.disparagedParticipant !== target) return null;
+    return exportClassicalResultReloadRecipe(runtime, { result });
+  }
+  if (result.exactHonorificCausativeSource !== parent
+    || result.honorificCausativeFormationId !== variant["honorific-formation"]
+    || result.operationFrame.operationFacts.honoredParticipant !== variant["honorific-participant"]
+    || result.normalizedRequest.tense !== (variant["honorific-tense"] ?? choices.tense)) return null;
+  return exportClassicalResultReloadRecipe(runtime, { result });
+}
+
+// The published runtime can reissue this construction with its existing owners.
+// Other blueprint families need their own compatibility adapters.
+export function translateClassicalConstructionLink(runtime, address) {
+  if (typeof address !== "string" || address.length > 4096) return null;
+  const decoded = decodeClassicalConstructionNumber(address);
+  if (decoded.status !== "decoded") return null;
+  const { root, nodes } = decoded.blueprint;
+  const resultNode = nodes[root];
+  if (["nnc:ordinary", "nnc:sentence-surface"].includes(resultNode.operationId)) {
+    return translateOrdinaryNominalLink(nodes, root);
+  }
+  if (resultNode.operationId === "particle:negative-selection") {
+    const choices = choicesFor(resultNode, ["preceding-particle", "sentence-kind", "particle-id"]);
+    if (!choices || !Object.values(choices).every(value => typeof value === "string")
+      || resultNode.inputRefs.length || nodes.length > 2) return null;
+    const hasPreceding = nodes.length === 2;
+    if (hasPreceding) {
+      const parent = nodes[0];
+      if (parent.operationId !== "particle:result" || parent.inputRefs.length || parent.slots.length
+        || choicesFor(parent, ["particle-id"])?.["particle-id"] !== choices["preceding-particle"]
+        || resultNode.slots.length !== 1 || resultNode.slots[0].roleId !== "preceding"
+        || resultNode.slots[0].nodeRef !== 0) return null;
+    } else if (resultNode.slots.length) return null;
+    return {
+      kind: "classical-grammar-result-reload-recipe",
+      version: 1,
+      nodes: [
+        ...(hasPreceding ? [
+          {type: "particle:source", particleId: choices["preceding-particle"]},
+          {type: "particle:result", source: 0, options: {}},
+        ] : []),
+        {type: "particle:negative-selection", expectedParticleId: choices["particle-id"],
+          polarity: "negative", sentenceKind: choices["sentence-kind"],
+          ...(hasPreceding ? {preceding: 1} : {precedingParticleId: choices["preceding-particle"]})},
+      ],
+      roots: {result: hasPreceding ? 2 : 0},
+    };
+  }
+  if (root === 0 && nodes.length === 1) {
+    const [node] = nodes;
+    if (node.nodeKind !== "application" || node.inputRefs.length || node.slots.length) return null;
+    const hasPossessor = node.operationId === "nnc:attested-cell" && node.choices.length === 2;
+    const choices = choicesFor(node, hasPossessor ? ["citation", "possessor"] : ["citation"]);
+    if (typeof choices?.citation !== "string") return null;
+    const {citation, possessor} = choices;
+    if (hasPossessor && typeof possessor !== "string") return null;
+    const quantitative = node.operationId === "nnc:quantitative-predicate";
+    const attested = ["nnc:attested-cell", "nnc:attested-place", "clause:attested-collocation"]
+      .includes(node.operationId);
+    if (!quantitative && !attested) return null;
+    return {
+      kind: "classical-grammar-result-reload-recipe",
+      version: 1,
+      nodes: [quantitative ? {type: "nnc:quantitative", citation} : {
+        type: "attested", operation: node.operationId, stem: citation,
+        choices: hasPossessor ? {possessor} : {},
+      }],
+      roots: {result: 0},
+    };
+  }
+  if (root === 2 && nodes.length === 3 && /^(?:16|4[123])\//u.test(address)) {
+    const family = address.startsWith("16/") ? "frequentative"
+      : address.startsWith("43/") ? "pejorative" : "honorific";
+    return translateLegacyDerivation(runtime, decoded.blueprint, family);
+  }
+  if (root === 1 && nodes.length === 2) {
+    if (address.startsWith("11/")) return translateLegacyImperfective(runtime, nodes);
+    if (/^4[56]\//u.test(address)) {
+      return translateInternalPreterit(runtime, decoded.blueprint, address.startsWith("46/"));
+    }
+    if (address.startsWith("58/")) return translateDirectionalLocation(runtime, decoded.blueprint);
+  }
+  if (root !== 4 || nodes.length !== 5) return null;
+  const [source, finite, sentence, pronoun, whole] = nodes;
+  if (source.constructorId !== "vnc:whole-stem"
+    || finite.operationId !== "vnc:application" || finite.inputRefs.join() !== "0" || finite.slots.length
+    || sentence.operationId !== "vnc:sentence-result" || sentence.inputRefs.join() !== "1" || sentence.slots.length
+    || pronoun.operationId !== "nnc:pronominal" || pronoun.inputRefs.length || pronoun.slots.length
+    || whole.operationId !== "sentence:supplementation" || whole.inputRefs.length
+    || whole.slots.length !== 2 || whole.slots[0].roleId !== "principal" || whole.slots[0].nodeRef !== 2
+    || whole.slots[1].roleId !== "adjoined" || whole.slots[1].nodeRef !== 3) return null;
+  const f = choicesFor(finite, ["source-stem", "verb-class", "source-valence", "object-kind",
+    "subject", "mood", "tense", "introductory-particle", "object-person", "source-initial-i"]);
+  const s = choicesFor(sentence, ["antecessive", "punctuation-mode"]);
+  const p = choicesFor(pronoun, ["subject", "referential-humanness", "personal-stem"]);
+  const w = choicesFor(whole, ["relation", "written-order", "principal-contact", "adjunct-contact"]);
+  if (!f || !s || !p || !w || source.arguments.length !== 3
+    || source.arguments[0] !== f["source-stem"] || source.arguments[1] !== f["verb-class"]
+    || source.arguments[2] !== f["source-valence"] || f["introductory-particle"] !== ""
+    || s.antecessive !== true || s["punctuation-mode"] !== "statement"
+    || p["personal-stem"] !== "eh-huā" || p.subject !== "3pl" || p["referential-humanness"] !== "human"
+    || w.relation !== "shared" || w["written-order"] !== "principal-adjoined"
+    || w["adjunct-contact"] !== "subject" || !["subject", "source-object-1"].includes(w["principal-contact"])) return null;
+
+  const make = (operationId, ...args) => {
+    const result = runtime.executeClassicalGrammarApplicationRequest({ operationId, args });
+    return result?.authorizationStatus === "authorized" ? result.canonicalResult : null;
+  };
+  const application = make("vnc:application", {
+    sourceStem: f["source-stem"], verbClass: f["verb-class"], sourceValence: f["source-valence"],
+    objectKind: f["object-kind"], objectPerson: f["object-person"], subject: f.subject, sourceSubject: f.subject,
+    mood: f.mood, tense: f.tense, sourceInitialISelection: f["source-initial-i"],
+    sentenceOptions: { antecessive: s.antecessive, punctuationMode: s["punctuation-mode"] },
+  });
+  const principal = application && make("vnc:sentence-result", application);
+  const pronounSource = runtime.issueCanonicalNncSourceFrame({ stem: p["personal-stem"], embedStem: "eh", matrixStem: "huā" });
+  const adjunct = pronounSource && make("nnc:pronominal", pronounSource,
+    runtime.issueCanonicalNncOperationFrame(pronounSource, { subject: p.subject, humanness: p["referential-humanness"] }));
+  if (!principal || !adjunct) return null;
+  const endpoint = w["principal-contact"];
+  const objectContact = endpoint !== "subject";
+  const principalClause = runtime.buildClassicalNahuatlSupplementationClauseEnvelope(principal, {
+    referenceId: "principal",
+    ...(objectContact ? { objectReferenceIds: { [endpoint]: "shared" } } : { subjectReferenceId: "shared" }),
+  });
+  const supplementClause = runtime.buildClassicalNahuatlSupplementationClauseEnvelope(adjunct, {
+    referenceId: "adjunct", subjectReferenceId: "shared",
+  });
+  const result = make("sentence:supplementation", {
+    operationKind: "relation", principalClause, supplementClause,
+    options: { referenceMode: w.relation, order: "principal-first", supplementContactRole: w["adjunct-contact"],
+      headRole: objectContact ? "object" : "subject", ...(objectContact ? { principalObjectId: endpoint } : {}) },
+  });
+  return result ? exportClassicalResultReloadRecipe(runtime, { result }) : null;
+}
+
+export function replayLegacyDenominalLink(runtime, address) {
+  if (typeof address !== "string" || address.length > 4096 || !/^24\/[0-9a-v]+$/u.test(address)) return null;
+  const decoded = decodeClassicalConstructionNumber(address);
+  if (decoded.status !== "decoded") return null;
+  const {nodes, root} = decoded.blueprint;
+  if (root !== 2 || nodes.length !== 3) return null;
+  const [source, parent, child] = nodes;
+  if (source.constructorId !== "nnc:whole-stem" || source.arguments.length !== 2
+    || [parent, child].some(node => node.operationId !== "vnc:denominal" || node.inputRefs.join() !== "0")
+    || parent.slots.length || child.slots.length !== 1
+    || child.slots[0].roleId !== "parent" || child.slots[0].nodeRef !== 1) return null;
+  const fields = ["formation", "stem-shape", "subject", "tense"];
+  const base = choicesFor(parent, fields);
+  const continuation = choicesFor(child, fields);
+  if (base?.formation !== "inceptive-hui" || continuation?.formation !== "inceptive-hui-ya"
+    || !["plain", "short"].includes(base["stem-shape"]) || base["stem-shape"] !== continuation["stem-shape"]
+    || [base, continuation].some(value => !["1sg", "3sg"].includes(value.subject)
+      || !["present", "preterit"].includes(value.tense))) return null;
+  const [stem, sourceClass] = source.arguments;
+  if (typeof stem !== "string" || typeof sourceClass !== "string") return null;
+  const noun = runtime.issueCanonicalNncSourceFrame({stem, sourceClass});
+  const preparation = runtime.issueClassicalNahuatlDenominalVerbalStemPreparation(noun, {
+    operationId: base.formation, stemShape: base["stem-shape"],
+  });
+  if (!runtime.isClassicalNahuatlDenominalVerbalStemPreparation(preparation)) return null;
+  const make = request => runtime.classicalPortableMake?.make({
+    operationId: "vnc:denominal", args: [{mood: "indicative", ...request}],
+  })?.canonicalResult;
+  const finite = make({canonicalNncSourceFrame: noun, verbalStemPreparationFrame: preparation,
+    operationId: base.formation, subject: base.subject, tense: base.tense});
+  if (!finite) return null;
+  const result = make({exactFiniteDenominalParent: finite, sourceOperationFrame: finite.operationFrame,
+    operationId: continuation.formation, subject: continuation.subject, tense: continuation.tense});
+  return result?.exactFiniteDenominalParent === finite ? {result, results: [finite, result]} : null;
+}
+
+// This older portable format carries both a construction number and an exact
+// request graph. Accept the link only when the two agree.
+export function replayLegacyPortableVncLink(runtime, address) {
+  if (typeof address !== "string" || address.length > 16000) return null;
+  const [version, payload, format, suffix, ...extra] = address.split("/");
+  if (format !== "p1" || extra.length) return null;
+  const decoded = decodeClassicalConstructionNumber(version + "/" + payload);
+  const requests = decodeBuildRequestSuffix(suffix);
+  const engine = runtime.classicalPortableMake;
+  if (decoded.status !== "decoded" || !requests || !engine) return null;
+  const {nodes, root} = decoded.blueprint;
+  if (requests.length !== nodes.length || root !== nodes.length - 1
+    || nodes[root].operationId !== "vnc:sentence-result") return null;
+
+  const applicationRefs = new Map();
+  const entries = [];
+  for (const [ref, node] of nodes.entries()) {
+    const request = requests[ref];
+    if (node.nodeKind === "source") {
+      if (request !== null || node.constructorId !== "vnc:whole-stem"
+        || node.arguments.length !== 3) return null;
+      continue;
+    }
+    if (!["vnc:application", "vnc:sentence-result"].includes(node.operationId)
+      || !Array.isArray(request) || request.length !== 2 || typeof request[0] !== "string"
+      || !Array.isArray(request[1])) return null;
+    try {
+      if (JSON.parse(request[0])?.operationId !== node.operationId) return null;
+    } catch {
+      return null;
+    }
+    const dependencies = [...node.inputRefs, ...node.slots.map(slot => slot.nodeRef)]
+      .filter(parent => nodes[parent].nodeKind === "application");
+    if (dependencies.length !== request[1].length
+      || !dependencies.every((parent, index) => parent === request[1][index])) return null;
+    applicationRefs.set(ref, entries.length);
+    entries.push([request[0], dependencies.map(parent => applicationRefs.get(parent))]);
+  }
+  const portableAddress = encodePortableRequestGraph(entries);
+  const result = portableAddress && engine.open(portableAddress)?.canonicalResult;
+  if (!result) return null;
+
+  const exactResults = new Map([[root, result]]);
+  for (let ref = nodes.length - 1; ref >= 0; ref--) {
+    const node = nodes[ref];
+    if (node.nodeKind === "source") continue;
+    const exact = exactResults.get(ref);
+    const request = engine.requestFor(exact);
+    if (request?.serialized !== requests[ref][0] || !matchesLegacyVerbalNode(nodes, node, exact, request.dependencies)) return null;
+    for (const [index, parent] of requests[ref][1].entries()) {
+      const dependency = request.dependencies[index];
+      if (!dependency || (exactResults.has(parent) && exactResults.get(parent) !== dependency)) return null;
+      exactResults.set(parent, dependency);
+    }
+  }
+  return {result, results: [...applicationRefs.keys()].map(ref => exactResults.get(ref))};
+}
+
+function matchesLegacyVerbalNode(nodes, node, result, dependencies) {
+  if (node.operationId === "vnc:sentence-result") {
+    return node.inputRefs.length === 1 && node.slots.length === 0 && node.choices.length === 0
+      && result?.vncApplicationFrame === dependencies[0];
+  }
+  const source = nodes[node.inputRefs[0]];
+  const normalized = result?.normalizedRequest;
+  const derivation = result?.resultFrame?.derivationOperationFrame;
+  if (node.inputRefs.length !== 1 || source?.nodeKind !== "source" || !normalized || !derivation
+    || node.slots.length > 1 || node.slots.some(slot => slot.roleId !== "parent")
+    || !source.arguments.every((value, index) =>
+      value === [normalized.sourceStem, normalized.verbClass, normalized.sourceValence][index])) return false;
+  const values = {
+    "source-stem": normalized.sourceStem,
+    "verb-class": normalized.verbClass,
+    "source-valence": normalized.sourceValence,
+    "object-kind": normalized.objectKind,
+    subject: normalized.subject,
+    mood: normalized.mood,
+    tense: normalized.tense,
+    "introductory-particle": normalized.sentenceOptions.introductoryParticle,
+  };
+  if (derivation.derivationType === "causative") {
+    values.causative = [normalized.sourceSubject, derivation.selectedOptionId, normalized.causativeObjectKind];
+  } else if (derivation.derivationType === "applicative") {
+    values.applicative = [derivation.selectedOptionId, normalized.applicativeObjectKind, normalized.applicativeObjectPerson];
+  } else {
+    return false;
+  }
+  if (normalized.objectPerson) values["object-person"] = normalized.objectPerson;
+  const choices = choicesFor(node, Object.keys(values));
+  return Boolean(choices && Object.entries(values).every(([key, value]) =>
+    JSON.stringify(choices[key]) === JSON.stringify(value)));
+}

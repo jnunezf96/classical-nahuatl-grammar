@@ -1,3 +1,4 @@
+import { recordPortableSource } from '../../application/classical/portable_build_request.mjs';
 // Canonical modern ESM module.
 
 export function createClassicalNahuatlSourceStemInventoryApi() {
@@ -56,6 +57,19 @@ export function createClassicalNahuatlSourceStemInventoryApi() {
       ...(stem==="xoco-ya"?{licensedOperationRuleIds:Object.freeze(["cn-l25-2552-root-plus-ya-lia"]),sourceSection:"25.5.2"}:{})})])));
     // §50.6 attested full compounded future; perfective membership is unclaimed.
     const ADDITIONAL_IMPERFECTIVE_SOURCE_ANALYSES = Object.freeze({
+      // §51.4.1 attests mo-ca in present VNCs. The admitted coordinate
+      // does not establish a perfective class or prohibit unattested tenses.
+      "mo-ca":Object.freeze({sourceForm:"full-imperfective",formation:"lexical-coverage-verbstem",
+        perfectiveClassStatus:"unresolved",sourceSection:"51.4.1",classIndependentTenses:Object.freeze(["present"])}),
+      "nōqu-i-hui":Object.freeze({sourceForm:"full-imperfective",formation:"lexical-i-hui",perfectiveClassStatus:"established",
+        sourceSection:"55.7 note 3",sourceClass:"B",
+        perfectiveClassEvidence:Object.freeze({
+          ruleId:"cn-l55-557-note3-noqu-ihui-class-b",evidenceKind:"explicit-formation-class-rule",
+          sourceDocument:SOURCE_DOCUMENT,sourceSection:"55.6/55.7 note 3",lineStart:24056,lineEnd:24061,
+          sourceAuthority:"Andrews55.6;55.7 note 3",
+          exactWitness:"(nōqu-i-hui) is an intransitive i-hui stem for liquid becoming poured out or spilled.",
+          classDefinitionSection:"7.3.1",nominalAncestryEstablished:false,attestedPerfectiveTokenEstablished:false,
+        })}),
       "quiy-a-hui":Object.freeze({sourceForm:"full-imperfective",formation:"lexical-inherent-impersonal",perfectiveClassStatus:"established",
         sourceVoice:"inherent-impersonal",sourceSection:"22.1/30.11/50.9",sourceClass:"B",
         perfectiveClassEvidence:Object.freeze({
@@ -79,6 +93,14 @@ export function createClassicalNahuatlSourceStemInventoryApi() {
         sourceConstituents:Object.freeze([Object.freeze({stem:"cal",rank:"nounstem"}),Object.freeze({stem:"aqui",rank:"verbstem"})])})
     });
     const TRANSITIVE_IMPERFECTIVE_SOURCE_ANALYSES = Object.freeze(Object.fromEntries([
+      // §53.1.6 supplies objective-prefixed present predicates. Its introductory
+      // NNC label is inconsistent with those examples; no perfective is given.
+      ...["nēnehuilia", "nehuihuilia"].map(stem => [stem, Object.freeze({
+        sourceForm: "full-imperfective", formation: "attested-resemblance-verbstem",
+        perfectiveClassStatus: "unresolved", sourceSection: "53.1.6",
+        classIndependentTenses: Object.freeze(["present"]),
+        classIndependentObjectKinds: Object.freeze(["specific-projective"]),
+      })]),
       ...[["ināya","7.8 Note1"],["ztlac-mēya","57.6"]].map(([stem,sourceSection])=>[stem,Object.freeze({
         sourceForm:"full-imperfective",formation:"attested-whole-reflexive-imperfective",sourceValence:"mainline-reflexive",
         containedObjectKind:"reflexive",perfectiveClassStatus:"unresolved",sourceSection,classIndependentTenses:Object.freeze(["present"]),
@@ -319,7 +341,7 @@ export function createClassicalNahuatlSourceStemInventoryApi() {
       ["mayāna", "transitive", "24.2"], ["mazā-ti", "intransitive", "25.5.1"], ["miqui", "intransitive", "25.3"], ["mīx-i-hui", "intransitive", "25.2.4"],
       ["mōtla", "transitive", "26.7"], ["nāhua-ti", "intransitive", "26.2"], ["namaca", "transitive", "26.11"], ["nāmoyā", "transitive", "26.8"],
       ["nāpal-o-ā", "transitive", "26.9"], ["nec-ō", "intransitive", "26.11"], ["nēci", "intransitive", "25.2.2"], ["nel-ti", "intransitive", "25.5.1"],
-      ["nemi", "intransitive", "26.4"], ["nene-hc-i-hui", "intransitive", "26.1"], ["nequi", "transitive", "26.11"], ["nōtza", "transitive", "26.7"],
+      ["nemi", "intransitive", "26.4"], ["nene-hc-i-hui", "intransitive", "26.1"], ["nequi", "transitive", "26.11"], ["nōtza", "transitive", "26.7"], ["nōqu-i-hui", "intransitive", "55.7 note 3"],
       ["oh-quetza", "intransitive", "26.2"], ["ōl-ī-ni", "intransitive", "24.5.7"], ["on-o", "intransitive", "25.6"], ["ōya", "transitive", "26.7"],
       ["pā", "transitive", "26.8"], ["pā-hua-ci", "transitive", "26.4"], ["pa-tla", "transitive", "26.7"], ["pā-tz-ca", "transitive", "26.7"],
       ["pāca-l-tiā", "transitive", "26.6"], ["pach-i-hui", "intransitive", "25.2.4"], ["pach-o-ā", "transitive", "26.9"], ["pah-ti", "intransitive", "24.3.1.b"],
@@ -335,7 +357,7 @@ export function createClassicalNahuatlSourceStemInventoryApi() {
       ["tla-zo-h-tla", "transitive", "26.7"], ["tlāca-ti", "intransitive", "25.5.1"], ["tlal-i-hui", "intransitive", "24.7"], ["tlami-ā", "transitive", "26.6"],
       ["tlaōco-ya", "intransitive", "25.4.8"], ["tlap-ā-ni", "intransitive", "24.5.7"], ["tlap-ī-hui", "intransitive", "24.5.7"], ["tlap-ī-hui-ya", "intransitive", "24.3.2.b"],
       ["tlap-o-ā", "transitive", "26.9"], ["tlap-o-hui", "intransitive", "24.7 note 1"], ["tlatz-i-hui", "intransitive", "25.2.4"], ["tlāza", "transitive", "26.7"],
-      ["tlehcō", "intransitive", "25.6"], ["tōca", "intransitive", "24.2"], ["tōca", "transitive", "24.2"], ["tomi", "intransitive", "24.3.1.a"],
+      ["tlehcō", "intransitive", "25.6"], ["tōca", "intransitive", "24.2"], ["toca", "transitive", "20.4"], ["tōca", "transitive", "24.2"], ["tomi", "intransitive", "24.3.1.a"],
       ["tōn-ē-hua", "intransitive", "24.6.5"], ["top-ē-hua", "intransitive", "24.6.5"],
       ["tōy-ā-hua", "intransitive", "24.6.3"], ["tōy-ā-hui", "intransitive", "24.6.3"], ["tzacu-a", "transitive", "25.4.3"],
       ["tzacui", "intransitive", "24.3.1.a"], ["tzahtzi", "intransitive", "1.13"], ["tzay-ā-ni", "intransitive", "24.5.7"], ["tzitz-qu-iā", "transitive", "26.6"], ["tzoy-ō-ni", "intransitive", "24.5.7"],
@@ -759,6 +781,7 @@ export function createClassicalNahuatlSourceStemInventoryApi() {
       });
       if (!blockReason) {
         issuedCanonicalSourceSelectionFrames.add(frame);
+        recordPortableSource(frame, "vnc:canonical-source-selection", [requestObject]);
       }
       return frame;
     }

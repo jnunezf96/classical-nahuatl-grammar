@@ -25,6 +25,8 @@ const SUBJECTS = Object.freeze([
   "3pl",
 ]);
 
+export function getClassicalNahuatlFiniteSubjectIds() { return SUBJECTS; }
+
 const TENSE_FILLERS = Object.freeze({
   "indicative:present": Object.freeze({
     mood: "indicative",
@@ -435,6 +437,7 @@ export function createClassicalNahuatlFiniteVncRuntime(
     stem = "",
     verbClass = "",
     admonitivePluralEnding = "",
+    finiteSingularConnector = "",
   } = {}) {
     const normalizedSubject = normalizeSubject(subject);
     const normalizedMood = normalizeMood(mood);
@@ -537,6 +540,14 @@ export function createClassicalNahuatlFiniteVncRuntime(
       realizationCondition = "past-optative-zero";
     }
 
+    const selectedConnector = normalizeToken(finiteSingularConnector);
+    if (selectedConnector && (!["silent", "qui"].includes(selectedConnector) || !num1Variants.includes("qui"))) throw new Error(SOURCE_INVALID);
+    if (selectedConnector === "qui") {
+      num1 = "qui";
+      realizationCondition = "archaic-supportive-qui-after-consonant";
+      alternateNumberDyads = [`${SQUARE_ZERO}-0`];
+    }
+
     const inKFamily =
       normalizedMood === "indicative"
       && ["future", "preterit"].includes(normalizedTense);
@@ -548,6 +559,7 @@ export function createClassicalNahuatlFiniteVncRuntime(
       version: VERSION,
       subject: normalizedSubject,
       verbClass: normalizedVerbClass || "not-specified",
+      finiteSingularConnector: selectedConnector,
       conditioningStem: normalizedStem,
       stemFinalSound: lastSound,
       stemFinalSoundKind,
@@ -642,7 +654,11 @@ export function createClassicalNahuatlFiniteVncRuntime(
       tense,
       verbClass,
       transitivity: "intransitive",
+      ...(options.directionalPrefix === "on" && normalizedStem === "aqui"
+        && !verbClass && subject === "3sg" && mood === "indicative" && tense === "present"
+        ? {directionalPrefix: "on"} : {}),
       admonitivePluralEnding: normalizeToken(options.admonitivePluralEnding),
+      finiteSingularConnector: normalizeToken(options.finiteSingularConnector),
     });
     issuedSources.add(source);
     return source;
@@ -712,6 +728,7 @@ export function createClassicalNahuatlFiniteVncRuntime(
       stem: source.stem,
       verbClass: source.verbClass,
       admonitivePluralEnding: source.admonitivePluralEnding,
+      finiteSingularConnector: source.finiteSingularConnector,
     });
     const result = {
       kind: RESULT_KIND,
@@ -745,6 +762,16 @@ export function createClassicalNahuatlFiniteVncRuntime(
         formulaArtifact: result.formula,
       })
       : null;
+    if (source.directionalPrefix) {
+      const boundary = targetObject?.realizeClassicalNahuatlVncSlotFrameAtFinalBoundary?.({
+        vncSlotFrame: result.vncSlotFrame,
+        expandedVncBoundaryFrame: {directionalPrefix: source.directionalPrefix},
+      });
+      if (boundary?.authorizationStatus !== "authorized") throw new Error(PREREQUISITE_INVALID);
+      result.vncSlotFrame = boundary.typedSlotFrame;
+      result.formulaRealization = result.formula = boundary.formulaRealization;
+      result.written = source.directionalPrefix + result.written;
+    }
     const frozenResult = frozen(result);
     issuedResults.add(frozenResult);
     if (frozenResult.vncSlotFrame && frozenResult.authorizationStatus === "authorized") {
@@ -785,7 +812,7 @@ export function createClassicalNahuatlFiniteVncRuntime(
     mood = "",
     options = {},
   ) {
-    return SUBJECTS.map((subject) => {
+    return getClassicalNahuatlFiniteSubjectIds().map((subject) => {
       const dyad = getClassicalNahuatlFiniteSubjectPersonDyad(
         subject,
         mood,
@@ -832,6 +859,7 @@ export function createClassicalNahuatlFiniteVncRuntime(
     buildClassicalNahuatlFiniteVncResult,
     isClassicalNahuatlFiniteVncResult,
     getClassicalNahuatlFiniteVncSlotSource,
+    getClassicalNahuatlFiniteSubjectIds,
     getClassicalNahuatlFiniteSubjectOptions,
     getClassicalNahuatlFiniteTenseOptions,
   });

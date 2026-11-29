@@ -1,9 +1,11 @@
-import {createAttestedNncCellApi, createAttestedPlaceApi, createAttestedPrincipalCollocationApi} from './attested_source_cells.mjs';
+import {recordPortableSource} from './portable_build_request.mjs';
+import {CLASSICAL_NNC_EDITABLE_SENTENCE_TYPES,CLASSICAL_NNC_SENTENCE_POLARITIES,normalizeClassicalNahuatlNncSentenceType} from '../../core/classical/nnc_layer_evaluator.mjs?ownerDecision=20261031-2';
+import {createAttestedNncCellApi, createAttestedPlaceApi, createAttestedPrincipalCollocationApi} from './attested_source_cells.mjs?ownerDecision=20261031-2';
 import { analyzeQuantitiveInternalReduplication, deriveQuantitiveInternalReduplication } from '../../core/classical/quantitive_internal_reduplication.mjs';
 import {createClassicalQuantitativePredicateApi} from './quantitative_predicate.mjs?v=20261009-reader-42-6-224';
 import {
   buildClassicalNahuatlParticipantFrame,
-} from "../../core/classical/participant_frame.mjs?v=20260823-passive-formation-continuity-238";
+} from "../../core/classical/participant_frame.mjs?v=20260823-passive-formation-continuity-238&ownerDecision=20261031-2";
 
 // Canonical ordinary-NNC application service.
 //
@@ -16,6 +18,16 @@ const ORDINARY_NNC_SOURCE_KIND =
 // §30.3 attests the restricted nominal assertion and its general-use embed,
 // independently of an unprovided possessive/plural subclass.
 const ORDINARY_NNC_ATTESTED_STEM_USES = Object.freeze({
+  // §53.1.1 documents this contextual embed, not a possessive subclass.
+  "coyō": Object.freeze({nounClass: "tl", generalUseStem: "coyō",
+    predicateEmbedUse: Object.freeze({
+      kind: "classical-nahuatl-attested-nominal-predicate-embed-use",
+      sourceStem: "coyō", useStem: "coyō",
+      constructionKind: "nominal-embed-vnc", relation: "adverb",
+      orientation: "subject", adverbRole: "compared-manner", matrixStem: "neh-nemi",
+      embedReduplication: "similarity", similarityReduplicationShape: "short-cv",
+      sourceSection: "53.1.1", fullGeneralUseParadigmClaimed: false,
+    })}),
   "xōchi": Object.freeze({nounClass: "tl", generalUseStem: "xōchi"}),
   // §30.15.2 supplies this citation/use pair before mati. It does not
   // supply a possessed subclass or an ordinary general-use paradigm.
@@ -75,15 +87,12 @@ const ORDINARY_NNC_POSSESSORS = Object.freeze([
   "nonspecific-human",
   "nonspecific-nonhuman",
 ]);
-const ORDINARY_NNC_SENTENCE_TYPES = Object.freeze([
-  "statement",
-  "exclamation",
-  "yes-no-intonation",
-  "yes-no-cuix",
-  "emphatic",
-  "wish",
-]);
-const ORDINARY_NNC_POLARITIES = Object.freeze(["positive", "negative"]);
+// Preserve the application record's historical statement spelling while the
+// actual sentence owner alone recognizes the force vocabulary and aliases.
+const normalizeNncApplicationSentenceType=value=>{
+ const normalized=normalizeClassicalNahuatlNncSentenceType(value);
+ return normalized==='assertion'?'statement':normalized||String(value||'');
+};
 const ORDINARY_NNC_STEM_FORMATIONS = Object.freeze([
   "plain",
   "affinity",
@@ -398,20 +407,21 @@ const LESSON58_INSTRUMENTAL_AZ_STEMS = Object.freeze([
   "te-ā-pi-l-hu-āz", "ā-yōl-hu-āz", "ā-ol-hu-āz",
   "tla-tze-tzel-hu-āz", "tla-ht-ō-l-hu-āz", "tla-hcal-hu-āz",
   "te-hcuil-hu-āz", "neh-ne-hcuil-hu-āz", "tzon-hu-āz",
-  "tla-chpān-hu-az", "ehca-hu-āz", "cuauh-ehca-hu-āz",
+  "tla-chpān-hu-az", "tla-chpān-hu-āz", "ehca-hu-āz", "cuauh-ehca-hu-āz",
   "me-ca-ehca-hu-āz", "cuauh-pana-hu-āz", "cuap-pana-hu-āz",
   "tzicua-hu-āz", "tzica-hu-āz", "tla-pi-āz", "ah-āz",
 ]);
 function getInstrumentalAzBoundaryFacts(stem = "") {
-  const connectorClass = /-l-hu-āz$/u.test(stem)
+  const matrixNounstem = stem.endsWith("-az") ? "az" : "āz";
+  const connectorClass = /l-hu-āz$/u.test(stem)
     ? "hu-after-l"
-    : /-n-hu-āz$/u.test(stem)
+    : /n-hu-[aā]z$/u.test(stem)
       ? "hu-after-n"
-      : /-a-hu-āz$/u.test(stem)
+      : /a-hu-āz$/u.test(stem)
         ? "hu-after-a"
         : "none";
   return {
-    matrixNounstem: "āz",
+    matrixNounstem,
     connectorClass,
     connectorSelectionAuthority: "lexical-and-boundary-conditioned",
     connectorIsUserChoice: false,
@@ -470,6 +480,42 @@ const LESSON58_ASSOCIATED_AZ_LEXICON = Object.freeze({
 // the application issues that analysis as a typed open-stem Source and keeps
 // use shape, subclass, plural behavior, and possession policy derived here.
 const ORDINARY_NNC_LEXICON = Object.freeze({
+  "ih-ī-yō": defineOrdinaryNncLexeme({
+    nounClass: "tl",
+    subclass: "tl-1-b",
+    lexicalFormation: "lexical-breath-yo-compound",
+    sourceConstituents: ["ih", "ī", "yō"],
+    boundaryFacts: {
+      lexicalReading: "breath",
+      sourceEvidence: "Andrews §§30.13, 55.3.2a",
+      matrixNounstem: "yō",
+      supplantedNominalRoot: "ī",
+    },
+  }),
+  "tla-xapo-ch": defineOrdinaryNncLexeme({
+    nounClass: "tli",
+    subclass: "tli-1",
+    lexicalFormation: "lexical-tla-to-ch-nounstem",
+    sourceConstituents: ["tla", "xapo", "ch"],
+    boundaryFacts: {
+      lexicalReading: "shallow hole",
+      sourceEvidence: "Andrews §§2.3, 55.3.2a",
+      lexicalAntecedentStem: "xapo-tla",
+      lexicalAntecedentObject: "tla",
+    },
+  }),
+  // Andrews §56.5 Note 1 assigns this downgraded divine name a silent singular dyad.
+  "xip-e": defineOrdinaryNncLexeme({
+    nounClass: "zero",
+    referentialAnimacy: "animate",
+    stemFormationOptions: ["plain"],
+    pluralConnectorOptions: ["m-eh"],
+    lexicalFormation: "downgraded-divine-name",
+    boundaryFacts: {
+      silentAbsolutiveSingularAuthorized: true,
+      lexicalReadings: Object.freeze(["priest of Xipe", "servant of Xipe", "devotee of Xipe"]),
+    },
+  }),
   // Andrews §47, PDF p.501: inherited Spanish plural, optionally Españolesmeh.
   // The irregular silent number and writing are source facts, not a stored Result.
   "Españoles": defineOrdinaryNncLexeme({
@@ -630,6 +676,13 @@ const ORDINARY_NNC_LEXICON = Object.freeze({
     subclass: "tl-2-b",
     ephemeralFinalVowel: "a",
   }),
+  nacaz: defineOrdinaryNncLexeme({
+    nounClass: "tli",
+    referentialAnimacy: "nonanimate",
+    naturalPossessionPolicy: "naturally-possessed",
+    naturalPossessionSemantics: "body-part",
+    subclass: "tli-1",
+  }),
   māi: defineOrdinaryNncLexeme({
     nounClass: "tl",
     referentialAnimacy: "nonanimate",
@@ -683,14 +736,6 @@ const ORDINARY_NNC_LEXICON = Object.freeze({
       generalUseEmbedStem: "tle-mā",
       restrictedUseStem: "tle-māi",
       sourceStructureAuthority: "typed-embed-matrix",
-    },
-  }),
-  nēnehuilia: defineOrdinaryNncLexeme({
-    nounClass: "zero",
-    lexicalFormation: "verbstem-resemblance-predicate-nnc",
-    boundaryFacts: {
-      sourceCategory: "verbstem",
-      comparisonRelation: "resemblance",
     },
   }),
   yōlchicāhuacātzintli: defineOrdinaryNncLexeme({
@@ -1292,29 +1337,12 @@ export function createClassicalNahuatlNncApplicationModule(
     return frame;
   }
 
-  function buildClassicalNahuatlOrdinaryNncSourceFrame(source = {}) {
-    const forbiddenCarrier = findForbiddenAuthorityCarrier(source);
-    if (forbiddenCarrier) {
-      return buildBlockedFrame(
-        ORDINARY_NNC_SOURCE_KIND,
-        `ordinary-nnc-source-forbidden-authority:${forbiddenCarrier}`,
-      );
-    }
-    const stem = normalizeStem(ownDataValue(source, "stem", ""));
-    const embedStem = normalizeStem(ownDataValue(source, "embedStem", ""));
-    const matrixStem = normalizeStem(ownDataValue(source, "matrixStem", ""));
-    const sourceKeys = Reflect.ownKeys(source)
-      .filter((key) => typeof key === "string");
-    const forbiddenSourceKey = sourceKeys.find(
-      (key) => !ORDINARY_NNC_SOURCE_INPUT_KEYS.has(key),
-    ) || "";
-    const sourceUse = normalizeChoice(ownDataValue(source, "sourceUse", "nounstem"));
-    if (sourceUse === "general-use" && !normalizeText(ownDataValue(source, "sourceClass", ""))) {
-      return buildClassFreeSelectedUseSource(source);
-    }
+  function getOrdinaryNncSourceClassContext(source = {}) {
+    const stem = normalizeStem(ownDataValue(source,"stem",""));
+    const embedStem = normalizeStem(ownDataValue(source,"embedStem",""));
+    const matrixStem = normalizeStem(ownDataValue(source,"matrixStem",""));
+    const sourceUse = normalizeChoice(ownDataValue(source,"sourceUse","nounstem"));
     const generalUseOnly = sourceUse === "general-use";
-    // An entered general-use operand supplies no restricted citation or fine
-    // possessive subclass. Its selected cell remains owned by this service.
     let lexicalEntry = generalUseOnly ? null : ORDINARY_NNC_LEXICON[stem] || null;
     const requestedSupportiveInitialI = ownDataValue(source, "supportiveInitialI", false);
     const supportiveInitialI = requestedSupportiveInitialI === true;
@@ -1424,6 +1452,73 @@ export function createClassicalNahuatlNncApplicationModule(
         compoundStem: compoundSource,
       })
       : null;
+    const classFormGuidance=typeof targetObject.getClassicalNahuatlClassFormGuidance === "function"
+      ? targetObject.getClassicalNahuatlClassFormGuidance(stem):null;
+    const classFormCompatible=Boolean(nounClass&&classFormGuidance?.candidateClasses?.includes(nounClass));
+    return {classFormCompatible,classFormGuidance,lexicalEntry,requestedSupportiveInitialI,supportiveInitialI,requestedSourceClass,adjectivalProfile,openSourceClassAnalysis,canonicalSourceClass,requestedCanonicalReclassification,requestedOpenNounClass,openStemSource,sourceClass,sourceClassAnalysis,restrictedUseOnly,lexicalEntryId,nounClass,referentialAnimacy,naturalPossessionPolicy,naturalPossessionSemantics,stateAvailability,possessorCompatibility,classMembershipOptions,stemFormationOptions,lexicalPluralConnectorOptions,pluralConnectorOptions,useShape,subclass,ephemeralFinalVowel,truncationRepair,compoundSource,openSourceShapeCapabilityMissing,openSourceShapeFrame};
+  }
+  function getOrdinaryNncClassBlockReason(context) {
+    const {requestedSourceClass,openSourceClassAnalysis,lexicalEntry,canonicalSourceClass,
+      requestedCanonicalReclassification,openSourceShapeCapabilityMissing,openSourceShapeFrame,classFormCompatible}=context;
+    return requestedSourceClass && !openSourceClassAnalysis ? "open-nounstem-source-class-analysis-not-recognized"
+      : lexicalEntry && requestedSourceClass && requestedSourceClass !== canonicalSourceClass && !requestedCanonicalReclassification
+        ? "ordinary-nnc-source-class-contradicts-canonical-source"
+      : openSourceShapeCapabilityMissing ? "ordinary-nnc-source-shape-validator-required"
+      : openSourceShapeFrame?.authorizationStatus === "blocked" ? openSourceShapeFrame.blockReason
+      : !classFormCompatible ? "typed-class-alternative-contradicts-canvas-form-constraint":"";
+  }
+  function getClassicalNahuatlOrdinaryNncSourceClassChoices(source = {}) {
+    const generalUse=source.sourceUse === "general-use";
+    return Object.freeze(getClassicalNahuatlOpenNncSourceClassInventory().map(entry=>entry.sourceClass)
+      .filter(sourceClass=>(!generalUse || sourceClass === "tl")
+        && !getOrdinaryNncClassBlockReason(getOrdinaryNncSourceClassContext({...source,sourceClass}))));
+  }
+  function getClassicalNahuatlOrdinaryNncSourceClassFacts(source = {}) {
+    const context=getOrdinaryNncSourceClassContext(source);
+    return !getOrdinaryNncClassBlockReason(context) && context.sourceClassAnalysis ? context.sourceClassAnalysis:null;
+  }
+  const ordinarySourceDecisions = new WeakSet();
+  function getClassicalNahuatlOrdinaryNncSourceDecision(source = {}) {
+    const sourceFrame=buildClassicalNahuatlOrdinaryNncSourceFrame(source);
+    const context=getOrdinaryNncSourceClassContext(source);
+    const stem=normalizeStem(ownDataValue(source,"stem",""));
+    const classFree=sourceFrame.generalUseOnly === true && sourceFrame.classClaimed === false;
+    const allowedClassIds=classFree ? [] : getClassicalNahuatlOrdinaryNncSourceClassChoices(source);
+    const decision=deepFreeze({kind:"classical-nahuatl-ordinary-nnc-source-decision",
+      authorizationStatus:sourceFrame.authorizationStatus,blockReason:sourceFrame.blockReason,
+      requestedSourceClass:context.requestedSourceClass,sourceClass:sourceFrame.sourceClass,
+      requestedSupportiveInitialI:ownDataValue(source,"supportiveInitialI",false),
+      supportiveInitialIValues:/^[iī]/u.test(stem)&&stem.length>1?[false,true]:[false],
+      allowedClassIds,sourceFrame});
+    ordinarySourceDecisions.add(decision);return decision;
+  }
+  function isClassicalNahuatlOrdinaryNncSourceDecision(frame = null) {
+    return Boolean(frame && ordinarySourceDecisions.has(frame));
+  }
+  function buildClassicalNahuatlOrdinaryNncSourceFrame(source = {}) {
+    const forbiddenCarrier = findForbiddenAuthorityCarrier(source);
+    if (forbiddenCarrier) {
+      return buildBlockedFrame(
+        ORDINARY_NNC_SOURCE_KIND,
+        `ordinary-nnc-source-forbidden-authority:${forbiddenCarrier}`,
+      );
+    }
+    const stem = normalizeStem(ownDataValue(source, "stem", ""));
+    const embedStem = normalizeStem(ownDataValue(source, "embedStem", ""));
+    const matrixStem = normalizeStem(ownDataValue(source, "matrixStem", ""));
+    const sourceKeys = Reflect.ownKeys(source)
+      .filter((key) => typeof key === "string");
+    const forbiddenSourceKey = sourceKeys.find(
+      (key) => !ORDINARY_NNC_SOURCE_INPUT_KEYS.has(key),
+    ) || "";
+    const sourceUse = normalizeChoice(ownDataValue(source, "sourceUse", "nounstem"));
+    if (sourceUse === "general-use" && !normalizeText(ownDataValue(source, "sourceClass", ""))) {
+      return buildClassFreeSelectedUseSource(source);
+    }
+    const generalUseOnly = sourceUse === "general-use";
+    // An entered general-use operand supplies no restricted citation or fine
+    // possessive subclass. Its selected cell remains owned by this service.
+    const {lexicalEntry,requestedSupportiveInitialI,supportiveInitialI,requestedSourceClass,adjectivalProfile,openSourceClassAnalysis,canonicalSourceClass,requestedCanonicalReclassification,requestedOpenNounClass,openStemSource,sourceClass,sourceClassAnalysis,restrictedUseOnly,lexicalEntryId,nounClass,referentialAnimacy,naturalPossessionPolicy,naturalPossessionSemantics,stateAvailability,possessorCompatibility,classMembershipOptions,stemFormationOptions,lexicalPluralConnectorOptions,pluralConnectorOptions,useShape,subclass,ephemeralFinalVowel,truncationRepair,compoundSource,openSourceShapeCapabilityMissing,openSourceShapeFrame}=getOrdinaryNncSourceClassContext(source);
     const lexicalFormation =
       lexicalEntry?.lexicalFormation || (openStemSource
         ? compoundSource
@@ -1475,6 +1570,11 @@ export function createClassicalNahuatlNncApplicationModule(
       blockReason = "ordinary-nnc-source-stem-required";
     } else if (!["nounstem", "general-use"].includes(sourceUse)) {
       blockReason = "ordinary-nnc-source-use-not-recognized";
+    } else if (typeof requestedSupportiveInitialI !== "boolean"
+      || (supportiveInitialI && (!/^[iī]/u.test(stem) || stem.length < 2))) {
+      blockReason = "ordinary-nnc-supportive-initial-i-requires-initial-i";
+    } else if ((embedStem && !matrixStem) || (!embedStem && matrixStem)) {
+      blockReason = "ordinary-nnc-source-embed-matrix-pair-required";
     } else if (generalUseOnly && (requestedSourceClass !== "tl"
       || embedStem || matrixStem || supportiveInitialI)) {
       blockReason = "ordinary-nnc-selected-general-use-coarse-tl-operand-required";
@@ -1483,20 +1583,9 @@ export function createClassicalNahuatlNncApplicationModule(
     } else if (forbiddenSourceKey) {
       blockReason =
         `ordinary-nnc-source-lexical-facts-are-engine-owned:${forbiddenSourceKey}`;
-    } else if (typeof requestedSupportiveInitialI !== "boolean"
-      || (supportiveInitialI && (!/^[iī]/u.test(stem) || stem.length < 2))) {
-      blockReason = "ordinary-nnc-supportive-initial-i-requires-initial-i";
-    } else if (requestedSourceClass && !openSourceClassAnalysis) {
-      blockReason = "open-nounstem-source-class-analysis-not-recognized";
-    } else if (
-      lexicalEntry
-      && requestedSourceClass
-      && requestedSourceClass !== canonicalSourceClass
-      && !requestedCanonicalReclassification
-    ) {
-      blockReason = "ordinary-nnc-source-class-contradicts-canonical-source";
-    } else if ((embedStem && !matrixStem) || (!embedStem && matrixStem)) {
-      blockReason = "ordinary-nnc-source-embed-matrix-pair-required";
+    } else if (getOrdinaryNncClassBlockReason(getOrdinaryNncSourceClassContext(source))
+      && (!openSourceClassAnalysis || lexicalEntry && requestedSourceClass !== canonicalSourceClass && !requestedCanonicalReclassification)) {
+      blockReason = getOrdinaryNncClassBlockReason(getOrdinaryNncSourceClassContext(source));
     } else if (!lexicalEntry && !requestedOpenNounClass) {
       blockReason = "lexical-noun-class-selection-required";
     } else if (
@@ -1651,6 +1740,7 @@ export function createClassicalNahuatlNncApplicationModule(
       documentaryExampleAuthority: false,
     });
     if (frame.authorizationStatus === "authorized") {
+      recordPortableSource(frame, "nnc:ordinary-source", [source]);
       issuedSourceReceipts.set(frame, Object.freeze({
         sourceSignature: getSourceSignature(frame),
         lexicalEntry,
@@ -1868,6 +1958,16 @@ export function createClassicalNahuatlNncApplicationModule(
         "issued-authorized-nnc-source-required",
       );
     }
+    const compoundMatrixValues = pronominal ? getPronominalCompoundMatrixValues(sourceFrame) : [];
+    const requestedCompoundMatrix = pronominal ? normalizeChoice(selections.compoundMatrix || "none") : "none";
+    if (requestedCompoundMatrix !== "none"
+      && !compoundMatrixValues.includes(requestedCompoundMatrix)) {
+      return buildBlockedFrame(NNC_OPERATION_SELECTION_FRAME_KIND,
+        "pronominal-compound-matrix-not-licensed-for-source");
+    }
+    const effectiveSourceFrame = requestedCompoundMatrix !== "none"
+      ? getPronominalCompoundSource(sourceFrame, requestedCompoundMatrix)
+      : sourceFrame;
     const requestedSubject = normalizeSubject(
       ownDataValue(selections, "subject", ""),
     );
@@ -1883,7 +1983,7 @@ export function createClassicalNahuatlNncApplicationModule(
       && !sourceFrame.adjectivalProfile?.includesPossessor
       && sourceFrame.referentialAnimacy !== "any"
       ? ORDINARY_NNC_SUBJECTS
-      : sourceFrame.allowedSubjects;
+      : effectiveSourceFrame?.allowedSubjects || [];
     const requestedSubjectAnimacy = getNncSubjectAnimacy(requestedSubject);
     const preferRequestedPronominalSubject = pronominal
       && (
@@ -2006,12 +2106,7 @@ export function createClassicalNahuatlNncApplicationModule(
         : stemRelationValues[0] || "";
       const possessorValues = selectedState !== "possessive"
         ? Object.freeze([])
-        : Object.freeze(ORDINARY_NNC_POSSESSORS.filter((possessor) => (
-          !(
-            possessor === "reciprocal"
-            && !["3sg", "3common", "3pl"].includes(selectedSubject)
-          )
-        )));
+        : ORDINARY_NNC_POSSESSORS;
       const requestedPossessor = normalizePossessor(
         ownDataValue(selections, "possessor", ""),
       );
@@ -2091,6 +2186,10 @@ export function createClassicalNahuatlNncApplicationModule(
           : "";
       return deepFreeze({
         kind: NNC_OPERATION_SELECTION_FRAME_KIND,
+        sentenceTypeValues: CLASSICAL_NNC_EDITABLE_SENTENCE_TYPES,
+        selectedSentenceType: normalizeClassicalNahuatlNncSentenceType(selections.sentenceType || "assertion") || selections.sentenceType,
+        polarityValues: CLASSICAL_NNC_SENTENCE_POLARITIES,
+        selectedPolarity: selections.polarity || "positive",
         version: 1,
         authorizationStatus: "authorized",
         blockReason: "",
@@ -2164,16 +2263,6 @@ export function createClassicalNahuatlNncApplicationModule(
       });
     }
 
-    const compoundMatrixValues = getPronominalCompoundMatrixValues(sourceFrame);
-    const requestedCompoundMatrix = normalizeChoice(selections.compoundMatrix || "none");
-    if (requestedCompoundMatrix !== "none"
-      && !compoundMatrixValues.includes(requestedCompoundMatrix)) {
-      return buildBlockedFrame(NNC_OPERATION_SELECTION_FRAME_KIND,
-        "pronominal-compound-matrix-not-licensed-for-source");
-    }
-    const effectiveSourceFrame = requestedCompoundMatrix !== "none"
-      ? getPronominalCompoundSource(sourceFrame, requestedCompoundMatrix)
-      : sourceFrame;
     const receipt = issuedPronominalSourceReceipts.get(effectiveSourceFrame);
     if (!receipt) return buildBlockedFrame(NNC_OPERATION_SELECTION_FRAME_KIND,
       "pronominal-compound-source-preflight-blocked");
@@ -2277,6 +2366,10 @@ export function createClassicalNahuatlNncApplicationModule(
       : preferredNumberForm;
     return deepFreeze({
       kind: NNC_OPERATION_SELECTION_FRAME_KIND,
+        sentenceTypeValues: CLASSICAL_NNC_EDITABLE_SENTENCE_TYPES,
+        selectedSentenceType: normalizeClassicalNahuatlNncSentenceType(selections.sentenceType || "assertion") || selections.sentenceType,
+        polarityValues: CLASSICAL_NNC_SENTENCE_POLARITIES,
+        selectedPolarity: selections.polarity || "positive",
       version: 1,
       authorizationStatus: "authorized",
       blockReason: "",
@@ -2428,6 +2521,7 @@ export function createClassicalNahuatlNncApplicationModule(
     const requestedPluralConnector = normalizeChoice(
       ownDataValue(selections, "pluralConnector", ""),
     );
+    const currentPluralConnectors = getPluralConnectorsForStemRelation(sourceFrame, stemFormation);
     const pluralConnector = (
       state === "absolutive"
       && subject.endsWith("pl")
@@ -2435,8 +2529,8 @@ export function createClassicalNahuatlNncApplicationModule(
       ? normalizeChoice(
         typeof issuedPluralConnector === "undefined"
           ? requestedPluralConnector
-            || (sourceFrame.pluralConnectorOptions.length === 1
-              ? sourceFrame.pluralConnectorOptions[0]
+            || (currentPluralConnectors.length === 1
+              ? currentPluralConnectors[0]
               : "")
           : issuedPluralConnector,
       )
@@ -2453,7 +2547,7 @@ export function createClassicalNahuatlNncApplicationModule(
     const subclass = sourceFrame.subclass;
     const possessorReduplication =
       ownDataValue(selections, "possessorReduplication", false) === true;
-    const sentenceType = normalizeChoice(
+    const sentenceType = normalizeNncApplicationSentenceType(
       ownDataValue(selections, "sentenceType", "statement"),
     );
     const polarity = normalizeChoice(
@@ -2522,6 +2616,8 @@ export function createClassicalNahuatlNncApplicationModule(
       blockReason = "ordinary-nnc-state-not-lexically-authorized";
     } else if (!ORDINARY_NNC_SUBJECTS.includes(subject)) {
       blockReason = "ordinary-nnc-subject-not-recognized";
+    } else if (subjectParticipantFrame.category !== subject) {
+      blockReason = "ordinary-nnc-subject-reference-mismatches-selected-person";
     } else if (
       animacyMismatch
       && !metaphoricalUse
@@ -2538,11 +2634,6 @@ export function createClassicalNahuatlNncApplicationModule(
       blockReason = "ordinary-nnc-possessor-required";
     } else if (state === "absolutive" && normalizeText(requestedPossessor)) {
       blockReason = "ordinary-nnc-absolutive-state-has-no-possessor-operation";
-    } else if (
-      possessor === "reciprocal"
-      && !["3sg", "3common", "3pl"].includes(subject)
-    ) {
-      blockReason = "reciprocal-possessor-requires-third-person-subject";
     } else if (nonspecificHumanForm && (
       state !== "possessive"
       || !(predicateFormation === "secondary-general-use" || (predicateFormation === "source-stem" && possessor === "nonspecific-human"))
@@ -2571,7 +2662,7 @@ export function createClassicalNahuatlNncApplicationModule(
     } else if (
       state === "absolutive"
       && subject.endsWith("pl")
-      && !sourceFrame.pluralConnectorOptions.includes(pluralConnector)
+      && !currentPluralConnectors.includes(pluralConnector)
     ) {
       blockReason = "ordinary-nnc-plural-connector-not-lexically-authorized";
     } else if (useShape !== sourceFrame.useShape) {
@@ -2591,9 +2682,9 @@ export function createClassicalNahuatlNncApplicationModule(
     ) {
       blockReason =
         "ordinary-nnc-possessor-reduplication-context-not-authorized";
-    } else if (!ORDINARY_NNC_SENTENCE_TYPES.includes(sentenceType)) {
+    } else if (!CLASSICAL_NNC_EDITABLE_SENTENCE_TYPES.includes(normalizeClassicalNahuatlNncSentenceType(sentenceType))) {
       blockReason = "ordinary-nnc-sentence-type-not-recognized";
-    } else if (!ORDINARY_NNC_POLARITIES.includes(polarity)) {
+    } else if (!CLASSICAL_NNC_SENTENCE_POLARITIES.includes(polarity)) {
       blockReason = "ordinary-nnc-polarity-not-recognized";
     }
     const sourceSignature = getSourceSignature(sourceFrame);
@@ -2645,6 +2736,7 @@ export function createClassicalNahuatlNncApplicationModule(
       surfaceStringAuthority: false,
     });
     if (frame.authorizationStatus === "authorized") {
+      recordPortableSource(frame, "nnc:ordinary-operation", [sourceFrame, selections]);
       issuedOperationReceipts.set(frame, Object.freeze({
         sourceFrame,
         selectedPredicateOption,
@@ -2722,10 +2814,41 @@ export function createClassicalNahuatlNncApplicationModule(
     );
   }
 
+  function getClassicalNahuatlOrdinaryNncReinflectionContext(exact = null) {
+    const sentence = targetObject.isClassicalNahuatlIssuedNncSentenceSurfaceFrame?.(exact) === true
+      ? exact : null;
+    const ordinary = isClassicalNahuatlOrdinaryNncResult(exact) ? exact
+      : sentence ? getClassicalNahuatlOrdinaryNncResultForTypedSlotFrame(sentence.sourceNncSlotFrame) : null;
+    if (!ordinary) return null;
+    const operation = ordinary.operationFrame;
+    const sentenceFrame = sentence || ordinary.sentenceFrame;
+    const selections = Object.fromEntries([...ORDINARY_NNC_OPERATION_SELECTION_KEYS]
+      .filter(key => Object.hasOwn(operation,key)).map(key => [key,operation[key]]));
+    selections.humanness = operation.referentialHumanness;
+    selections.sentenceType = sentenceFrame.requestedSentenceType === "assertion" ? "statement"
+      : sentenceFrame.requestedSentenceType;
+    selections.polarity = sentenceFrame.polarity;
+    return Object.freeze({exactInput:exact, ordinaryResult:ordinary, sourceFrame:ordinary.sourceFrame,
+      operationFrame:operation, sentenceFrame, selections:Object.freeze(selections)});
+  }
+
   function evaluateClassicalNahuatlOrdinaryNnc(
     sourceFrame = null,
     operationFrame = null,
   ) {
+    const reinflection = getClassicalNahuatlOrdinaryNncReinflectionContext(sourceFrame);
+    if (reinflection) {
+      // The current exact Result attests the original nounstem analysis.
+      // Re-inflect it through the ordinary owner, never through its spelling.
+      sourceFrame = reinflection.sourceFrame;
+      const inherited = {...reinflection.selections};
+      if (operationFrame?.state === "absolutive" && inherited.state !== "absolutive") {
+        inherited.possessor = "";
+        inherited.possessorReduplication = false;
+      }
+      operationFrame = buildClassicalNahuatlOrdinaryNncOperationFrame(sourceFrame,
+        {...inherited, ...(operationFrame || {})});
+    }
     const sourceAuthorized =
       isClassicalNahuatlOrdinaryNncSourceFrame(sourceFrame);
     const operationAuthorized =
@@ -2974,6 +3097,13 @@ export function createClassicalNahuatlNncApplicationModule(
             polarity: operationFrame.polarity,
             predicateKind: "equative",
             borrowedNncSourceFrame: sourceFrame,
+            ...(reinflection?.sentenceFrame.discourseFrame
+              ? {discourseFrame:reinflection.sentenceFrame.discourseFrame} : {}),
+            ...(reinflection?.sentenceFrame.negativePrefix
+              && targetObject.getClassicalNahuatlNncSentenceNegativePrefixOptions?.(slotFrame,
+                {sentenceType:operationFrame.sentenceType,polarity:operationFrame.polarity,
+                  borrowedNncSourceFrame:sourceFrame}).includes(reinflection.sentenceFrame.negativePrefix)
+              ? {negativePrefix:reinflection.sentenceFrame.negativePrefix} : {}),
           },
         )
         : null;
@@ -3380,12 +3510,6 @@ export function createClassicalNahuatlNncApplicationModule(
             return;
           }
           possessors.forEach((possessor) => {
-            if (
-              possessor === "reciprocal"
-              && !["3sg", "3common", "3pl"].includes(subject)
-            ) {
-              return;
-            }
             appendCoordinateOperations({ state, subject, possessor });
           });
         });
@@ -3853,6 +3977,7 @@ export function createClassicalNahuatlNncApplicationModule(
       documentaryExampleAuthority: false,
     });
     if (frame.authorizationStatus === "authorized") {
+      recordPortableSource(frame, "nnc:pronominal-source", [source]);
       issuedPronominalSourceReceipts.set(frame, Object.freeze({
         sourceSignature: getPronominalSourceSignature(frame),
         lexicalEntry,
@@ -4059,7 +4184,7 @@ export function createClassicalNahuatlNncApplicationModule(
       "specialHumanUse",
       undefined,
     );
-    const sentenceType = normalizeChoice(
+    const sentenceType = normalizeNncApplicationSentenceType(
       ownDataValue(selections, "sentenceType", "statement"),
     );
     const polarity = normalizeChoice(
@@ -4129,11 +4254,11 @@ export function createClassicalNahuatlNncApplicationModule(
     ) {
       blockReason =
         "issued-pronominal-nnc-derived-coordinate-required";
-    } else if (!subject || !sourceFrame.allowedSubjects.includes(subject)) {
+    } else if (!subject || !effectiveSourceFrame.allowedSubjects.includes(subject)) {
       blockReason = "pronominal-nnc-subject-not-licensed-for-source";
-    } else if (!ORDINARY_NNC_SENTENCE_TYPES.includes(sentenceType)) {
+    } else if (!CLASSICAL_NNC_EDITABLE_SENTENCE_TYPES.includes(normalizeClassicalNahuatlNncSentenceType(sentenceType))) {
       blockReason = "pronominal-nnc-sentence-type-not-recognized";
-    } else if (!ORDINARY_NNC_POLARITIES.includes(polarity)) {
+    } else if (!CLASSICAL_NNC_SENTENCE_POLARITIES.includes(polarity)) {
       blockReason = "pronominal-nnc-polarity-not-recognized";
     } else if (
       doubledFirstPlural
@@ -4198,6 +4323,7 @@ export function createClassicalNahuatlNncApplicationModule(
       referentialHumanness: pronominalSubjectParticipantFrame.humanness,
       subjectParticipantFrame: pronominalSubjectParticipantFrame,
       numberForm: selectedCoordinate?.numberForm || "",
+      availableNumberForms:Object.freeze(availableNumberForms),
       matrixForm: selectedCoordinate?.matrixForm || "",
       predicatePluralization:
         selectedCoordinate?.predicatePluralization
@@ -4236,6 +4362,7 @@ export function createClassicalNahuatlNncApplicationModule(
       operationSignature: getPronominalOperationSignature(frame),
     }));
     if (frame.authorizationStatus === "authorized") {
+      recordPortableSource(frame, "nnc:pronominal-operation", [sourceFrame, selections]);
       issuedPronominalOperationReceipts.set(frame, Object.freeze({
         sourceFrame,
         derivedSourceFrame,
@@ -5115,7 +5242,7 @@ export function createClassicalNahuatlNncApplicationModule(
       sourceFrame.allowedSubjects,
     );
     const rawSubjects = ownDataValue(request, "subjects", null);
-    const sentenceType = normalizeChoice(
+    const sentenceType = normalizeNncApplicationSentenceType(
       ownDataValue(request, "sentenceType", "statement"),
     );
     const polarity = normalizeChoice(
@@ -5130,9 +5257,9 @@ export function createClassicalNahuatlNncApplicationModule(
         && rawSubjects.length !== requestedSubjects.length
     ) {
       blockReason = "pronominal-nnc-paradigm-subject-inventory-invalid";
-    } else if (!ORDINARY_NNC_SENTENCE_TYPES.includes(sentenceType)) {
+    } else if (!CLASSICAL_NNC_EDITABLE_SENTENCE_TYPES.includes(normalizeClassicalNahuatlNncSentenceType(sentenceType))) {
       blockReason = "pronominal-nnc-sentence-type-not-recognized";
-    } else if (!ORDINARY_NNC_POLARITIES.includes(polarity)) {
+    } else if (!CLASSICAL_NNC_SENTENCE_POLARITIES.includes(polarity)) {
       blockReason = "pronominal-nnc-polarity-not-recognized";
     }
     const sourceReceipt = issuedPronominalSourceReceipts.get(sourceFrame);
@@ -5374,6 +5501,10 @@ export function createClassicalNahuatlNncApplicationModule(
     ...createAttestedPlaceApi(),
     ...createAttestedPrincipalCollocationApi(),
     buildClassicalNahuatlOrdinaryNncSourceFrame,
+    getClassicalNahuatlOrdinaryNncSourceDecision,
+    getClassicalNahuatlOrdinaryNncSourceClassChoices,
+    getClassicalNahuatlOrdinaryNncSourceClassFacts,
+    isClassicalNahuatlOrdinaryNncSourceDecision,
     isClassicalNahuatlOrdinaryNncSourceFrame,
     buildClassicalNahuatlNncOperationSelectionFrame,
     buildClassicalNahuatlOrdinaryNncOperationFrame,
@@ -5381,6 +5512,7 @@ export function createClassicalNahuatlNncApplicationModule(
     evaluateClassicalNahuatlOrdinaryNnc,
     isClassicalNahuatlOrdinaryNncResult,
     getClassicalNahuatlOrdinaryNncResultForTypedSlotFrame,
+    getClassicalNahuatlOrdinaryNncReinflectionContext,
     prepareClassicalNahuatlOrdinaryNncParadigmPlan,
     isClassicalNahuatlOrdinaryNncParadigmPlan,
     projectClassicalNahuatlOrdinaryNncParadigmCoordinates,

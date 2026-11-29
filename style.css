@@ -591,6 +591,23 @@ p {
   min-width: 0;
 }
 
+.classical-action-button {
+  gap: 0.42em;
+}
+
+.classical-action-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 1.08em;
+  height: 1.08em;
+  vertical-align: -0.16em;
+  color: currentColor;
+}
+
+.classical-action-icon path {
+  vector-effect: non-scaling-stroke;
+}
+
 .panel-stack-tab,
 .calc-input-mode__button,
 .calc-operator-chip,
@@ -1274,6 +1291,12 @@ body.is-nonverb-mode .calc-operator--derivation {
 }
 
 .calc-status.is-error {
+  background: var(--workbench-invalid-soft, #fff5f2);
+  border-color: var(--workbench-invalid-line, #a94a3e);
+  color: var(--workbench-invalid, #84372f);
+}
+
+.calc-status.is-no-result {
   background: rgba(183, 92, 34, 0.12);
   border-color: rgba(183, 92, 34, 0.35);
   color: #6f3b18;
@@ -4841,6 +4864,8 @@ body.is-language-classical .classical-toy-stage-prompt {
 }
 
 body.is-language-classical.is-ui-simple #classical-workbench
+  .composition-overview,
+body.is-language-classical.is-ui-simple #classical-workbench
   .classical-composition-path-summary,
 body.is-language-classical.is-ui-simple #classical-workbench
   #classical-app-root > .classical-grammar-advanced {
@@ -7711,8 +7736,8 @@ input[type="submit"]:hover {
 }
 
 .error {
-  border: 2px solid #c9453b;
-  box-shadow: 0 0 0 3px rgba(201, 69, 59, 0.15);
+  border: 1px solid var(--workbench-invalid-line);
+  background: var(--workbench-invalid-soft);
 }
 
 .shake {
@@ -8146,6 +8171,12 @@ input[type="submit"]:hover {
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
+}
+
+.conjugation-value--no-output.conjugation-input-error {
+  background: var(--workbench-invalid-soft);
+  border-color: var(--workbench-invalid-line);
+  color: var(--workbench-invalid);
 }
 
 .tense-grid {
@@ -13676,7 +13707,7 @@ body.is-language-classical .verb-entry-board-tabs[data-classical-source-board-mi
   body.is-language-classical [data-panel-stack-swipe="enabled"] {
     --panel-stack-drag-x: 0px;
     --panel-stack-drag-scale: 1;
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
     overscroll-behavior-x: contain;
   }
 
@@ -14738,6 +14769,7 @@ body.is-language-classical .classical-reader-guidance__card {
 }
 
 body.is-language-classical .classical-reader-guidance__title {
+  font-family: var(--font-title);
   margin: 0 0 7px;
   color: var(--workbench-teal-deep);
   font-size: calc(0.76rem + var(--font-size-adjust));
@@ -15625,6 +15657,12 @@ body.is-language-classical #classical-authority-panel .classical-relational-nnc-
 /* Classical Nahuatl Workbench surface.
    This layer owns presentation and navigation only. Canonical Source,
    Grammar, and Result authority remains in the existing typed runtime. */
+:root {
+  --workbench-invalid: #84372f;
+  --workbench-invalid-line: #a94a3e;
+  --workbench-invalid-soft: #fff5f2;
+}
+
 body.is-language-classical {
   --workbench-canvas: #f2f0e8;
   --workbench-paper: #fffef9;
@@ -15639,9 +15677,6 @@ body.is-language-classical {
   --workbench-focus: #b84d25;
   --workbench-pending: #8a4b12;
   --workbench-pending-soft: #fff2de;
-  --workbench-invalid: #84372f;
-  --workbench-invalid-line: #a94a3e;
-  --workbench-invalid-soft: #fff5f2;
   --workbench-control-height: 42px;
   --workbench-control-radius: 8px;
   --workbench-panel-radius: 14px;
@@ -15710,6 +15745,8 @@ body.is-language-classical .classical-bootstrap-status[hidden] {
   display: none;
 }
 
+body.is-language-classical .classical-source-parts__field:not(.is-conflicting) .classical-source-parts__input[aria-invalid="true"],
+body.is-language-classical #classical-transcription-source-input[aria-invalid="true"],
 body.is-language-classical .classical-bootstrap-status.is-error {
   border-color: var(--workbench-invalid-line);
   background: var(--workbench-invalid-soft);
@@ -18469,7 +18506,7 @@ body.is-language-classical .classical-reader-guidance-dialog__eyebrow {
 body.is-language-classical .classical-reader-guidance-dialog__header h2 {
   margin: 0;
   color: var(--workbench-teal-deep);
-  font-family: var(--font-display);
+  font-family: var(--font-title);
   font-size: calc(1.3rem + var(--font-size-adjust));
   line-height: 1.15;
 }
@@ -19893,8 +19930,8 @@ body.is-language-classical #classical-workbench :is(
     #classical-result-panel
   ) select:not(.is-hidden-control) {
     height: 48px;
-    min-height: 48px;
-    padding: 0 38px 0 12px;
+    min-height: 48px !important;
+    padding: 0 38px 0 12px !important;
     overflow: hidden;
     font-size: 16px !important;
     font-weight: 500 !important;
@@ -20122,7 +20159,13 @@ body.is-language-classical #classical-workbench {--font-body:-apple-system,Blink
 body.is-language-classical #classical-workbench .classical-four-panel-navigation {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0 20px;padding:0 0 12px;border-bottom:1px solid var(--workbench-line)}
 body.is-language-classical #classical-workbench .classical-four-panel-navigation button {padding:8px 12px;border:0!important;border-radius:999px!important;background:transparent;color:var(--workbench-muted);font:14px/1.4 var(--font-body);cursor:pointer;min-height:44px}
 body.is-language-classical #classical-workbench .classical-four-panel-navigation button:hover {background:#edf3ed;color:#203b34}
-body.is-language-classical #classical-workbench .classical-four-panel-navigation button[aria-current="step"] {background:#e8f0e8;color:#203b34;font-weight:650}
+body.is-language-classical #classical-workbench .classical-four-panel-navigation > button[data-classical-panel-jump][aria-current="step"] {
+  background: var(--workbench-teal-soft);
+  color: var(--workbench-teal-deep);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: .22em;
+}
 body.is-language-classical #classical-workbench .classical-four-panel-navigation button:focus-visible {outline:3px solid #81a590;outline-offset:2px}
 body.is-language-classical #classical-workbench .classical-four-panel-navigation .classical-path-navigation-trigger {margin-left:auto;color:#53645a;background:transparent;border:1px solid #dfe5de!important}
 body.is-language-classical #classical-workbench .classical-four-panel-navigation .classical-path-navigation-trigger {font-size:13px;min-height:40px;padding:7px 11px}

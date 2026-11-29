@@ -1,11 +1,12 @@
+import { appendClassicalActionIcon } from "../icons/action_icons.mjs";
 // Canonical modern ESM module.
-import { getSourceClassRequirement } from "../composer/source_admission.mjs?v=20261014-source-admission-3";
+import { getClassicalFirstUseNextAction, getClassicalRepeatResearcherNextAction, getSourceClassRequirement } from "../composer/source_admission.mjs?deverbalReload=20261024-8&v=20261014-source-admission-3&ownerDecision=20261031-2";
 
 import { CLASSICAL_RESULT_OUTPUT_SCOPE_CONTROL_CONTRACTS } from "../../core/output/scope.mjs?v=20260726-lessons2-58-one-system-094";
-import { PLACE_GENTILIC_NNC_UI_CONTROL_CONTRACTS } from "../../core/nnc/place_gentilic/ui_contract.mjs?v=20260726-lessons2-58-one-system-094";
+import { PLACE_GENTILIC_NNC_UI_CONTROL_CONTRACTS } from "../../core/nnc/place_gentilic/ui_contract.mjs?v=20260726-lessons2-58-one-system-094&interfaceRelease=1.2.36";
 import {
   CLASSICAL_NAHUATL_VNC_LATE_OPERATION_UI_CONTROL_CONTRACTS,
-} from "../../core/classical/vnc_late_operation_ui_contract.mjs?v=20261001-reader-27-2-copy-i-1";
+} from "../../core/classical/vnc_late_operation_ui_contract.mjs?futureObject=20261024-3&v=20261001-reader-27-2-copy-i-1&interfaceRelease=1.2.36&lateVariantInventory=20261028-1&ownerDecision=20261029-12";
 import {
   installClassicalPlayWitness,
 } from "../diagnostics/classical_play_witness.mjs?v=20260828-private-play-study-handoff-364";
@@ -303,7 +304,110 @@ import {
   renderLesson58ReaderGuidance,
 } from "../curriculum/lesson58_reader_guidance.mjs?v=20260824-lesson58-final-278";
 
+const CLASSICAL_CSS_ACTION_ICON_SELECTOR = [
+  "#verb-entry-clear", "#classical-result-action-clear",
+  "[data-composition-clear-capture]", "#classical-session-recorder-setup",
+  "[data-classical-play-feeling]", "[data-classical-session-recorder-action]",
+  "#classical-grammar-workspace-history-fork",
+  "#classical-grammar-workspace-history-compare",
+  "#classical-grammar-workspace-history-continue",
+].join(",");
+
+const CLASSICAL_ACTION_ICONS_BY_CONTROL_ID = Object.freeze({
+  "classical-source-object-add": "addObject",
+  "classical-source-object-remove": "removeObject",
+  "classical-grammar-workspace-history-undo": "undo",
+});
+
 export function createClassicalShellModule(targetObject = globalThis) {
+    function installClassicalActionIcons(root) {
+      if (!root?.querySelectorAll) return;
+      const actionButtons = root.querySelectorAll('button');
+      actionButtons.forEach(button => {
+        if (button.matches(CLASSICAL_CSS_ACTION_ICON_SELECTOR) || button.querySelector('.classical-action-icon')) return;
+        const intent = `${button.getAttribute('aria-label') || ''} ${button.getAttribute('title') || ''} ${button.textContent || ''}`.toLowerCase();
+        let iconName = '';
+        if (Object.hasOwn(CLASSICAL_ACTION_ICONS_BY_CONTROL_ID, button.id)) {
+          iconName = CLASSICAL_ACTION_ICONS_BY_CONTROL_ID[button.id];
+        }
+        else if (button.dataset.classicalPanelJump === "classical-path-panel") iconName = 'history';
+        else if (/previous|back|earlier/.test(intent)) iconName = 'previous';
+        else if (/next|forward|later/.test(intent)) iconName = 'next';
+        else if (/clear|reset/.test(intent)) iconName = 'clear';
+        else if (/apply|use this source|generate/.test(intent)) iconName = 'apply';
+        else if (/download|export/.test(intent)) iconName = 'download';
+        else if (/history|recovery|return to/.test(intent)) iconName = 'history';
+        else if (/analysis|advanced|options|settings/.test(intent)) iconName = 'settings';
+        else if (/add|insert|new/.test(intent)) iconName = 'add';
+        else if (/remove|delete/.test(intent)) iconName = 'remove';
+        else if (/edit|change|modify/.test(intent)) iconName = 'edit';
+        else if (/copy|duplicate/.test(intent)) iconName = 'copy';
+        else if (/unlocked/.test(intent)) iconName = 'unlock';
+        else if (/lock/.test(intent)) iconName = 'lock';
+        else if (/info|help|about/.test(intent)) iconName = 'info';
+        else if (/vnc verbal|vnc structure/.test(intent)) iconName = 'sourceVnc';
+        else if (/nnc nominal|nnc structure/.test(intent)) iconName = 'sourceNnc';
+        else if (/embed/.test(intent)) iconName = 'embed';
+        else if (/stem/.test(intent)) iconName = 'stem';
+        else if (/derivation/.test(intent)) iconName = 'derivation';
+        else if (/intransitive|transitive|bitransitive/.test(intent)) iconName = 'transitive';
+        else if (/support i\/y/.test(intent)) iconName = 'support';
+        else if (/use this result|make result/.test(intent)) iconName = 'result';
+        else if (/direct/.test(intent)) iconName = 'direct';
+        else if (/causative/.test(intent)) iconName = 'causative';
+        else if (/applicative/.test(intent)) iconName = 'applicative';
+        else if (/add object/.test(intent)) iconName = 'addObject';
+        else if (/remove last object/.test(intent)) iconName = 'removeObject';
+        else if (/positive/.test(intent)) iconName = 'positive';
+        else if (/negative/.test(intent)) iconName = 'negative';
+        else if (/show fact/.test(intent)) iconName = 'fact';
+        else if (/all|active|nonactive/.test(intent)) iconName = 'scope';
+        else if (/data view/.test(intent)) iconName = 'data';
+        else if (/undo/.test(intent)) iconName = 'undo';
+        else if (/fork|start a new path/.test(intent)) iconName = 'fork';
+        else if (/continue/.test(intent)) iconName = 'continue';
+        else if (/add to pathway/.test(intent)) iconName = 'pathway';
+        else if (/compare/.test(intent)) iconName = 'compare';
+        else if (/start recording|set up private recording/.test(intent)) iconName = 'record';
+        else if (/stop/.test(intent)) iconName = 'stop';
+        else if (/download locally/.test(intent)) iconName = 'download';
+        else if (/discard/.test(intent)) iconName = 'discard';
+        else if (/concern|boredom/.test(intent)) iconName = 'concern';
+        else if (/joy/.test(intent)) iconName = 'positive';
+        else if (/operation|formation/.test(intent)) iconName = 'operation';
+        else if (/voice/.test(intent)) iconName = 'voice';
+        else if (/mood/.test(intent)) iconName = 'mood';
+        else if (/tense|preterit|imperfect|present/.test(intent)) iconName = 'tense';
+        else if (/number|singular|plural/.test(intent)) iconName = 'number';
+        else if (/person|subject|object|causee|participant/.test(intent)) iconName = 'person';
+        else if (/relation|reference/.test(intent)) iconName = 'relation';
+        else if (/order|position|direction/.test(intent)) iconName = /direction/.test(intent) ? 'direction' : 'order';
+        else if (/writing|spelling|vowel/.test(intent)) iconName = 'writing';
+        else if (/preview|analysis|show/.test(intent)) iconName = 'preview';
+        else if (/save|saved/.test(intent)) iconName = 'save';
+        else if (/restore|reopen|reload/.test(intent)) iconName = 'restore';
+        else if (/particle/.test(intent)) iconName = 'particle';
+        else if (/modifier|adverb|description/.test(intent)) iconName = 'modifier';
+        else if (/compound|matrix/.test(intent)) iconName = 'compound';
+        else if (/name|pronoun/.test(intent)) iconName = 'name';
+        else if (/place|locative/.test(intent)) iconName = 'place';
+        else if (/calendar|date/.test(intent)) iconName = 'calendar';
+        else if (/attitude|honorific|pejorative|regard/.test(intent)) iconName = 'attitude';
+        else if (/quality|affective/.test(intent)) iconName = 'quality';
+        else if (/quantity|numeral|count/.test(intent)) iconName = 'quantity';
+        else if (/sentence|clause/.test(intent)) iconName = 'sentence';
+        else if (button.hasAttribute('aria-expanded')) iconName = button.getAttribute('aria-expanded') === 'true' ? 'collapse' : 'expand';
+        else if (button.hasAttribute('aria-pressed')) iconName = 'toggle';
+        else if (/tab|choice|select|mode|scope|unit|slot|source|grammar|result/.test(`${intent} ${button.className}`)) iconName = 'choose';
+        else iconName = 'choose';
+        if (!button.ownerDocument) return;
+        try {
+          appendClassicalActionIcon(button, iconName, button.ownerDocument);
+        } catch {
+          // A missing optional icon never blocks the workbench from rendering.
+        }
+      });
+    }
     function renderClassicalResultOutputScopeOptions(role = "") {
       return (CLASSICAL_RESULT_OUTPUT_SCOPE_CONTROL_CONTRACTS[role]?.options || []).map((option, index) => `                    <option value="${option.value}"${index === 0 ? " selected" : ""}>${option.label}</option>`).join("\n");
     }
@@ -673,6 +777,11 @@ export function createClassicalShellModule(targetObject = globalThis) {
                           disabled
                         >
                           <option value="">Type a nounstem or choose a canonical stem</option>
+                          <optgroup label="Attested canonical Sources">
+                            <option value="icn-īuh" data-classical-nnc-source-stem="icn-īuh" data-classical-nnc-source-use="attested-cell">(icn-īuh) · attested nominal cell</option>
+                            <option value="Teticpac" data-classical-nnc-source-stem="Teticpac" data-classical-nnc-source-use="attested-place">(Teticpac) · attested place name</option>
+                            <option value="achi īc" data-classical-nnc-source-stem="achi īc" data-classical-nnc-source-use="attested-collocation">(achi īc) · attested clause collocation</option>
+                          </optgroup>
                           <optgroup label="Ordinary nounstems">
                             <option value="cal" data-classical-nnc-source-stem="cal" data-classical-nnc-source-mode="whole-stem">(cal) · house · tli class</option>
                             <option value="pah" data-classical-nnc-source-stem="pah" data-classical-nnc-source-mode="whole-stem">(pah) · medicine · tli class</option>
@@ -754,7 +863,9 @@ export function createClassicalShellModule(targetObject = globalThis) {
                         <span class="classical-nnc-source-guide__label">Source analysis</span>
                         <select id="classical-rule-logic-nnc-source-use" class="classical-nnc-source-guide__select" data-classical-rule-logic-control="nnc-source-use">
                           <option value="nounstem">Nounstem</option>
+                          <option value="two-nucleus-nnc">Two nuclear clauses</option>
                           <option value="general-use">General-use stem</option>
+                          <option value="pronominal">Pronominal nounstem</option>
                           <option value="quantitative-predicate">Whole quantity predicate</option>
                           <option value="lexicalized-nnc">Lexicalized whole NNC</option>
                   <option value="attested-cell">Attested nominal cell</option>
@@ -762,7 +873,7 @@ export function createClassicalShellModule(targetObject = globalThis) {
                   <option value="attested-collocation">Attested clause collocation</option>
                         </select>
                         <small id="classical-general-use-source-note" hidden>Subtype unclaimed. Continue a saved Result.</small>
-                        <small id="classical-quantitative-source-note" hidden>Class and internal form unclaimed. Session only.</small>
+                        <small id="classical-quantitative-source-note" hidden>Class and internal form unclaimed.</small>
                       </label>
                       <label
                         class="classical-nnc-source-guide__field"
@@ -985,7 +1096,7 @@ export function createClassicalShellModule(targetObject = globalThis) {
                         <span
                           class="classical-source-commit-status__text"
                           data-classical-source-commit-message
-                        >Enter a Source, then apply it to Grammar and Result.</span>
+                        >Enter a stem.</span>
                       </div>
                       <div class="classical-source-parts__commit-row">
                         <button
@@ -1142,9 +1253,21 @@ ${renderPlaceGentilicNncOptions("classical-place-gentilic-result-kind")}
                           </select>
                         </label>
                         <label class="classical-rule-control" data-construction-for="place-gentilic-nnc" hidden>
+                          <span class="classical-rule-control__label">Possessive number ending</span>
+                          <select id="classical-gentilic-collectivity-ending" data-classical-rule-logic-control="gentilic-collectivity-ending">
+${renderPlaceGentilicNncOptions("classical-gentilic-collectivity-ending")}
+                          </select>
+                        </label>
+                        <label class="classical-rule-control" data-construction-for="place-gentilic-nnc" hidden>
                           <span class="classical-rule-control__label">Formation</span>
                           <select id="classical-place-gentilic-formation" data-classical-rule-logic-control="place-gentilic-formation">
 ${renderPlaceGentilicNncOptions("classical-place-gentilic-formation")}
+                          </select>
+                        </label>
+                        <label class="classical-rule-control" hidden>
+                          <span class="classical-rule-control__label">Gentilic head</span>
+                          <select id="classical-place-gentilic-head" data-classical-rule-logic-control="place-gentilic-head" disabled>
+                            <option value="" selected disabled>Choose a gentilic head</option>
                           </select>
                         </label>
                         <label class="classical-rule-control" data-construction-for="place-gentilic-nnc" hidden>
@@ -1189,6 +1312,10 @@ ${renderPlaceGentilicNncOptions("classical-place-gentilic-lexical-record")}
                             <option value="">Choose stem shape</option>
                           </select>
                         </label>
+                        <label class="classical-rule-control" data-construction-for="denominal-vnc" hidden>
+                          <span class="classical-rule-control__label">Temporal reading</span>
+                          <select id="classical-denominal-vnc-temporal-reading" data-classical-rule-logic-control="denominal-vnc-temporal-reading" disabled></select>
+                        </label>
                         <label class="classical-rule-control" data-construction-for="denominal-vnc" data-denominal-vnc-source-subject="true" hidden>
                           <span class="classical-rule-control__label">Source subject</span>
                           <select id="classical-denominal-vnc-source-subject" data-classical-rule-logic-control="denominal-vnc-source-subject">
@@ -1209,6 +1336,9 @@ ${renderPlaceGentilicNncOptions("classical-place-gentilic-lexical-record")}
                             <option value="1pl">1pl</option>
                             <option value="2pl">2pl</option>
                             <option value="3pl">3pl</option>
+                            <option value="te" hidden disabled>tē · nonspecific human</option>
+                            <option value="tla" hidden disabled>tla · nonspecific nonhuman</option>
+                            <option value="3common" hidden disabled>3 common · nonanimate target</option>
                           </select>
                         </label>
                         <label class="classical-rule-control" data-construction-for="denominal-vnc" data-denominal-vnc-result-object="1" hidden>
@@ -1245,7 +1375,7 @@ ${renderPlaceGentilicNncOptions("classical-place-gentilic-lexical-record")}
                             <option value="passive-preterit-patientive">passive preterit patientive NNC</option>
                             <option value="impersonal-preterit-agentive">impersonal preterit agentive NNC</option>
                             <option value="absolutive-state-nnc">absolutive-state NNC</option>
-                            <option value="absolutive-state-truncated-inner-number">absolutive-state NNC · truncated inner number</option>
+                            <option value="absolutive-state-truncated-inner-number">already shortened absolutive NNC</option>
                             <option value="possessive-state-nnc">possessive-state NNC</option>
                             <option value="subject-supplementation">subject-supplementation unit</option>
                             <option value="possessor-supplementation">possessor-supplementation unit</option>
@@ -1277,6 +1407,13 @@ ${renderPlaceGentilicNncOptions("classical-place-gentilic-lexical-record")}
                             <option value="ton">ton</option>
                           </select>
                         </label>
+                        <label class="classical-rule-control" data-construction-for="personal-name-nnc" data-personal-name-customary-final-i hidden>
+                          <span class="classical-rule-control__label">Customary ending</span>
+                          <select id="classical-personal-name-customary-final-i" data-classical-rule-logic-control="personal-name-customary-final-i">
+                            <option value="preserve">Keep -ni</option>
+                            <option value="drop">Shorten to -n</option>
+                          </select>
+                        </label>
                         <label class="classical-rule-control" data-construction-for="personal-name-nnc" data-personal-name-reranking="true" hidden>
                           <span class="classical-rule-control__label">Reranking</span>
                           <select
@@ -1296,6 +1433,10 @@ ${renderPlaceGentilicNncOptions("classical-place-gentilic-lexical-record")}
                           >
                             <option value="">No sentence continuation</option>
                           </select>
+                        </label>
+                        <label class="classical-rule-control" data-construction-for="personal-name-nnc" hidden>
+                          <span>Locative matrix</span>
+                          <input id="classical-personal-name-locative-matrix" data-classical-rule-logic-control="personal-name-locative-matrix" type="text" autocomplete="off" disabled>
                         </label>
                         <p
                           class="classical-rule-control"
@@ -1322,6 +1463,30 @@ ${renderPlaceGentilicNncOptions("classical-place-gentilic-lexical-record")}
                             <option value="double-nucleus-ownerhood">two-nucleus ownerhood</option>
                           </select>
                         </label>
+                        <section id="classical-double-nucleus-source" class="classical-rule-control classical-double-nucleus-source" data-construction-for="deverbal-nnc" data-deverbal-nnc-family="double-nucleus-ownerhood" aria-label="Two-nucleus Source analysis" hidden>
+                          <h4 class="classical-rule-control__label">Two-nucleus Source</h4>
+                          <div class="classical-double-nucleus-source__nuclei">
+                            <fieldset><legend>Supplement · first</legend>
+                              <label class="classical-rule-control"><span class="classical-rule-control__label">Nounstem</span><input id="classical-double-nucleus-supplement-stem" class="classical-source-parts__input" type="text" data-classical-rule-logic-control="double-nucleus-supplement-stem" autocomplete="off" autocapitalize="none" spellcheck="false" /></label>
+                              <label class="classical-rule-control"><span class="classical-rule-control__label">Class</span><select id="classical-double-nucleus-supplement-class" data-classical-rule-logic-control="double-nucleus-supplement-class"><option value="">Choose class</option><option value="zero">0</option><option value="borrowed-name">Borrowed name · 0</option><option value="in">in</option><option value="tli-1">tli 1</option><option value="tli-2">tli 2</option><option value="tl-1-a">tl 1-A</option><option value="tl-1-b">tl 1-B</option><option value="tl-2-a">tl 2-A</option><option value="tl-2-b-a">tl 2-B (final a)</option><option value="tl-2-b-i">tl 2-B (final i)</option><option value="tl-2-c">tl 2-C</option></select></label>
+                              <label class="classical-rule-control"><span class="classical-rule-control__label">Subject</span><select id="classical-double-nucleus-supplement-subject" data-classical-rule-logic-control="double-nucleus-supplement-subject"><option value="3sg">third singular</option><option value="3common">third common · nonanimate</option><option value="1sg">first singular</option><option value="2sg">second singular</option><option value="1pl">first plural</option><option value="2pl">second plural</option><option value="3pl">third plural</option></select></label>
+                              <label class="classical-rule-control"><span class="classical-rule-control__label">Reference</span><select id="classical-double-nucleus-supplement-humanness" data-classical-rule-logic-control="double-nucleus-supplement-humanness"><option value="human">human</option><option value="nonhuman">nonhuman</option></select></label>
+                              <label class="classical-rule-control"><span class="classical-rule-control__label">State</span><select id="classical-double-nucleus-supplement-state" data-classical-rule-logic-control="double-nucleus-supplement-state"><option value="absolutive">absolutive</option><option value="possessive">possessive</option></select></label>
+                              <label class="classical-rule-control"><span class="classical-rule-control__label">Possessor</span><select id="classical-double-nucleus-supplement-possessor" data-classical-rule-logic-control="double-nucleus-supplement-possessor"><option value="3sg">third singular</option><option value="3common">third common</option><option value="1sg">first singular</option><option value="2sg">second singular</option><option value="1pl">first plural</option><option value="2pl">second plural</option><option value="3pl">third plural</option><option value="nonspecific-human">someone</option><option value="nonspecific-nonhuman">something</option><option value="reciprocal">each other</option></select></label>
+                              <label class="classical-rule-control"><span class="classical-rule-control__label">Plural connector</span><select id="classical-double-nucleus-supplement-plural" data-classical-rule-logic-control="double-nucleus-supplement-plural"><option value="">Choose ending</option><option value="sounded">sounded ending</option><option value="t-in">-tin</option><option value="silent-silent">silent ending</option><option value="silent">silent inherited ending</option><option value="m-eh">-meh</option><option value="0-h">-h</option><option value="hu-ān">-huān (automatic)</option></select></label>
+                            </fieldset>
+                            <fieldset><legend>Principal · second</legend>
+                              <label class="classical-rule-control"><span class="classical-rule-control__label">Nounstem</span><input id="classical-double-nucleus-principal-stem" class="classical-source-parts__input" type="text" data-classical-rule-logic-control="double-nucleus-principal-stem" autocomplete="off" autocapitalize="none" spellcheck="false" /></label>
+                              <label class="classical-rule-control"><span class="classical-rule-control__label">Class</span><select id="classical-double-nucleus-principal-class" data-classical-rule-logic-control="double-nucleus-principal-class"><option value="">Choose class</option><option value="zero">0</option><option value="borrowed-name">Borrowed name · 0</option><option value="in">in</option><option value="tli-1">tli 1</option><option value="tli-2">tli 2</option><option value="tl-1-a">tl 1-A</option><option value="tl-1-b">tl 1-B</option><option value="tl-2-a">tl 2-A</option><option value="tl-2-b-a">tl 2-B (final a)</option><option value="tl-2-b-i">tl 2-B (final i)</option><option value="tl-2-c">tl 2-C</option></select></label>
+                              <label class="classical-rule-control"><span class="classical-rule-control__label">Subject</span><select id="classical-double-nucleus-principal-subject" data-classical-rule-logic-control="double-nucleus-principal-subject"><option value="3sg">third singular</option><option value="3common">third common · nonanimate</option><option value="1sg">first singular</option><option value="2sg">second singular</option><option value="1pl">first plural</option><option value="2pl">second plural</option><option value="3pl">third plural</option></select></label>
+                              <label class="classical-rule-control"><span class="classical-rule-control__label">Reference</span><select id="classical-double-nucleus-principal-humanness" data-classical-rule-logic-control="double-nucleus-principal-humanness"><option value="human">human</option><option value="nonhuman">nonhuman</option></select></label>
+                              <label class="classical-rule-control"><span class="classical-rule-control__label">State</span><select id="classical-double-nucleus-principal-state" data-classical-rule-logic-control="double-nucleus-principal-state"><option value="absolutive">absolutive</option><option value="possessive">possessive</option></select></label>
+                              <label class="classical-rule-control"><span class="classical-rule-control__label">Possessor</span><select id="classical-double-nucleus-principal-possessor" data-classical-rule-logic-control="double-nucleus-principal-possessor"><option value="3sg">third singular</option><option value="3common">third common</option><option value="1sg">first singular</option><option value="2sg">second singular</option><option value="1pl">first plural</option><option value="2pl">second plural</option><option value="3pl">third plural</option><option value="nonspecific-human">someone</option><option value="nonspecific-nonhuman">something</option><option value="reciprocal">each other</option></select></label>
+                              <label class="classical-rule-control"><span class="classical-rule-control__label">Plural connector</span><select id="classical-double-nucleus-principal-plural" data-classical-rule-logic-control="double-nucleus-principal-plural"><option value="">Choose ending</option><option value="sounded">sounded ending</option><option value="t-in">-tin</option><option value="silent-silent">silent ending</option><option value="silent">silent inherited ending</option><option value="m-eh">-meh</option><option value="0-h">-h</option><option value="hu-ān">-huān (automatic)</option></select></label>
+                            </fieldset>
+                          </div>
+                          <label class="classical-rule-control"><span class="classical-rule-control__label">Source analysis</span><select id="classical-double-nucleus-analysis" data-classical-rule-logic-control="double-nucleus-analysis"><option value="" selected>Choose analysis</option><option value="fixed-order-possessor-supplementation">Fixed order · supplementary possessor</option><option value="fixed-order-subject-supplementation">Fixed order · supplementary subject</option></select></label>
+                        </section>
                         <label class="classical-rule-control" data-construction-for="deverbal-nnc" data-deverbal-nnc-family="predicate-nominalization" hidden>
                           <span class="classical-rule-control__label">Nominalization</span>
                           <select id="classical-deverbal-nnc-nominalization-kind" data-classical-rule-logic-control="deverbal-nnc-nominalization-kind">
@@ -1813,7 +1978,7 @@ ${renderPlaceGentilicNncOptions("classical-place-gentilic-lexical-record")}
                             <option value="source-object-3">third matrix object</option>
                           </select>
                         </label>
-                        <label class="classical-rule-control" data-construction-for="nominal-embed-vnc deverbal-nnc" data-nominal-embed-adverb-only="true" hidden>
+                        <label class="classical-rule-control" data-construction-for="nominal-embed-vnc, deverbal-nnc" data-nominal-embed-adverb-only="true" hidden>
                           <span class="classical-rule-control__label">Adverb relation</span>
                           <select id="classical-nominal-embed-adverbial-role" data-classical-rule-logic-control="nominal-embed-adverbial-role">
                             <option value="means">means</option>
@@ -3925,6 +4090,13 @@ ${ClassicalCapabilityOperationPlan()}
                         </select>
                       </label>
                       <label class="classical-rule-control" data-classical-vnc-authority-order="predicate-tense" hidden>
+                        <span class="classical-rule-control__label">Singular connector</span>
+                        <select id="classical-rule-logic-finite-singular-connector" data-classical-rule-logic-control="finite-singular-connector">
+                          <option value="silent" selected>Silent · usual</option>
+                          <option value="qui">qui · archaic</option>
+                        </select>
+                      </label>
+                      <label class="classical-rule-control" data-classical-vnc-authority-order="predicate-tense" hidden>
                         <span class="classical-rule-control__label">Negative form</span>
                         <select id="classical-rule-logic-defective-a-negative" data-classical-rule-logic-control="defective-a-negative">
                           <option value="" selected>ay- · ayāc</option>
@@ -4234,6 +4406,7 @@ ${renderClassicalVncLateOperationOptions("classical-rule-logic-honorific-stem-al
                         <span class="classical-rule-control__label">Following voice layer</span>
                         <select
                           id="classical-rule-logic-voice-layer-3"
+                          data-classical-compact-choice-display="true"
                           data-classical-rule-logic-control="voice-layer-3"
                         >
                           <option value="" selected>keep tla-impersonal</option>
@@ -4338,6 +4511,11 @@ ${renderClassicalVncLateOperationOptions("classical-rule-logic-honorific-stem-al
                           data-classical-result-scope="sentence-particle"
                         ></select>
                         <span id="classical-rule-logic-sentence-particle-analysis" class="classical-rule-control__hint" hidden></span>
+                      </label>
+                      <label class="classical-rule-control classical-rule-control--checkbox" hidden>
+                        <span>Use in for “when” and leave its clause unsaid</span>
+                        <input type="checkbox" id="classical-particle-omit-dependent-clause"
+                          data-classical-rule-logic-control="particle-omit-dependent-clause" disabled />
                       </label>
                       <label
                         class="classical-rule-control classical-rule-control--checkbox classical-rule-control--result-surface"
@@ -4458,6 +4636,9 @@ ${renderClassicalVncLateOperationOptions("classical-rule-logic-honorific-stem-al
                           <option value="statement" selected>statement</option>
                           <option value="question">question</option>
                           <option value="exclamation">exclamation</option>
+                          <option value="wish" hidden disabled>wish</option>
+                          <option value="command" hidden disabled>command</option>
+                          <option value="admonition" hidden disabled>admonition</option>
                         </select>
                       </label>
                       <label class="classical-rule-control classical-rule-control--result-surface"
@@ -5323,6 +5504,29 @@ ${renderClassicalResultOutputScopeOptions("vnc")}
         if(applyButton)applyButton.disabled=true;
         return state;
       }
+      const double = targetObject.getClassicalDoubleNucleusSourceDraft?.();
+      if (double) {
+        const state = root.dataset.classicalSourceCommitState === "pending" ? "pending" : "committed";
+        let committed = null;
+        try { committed = JSON.parse(targetObject.ClassicalSourcePartsCommittedSignature || "null"); } catch {}
+        const caption = committed?.mode === "two-nucleus-nnc" ? committed.caption || "" : "";
+        status.dataset.classicalSourceCommitStatus = state;
+        status.classList.toggle("is-pending", state === "pending");
+        badge.textContent = state === "committed" && caption ? "Applied" : "Not applied";
+        message.textContent = state === "committed" && caption ? `Using ${caption}`
+          : double.ready ? `Use this two-nucleus Source.${caption ? ` Using ${caption}` : ""}`
+          : `Complete both nuclei and choose their Source analysis.${caption ? ` Using ${caption}` : ""}`;
+        if (applyButton) {
+          applyButton.disabled = !double.ready;
+          applyButton.setAttribute("aria-label", double.ready ? "Use this two-nucleus Source" : "Complete the two-nucleus Source first");
+        }
+        if (clearButton) clearButton.disabled = !double.hasMaterial && !caption;
+        for (const id of ["classical-rule-logic-class", "classical-rule-logic-nnc-class"]) {
+          const control = documentObject.getElementById(id);
+          if (control) {control.required = false; control.removeAttribute?.("aria-required");}
+        }
+        return state;
+      }
       let state = root.dataset.classicalSourceCommitState === "pending"
         ? "pending"
         : "committed";
@@ -5375,19 +5579,29 @@ ${renderClassicalResultOutputScopeOptions("vnc")}
         delete root.dataset.classicalSourceSoundErrorValue;
       }
       status.dataset.classicalSourceCommitStatus = state;
-      status.classList.toggle("is-pending", state === "pending");
-      if (state === "pending") {
+      delete status.dataset.workbenchFeedback;
+      const waitingForStem = mode === "whole-stem" && !draftHasSource
+        && (state === "pending" || !sourceInUse);
+      status.classList.toggle("is-pending", state === "pending" && !waitingForStem);
+      if (waitingForStem) {
+        badge.textContent = "Waiting";
+        message.textContent = "Enter a stem.";
+      } else if (state === "pending") {
         badge.textContent = "Not applied";
-        message.textContent = !draftHasSource
-          ? sourceInUse
-            ? `Enter a Source. Using ${sourceInUse}`
-            : "Enter a Source."
-          : sourceInUse
-            ? `Edits not applied. Using ${sourceInUse}`
-            : "Apply this Source.";
+        message.textContent = !draftHasSource && sourceInUse
+          ? `Enter a Source. Using ${sourceInUse}`
+          : getClassicalFirstUseNextAction({draftHasSource, sourceInUse, state, classRequirement}).message;
       } else if (retainedSource) {
         badge.textContent = "Result source";
-        message.textContent = `Using ${retainedSource}`;
+        const accepted = targetObject.getClassicalConstructionPosition?.()?.accepted;
+        const receipt = accepted?.result === exactSourceCapture?.canonicalResult ? accepted.receipt : null;
+        const acceptedRoute = receipt?.operation ? receipt.construction?.route : null;
+        const repeatAction = hasExactSource
+          ? getClassicalRepeatResearcherNextAction({acceptedSource: exactSourceCapture.canonicalResult, acceptedRoute})
+          : null;
+        message.textContent = repeatAction?.message
+          ? `Using ${retainedSource} ${repeatAction.message}`
+          : `Using ${retainedSource}`;
       } else if (committedSource) {
         badge.textContent = "Applied";
         message.textContent = `Using ${committedSource}.`;
@@ -5395,10 +5609,11 @@ ${renderClassicalResultOutputScopeOptions("vnc")}
         badge.textContent = "Waiting";
         message.textContent = "Enter a Source.";
       }
-      if (classRequirement) {
-        message.textContent = `${sourceInUse ? "Edits not applied. " : ""}Choose a ${classRequirement.stemKind} class, then use this Source.${sourceInUse ? ` Using ${sourceInUse}` : ""}`;
+      if (classRequirement && !waitingForStem) {
+        message.textContent = `${sourceInUse ? "Edits not applied. " : ""}${classRequirement.message || `Choose a ${classRequirement.stemKind} class, then use this Source.`}${sourceInUse ? ` Using ${sourceInUse}` : ""}`;
       }
       if (soundError) {
+        status.dataset.workbenchFeedback = "incompatible";
         const fieldName = invalidField.id === "classical-source-embed" ? "Embed"
           : invalidField.id === "classical-source-matrix" ? "Matrix" : "Source";
         const reason = soundError === "classical-compact-transcription-token-not-licensed"
@@ -5417,7 +5632,7 @@ ${renderClassicalResultOutputScopeOptions("vnc")}
           !draftHasSource
             ? "Enter a Source before applying it"
             : classRequirement
-            ? `Choose a ${classRequirement.stemKind} class before applying this Source`
+            ? classRequirement.message || `Choose a ${classRequirement.stemKind} class before applying this Source`
             : state === "pending"
             ? "Use pending Source"
             : "Use this Source"
@@ -5508,13 +5723,18 @@ ${renderClassicalResultOutputScopeOptions("vnc")}
       const matrixInput = documentObject?.getElementById?.(
         "classical-source-matrix"
       ) || null;
-      const sourceInputs = [wholeInput, embedInput, matrixInput].filter(Boolean);
-      if (!keyboard || !sourceParts || sourceInputs.length !== 3) return false;
+      const doubleInputs = ["supplement", "principal"].map(role =>
+        documentObject.getElementById(`classical-double-nucleus-${role}-stem`)).filter(Boolean);
+      const sourceInputs = [wholeInput, embedInput, matrixInput, ...doubleInputs].filter(Boolean);
+      if (!keyboard || !sourceParts || !wholeInput || !embedInput || !matrixInput) return false;
       if (keyboard.dataset.classicalTranscriptionKeyboardBound === "true") {
         return true;
       }
       let activeInput = wholeInput;
       const getActiveInput = () => {
+        if (targetObject.getClassicalDoubleNucleusSourceDraft?.() && doubleInputs.length) {
+          return doubleInputs.includes(activeInput) ? activeInput : doubleInputs[0];
+        }
         if (sourceParts.dataset.classicalSourcePartsMode !== "embed-matrix") {
           return wholeInput;
         }
@@ -5866,7 +6086,7 @@ ${steps}
           class="classical-grammar-workspace-history__actions"
           aria-label="Derivation history actions"
         >
-          <button type="button" id="classical-grammar-workspace-history-undo" disabled>Undo</button>
+          <button type="button" id="classical-grammar-workspace-history-undo" disabled title="Return to the previous accepted build; this does not undo pending choices.">Undo build</button>
           <button type="button" id="classical-grammar-workspace-history-fork" disabled>Fork</button>
           <button type="button" id="classical-grammar-workspace-history-continue" disabled>Continue</button>
           <button type="button" id="classical-grammar-workspace-history-supply" disabled>Add to pathway</button>
@@ -5994,13 +6214,18 @@ ${steps}
             data-classical-basal-units="vnc nnc"
             data-classical-basal-unit="vnc"
           >
-    ` + '        <div class="panel-stack" data-classical-panel-stack="source-authority-result">\n' + ClassicalPanelTabs() + '          <div class="panel-main-column" data-classical-basal-unit="vnc">\n' + '            <section id="classical-source-panel" aria-labelledby="classical-stage-source-heading" class="classical-panel-container classical-panel-container--source" data-classical-panel-container="source" data-andrews-panel="#1-source">\n' + ClassicalSourcePanel() + '            </section>\n' + '            <section id="classical-authority-panel" aria-labelledby="classical-stage-grammar-heading" class="classical-panel-container classical-panel-container--authority" data-classical-panel-container="authority" data-andrews-panel="#2-authority">\n' + ClassicalAuthorityPanel() + '            </section>\n' + '          </div>\n' + '        </div>\n' + '        <div class="panel-output-column" data-classical-basal-unit="vnc">\n' + '          <section id="classical-result-panel" aria-labelledby="classical-stage-result-heading" class="classical-panel-container classical-panel-container--result" data-classical-panel-container="authorized-result" data-andrews-panel="#3-authorized-result">\n' + ClassicalResultPanel() + '          </section>\n' + '        </div>\n' + '<section id="classical-path-panel" class="classical-panel-container classical-panel-container--path" aria-labelledby="classical-stage-path-heading"><div class="panel-block-title"><span class="panel-block-step">4</span><h2 id="classical-stage-path-heading" class="panel-block-text">Your path</h2></div><p id="classical-path-description" class="composition-stage-cue">Return to an exact build without starting over.</p>' + ClassicalGrammarWorkspaceHistory() + '</section>      </div>\n' + ClassicalGrammarAdvanced() + ClassicalPlayWitnessControls();
+    ` + '        <div class="panel-stack" data-classical-panel-stack="source-authority-result">\n' + ClassicalPanelTabs() + '          <div class="panel-main-column" data-classical-basal-unit="vnc">\n' + '            <section id="classical-source-panel" tabindex="-1" aria-labelledby="classical-stage-source-heading" class="classical-panel-container classical-panel-container--source" data-classical-panel-container="source" data-andrews-panel="#1-source">\n' + ClassicalSourcePanel() + '            </section>\n' + '            <section id="classical-authority-panel" tabindex="-1" aria-labelledby="classical-stage-grammar-heading" class="classical-panel-container classical-panel-container--authority" data-classical-panel-container="authority" data-andrews-panel="#2-authority">\n' + ClassicalAuthorityPanel() + '            </section>\n' + '          </div>\n' + '        </div>\n' + '        <div class="panel-output-column" data-classical-basal-unit="vnc">\n' + '          <section id="classical-result-panel" tabindex="-1" aria-labelledby="classical-stage-result-heading" class="classical-panel-container classical-panel-container--result" data-classical-panel-container="authorized-result" data-andrews-panel="#3-authorized-result">\n' + ClassicalResultPanel() + '          </section>\n' + '        </div>\n' + '<section id="classical-path-panel" class="classical-panel-container classical-panel-container--path" aria-labelledby="classical-stage-path-heading"><div class="panel-block-title"><span class="panel-block-step">4</span><h2 id="classical-stage-path-heading" class="panel-block-text">Your path</h2></div><p id="classical-path-description" class="composition-stage-cue">Return to an exact build without starting over.</p>' + ClassicalGrammarWorkspaceHistory() + '</section>      </div>\n' + ClassicalGrammarAdvanced() + ClassicalPlayWitnessControls();
     }
     function installClassicalShell() {
       const root = targetObject.document.getElementById("classical-app-root");
       if (root && root.dataset.classicalShellInstalled !== "true") {
         root.innerHTML = ClassicalPanelShell();
         root.dataset.classicalShellInstalled = "true";
+        installClassicalActionIcons(root);
+        if (targetObject.MutationObserver) {
+          const iconObserver = new targetObject.MutationObserver(() => installClassicalActionIcons(root));
+          iconObserver.observe(root, {childList: true, subtree: true});
+        }
       }
       if (root) {
         root.dataset.classicalToy = "source-grammar-result-continue";
@@ -6013,6 +6238,7 @@ ${steps}
       if (footerRoot && footerRoot.dataset.classicalShellInstalled !== "true") {
         footerRoot.innerHTML = ClassicalFooter();
         footerRoot.dataset.classicalShellInstalled = "true";
+        installClassicalActionIcons(footerRoot);
       }
     }
     function installClassicalShellWhenReady() {

@@ -1,3 +1,4 @@
+import { recordPortableSource } from '../../application/classical/portable_build_request.mjs';
 // Canonical modern ESM module.
 import { getFrequentativeDestockalConstitution } from "./frequentative_destockal_structure.mjs";
 
@@ -21,7 +22,7 @@ import {
   buildClassicalNahuatlParticipantRoleTransitionFrame,
   buildClassicalNahuatlParticipantFrame,
   isClassicalNahuatlParticipantFrame,
-} from "./participant_frame.mjs?v=20260823-passive-formation-continuity-238";
+} from "./participant_frame.mjs?v=20260823-passive-formation-continuity-238&ownerDecision=20261031-2";
 
 export const CLASSICAL_NAHUATL_VNC_TARGET_VOICES = Object.freeze([
   "active",
@@ -717,6 +718,8 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
           number: {
             num1,
             num2,
+            finiteSingularConnector: numberDyad?.finiteSingularConnector || "",
+            ...(numberDyad?.rule ? {rule: numberDyad.rule} : {}),
             variantRule: numberDyad?.num1VariantRule || "",
             condition: numberDyad?.condition || "",
             supportiveRuleRefs: cloneClassicalNahuatlVncSlotValue(numberDyad?.num1SupportiveVowelFrame?.ruleRefs || [])
@@ -1527,7 +1530,7 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
       const num1LeftCarrierSource = !isClassicalNahuatlVncSilentCarrier(realizedFrame.slots.predicate.tns) ? "tns" : "stem";
       const num1LeftCarrier = num1LeftCarrierSource === "tns" ? realizedFrame.slots.predicate.tns : realizedFrame.slots.predicate.stem;
       const num1LeftSound = getClassicalNahuatlVncSlotLastSound(num1LeftCarrier);
-      const num1KContext = isClassicalNahuatlVncNum1KContext(number);
+      const num1KContext = !number.rule && isClassicalNahuatlVncNum1KContext(number);
       const lesson11Num1Override = String(realizedFrame.lesson11Alternative?.num1Override || realizedFrame.lesson11Plan?.num1Override || "");
       const lesson11DeletesPostStemK = realizedFrame.lesson11Alternative?.deletePostStemK === true || realizedFrame.lesson11Plan?.deletePostStemK === true || realizedFrame.lesson11Plan?.kDeletionAfterStem === true;
       let num1SupportiveVowelAction = "not-supportive";
@@ -1546,9 +1549,9 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
             number.num1 = "c";
             num1SupportiveVowelAction = "not-needed-after-vowel";
           } else {
-            number.num1 = CLASSICAL_NAHUATL_VNC_SLOT_SQUARE_ZERO;
-            num1SupportiveVowelAction = "suppress-supportive-qui-with-square-zero";
-            num1SquareZeroReplacesQui = true;
+            number.num1 = number.finiteSingularConnector === "qui" ? "qui" : CLASSICAL_NAHUATL_VNC_SLOT_SQUARE_ZERO;
+            num1SupportiveVowelAction = number.num1 === "qui" ? "retain-selected-archaic-supportive-qui" : "suppress-supportive-qui-with-square-zero";
+            num1SquareZeroReplacesQui = number.num1 !== "qui";
           }
         }
         actions.push("realize-num1-k-connector-after-final-predicate");
@@ -1769,6 +1772,15 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
         suffixFamily: "hua", ruleId: "cn-l38-1-xotla-replacive-hua",
         formationAuthority: "optional-variant", sourceValenceMode: "intransitive"
       })]),
+      "zā-zaca": Object.freeze([Object.freeze({
+        finalShapeReplacement: Object.freeze({ ending: "a", replacement: "-o" }),
+        suffixFamily: "o",
+        ruleId: "cn-l57-4-zazaca-impersonal-o",
+        andrewsSection: "57.4.3b",
+        formationAuthority: "optional-variant",
+        allowedSourceValences: Object.freeze(["projective-human"]),
+        allowedVerbClasses: Object.freeze(["A"])
+      })]),
       "nemi": Object.freeze([Object.freeze({
         finalShapeReplacement: Object.freeze({ ending: "i", replacement: "-o" }),
         suffixFamily: "o",
@@ -1796,6 +1808,14 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
         ruleId: "cn-l38-1-4-huica-lo-human-source",
         formationAuthority: "optional-variant",
         allowedSourceValences: Object.freeze(["projective-human"])
+      })]),
+      "tēm-o-a": Object.freeze([Object.freeze({
+        nonactiveStem: "tēm-ō-lō",
+        suffixFamily: "lō",
+        ruleId: "cn-l30-17-temoa-impersonal-contraction",
+        formationAuthority: "optional-variant",
+        allowedSourceValences: Object.freeze(["projective-nonhuman"]),
+        andrewsSection: "30.17"
       })]),
       "ilpi-ā": Object.freeze([Object.freeze({
         nonactiveStem: "ilpī-lō",
@@ -3746,6 +3766,7 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
       if (issuedRecord.authorizationStatus === "authorized" && !issuedRecord.blockReason
         && normalizeClassicalNahuatlVncSlotStem(typedSourceStem) === issuedRecord.sourceStem) {
         CLASSICAL_NAHUATL_LESSON20_ISSUED_NONACTIVE_RECORDS.add(issuedRecord);
+        recordPortableSource(issuedRecord, "vnc:nonactive-stem-source", [typedSourceStem, optionRead.values]);
       }
       return issuedRecord;
     }
@@ -3971,6 +3992,7 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
         sourceStem:record.stem,sourceValence:record.defaultSourceValence,sourceRank:analysis.sourceRank,sourceClass:analysis.sourceClass,
         canonicalSourceStemRecord:record,sourceAnalysis:analysis,sourceLexemeId:request.sourceLexemeId || "",
         independentFiniteUseLicensed:false,grammarAuthority:false,formulaStringAuthority:false,surfaceStringAuthority:false});
+      recordPortableSource(source, "vnc:restricted-containing-source", [request]);
       restrictedContainingSources.set(record,source);restrictedContainingSourceContexts.set(source,Object.freeze({record,analysis}));return source;
     }
     function isClassicalNahuatlRestrictedContainingVncSourceFrame(source = null) {

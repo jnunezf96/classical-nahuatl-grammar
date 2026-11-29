@@ -2,7 +2,7 @@
 // prerequisites or licences. An exact owner still supplies every visible option.
 const groups={
  material:['adjectival-source-spelling','adjectival-source-use','compoundLexicalizationAnalysis','compoundMatrixClass','compoundMatrixInitialISelection','compoundMatrixStem','continuation-matrix-noun-class','continuation-matrix-stem','embedSourceClass','embedUse','fixed-sequence-analysis','honorificFormationAnalysis','relational-matrix','root-stock-source-analysis','source-family'],
- subject:['subject','subjectAnimacy','subjectHumanness','numberForm','pluralConnector','singularConnector','doubledFirstPlural','metaphoricalUse','admonitivePluralEnding','purposiveIrregularPluralN'],
+ subject:['finiteSingularConnector','subject','subjectAnimacy','subjectHumanness','numberForm','pluralConnector','singularConnector','doubledFirstPlural','metaphoricalUse','admonitivePluralEnding','purposiveIrregularPluralN'],
  'result-subject':['causativeResultSubject'],
  state:['state','possessor','includedPossessor','possessorReduplication'],
  valence:['applicativeObjectKind','applicativeObjectPerson','causativeObjectKind','causativeSpecificShuntlineRealization','objectSelection'],
@@ -104,6 +104,7 @@ export const CONDITIONAL_NATIVE_FIELDS=Object.freeze({
  "classical-denominal-vnc-result-object-1": "participants",
  "classical-denominal-vnc-result-object-2": "participants",
  "classical-denominal-vnc-stem-shape": "formation",
+ "classical-denominal-vnc-temporal-reading": "formation",
  "classical-deverbal-nnc-action-kind": "formation",
  "classical-deverbal-nnc-action-suffix": "formation",
  "classical-deverbal-nnc-activated-object-person": "participants",
@@ -154,6 +155,7 @@ export const CONDITIONAL_NATIVE_FIELDS=Object.freeze({
  "classical-nominal-matrix-reduplication": "formation",
  "classical-nominal-matrix-stock-formation": "formation",
  "classical-personal-name-affective-matrix": "formation",
+ "classical-personal-name-customary-final-i": "formation",
  "classical-personal-name-affective-scope": "formation",
  "classical-personal-name-reranking": "sentence-relationships",
  "classical-personal-name-sentence-operation": "sentence-relationships",

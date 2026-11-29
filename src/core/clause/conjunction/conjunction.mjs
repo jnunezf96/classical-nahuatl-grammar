@@ -1,10 +1,12 @@
+import {recordPortableSource} from "../../../application/classical/portable_build_request.mjs";
 // Canonical modern ESM module.
-import {isClassicalNahuatlParticipantFrame} from "../../classical/participant_frame.mjs";
+import {isClassicalNahuatlParticipantFrame} from "../../classical/participant_frame.mjs?ownerDecision=20261031-2";
 
 export function createConjunctionClauseGlobals(targetObject = globalThis, installationContext = null) {
     const grammarFrameOwnerCapability = installationContext?.grammarFrameOwnerCapability || null;
     const CONJUNCTION_CLAUSE_BOUNDARY_VERSION = 1;
     const issuedClassicalNahuatlClauseConjunctionResults = new WeakSet();
+    const conjunctionSourceRequests = new WeakMap();
     const classicalNahuatlConjunctionSignatureCertificates = new WeakMap();
     const classicalNahuatlConjunctionSignatureIntrinsics = [
       [Array.prototype, "map"], [Array.prototype, "filter"],
@@ -957,6 +959,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
     ]);
     const CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_OPERATION_OPTION_FIELDS = Object.freeze({
       conjunction: Object.freeze([
+        "contextualSilentFirstPerson",
         "relation",
         "coordinationType",
         "level",
@@ -968,6 +971,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         "leftContextAbsent",
         "markedAdjoinedException",
         "adjoinedFunction",
+        "sharedSupplementRole",
         "identicalAdjoinedClauseEllipsis",
         "boundaryPunctuation"
       ]),
@@ -981,6 +985,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         "adjunctorDistribution",
         "stateRealization"
       ]),
+      "sentence-sequence": Object.freeze(["boundaryPunctuation"]),
       "parallel-structure": Object.freeze([
         "parallelType",
         "rephraseAxis",
@@ -1046,12 +1051,70 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
       ah: Object.freeze({ surface: "ah", formula: "ah#" }),
       aic: Object.freeze({ surface: "aīc", formula: "ah + īc" })
     });
+    const ordinaryConjunctionDomains = Object.freeze({
+      coordinationRelation: ["marked", "unmarked"], coordinationType: ["additive", "alternative", "adversative"],
+      clauseLevel: ["principal", "adjoined"], polarity: ["positive", "negative"], leftContext: ["present", "absent"],
+      modifierAdjunctor: ["none", "in"], sharedModifierScope: ["none", "before-first-applies-to-all"],
+      adjoinedFunction: ["none", "supplementary-object", "supplementary-subject", "adverbial-adjunct", "adjectival-modifier"]
+    });
+    const permitsConjunctionModifierIn = (type, modifier) => type === "alternative" || ["yeh", "neh"].includes(modifier);
+    const permitsConjunctionFunction = (level, value) => ordinaryConjunctionDomains.adjoinedFunction.includes(value)
+      && (level === "adjoined" ? value !== "none" : value === "none");
+    function getClassicalConjunctionChoiceContract(selections = {}) {
+      const {coordinationType, coordinationRelation, clauseLevel, rightwardModifier, sharedModifierScope} = Object.fromEntries(
+        Object.entries(selections).map(([key,value])=>[key,normalizeClassicalNahuatlClauseConjunctionToken(value)]));
+      const domains = {...ordinaryConjunctionDomains,
+        rightwardModifier: Object.keys(CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_MODIFIERS[coordinationType] || {}).map(value=>value || "none"),
+        sharedModifier: Object.keys(CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_SHARED_MODIFIERS).filter(Boolean)};
+      const order=["coordinationRelation","coordinationType","clauseLevel","polarity","leftContext","rightwardModifier","modifierAdjunctor","sharedModifierScope","sharedModifier","adjoinedFunction"];
+      const decisions = order.map(key=>({key,
+        id:key.replace(/[A-Z]/gu, letter=>`-${letter.toLowerCase()}`), values:[...domains[key]],
+        sourceReference:"Andrews §§52.1–52.4", responsibility:"user", applicability:"relevant",
+        optionAvailability:domains[key].map(value=>{
+          let allowed=true, reasonCode="";
+          if(key === "leftContext" && value === "absent") {
+            allowed=coordinationRelation === "marked" && clauseLevel === "principal" && coordinationType !== "adversative";
+            reasonCode="absent-left-conjunct-requires-marked-principal-nonadversative-conjunction";
+          }
+          if(key === "modifierAdjunctor" && value === "in") {allowed=permitsConjunctionModifierIn(coordinationType,rightwardModifier);reasonCode="in-modifier-adjunctor-not-licensed-in-this-conjunction";}
+          if(key === "adjoinedFunction") {allowed=permitsConjunctionFunction(clauseLevel,value);reasonCode="licensed-adjoined-conjunction-function-requires-adjoined-level";}
+          if(key === "sharedModifier") {allowed=sharedModifierScope === "before-first-applies-to-all" ? value !== "none" : value === "none";reasonCode="shared-modifier-and-pre-first-scope-must-be-jointly-licensed";}
+          const recoveries={leftContext:"Use marked principal conjunction with additive or alternative coordination, or keep the left context present.",modifierAdjunctor:"Use alternative coordination or the adversative modifier yeh or neh, or choose None.",adjoinedFunction:"Choose a function at adjoined rank; choose None at principal rank.",sharedModifier:"Choose a shared modifier with scope over all conjuncts, or choose None for both."};
+          return {value,status:allowed?"available":"incompatible",reasonCode:allowed?"":reasonCode,recovery:allowed?"":recoveries[key] || ""};
+        })}));
+      return freezeClassicalNahuatlClauseConjunction({familyId:"conjunction",routeId:"conjunction",decisions,
+        sourceReference:"Andrews §§52.1–52.4",executionAuthority:false});
+    }
     const CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_CORRELATIVE_PATTERNS = Object.freeze({
       "ahzo-ahzo": Object.freeze(["ahzo", "ahzo"]),
       "ahzo-eh-ahzo-eh": Object.freeze(["ahzo eh", "ahzo eh"]),
       "ahzo-ahzo-no": Object.freeze(["ahzo", "ahzo nō"]),
       "ahmo-no-ahmo-no": Object.freeze(["ahmō nō", "ahmō nō"])
     });
+    const correlativeTypes = Object.freeze(["standard", "loose"]);
+    function getLooseCorrelationEligibility(conjuncts = []) {
+      if (conjuncts.length !== 2) return {reason:"correlative-conjunction-requires-two-conjuncts-and-a-licensed-type",role:""};
+      if (!conjuncts.every(node => targetObject.isClassicalNahuatlClauseCompositionSourceFrame?.(node) === true && node.unitKind === "nnc"))
+        return {reason:"loose-correlation-requires-typed-nnc-conjuncts",role:""};
+      const roles=conjuncts.map(node=>node.envelope?.isAdverbialNnc === true ? "adverbial" : node.pronominalSubtype ? "pronominal" : "");
+      return !roles[0] || roles[0] !== roles[1]
+        ? {reason:"loose-correlation-requires-matching-adverbial-or-pronominal-nnc-roles",role:""}
+        : {reason:"",role:roles[0]};
+    }
+    function getClassicalCorrelativeChoiceContract(selections = {}, conjuncts = []) {
+      const type=normalizeClassicalNahuatlClauseConjunctionToken(selections.correlationType);
+      const eligibility=getLooseCorrelationEligibility(conjuncts);
+      const decisions=[{key:"correlationType",id:"correlation-type",values:correlativeTypes,
+        sourceReference:"Andrews §52.5",optionAvailability:correlativeTypes.map(value=>({value,
+          status:value === "standard" || !eligibility.reason ? "available" : conjuncts.length < 2 ? "missing-prerequisite" : "incompatible",
+          reasonCode:value === "loose" ? eligibility.reason : "",
+          recovery:value === "loose" && eligibility.reason ? "Requires two adverbial noun clauses or two pronominal noun clauses." : ""}))}];
+      if(type === "standard") decisions.push({key:"correlativePattern",id:"correlative-pattern",
+        values:Object.keys(CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_CORRELATIVE_PATTERNS),sourceReference:"Andrews §52.5.1"});
+      const facts=type === "loose" ? [{key:"correlativePattern",value:"paired-nncs",responsibility:"owner",sourceReference:"Andrews §52.5.2"},
+        ...(eligibility.role ? [{key:"looseCorrelationMemberRole",value:eligibility.role,responsibility:"owner",sourceReference:"Andrews §52.5.2"}] : [])] : [];
+      return freezeClassicalNahuatlClauseConjunction({familyId:"correlative-conjunction",decisions,facts,executionAuthority:false,sourceReference:"Andrews §52.5"});
+    }
     const CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_REPHRASE_AXES = Object.freeze([
       "none",
       "nonspecific-specific-object",
@@ -1060,6 +1123,38 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
       "incorporated-supplementary-object",
       "intransitive-reflexive-transitive"
     ]);
+
+    const lexicalTypes = Object.freeze(["lord-and-master", "bread-and-butter"]);
+    const lexicalAdjunctors = Object.freeze(["none", "in-before-each", "in-before-left-only"]);
+    const lexicalStates = Object.freeze(["conjoined-stems", "compound-handoff"]);
+    const parallelTypes = Object.freeze(["rephrasive", "progressive", "combined"]);
+    const appositiveTypes = Object.freeze(["none", "clarifying", "summarizing"]);
+    const parallelPunctuation = Object.freeze(["none", "comma", "semicolon", "dash"]);
+    // Descriptive choices only. Execution still authenticates every whole parent.
+    function getClassicalLexicalParallelChoiceContract(family, selections = {}, conjuncts = []) {
+      const sourceReference = family === "lexical-conjunction" ? "Andrews §52.6" : "Andrews §52.7";
+      const decision = (key, values, extra = {}) => ({key, id:key.replace(/[A-Z]/gu, c=>`-${c.toLowerCase()}`), values, sourceReference, ...extra});
+      let decisions;
+      if (family === "lexical-conjunction") {
+        decisions = [decision("lexicalType",lexicalTypes),decision("adjunctorDistribution",lexicalAdjunctors),
+          decision("stateRealization",lexicalStates,{optionAvailability:lexicalStates.map(value=>({value,
+            status:value !== "compound-handoff" || conjuncts.length === 2 ? "available" : conjuncts.length < 2 ? "missing-prerequisite" : "incompatible",
+            reasonCode:value === "compound-handoff" && conjuncts.length !== 2 ? "conjunctive-compound-handoff-requires-a-biclausal-unit-and-compound-state-selection" : ""}))})];
+      } else if (family === "parallel-structure") {
+        const type=normalizeClassicalNahuatlClauseConjunctionToken(selections.parallelType);
+        const axis=normalizeClassicalNahuatlClauseConjunctionToken(selections.rephraseAxis);
+        const appositive=normalizeClassicalNahuatlClauseConjunctionToken(selections.appositiveType);
+        decisions=[decision("parallelType",parallelTypes)];
+        if (["rephrasive","combined"].includes(type) && !(["clarifying","summarizing"].includes(appositive) && !axis)) {
+          const contact=getClassicalNahuatlParallelRephraseAxisContract({conjuncts,parallelType:type,rephraseAxis:axis});
+          decisions.push(decision("rephraseAxis",CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_REPHRASE_AXES,{optionAvailability:CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_REPHRASE_AXES.map(value=>({value,
+            status:value === "none" || contact.availableAxes.includes(value)?"available":conjuncts.length < 2?"missing-prerequisite":"incompatible",
+            reasonCode:value === "none" || contact.availableAxes.includes(value)?"":"rephrasive-parallelism-owned-contrast-required"}))}));
+        }
+        decisions.push(decision("appositiveType",appositiveTypes),decision("boundaryPunctuation",parallelPunctuation,{defaultValue:"none",responsibility:"writing"}));
+      } else return null;
+      return freezeClassicalNahuatlClauseConjunction({familyId:family,decisions,sourceReference,executionAuthority:false});
+    }
 
     function freezeClassicalNahuatlClauseConjunction(value) {
       if (targetObject.isAdverbialAdjunctionResult?.(value) === true) return value;
@@ -1150,7 +1245,9 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         selectedValues[axisId] = selectedValue;
         ownerSourcePaths[axisId] = ownerSourcePath;
       };
-      select("balanced-rank", "no-head", "balancedRelation.noHead");
+      if (operationKind !== "sentence-sequence") {
+        select("balanced-rank", "no-head", "balancedRelation.noHead");
+      }
       if (operationKind === "conjunction") {
         select(
           "markedness",
@@ -1423,7 +1520,9 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
     function isClassicalNahuatlClauseConjunctionResultFrame(frame = null) {
       if (
         !issuedClassicalNahuatlClauseConjunctionResults.has(frame)
-        || frame?.kind !== "classical-nahuatl-clause-conjunction-result-frame"
+        || frame?.kind !== (frame?.operationKind === "sentence-sequence"
+          ? "classical-nahuatl-sentence-sequence-result-frame"
+          : "classical-nahuatl-clause-conjunction-result-frame")
         || frame.version !== 1
         || frame.authorizationStatus !== "authorized"
         || frame.rank !== "clause-group"
@@ -1571,7 +1670,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         authorizationStatus: "blocked", blockReason, availableAxes: Object.freeze([]),
       });
       if (!Array.isArray(conjuncts) || conjuncts.length < 2
-        || !["rephrasive", "progressive", "combined"].includes(parallelType)) {
+        || !parallelTypes.includes(parallelType)) {
         return blocked("parallel-structure-requires-at-least-two-conjuncts-and-a-licensed-type");
       }
       // These maps last only for this read. Each whole Source is authenticated
@@ -1632,7 +1731,11 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             const objectKinds = positions?.map(position =>
               normalizeClassicalNahuatlClauseConjunctionToken(position.objectKind));
             const voice = normalizeClassicalNahuatlClauseConjunctionToken(
-              carrier?.controlFrame?.selectedVoice || machinery?.voice || node.voice,
+              carrier?.controlFrame?.selectedVoice || machinery?.voice
+              // Late derivations retain their executed voice on the authentic
+              // closure request rather than the ordinary machinery projection.
+              || (finiteSlots ? carrier?.normalizedRequest?.requestedVoice : "")
+              || node.voice,
             );
             const valence = normalizeClassicalNahuatlClauseConjunctionToken(
               machinery?.classTargetValence || machinery?.valence || node.predicateValence,
@@ -1717,6 +1820,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         conjuncts: Array.isArray(request.conjuncts) ? request.conjuncts : [],
         conjunctorResult: request.conjunctorResult || null,
         sharedSupplement: request.sharedSupplement || null,
+        sharedSupplementAdjunctor: request.sharedSupplementAdjunctor || null,
         options: selectClassicalNahuatlClauseConjunctionOptions(operationKind, request.options || {}),
         typedFrameAuthority: true,
         lessonMetadataAuthority: false,
@@ -1724,10 +1828,14 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         surfaceStringAuthority: false,
         callerSuppliedSurfaceAccepted: false
       };
-      return freezeClassicalNahuatlClauseConjunction({
+      const frame = freezeClassicalNahuatlClauseConjunction({
         ...projection,
         canonicalSignature: signClassicalNahuatlClauseConjunction(projection, "clause-conjunction-operation-request")
       });
+      if (projection.operationKindLicensed && projection.operationOptionsLicensed && projection.requestAuthorityLicensed) {
+        recordPortableSource(frame, "clause:conjunction-operation", [request]);
+      }
+      return frame;
     }
     function isClassicalNahuatlClauseConjunctionOperationRequest(request = null) {
       if (
@@ -1775,6 +1883,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
       extra = {},
       formulaSequence = []
     ) {
+      const sentenceSequence = operationKind === "sentence-sequence";
       const normalizedFormulaSequence = Array.from(formulaSequence || [])
         .map(value => String(value || "").trim())
         .filter(Boolean);
@@ -1808,14 +1917,14 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
                 )
               : "",
           relation: relationFrame.relation || "",
-          coordinationType: relationFrame.coordinationType || "",
+          ...(sentenceSequence ? {} : {coordinationType: relationFrame.coordinationType || ""}),
         },
         operationFrames: [{
           operationId: operationKind,
           relation: relationFrame.relation || "",
-          coordinationType: relationFrame.coordinationType || "",
+          ...(sentenceSequence ? {} : {coordinationType: relationFrame.coordinationType || ""}),
         }],
-        source: "typed-clause-composition-node-formulas",
+        source: sentenceSequence ? "typed-sentence-sequence-node-formulas" : "typed-clause-composition-node-formulas",
       });
       const formulaRealizationRecord =
         targetObject.buildGrammarFormulaRealizationRecord({
@@ -1825,27 +1934,27 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           segmentFrames: normalizedFormulaSequence.map(
             (formulaValue, index) => ({
               slot: `constituent-${index + 1}`,
-              role: "conjunction-constituent",
+              role: sentenceSequence ? "sentence-sequence-constituent" : "conjunction-constituent",
               formulaValue,
               surface: surfaceSequence[index] || "",
             })
           ),
           surfaceForms: [surfaceRealization],
-          source: "typed-conjunction-boundary-realization",
+          source: sentenceSequence ? "typed-sentence-sequence-boundary-realization" : "typed-conjunction-boundary-realization",
         });
       const projection = {
-        kind: "classical-nahuatl-clause-conjunction-result-frame",
+        kind: sentenceSequence ? "classical-nahuatl-sentence-sequence-result-frame" : "classical-nahuatl-clause-conjunction-result-frame",
         version: 1,
         operationKind,
         authorizationStatus: "authorized",
         blockReason: "",
         rank: "clause-group",
         conjuncts,
-        balancedRelation: {
+        ...(sentenceSequence ? {} : {balancedRelation: {
           noHead: true,
           sameSyntacticRank: true,
           subordinateRelation: false
-        },
+        }}),
         relationFrame,
         leastCommonMultiple: buildClassicalNahuatlClauseConjunctionSelectedLcmProjection({
           operationKind,
@@ -1882,9 +1991,11 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
       modifierAdjunctor,
       sharedModifier,
       sharedModifierScope,
-      leftContextAbsent
+      leftContextAbsent,
+      contextualFirstPersonProjections = []
     }) {
-      const surfaces = conjuncts.map(getClassicalNahuatlClauseCompositionNodeSurface);
+      const surfaces = conjuncts.map((node, index) => contextualFirstPersonProjections[index]?.surfaceRealization
+        || getClassicalNahuatlClauseCompositionNodeSurface(node));
       const modifier = CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_MODIFIERS[coordinationType]?.[rightwardModifier] || "";
       const modifierPrefix = modifier
         ? `${modifierAdjunctor === "in" ? "in " : ""}${modifier}`
@@ -1914,11 +2025,11 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
       modifierAdjunctor,
       sharedModifier,
       sharedModifierScope,
-      leftContextAbsent
+      leftContextAbsent,
+      contextualFirstPersonProjections = []
     }) {
-      const formulas = conjuncts.map(
-        getClassicalNahuatlClauseCompositionNodeFormula
-      );
+      const formulas = conjuncts.map((node, index) => contextualFirstPersonProjections[index]?.formulaRealization
+        || getClassicalNahuatlClauseCompositionNodeFormula(node));
       const modifier =
         CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_MODIFIERS[coordinationType]?.[
           rightwardModifier
@@ -1972,6 +2083,49 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
     }
     function evaluateClassicalNahuatlClauseConjunction(request = {}) {
       const operationRequest = isClassicalNahuatlClauseConjunctionOperationRequest(request)
+        ? request : buildClassicalNahuatlClauseConjunctionOperationRequest(request);
+      const result = evaluateClassicalNahuatlClauseConjunctionRequest(operationRequest);
+      if (result.authorizationStatus === "authorized") conjunctionSourceRequests.set(result, operationRequest);
+      return result;
+    }
+    // A replacement keeps the original owner's complete request and exact
+    // sibling nodes. No display formula or serialized recipe supplies grammar.
+    function buildClassicalNahuatlConjunctReplacementRequest(parent, index, replacement) {
+      const original = conjunctionSourceRequests.get(parent);
+      if (!original || !isClassicalNahuatlClauseConjunctionResultFrame(parent)
+        || (index !== "sharedSupplement" && (!Number.isInteger(index) || index < 0 || index >= parent.conjuncts.length))) return null;
+      const previous = index === "sharedSupplement" ? original.sharedSupplement : parent.conjuncts[index];
+      if (!previous) return null;
+      const sourceNode = targetObject.isClassicalNahuatlClauseCompositionSourceFrame?.(previous) === true;
+      const oldSource = sourceNode
+        ? targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(previous.envelope) : previous;
+      let next = replacement === oldSource ? previous : replacement;
+      if (next !== previous && !isClassicalNahuatlClauseConjunctionResultFrame(next)
+        && targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(next) !== true) {
+        if (!sourceNode) return null;
+        next = targetObject.buildClassicalNahuatlClauseCompositionSourceFrame?.(replacement, {
+          ...previous.envelope.callerDerivedFacts,
+          referenceId: previous.referenceId,
+          subjectReferenceId: previous.subject?.referenceId || "",
+          objectReferenceIds: Object.fromEntries(previous.objects.map(object => [object.id, object.referenceId])),
+          possessorReferenceId: previous.possessor?.referenceId || "",
+          contextRecords: previous.envelope.contextRecords,
+        });
+      }
+      if (!isClassicalNahuatlClauseCompositionNode(next)) return null;
+      const request = buildClassicalNahuatlClauseConjunctionOperationRequest({
+        operationKind: original.operationKind,
+        conjuncts: original.conjuncts.map((node, position) => position === index ? next : node),
+        sharedSupplement: index === "sharedSupplement" ? next : original.sharedSupplement,
+        ...(original.conjunctorResult ? {conjunctorResult: original.conjunctorResult} : {}),
+        ...(original.sharedSupplementAdjunctor ? {sharedSupplementAdjunctor: original.sharedSupplementAdjunctor} : {}),
+        options: original.options,
+      });
+      recordPortableSource(request, "clause:conjunction-replacement", [parent, index, replacement]);
+      return request;
+    }
+    function evaluateClassicalNahuatlClauseConjunctionRequest(request = {}) {
+      const operationRequest = isClassicalNahuatlClauseConjunctionOperationRequest(request)
         ? request
         : buildClassicalNahuatlClauseConjunctionOperationRequest(request);
       const operationKind = operationRequest.operationKind;
@@ -2001,6 +2155,22 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
       if (!conjuncts.every(isClassicalNahuatlClauseCompositionNode)) {
         return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "every-conjunct-must-be-a-signed-canonical-clause-node");
       }
+      if (operationKind === "sentence-sequence") {
+        if (conjuncts.length < 2 || !["comma", "semicolon"].includes(boundaryPunctuation)
+          || operationRequest.sharedSupplement || operationRequest.conjunctorResult) {
+          return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,
+            "neutral-sentence-sequence-requires-ordered-parents-and-a-clause-boundary");
+        }
+        const sequence = conjuncts.map((node, index) => {
+          const surface = normalizeClassicalNahuatlClauseConjunctionSurface(
+            getClassicalNahuatlClauseCompositionNodeSurface(node)
+          );
+          return surface + (index < conjuncts.length - 1 ? boundaryMark : "");
+        });
+        return finalizeClassicalNahuatlClauseConjunctionResultFrame(operationKind, conjuncts, sequence,
+          {sequenceType: "neutral-ordered", boundaryPunctuation}, {},
+          conjuncts.map(getClassicalNahuatlClauseCompositionNodeFormula));
+      }
       if (operationKind === "conjunction") {
         const compositeConjunctorRole = operationRequest.conjunctorResult
           ? getCompositeConjunctorRole(operationRequest.conjunctorResult, conjuncts) : null;
@@ -2023,10 +2193,10 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,
             "composite-conjunctor-marked-principal-role-required");
         }
-        if (!["marked", "unmarked"].includes(relation)
-          || !["additive", "alternative", "adversative"].includes(coordinationType)
-          || !["principal", "adjoined"].includes(level)
-          || !["positive", "negative"].includes(polarity)) {
+        if (!ordinaryConjunctionDomains.coordinationRelation.includes(relation)
+          || !ordinaryConjunctionDomains.coordinationType.includes(coordinationType)
+          || !ordinaryConjunctionDomains.clauseLevel.includes(level)
+          || !ordinaryConjunctionDomains.polarity.includes(polarity)) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "complete-conjunction-relation-type-level-and-polarity-required");
         }
         if (leftContextAbsent) {
@@ -2046,13 +2216,13 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "rightward-modifier-not-licensed-for-coordination-type");
         }
         if (modifierAdjunctor === "in"
-          && !(coordinationType === "alternative" || ["yeh", "neh"].includes(rightwardModifier))) {
+          && !permitsConjunctionModifierIn(coordinationType, rightwardModifier)) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "in-modifier-adjunctor-not-licensed-in-this-conjunction");
         }
-        if (!["none", "in"].includes(modifierAdjunctor)) {
+        if (!ordinaryConjunctionDomains.modifierAdjunctor.includes(modifierAdjunctor)) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "recognized-modifier-adjunctor-required");
         }
-        if (!["none", "before-first-applies-to-all"].includes(sharedModifierScope)) {
+        if (!ordinaryConjunctionDomains.sharedModifierScope.includes(sharedModifierScope)) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "recognized-shared-modifier-scope-required");
         }
         if (!Object.hasOwn(CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_SHARED_MODIFIERS, sharedModifier)
@@ -2064,16 +2234,83 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             "shared-modifier-and-pre-first-scope-must-be-jointly-licensed"
           );
         }
-        if (!["none", "supplementary-object", "supplementary-subject", "adverbial-adjunct", "adjectival-modifier"].includes(adjoinedFunction)
-          || (level === "adjoined" && adjoinedFunction === "none")
-          || (level !== "adjoined" && adjoinedFunction !== "none")) {
+        if (!permitsConjunctionFunction(level, adjoinedFunction)) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "licensed-adjoined-conjunction-function-requires-adjoined-level");
         }
         const sharedSupplement = operationRequest.sharedSupplement;
         if (sharedSupplement && !isClassicalNahuatlClauseCompositionNode(sharedSupplement)) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "shared-supplement-must-be-a-signed-clause-node");
         }
+        const sharedSupplementRole = normalizeClassicalNahuatlClauseConjunctionToken(options.sharedSupplementRole);
+        const sharedSupplementAdjunctor = operationRequest.sharedSupplementAdjunctor;
+        const canShareContact = relation === "unmarked" && coordinationType === "additive" && level === "principal"
+          && sharedSupplement?.unitKind === "nnc"
+          && targetObject.isClassicalNahuatlParticleResultFrame?.(sharedSupplementAdjunctor) === true
+          && sharedSupplementAdjunctor.particleId === "l3-in"
+          && Boolean(sharedSupplement.subject?.referenceId);
+        const sharedPossessor = canShareContact && sharedSupplementRole === "possessor"
+          && conjuncts.every(node => node.unitKind === "nnc"
+            && node.possessor?.referenceId === sharedSupplement.subject?.referenceId
+            && node.possessor?.category === sharedSupplement.subject?.category)
+          && sharedSupplement.subject?.referenceId
+          ? Object.freeze({
+              exactAdjunctor: sharedSupplementAdjunctor,
+              exactSupplement: sharedSupplement,
+              exactPossessorContacts: Object.freeze(conjuncts.map(node => node.possessor)),
+              sharedReferenceId: sharedSupplement.subject.referenceId,
+            }) : null;
+        const sharedObject = canShareContact && sharedSupplementRole === "object"
+          && conjuncts.every(node => node.unitKind === "vnc" && node.objects.length === 1
+            && node.objects[0].objectKind === "specific-projective"
+            && node.objects[0].referenceId === sharedSupplement.subject.referenceId
+            && node.objects[0].category === sharedSupplement.subject.category
+            && node.objects[0].participantFrame?.humanness === sharedSupplement.subject.participantFrame?.humanness)
+          ? Object.freeze({
+              exactAdjunctor: sharedSupplementAdjunctor,
+              exactSupplement: sharedSupplement,
+              exactObjectContacts: Object.freeze(conjuncts.map(node => node.objects[0])),
+              sharedReferenceId: sharedSupplement.subject.referenceId,
+            }) : null;
+        const [first, second] = conjuncts;
+        const embeddedPossessor = sharedSupplementRole === "mixed" && first?.envelope?.compositeContacts
+          ?.find(contact => contact.contactId === "adjoined:possessor");
+        const projectiveObject = second?.objects?.length === 1 ? second.objects[0] : null;
+        const sharedMixed = canShareContact && sharedSupplementRole === "mixed" && conjuncts.length === 2
+          && first.unitKind === "vnc" && second.unitKind === "vnc"
+          && embeddedPossessor?.participant?.referenceId === sharedSupplement.subject.referenceId
+          && embeddedPossessor.category === sharedSupplement.subject.category
+          && projectiveObject?.objectKind === "specific-projective"
+          && projectiveObject.referenceId === sharedSupplement.subject.referenceId
+          && projectiveObject.category === sharedSupplement.subject.category
+          && projectiveObject.participantFrame?.humanness === sharedSupplement.subject.participantFrame?.humanness
+          ? Object.freeze({
+              exactAdjunctor: sharedSupplementAdjunctor,
+              exactSupplement: sharedSupplement,
+              exactPossessorContact: embeddedPossessor,
+              exactObjectContact: projectiveObject,
+              sharedReferenceId: sharedSupplement.subject.referenceId,
+            }) : null;
+        if ((sharedSupplementRole || sharedSupplementAdjunctor) && !sharedPossessor && !sharedObject && !sharedMixed) {
+          return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,
+            sharedSupplementRole === "mixed"
+              ? "mixed-shared-supplement-requires-embedded-possessor-then-projective-object"
+              : sharedSupplementRole === "object"
+                ? "shared-object-requires-matching-projective-contacts-and-issued-in"
+                : "shared-possessor-requires-matching-nominal-contacts-and-issued-in");
+        }
+        const silentFirstPerson = options.contextualSilentFirstPerson === true;
+        if (options.contextualSilentFirstPerson !== undefined && typeof options.contextualSilentFirstPerson !== "boolean") {
+          return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "contextual-first-person-selection-must-be-boolean");
+        }
+        const contextualFirstPersonProjections = silentFirstPerson ? conjuncts.map((node, index) => index === 0 ? null
+          : targetObject.buildClassicalNahuatlConcatenatedFirstPersonProjection?.(conjuncts[0].envelope, node.envelope)) : [];
+        if (silentFirstPerson && (leftContextAbsent || conjuncts.length < 2
+          || conjuncts.some(node => node.envelope?.unitKind !== "vnc")
+          || contextualFirstPersonProjections.slice(1).some(projection => !projection))) {
+          return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "contextual-silence-requires-coreferential-first-person-vncs-after-sounded-anchor");
+        }
         const sequence = buildClassicalNahuatlClauseConjunctionGeneralSequence(conjuncts, {
+          contextualFirstPersonProjections,
           relation,
           coordinationType,
           rightwardModifier,
@@ -2082,8 +2319,47 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           sharedModifierScope,
           leftContextAbsent
         });
+        if (relation === "unmarked" && coordinationType === "additive"
+          && level === "adjoined" && adjoinedFunction === "supplementary-object"
+          && boundaryPunctuation === "comma" && sharedModifier === "none"
+          && !rightwardModifier && !sharedSupplement) {
+          conjuncts.forEach((node, index) => {
+            const nested = node.relationFrame;
+            if (isClassicalNahuatlClauseConjunctionResultFrame(node)
+              && node.operationKind === "conjunction" && nested.relation === relation
+              && nested.coordinationType === coordinationType && nested.level === level
+              && nested.adjoinedFunction === adjoinedFunction && nested.boundaryPunctuation === "comma"
+              && nested.sharedModifier === "none" && !nested.rightwardModifier && !node.sharedSupplement) {
+              // The child's opening in is sentence-initial only in its own
+              // Result. Its independently signed member order is preserved.
+              sequence[index] = sequence[index].replace(/^In /u, "in ");
+            }
+          });
+        }
+        const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+        const guide = sharedMixed ? sourceOf?.(second.envelope) : null;
+        const stand = sharedMixed ? sourceOf?.(first.envelope) : null;
+        const guideClosure = guide?.canonicalResultFrame;
+        const standClosure = stand?.sourceContract?.principal?.issuedResult?.canonicalResultFrame;
+        const documentaryMotionWriting = sharedMixed && boundaryPunctuation === "comma"
+          && sharedModifier === "none" && !rightwardModifier
+          && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(guide) === true
+          && targetObject.isAdverbialAdjunctionResult?.(stand) === true
+          && guideClosure?.operationFrame?.variant === "connective-t"
+          && guideClosure.operationFrame.sourceStem === "yac-āna"
+          && standClosure?.operationFrame?.variant === "connective-t"
+          && standClosure.operationFrame.sourceStem === "ihca"
+          && sharedMixed.exactPossessorContact.exactParent?.sourceFrame?.stemId === "pan-surface-time"
+          && getClassicalNahuatlClauseCompositionNodeSurface(second) === "quinhuāllacāntiyah"
+          ? Object.freeze({
+            sourceSection: "52.2.1", exactGuideSentence: guide, exactStandingClause: stand,
+            canonical: "quinhuāllacāntiyah", written: "quinhuālyacāntiyah",
+            callerSuppliedAuthorityAccepted: false,
+          }) : null;
+        if (documentaryMotionWriting) sequence[1] = documentaryMotionWriting.written;
         const formulaSequence =
           buildClassicalNahuatlClauseConjunctionGeneralFormulaSequence(conjuncts, {
+            contextualFirstPersonProjections,
             relation,
             coordinationType,
             rightwardModifier,
@@ -2131,6 +2407,11 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             index += 1 + (relation === "marked" ? 1 : 0) + (rightwardModifier ? 1 : 0);
           }
         }
+        if (sharedPossessor || sharedObject || sharedMixed) {
+          const adjunctor = (sharedPossessor || sharedObject || sharedMixed).exactAdjunctor;
+          sequence.push(adjunctor.surface);
+          formulaSequence.push(adjunctor.formula);
+        }
         if (sharedSupplement) sequence.push(getClassicalNahuatlClauseCompositionNodeSurface(sharedSupplement));
         if (sharedSupplement) {
           formulaSequence.push(
@@ -2164,17 +2445,22 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           markedAdjoinedException: relation === "marked" && level === "adjoined",
           boundaryPunctuation
         }, {
+          contextualFirstPersonProjections,
           ...(identicalAdjoinedClauseEllipsisFrame ? {identicalAdjoinedClauseEllipsisFrame} : {}),
           ...(compositeConjunctorRole ? {conjunctorResult: operationRequest.conjunctorResult,
             compositeConjunctorRole} : {}),
           sharedSupplement: sharedSupplement || null,
+          ...(sharedPossessor ? {sharedPossessor} : {}),
+          ...(sharedObject ? {sharedObject} : {}),
+          ...(sharedMixed ? {sharedMixed} : {}),
+          ...(documentaryMotionWriting ? {documentaryMotionWriting} : {}),
           sharedSupplementNormallyAfterLastConjunct: Boolean(sharedSupplement)
         }, formulaSequence);
       }
       if (operationKind === "correlative-conjunction") {
         const correlationType = normalizeClassicalNahuatlClauseConjunctionToken(options.correlationType);
         const pattern = normalizeClassicalNahuatlClauseConjunctionToken(options.pattern);
-        if (conjuncts.length !== 2 || !["standard", "loose"].includes(correlationType)) {
+        if (conjuncts.length !== 2 || !correlativeTypes.includes(correlationType)) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "correlative-conjunction-requires-two-conjuncts-and-a-licensed-type");
         }
         if (correlationType === "standard" && !Object.hasOwn(CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_CORRELATIVE_PATTERNS, pattern)) {
@@ -2183,26 +2469,11 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         if (correlationType === "loose" && pattern && pattern !== "paired-nncs") {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "loose-correlation-uses-paired-adverbial-or-pronominal-nncs");
         }
-        if (correlationType === "loose" && !conjuncts.every(node => (
-          typeof targetObject.isClassicalNahuatlClauseCompositionSourceFrame === "function"
-          && targetObject.isClassicalNahuatlClauseCompositionSourceFrame(node)
-          && node.unitKind === "nnc"
-        ))) {
-          return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "loose-correlation-requires-typed-nnc-conjuncts");
-        }
         let looseCorrelationMemberRole = "";
         if (correlationType === "loose") {
-          const memberRoles = conjuncts.map(node => (
-            node.envelope?.isAdverbialNnc === true
-              ? "adverbial"
-              : node.pronominalSubtype
-                ? "pronominal"
-                : ""
-          ));
-          if (!memberRoles[0] || memberRoles[0] !== memberRoles[1]) {
-            return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "loose-correlation-requires-matching-adverbial-or-pronominal-nnc-roles");
-          }
-          looseCorrelationMemberRole = memberRoles[0];
+          const eligibility=getLooseCorrelationEligibility(conjuncts);
+          if(eligibility.reason) return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,eligibility.reason);
+          looseCorrelationMemberRole=eligibility.role;
         }
         const particles = correlationType === "standard"
           ? CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_CORRELATIVE_PATTERNS[pattern]
@@ -2237,7 +2508,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ))) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "lexical-conjunction-requires-two-or-three-typed-nncs");
         }
-        if (!["lord-and-master", "bread-and-butter"].includes(lexicalType)) {
+        if (!lexicalTypes.includes(lexicalType)) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "licensed-lexical-conjunction-semantic-type-required");
         }
         const referenceIds = new Set(conjuncts.map(node => node.subject.referenceId));
@@ -2251,8 +2522,8 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         const affectiveCoverage = affectiveMemberCount === conjuncts.length
           ? "all-members"
           : "none";
-        if (!["none", "in-before-each", "in-before-left-only"].includes(adjunctorDistribution)
-          || !["conjoined-stems", "compound-handoff"].includes(stateRealization)) {
+        if (!lexicalAdjunctors.includes(adjunctorDistribution)
+          || !lexicalStates.includes(stateRealization)) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "licensed-lexical-conjunction-realization-options-required");
         }
         if (stateRealization === "compound-handoff" && conjuncts.length !== 2) {
@@ -2311,7 +2582,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         const rephraseAxis = parallelType === "progressive" ? ""
           : normalizeClassicalNahuatlClauseConjunctionToken(options.rephraseAxis);
         const appositiveType = normalizeClassicalNahuatlClauseConjunctionToken(options.appositiveType || "none");
-        if (conjuncts.length < 2 || !["rephrasive", "progressive", "combined"].includes(parallelType)) {
+        if (conjuncts.length < 2 || !parallelTypes.includes(parallelType)) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "parallel-structure-requires-at-least-two-conjuncts-and-a-licensed-type");
         }
         if (["rephrasive", "combined"].includes(parallelType)
@@ -2319,7 +2590,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           && !CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_REPHRASE_AXES.includes(rephraseAxis)) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "rephrasive-parallelism-axis-not-licensed");
         }
-        if (!["none", "clarifying", "summarizing"].includes(appositiveType)) {
+        if (!appositiveTypes.includes(appositiveType)) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "recognized-appositive-parallelism-type-required");
         }
         const groupSummaryContactFrame = appositiveType === "summarizing"
@@ -2616,6 +2887,10 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
     api.isClassicalNahuatlClauseCompositionNode = isClassicalNahuatlClauseCompositionNode;
     api.buildClassicalNahuatlClauseConjunctionOperationRequest = buildClassicalNahuatlClauseConjunctionOperationRequest;
     api.isClassicalNahuatlClauseConjunctionOperationRequest = isClassicalNahuatlClauseConjunctionOperationRequest;
+    api.buildClassicalNahuatlConjunctReplacementRequest = buildClassicalNahuatlConjunctReplacementRequest;
+    api.getClassicalLexicalParallelChoiceContract = getClassicalLexicalParallelChoiceContract;
+    api.getClassicalCorrelativeChoiceContract = getClassicalCorrelativeChoiceContract;
+    api.getClassicalConjunctionChoiceContract = getClassicalConjunctionChoiceContract;
     api.evaluateClassicalNahuatlClauseConjunction = evaluateClassicalNahuatlClauseConjunction;
     api.isClassicalNahuatlClauseConjunctionResultFrame = isClassicalNahuatlClauseConjunctionResultFrame;
     api.evaluateClassicalNahuatlClauseConjunctionParadigm = evaluateClassicalNahuatlClauseConjunctionParadigm;

@@ -1,4 +1,4 @@
-import { capitalizeClassicalNahuatlNncSentenceInitial } from "./nnc_layer_evaluator.mjs";
+import { capitalizeClassicalNahuatlNncSentenceInitial } from "./nnc_layer_evaluator.mjs?andrewsRelease=20261024-1&ownerDecision=20261031-2";
 // Andrews Lesson 2 owns the passage from ordered grammatical parts to a
 // finished written Classical Nahuatl form. Other grammar owners select and
 // order morphs; this owner alone joins them and realizes their boundaries.
@@ -279,7 +279,7 @@ export function createClassicalNahuatlLesson2WriterApi(targetObject = globalThis
       // Replaying them must not choose an optional or low-frequency dialectal
       // alternative (§2.11). The grammatical owner's selected spelling stays
       // intact; ordinary required boundary rules still apply.
-      if (["typed-ordered-morphemes", "typed-nnc-slots", "ordinary-nnc-slots"].includes(source.boundaryKind)
+      if (["typed-ordered-morphemes", "typed-nnc-slots", "ordinary-nnc-slots", "typed-relational-nnc-slots"].includes(source.boundaryKind)
         && (frame?.optional === true || frame?.lowFrequency === true)) {
         boundaryActions.push(Object.freeze({
           boundaryIndex: index,
