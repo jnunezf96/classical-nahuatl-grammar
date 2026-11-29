@@ -99,3 +99,51 @@ test('57.6 three first-singular predicates retain both reflexives under contextu
  const canvas=readFileSync(new URL('../../ANDREWS_TRANSCRIPTION_CANVAS.md',import.meta.url),'utf8');
  assert.ok(canvas.includes(result.presentation.surface));
 });
+
+test('57.6 contest retains silent first plural and forms its independent question',()=>{
+ const first=v('ne-hui-huī','1pl',{mood:'optative',tense:'nonpast',objectKind:'none'});
+ const later=v('mati','1pl',{sourceValence:'projective-nonhuman',objectKind:'nonspecific-nonhuman',tense:'future'});
+ const c=controller(first,later);
+ const selections={...conjunction,contextualSilentFirstPerson:'present'};
+ const preview=c.buildDecisionContract(selections);
+ assert.equal(preview.authorizationStatus,'authorized',preview.blockReason);
+ assert.equal(r.isClassicalGrammarApplicationResult(preview),false);
+ const silent=c.compose(selections);
+ assert.equal(silent.authorizationStatus,'authorized',silent.blockReason);
+ assert.equal(silent.presentation.surface,'Tinehuihuīcān tlamatizqueh.');
+ assert.equal(silent.presentation.formula,'#ti-0(ne-hui-huī)0+c-ān# + #0-0+tla(mati)z+qu-eh#');
+ const projection=silent.canonicalResult.contextualFirstPersonProjections[1];
+ assert.equal(projection.sourceTypedSlotFrame.slots.subject.pers1,'ti');
+ assert.equal(projection.contextualTypedSlotFrame.slots.subject.pers1,'0');
+ assert.equal(silent.canonicalResult.conjuncts[1].subject.features.person,'1');
+ assert.equal(c.compose({...selections,contextualSilentFirstPerson:'absent'}).presentation.surface,'Tinehuihuīcān titlamatizqueh.');
+ const make=(operationId,...args)=>{
+   const x=r.executeClassicalGrammarApplicationRequest({operationId,args});
+   assert.equal(x.authorizationStatus,'authorized',x.blockReason);
+   return x.canonicalResult;
+ };
+ const pronoun=(stem,extra={})=>{
+   const source=r.buildClassicalNahuatlPronominalNncSourceFrame({stem});
+   return make('nnc:pronominal',source,r.buildClassicalNahuatlPronominalNncOperationFrame(source,{subject:'3sg',...extra}));
+ };
+ const who=pronoun('ā-0',{clausePosition:'initial'}), yeh=pronoun('yeh');
+ const source=r.issueCanonicalNncSourceFrame({stem:'tlani',sourceClass:'zero'});
+ const low=make('nnc:ordinary',source,r.issueCanonicalNncOperationFrame(source,{subject:'3common',state:'absolutive'}));
+ const fall=v('huetzi','3sg',{verbClass:'B',tense:'future',objectKind:'none'});
+ const compose=(p,a,o)=>{
+   const draft=controller(p,a);
+   const check=draft.buildDecisionContract(o);
+   assert.equal(check.authorizationStatus,'authorized',check.blockReason);
+   const result=draft.compose(o);
+   assert.equal(result.authorizationStatus,'authorized',result.blockReason);
+   return result.canonicalResult;
+ };
+ const below=compose(fall,low,{relation:'place',degree:'first',order:'modifier-head',structureProfile:'modification'});
+ const subject=compose(below,yeh,{...supplement,supplementationOrder:'supplement-first'});
+ const question=compose(who,subject,supplement);
+ assert.equal(question.surfaceRealization,'Āc yeh tlani huetziz?');
+ const capture = r.captureClassicalGrammarApplicationResult(question, 'contest');
+ assert.equal(r.isClassicalGrammarApplicationResultCapture(capture, 'contest'), true);
+ assert.equal(capture.canonicalResult, question);
+ assert.equal(r.createClassicalClauseRelationController().captureCurrentResult('adjoined',{...later}).authorizationStatus,'blocked');
+});
