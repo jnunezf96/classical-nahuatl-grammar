@@ -156,6 +156,17 @@ test('editing Source stem preserves the selected object count and exact authored
  assert.equal(nodes.get('classical-source-object-2-person').value,'2sg');
 });
 
+test('direct active Source keeps authored agreement when only its participant axes are supplied',()=>{
+ const request={sourceStem:'cochi',verbClass:'A',sourceValence:'intransitive',subject:'1sg',
+  sourceSubjectPerson:'1',sourceSubjectAnimacy:'animate',sourceSubjectHumanness:'human',sourceSubjectNumber:'singular'};
+ const application=r.evaluateClassicalNahuatlVncApplication(request);
+ assert.equal(application.authorizationStatus,'authorized',application.blockReason);
+ assert.equal(application.normalizedRequest.sourceSubject,'1sg');
+ assert.equal(application.normalizedRequest.sourceSubjectExplicit,false);
+ const invalid=r.evaluateClassicalNahuatlVncApplication({...request,sourceSubjectPerson:'3'});
+ assert.equal(invalid.blockReason,'classical-vnc-source-participant-reference-contradiction');
+});
+
 test('actual Source reference rejects direct contradictions and owner transitions supply a reachable explicit correction',async()=>{
  const owner=await import('../core/classical/participant_frame.mjs');
  assert.equal(typeof owner.getClassicalNahuatlParticipantAxisChoiceOptions,'function');

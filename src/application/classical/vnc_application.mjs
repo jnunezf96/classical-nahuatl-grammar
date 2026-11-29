@@ -1293,10 +1293,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       // preserving every explicit scalar, reference axis and compound coordinate.
       const implicitDirectActiveSourceSubject = derivationType === "direct"
         && normalizedRequestedVoice === "active" && sourceVoice === "active"
-        && !sourceSubjectExplicit && !sourceEmbedStem && !sourceMatrixStem
-        && !["sourceSubjectPerson", "sourceSubjectAnimacy", "sourceSubjectHumanness",
-          "sourceSubjectNumber", "sourceSubjectFrame"].some(field =>
-          Object.prototype.hasOwnProperty.call(request, field));
+        && !sourceSubjectExplicit && !sourceEmbedStem && !sourceMatrixStem;
       const requestedSourceSubject = normalizeClassicalNahuatlVncApplicationToken(
         request.sourceSubject || request.embeddedSubject
         || (implicitDirectActiveSourceSubject ? subject : "3sg"));
