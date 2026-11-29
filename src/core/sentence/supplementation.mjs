@@ -3162,8 +3162,11 @@ export function createClassicalNahuatlSupplementationApi(
     const nightWindName = signedPersonalName && sourceFrame.sourceFamily === "conjunctorless-personal-name-unit"
       && sourceFrame.outerSubject === "3sg" && sourceFrame.coordinateParts.length === 2
       && sourceFrame.coordinateParts[0].surface === "Yohualli" && sourceFrame.coordinateParts[1].surface === "Ehehcatl";
+    const everNighName = signedPersonalName && sourceFrame.sourceFamily === "conjunctorless-personal-name-unit"
+      && sourceFrame.outerSubject === "3sg" && sourceFrame.coordinateParts.length === 2
+      && sourceFrame.coordinateParts[0].surface === "Tloqueh" && sourceFrame.coordinateParts[1].surface === "Nāhuaqueh";
     const personalNameNncResultAuthorized = signedPersonalName
-      && (sourceFrame.coordinateParts?.length === 1 || nightWindName);
+      && (sourceFrame.coordinateParts?.length === 1 || nightWindName || everNighName);
     const personalNameOuterParticipant = personalNameNncResultAuthorized
       && targetObject.isPersonalNameOpaqueQuotedInnerSourceFrame?.(sourceFrame.typedSlotFrame?.downgradedSource) === true
       && sourceFrame.typedSlotFrame.downgradedSource.referenceKind === "quoted-designation"

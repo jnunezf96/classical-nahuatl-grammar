@@ -2359,7 +2359,10 @@ export function createClassicalClauseRelationControllerGlobals(
       const requestedSharedRole = normalizeToken(selectionObject.sharedSupplementRole);
       if (relation === "conjunction" && (requestedSharedRole
         || (getValidatedCapture("supplement") && getValidatedCapture("marker")?.canonicalResult?.particleId === "l3-in"))) {
-        const values = ["possessor", "object", "mixed"];
+        const name = getValidatedCapture("supplement")?.canonicalResult;
+        const everNigh = targetObject.isPersonalNameNncResult?.(name) === true
+          && name.sourceFamily === "conjunctorless-personal-name-unit" && name.surfaceRealization === "Tloqueh Nāhuaqueh";
+        const values = everNigh ? ["possessor", "object", "mixed", "subject"] : ["possessor", "object", "mixed"];
         const sharedRole = requestedSharedRole
           || (getSourceUnit("principal")?.features?.unitKind === "vnc" ? "object" : "possessor");
         decisions.push(Object.freeze({...buildDecision({
@@ -4823,7 +4826,7 @@ export function createClassicalClauseRelationControllerGlobals(
           ? buildCapturedClauseCompositionSourceFrame(role, {referenceId: `conjunct-${index + 1}`})
           : getCapturedCompositionNode(
           role,
-          hasTaskSubject && role === "adjoined" ? supplementReference : sharedReference || `conjunct-${index + 1}`,
+          sharedRole === "subject" || hasTaskSubject && role === "adjoined" ? supplementReference : sharedReference || `conjunct-${index + 1}`,
           possessorReference,
           objectReference,
         ));

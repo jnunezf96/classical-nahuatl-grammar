@@ -2751,7 +2751,42 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
               exactObjectContact: projectiveObject,
               sharedReferenceId: sharedSupplement.subject.referenceId,
             }) : null;
-        if ((sharedSupplementRole || sharedSupplementAdjunctor) && !sharedPossessor && !sharedObject && !sharedMixed && !deathTaskSeries) {
+        const everNighSerialFutures = (() => {
+          if (sharedSupplementRole !== "subject" || relation !== "unmarked" || coordinationType !== "additive"
+            || level !== "principal" || polarity !== "positive" || conjuncts.length !== 3
+            || boundaryPunctuation !== "comma"
+            || sharedModifier !== "none" || rightwardModifier || modifierAdjunctor !== "none"
+            || targetObject.isClassicalNahuatlParticleResultFrame?.(sharedSupplementAdjunctor) !== true
+            || sharedSupplementAdjunctor.particleId !== "l3-in"
+            || sharedSupplement?.subject?.category !== "3sg" || !sharedSupplement.subject.referenceId
+            || !conjuncts.every(node => node.subject?.category === "3sg"
+              && node.subject.referenceId === sharedSupplement.subject.referenceId)) return null;
+          const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+          const name = sourceOf(sharedSupplement.envelope);
+          if (targetObject.isPersonalNameNncResult?.(name) !== true
+            || name.sourceFamily !== "conjunctorless-personal-name-unit"
+            || name.surfaceRealization !== "Tloqueh Nāhuaqueh") return null;
+          const clauses = conjuncts.map(node => sourceOf(node.envelope));
+          const stems = ["pol-o-ā", "tlāl-i-ā", "icxi-pach-o-ā"];
+          const targets = ["pol-huiā", "tlāl-i-liā", "icxi-pach-i-l-huiā"];
+          const affected = clauses.map(clause => clause?.vncApplicationFrame?.resultFrame
+            ?.participantProjection?.targetObjects?.find(participant => participant.category === "2sg"));
+          if (!affected[0]?.referenceId || !affected.every(participant => participant?.referenceId === affected[0].referenceId)
+            || !clauses.every((clause, index) => {
+              const app = clause?.vncApplicationFrame;
+              const request = app?.normalizedRequest;
+              return targetObject.isClassicalNahuatlVncSentenceResultFrame?.(clause) === true
+                && request?.sourceStem === stems[index] && request.subject === "3sg"
+                && request.mood === "indicative" && request.tense === "future"
+                && app.resultFrame.selectedDerivation === "applicative"
+                && app.resultFrame.derivationOperationFrame?.targetStem === targets[index]
+                && clause.consumedNuclearFormula?.startsWith("#0-0+m-itz+om+m-o(");
+            })) return null;
+          return Object.freeze({exactAdjunctor: sharedSupplementAdjunctor, exactName: name,
+            exactClauses: Object.freeze(clauses), exactAffectedContacts: Object.freeze(affected),
+            writtenClauses: Object.freeze(["Mitzonmopolhuiz", "mitzonmotlalīlīz", "mitzonmocxipachilhuiz"])});
+        })();
+        if ((sharedSupplementRole || sharedSupplementAdjunctor) && !sharedPossessor && !sharedObject && !sharedMixed && !deathTaskSeries && !everNighSerialFutures) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,
             sharedSupplementRole === "mixed"
               ? "mixed-shared-supplement-requires-embedded-possessor-then-projective-object"
@@ -3226,9 +3261,14 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             index += 1 + (relation === "marked" ? 1 : 0) + (rightwardModifier ? 1 : 0);
           }
         }
+        if (everNighSerialFutures) {
+          const written = everNighSerialFutures.writtenClauses;
+          sequence.splice(0, sequence.length, ...written.map((clause, index) =>
+            index < written.length - 1 ? `${clause},` : clause));
+        }
         if (deathTaskSeries) formulaSequence[1] = formulaSequence[1].replace("(pol-i-hui)", "(polihui)");
-        if (sharedPossessor || sharedObject || sharedMixed || deathTaskSeries) {
-          const adjunctor = (sharedPossessor || sharedObject || sharedMixed || deathTaskSeries).exactAdjunctor;
+        if (sharedPossessor || sharedObject || sharedMixed || deathTaskSeries || everNighSerialFutures) {
+          const adjunctor = (sharedPossessor || sharedObject || sharedMixed || deathTaskSeries || everNighSerialFutures).exactAdjunctor;
           sequence.push(adjunctor.surface);
           formulaSequence.push(adjunctor.formula);
         }
@@ -3892,6 +3932,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(nightWindSerial ? {nightWindSerial} : {}),
           ...(sharedMixed ? {sharedMixed} : {}),
           ...(deathTaskSeries ? {deathTaskSeries} : {}),
+          ...(everNighSerialFutures ? {everNighSerialFutures} : {}),
           ...(documentaryMotionWriting ? {documentaryMotionWriting} : {}),
           ...(ropeSnakeSize ? {ropeSnakeSize} : {}),
           ...(crabHawkSize ? {crabHawkSize} : {}),

@@ -61,7 +61,8 @@ function cloneDeverbalReloadInputs(value, target = null) {
     || ["isClassicalNahuatlVncApplicationFrame", "isClassicalNahuatlVncApplicationResultFrame",
       "isClassicalNahuatlVncSentenceResultFrame", "isClassicalNahuatlClosureFrame",
       "isClassicalNahuatlNominalConstructionResult", "isClassicalNahuatlOrdinaryNncResult",
-      "isClassicalNahuatlOrdinaryNncSourceFrame", "isClassicalNahuatlSupplementationFrame",
+      "isClassicalNahuatlOrdinaryNncSourceFrame", "isClassicalNahuatlRelationalResult",
+      "isClassicalNahuatlSupplementationFrame",
       "isClassicalNahuatlIssuedNncSentenceSurfaceFrame", "isClassicalNahuatlDenominalVncGrammarFrame"]
       .some(name => target?.[name]?.(value) === true)) return value;
   if (Array.isArray(value)) return value.map(item => cloneDeverbalReloadInputs(item,target));
