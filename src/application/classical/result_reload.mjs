@@ -45,7 +45,7 @@ const CONJUNCTION_FACT_KEYS = ["semanticGroup", "shortPronominal", "collectiveRe
 const CONJUNCTION_OPTION_KEYS = ["contextualSilentFirstPerson", "relation", "coordinationType", "level", "polarity", "rightwardModifier",
   "modifierAdjunctor", "sharedModifierScope", "sharedModifier", "leftContextAbsent", "markedAdjoinedException",
   "adjoinedFunction", "identicalAdjoinedClauseEllipsis", "boundaryPunctuation", "correlationType", "pattern",
-  "lexicalType", "adjunctorDistribution", "stateRealization", "parallelType", "rephraseAxis", "appositiveType", "documentarySequenceProfile"];
+  "lexicalType", "adjunctorDistribution", "stateRealization", "parallelType", "rephraseAxis", "appositiveType", "sharedSupplementRole", "documentarySequenceProfile"];
 const NNC_SENTENCE_KEYS = ["sentenceType", "polarity", "negativePrefix", "predicateKind"];
 const pick = (value, keys) => Object.fromEntries(keys.filter(key =>
   ["string", "boolean", "number"].includes(typeof value?.[key])).map(key => [key, value[key]]));
@@ -306,6 +306,7 @@ export function exportClassicalResultReloadRecipe(r, roots = {}, normalizePrimit
         conjuncts: request.conjuncts.map(child => ({result: visit(child,depth+1)})),
         options: {...request.options},
         ...(request.sharedSupplement ? {sharedSupplement: visit(request.sharedSupplement,depth+1)} : {}),
+        ...(request.sharedSupplementAdjunctor ? {sharedSupplementAdjunctor: visit(request.sharedSupplementAdjunctor,depth+1)} : {}),
         ...(request.conjunctorResult ? {conjunctorResult: visit(request.conjunctorResult,depth+1)} : {})};
     } else if (r.isClassicalNahuatlIssuedNncSentenceSurfaceFrame?.(value) === true) {
       const context = r.getClassicalNahuatlOrdinaryNncReinflectionContext?.(value);
@@ -496,10 +497,10 @@ export function replayClassicalResultReloadRecipe(runtime, recipe, {recordPortab
           result = application.canonicalResult;
         }
       } else if (node?.type === "clause:conjunction"
-        && exact(node, ["type", "operationKind", "conjuncts", "options", "sharedSupplement", "conjunctorResult"])
+        && exact(node, ["type", "operationKind", "conjuncts", "options", "sharedSupplement", "sharedSupplementAdjunctor", "conjunctorResult"])
         && typeof node.operationKind === "string" && plain(node.options, CONJUNCTION_OPTION_KEYS)
         && Array.isArray(node.conjuncts) && node.conjuncts.length > 0 && node.conjuncts.length <= MAX_RESULT_LINK_NODES) {
-        if (["sharedSupplement", "conjunctorResult"].some(key => node[key] !== undefined && !prior(node[key]))) return null;
+        if (["sharedSupplement", "sharedSupplementAdjunctor", "conjunctorResult"].some(key => node[key] !== undefined && !prior(node[key]))) return null;
         const conjuncts = node.conjuncts.map(child => {
           if (exact(child, ["result"]) && prior(child.result)) return prior(child.result);
           if (!exact(child, ["source", "facts", "referenceId", "subjectReferenceId", "objectReferenceIds", "possessorReferenceId"])
@@ -516,6 +517,7 @@ export function replayClassicalResultReloadRecipe(runtime, recipe, {recordPortab
         const application = r.executeClassicalGrammarApplicationRequest({operationId: "clause:composition",
           args: [{operationKind: node.operationKind, conjuncts, options: node.options,
             ...(node.sharedSupplement === undefined ? {} : {sharedSupplement: prior(node.sharedSupplement)}),
+            ...(node.sharedSupplementAdjunctor === undefined ? {} : {sharedSupplementAdjunctor: prior(node.sharedSupplementAdjunctor)}),
             ...(node.conjunctorResult === undefined ? {} : {conjunctorResult: prior(node.conjunctorResult)})}]});
         result = application?.canonicalResult;
       } else if (node?.type === "nnc:sentence"

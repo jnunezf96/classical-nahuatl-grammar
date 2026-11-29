@@ -4810,13 +4810,20 @@ export function createClassicalClauseRelationControllerGlobals(
         : null;
       const possessorReference = ["possessor", "mixed"].includes(sharedRole) ? supplementReference : "";
       const objectReference = ["object", "mixed"].includes(sharedRole) ? sharedSupplement?.subject?.referenceId || "" : "";
+      const task = getValidatedCapture("supplement")?.canonicalResult;
+      const middle = getValidatedCapture("adjoined")?.canonicalResult?.vncApplicationFrame?.normalizedRequest;
+      const hasTaskSubject = sharedRole === "mixed"
+        && targetObject.isClassicalNahuatlOrdinaryNncResult?.(task) === true
+        && task.sourceFrame?.stem === "miqui-z-tequi" && task.operationFrame?.possessor === "3sg"
+        && ["polihui", "pol-i-hui"].includes(middle?.sourceStem) && middle.subject === "3sg" && middle.mood === "optative"
+        && middle.sentenceOptions?.introductoryModifier === "cuēl-yeh";
       const conjuncts = conjunctRoles
         .filter(role => Boolean(getValidatedCapture(role)))
         .map((role, index) => (revivalReport && role === "supplement") || (broughtOutSequence && role === "principal")
           ? buildCapturedClauseCompositionSourceFrame(role, {referenceId: `conjunct-${index + 1}`})
           : getCapturedCompositionNode(
           role,
-          sharedReference || `conjunct-${index + 1}`,
+          hasTaskSubject && role === "adjoined" ? supplementReference : sharedReference || `conjunct-${index + 1}`,
           possessorReference,
           objectReference,
         ));

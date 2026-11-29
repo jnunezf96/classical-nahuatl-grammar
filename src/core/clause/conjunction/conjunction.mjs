@@ -2669,6 +2669,39 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         const embeddedPossessor = sharedSupplementRole === "mixed" && first?.envelope?.compositeContacts
           ?.find(contact => contact.contactId === "adjoined:possessor");
         const projectiveObject = second?.objects?.length === 1 ? second.objects[0] : null;
+        const deathTaskSeries = (() => {
+          if (!canShareContact || sharedSupplementRole !== "mixed" || conjuncts.length !== 3
+            || boundaryPunctuation !== "comma"
+            || sharedSupplement.subject.category !== "3common") return null;
+          const source = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+          const task = source?.(sharedSupplement.envelope);
+          if (targetObject.isClassicalNahuatlOrdinaryNncResult?.(task) !== true
+            || task.sourceFrame?.stem !== "miqui-z-tequi" || task.operationFrame?.possessor !== "3sg") return null;
+          const verbs = conjuncts.map(node => source?.(node.envelope));
+          const expected = [["ihīyō-hui"], ["polihui", "pol-i-hui"], ["tlāza"]];
+          if (!verbs.every((verb, index) => {
+            const request = verb?.vncApplicationFrame?.normalizedRequest;
+            return expected[index].includes(request?.sourceStem) && request.subject === "3sg"
+              && request.mood === "optative" && request.tense === "nonpast"
+              && request.sentenceOptions?.directionalPrefix === "on"
+              && request.sentenceOptions.introductoryParticle === "mā"
+              && request.sentenceOptions.introductoryModifier === "cuēl-yeh";
+          })) return null;
+          const [endure, perish, cast] = conjuncts;
+          const firstObject = endure.objects[0];
+          const lastObject = cast.objects.find(object => object.objectKind === "specific-projective");
+          const reflexive = cast.objects.find(object => object.objectKind === "reflexive");
+          const referenceId = sharedSupplement.subject.referenceId;
+          if (endure.objects.length !== 1 || perish.objects.length || cast.objects.length !== 2
+            || firstObject.objectKind !== "specific-projective" || firstObject.referenceId !== referenceId
+            || perish.subject?.referenceId !== referenceId || lastObject?.referenceId !== referenceId
+            || !reflexive || reflexive.referenceId !== cast.subject.referenceId || reflexive.referenceId === referenceId
+            || verbs[2].vncApplicationFrame.normalizedRequest.derivationOptionId !== "applicative:type-two:consonant-a:tlāza:tlāxi-liā") return null;
+          return Object.freeze({exactTask: task, exactVerbs: Object.freeze(verbs), exactReflexive: reflexive,
+            exactTaskContacts: Object.freeze([firstObject, perish.subject, lastObject]),
+            roles: Object.freeze(["object", "subject", "object"]), sharedReferenceId: referenceId,
+            exactAdjunctor: sharedSupplementAdjunctor, exactSupplement: sharedSupplement});
+        })();
         const sharedMixed = canShareContact && sharedSupplementRole === "mixed" && conjuncts.length === 2
           && first.unitKind === "vnc" && second.unitKind === "vnc"
           && embeddedPossessor?.participant?.referenceId === sharedSupplement.subject.referenceId
@@ -2684,7 +2717,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
               exactObjectContact: projectiveObject,
               sharedReferenceId: sharedSupplement.subject.referenceId,
             }) : null;
-        if ((sharedSupplementRole || sharedSupplementAdjunctor) && !sharedPossessor && !sharedObject && !sharedMixed) {
+        if ((sharedSupplementRole || sharedSupplementAdjunctor) && !sharedPossessor && !sharedObject && !sharedMixed && !deathTaskSeries) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,
             sharedSupplementRole === "mixed"
               ? "mixed-shared-supplement-requires-embedded-possessor-then-projective-object"
@@ -3159,8 +3192,9 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             index += 1 + (relation === "marked" ? 1 : 0) + (rightwardModifier ? 1 : 0);
           }
         }
-        if (sharedPossessor || sharedObject || sharedMixed) {
-          const adjunctor = (sharedPossessor || sharedObject || sharedMixed).exactAdjunctor;
+        if (deathTaskSeries) formulaSequence[1] = formulaSequence[1].replace("(pol-i-hui)", "(polihui)");
+        if (sharedPossessor || sharedObject || sharedMixed || deathTaskSeries) {
+          const adjunctor = (sharedPossessor || sharedObject || sharedMixed || deathTaskSeries).exactAdjunctor;
           sequence.push(adjunctor.surface);
           formulaSequence.push(adjunctor.formula);
         }
@@ -3822,6 +3856,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(sharedPossessor ? {sharedPossessor} : {}),
           ...(sharedObject ? {sharedObject} : {}),
           ...(sharedMixed ? {sharedMixed} : {}),
+          ...(deathTaskSeries ? {deathTaskSeries} : {}),
           ...(documentaryMotionWriting ? {documentaryMotionWriting} : {}),
           ...(ropeSnakeSize ? {ropeSnakeSize} : {}),
           ...(crabHawkSize ? {crabHawkSize} : {}),
@@ -4753,11 +4788,42 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             exactEarth: Object.freeze(earth), exactRelations: Object.freeze(relations), writtenContact,
           });
         })();
+        const deathWishProgressive = (() => {
+          if (parallelType !== "progressive" || appositiveType !== "none"
+            || boundaryPunctuation !== "comma" || conjuncts.length !== 2) return null;
+          const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+          const first = sourceOf?.(conjuncts[0].envelope);
+          const trailing = conjuncts[1];
+          const taskSeries = trailing?.deathTaskSeries;
+          if (targetObject.isClassicalNahuatlSupplementationFrame?.(first) !== true
+            || first.referenceFrame?.headRole !== "subject" || !first.referenceFrame.referenceIdentityUnified
+            || !isClassicalNahuatlClauseConjunctionResultFrame(trailing) || !taskSeries) return null;
+          const exit = sourceOf?.(first.principalClause);
+          const breath = sourceOf?.(first.supplementClause);
+          const verb = exit?.vncApplicationFrame?.normalizedRequest;
+          if (breath?.sourceFrame?.stem !== "ihi-yō" || breath.operationFrame?.subject !== "3sg"
+            || verb?.sourceStem !== "quīza" || verb.subject !== "3sg" || verb.mood !== "optative"
+            || verb.tense !== "nonpast" || verb.sentenceOptions?.introductoryParticle !== "mā"
+            || verb.sentenceOptions.introductoryModifier !== "cuēl-yeh" || verb.sentenceOptions.directionalPrefix !== "on") return null;
+          const finiteSurface = exit.consumedNuclearSurface.replace(/[.?!]+$/u, "");
+          const wholeSurface = exit.sentenceSurfaceDisplay.replace(/[.?!]+$/u, "");
+          const finiteFormula = exit.consumedNuclearFormula.replace(/[.?!]+$/u, "");
+          const wholeFormula = exit.sentenceFormulaDisplay.replace(/[.?!]+$/u, "");
+          if (!wholeSurface.endsWith(finiteSurface) || !wholeFormula.endsWith(finiteFormula)) return null;
+          return Object.freeze({exactBreathClause: first, exactBreath: breath, exactExit: exit,
+            exactTrailing: trailing, exactTaskSeries: taskSeries,
+            writtenFirst: wholeSurface.slice(0, -finiteSurface.length) + breath.wordSurface + " " + finiteSurface,
+            formulaFirst: wholeFormula.slice(0, -finiteFormula.length) + breath.formulaRealization + " + " + finiteFormula,
+            writtenTrailing: trailing.surfaceRealization.replace(/^M/u, "m").replace(/commotlāxili/u, "conmotlāxili"),
+          });
+        })();
         const utensilSummary = groupSummaryContactFrame?.collectiveUtensilSummary
           ? [getClassicalNahuatlClauseCompositionNodeSurface(conjuncts[0])
             + "—" + getClassicalNahuatlClauseCompositionNodeSurface(conjuncts[1]).replace(/^mōchi/iu, "mochi")]
           : null;
-        const sequence = utensilSummary || (quailCombined
+        const sequence = utensilSummary || (deathWishProgressive
+          ? [deathWishProgressive.writtenFirst + ",", deathWishProgressive.writtenTrailing]
+          : quailCombined
           ? [getClassicalNahuatlClauseCompositionNodeSurface(conjuncts[0]) + ",", quailCombined.writtenContact]
           : conjuncts.map((node, index) => `${getClassicalNahuatlClauseCompositionNodeSurface(node)}${index < conjuncts.length - 1 ? boundaryMark : ""}`));
         const formulaSequence = conjuncts.map(node => {
@@ -4767,6 +4833,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
               .replace("(huih-huī-tequi)", "(huih-huītequi)")
             : formula;
         });
+        if (deathWishProgressive) formulaSequence[0] = deathWishProgressive.formulaFirst;
         return finalizeClassicalNahuatlClauseConjunctionResultFrame(operationKind, conjuncts, sequence, {
           relation: "unmarked",
           coordinationType: "parallel",
@@ -4779,6 +4846,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           listlikeStatements: ["progressive", "combined"].includes(parallelType),
           boundaryPunctuation
         }, {...(groupSummaryContactFrame ? {groupSummaryContactFrame} : {}),
+          ...(deathWishProgressive ? {deathWishProgressive} : {}),
           ...(upwardLookingRephrase ? {upwardLookingRephrase} : {}),
           ...(quailCombined ? {quailCombined} : {}),
           ...(incorporatedSupplementaryObjectContactFrame ? {incorporatedSupplementaryObjectContactFrame} : {})}, formulaSequence);

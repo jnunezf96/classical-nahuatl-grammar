@@ -2186,6 +2186,31 @@ export function createClassicalNahuatlSupplementationApi(
     }
     if (targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(sourceFrame) === true) {
       const members = sourceFrame.conjuncts.map(node => node.envelope);
+      const deathWishProgressive = sourceFrame.deathWishProgressive;
+      if (deathWishProgressive) {
+        const wholeId = normalizeReferenceId(referenceId || "death-wish-proposition");
+        const subjectId = normalizeReferenceId(subjectReferenceId || wholeId);
+        const participant = buildClassicalNahuatlParticipantFrame({
+          role: "subject", agreement: "3common", humanness: "nonhuman", animacy: "nonanimate", referenceId: subjectId,
+        });
+        const projection = {
+          kind: "classical-nahuatl-supplementation-clause-envelope",
+          version: CONTRACT_VERSION, authorizationStatus: "authorized", blockReason: "",
+          unitKind: "vnc", referenceId: wholeId,
+          subject: {id: "subject", category: "3common", referenceId: subjectId,
+            features: parsePersonNumber("3common"), participantFrame: participant},
+          objects: [], possessor: null, contextRecords: [], sentenceKind: "wish",
+          mood: "optative", tense: "nonpast",
+          sourceFrameKind: sourceFrame.kind, canonicalConjunctionResult: sourceFrame, deathWishProgressive,
+          formulaRealization: sourceFrame.formulaRealization, surface: embedSentenceSurface(sourceFrame.surfaceRealization),
+          typedFrameAuthority: true, formulaStringAuthority: false,
+          surfaceStringAuthority: false, callerSuppliedSurfaceAccepted: false,
+        };
+        const issued = issueFrame(issuedClauseEnvelopes, {...projection,
+          canonicalSignature: signValue(projection, "supplementation-clause")});
+        clauseEnvelopeSources.set(issued, sourceFrame);
+        return issued;
+      }
       const collectiveUtensils = sourceFrame.groupSummaryContactFrame;
       if (collectiveUtensils?.collectiveUtensilSummary === true) {
         const summary = buildClassicalNahuatlSupplementationClauseEnvelope(collectiveUtensils.summarySource, {
@@ -5960,6 +5985,18 @@ export function createClassicalNahuatlSupplementationApi(
         && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(dance) === true
         && dance.vncApplicationFrame?.normalizedRequest?.sourceStem === "ihtō-tiā";
     })();
+    const deathWish = (() => {
+      const series = supplementClause.deathWishProgressive;
+      const verb = principalSource?.vncApplicationFrame?.normalizedRequest;
+      if (!series || referenceMode !== "included" || headRole !== "object"
+        || verb?.sourceStem !== "nequi" || verb.subject !== "3sg" || verb.tense !== "present") return null;
+      return Object.freeze({exactWish: principalSource, exactProgressive: clauseEnvelopeSources.get(supplementClause),
+        exactBreathSubject: series.exactBreathClause.referenceFrame.principalHead,
+        exactWisher: principalClause.subject, exactContentObject: principalHead,
+        exactTask: series.exactTaskSeries.exactTask, exactTaskContacts: series.exactTaskSeries.exactTaskContacts,
+        canonicalCastOff: "commotlāxili", documentaryCastOff: "conmotlāxili",
+        contextualReading: "He wishes that his breath may quickly end, that he may quickly endure his task of dying, that it may quickly perish, and that he may quickly cast it off from himself."});
+    })();
     const surfaceRealization = capitalizeSentence(
       namedWorldOwnerReport
         ? unpunctuatedSurface.replace("Titlācahuān", "Tītlācahuān")
@@ -6472,6 +6509,7 @@ export function createClassicalNahuatlSupplementationApi(
       operationFrames,
       linearizationFrame,
       formulaRealization,
+      ...(deathWish ? {deathWish} : {}),
       ...(namedWorldOwnerReport ? {namedWorldOwnerReport} : {}),
       ...(quailMotion ? {quailMotion} : {}),
       surfaceRealization,
