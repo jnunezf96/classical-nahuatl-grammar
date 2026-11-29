@@ -1986,12 +1986,31 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       return targetObject.isClassicalNahuatlParticleResultFrame?.(ye) === true && ye.particleId === "l3-ye"
         && getTemporalConstructionFacts(numeral).counting === numeral && numeral.operationFrame.value === 5;
     }
-    function getAlreadyStateTimeBoundary(principal, adjoined, marker) {
-      if (targetObject.isClassicalNahuatlVncSentenceResultFrame?.(principal) !== true
-        || !isAdverbialAdjunctionResult(adjoined) || adjoined.ruleProfile.relation !== "time"
-        || adjoined.sourceContract.adjoined.issuedResult?.particleId !== "l3-ye"
+    function getNumeralPartBoundary(part, total, marker) {
+      if (!part || !total || targetObject.isClassicalNahuatlParticleResultFrame?.(marker) !== true
+        || marker.particleId !== "l3-in"
+        || getTemporalConstructionFacts(part).counting !== part
+        || getTemporalConstructionFacts(total).counting !== total) return "";
+      const phrase = `${total.wordSurface} ${part.wordSurface}`;
+      if (total.operationFrame.value === 10 && part.operationFrame.value === 1
+        && ["mahtlāctli cē", "mahtlāctetl centetl", "mahtlāctlamantli centlamantli"].includes(phrase)) {
+        return `In ${total.wordSurface}, ${part.wordSurface}.`;
+      }
+      return total.operationFrame.value === 16 && part.operationFrame.value === 2 && phrase === "caxtōlli oncē ōme"
+        ? "In caxtōlli once, ōme." : "";
+    }
+    function getStateTimeBoundary(principal, adjoined, marker) {
+      if (!isAdverbialAdjunctionResult(adjoined)
         || targetObject.isClassicalNahuatlParticleResultFrame?.(marker) !== true
         || marker.particleId !== "l3-in") return "";
+      const modifier = adjoined.sourceContract.adjoined.issuedResult;
+      if (isAdverbialAdjunctionResult(principal) && principal.ruleProfile.relation === "place"
+        && principal.surface === "Ōmpa ōahcico." && adjoined.ruleProfile.relation === "duration"
+        && getTemporalConstructionFacts(modifier).counting === modifier && modifier?.operationFrame.value === 2
+        && modifier.wordSurface === "ōnxihuitl"
+        && ["Ōiuh ōnxihuitl.", "ye iuh ōnxihuitl"].includes(adjoined.surface)) return "iuh-state";
+      if (targetObject.isClassicalNahuatlVncSentenceResultFrame?.(principal) !== true
+        || adjoined.ruleProfile.relation !== "time" || modifier?.particleId !== "l3-ye") return "";
       const state = adjoined.sourceContract.principal.issuedResult;
       if (principal.sentenceSurfaceDisplay === "Ōmic."
         && targetObject.isClassicalNahuatlVncApplicationFrame?.(state) === true
@@ -2179,7 +2198,8 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         clauseReferentPurpose: getClauseReferentPurposeUse(adjoinedUnit, markerUnit),
         dawnTemporal: !markerUnit && getDawnTemporalUse(principalClause, adjoinedUnit),
         fourYearArrival: getFourYearArrivalDiscourse(principalClause, adjoinedUnit, markerUnit),
-        alreadyStateTimeBoundary: getAlreadyStateTimeBoundary(principalClause, adjoinedUnit, markerUnit),
+        numeralPartBoundary: getNumeralPartBoundary(principalClause, adjoinedUnit, markerUnit),
+        stateTimeBoundary: getStateTimeBoundary(principalClause, adjoinedUnit, markerUnit),
         temporalProfileEligibility: getTemporalProfileEligibility(principalClause, adjoinedUnit, markerUnit),
         quailTemporalUse: getQuailTemporalUse(principalClause, adjoinedUnit, markerUnit),
         compassionateHeartCondition: getCompassionateHeartCondition(principalClause, adjoinedUnit, markerUnit),
@@ -2968,8 +2988,11 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
             formula: [markerSource.issuedResult.formula, already.sentenceFormulaDisplay,
               first.formula, offering.consumedNuclearFormula].join(" + ")});
         })() : null;
-      const alreadyStateTime = profile.relation === "time" && profile.degree === "nonadverbialized"
-        ? getAlreadyStateTimeBoundary(principalSource.issuedResult, adjoinedSource.issuedResult, markerSource.issuedResult) : "";
+      const numeralPart = profile.relation === "time" && profile.degree === "nonadverbialized"
+        && profile.timeProfile === "one-out-of-number"
+        ? getNumeralPartBoundary(principalSource.issuedResult, adjoinedSource.issuedResult, markerSource.issuedResult) : "";
+      const stateTime = profile.relation === "time" && profile.degree === "nonadverbialized"
+        ? getStateTimeBoundary(principalSource.issuedResult, adjoinedSource.issuedResult, markerSource.issuedResult) : "";
       const temporalBoundary = profile.relation === "time" && profile.degree === "nonadverbialized"
         && (occasionalBeginning || quailTemporalUse || simultaneousDeathBoundary || getFuturePerfectBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult)
           || getKnownShoutingBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult));
@@ -3087,8 +3110,9 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         : publicAppearance
         ? punctuation !== publicAppearance.boundaryPunctuation || profile.degree !== publicAppearance.degree
           || profile.order !== publicAppearance.order || profile.marking !== publicAppearance.marking
-        : alreadyStateTime ? punctuation !== "comma" || profile.order !== "modifier-head"
-          || profile.timeProfile !== alreadyStateTime || profile.marking !== "in"
+        : numeralPart ? punctuation !== "comma" || profile.order !== "modifier-head" || profile.marking !== "in"
+        : stateTime ? punctuation !== "comma" || profile.order !== "modifier-head"
+          || profile.timeProfile !== stateTime || profile.marking !== "in"
         : temporalBoundary
         ? punctuation !== "comma" || profile.order !== "modifier-head" || profile.timeProfile !== "implicit"
         : documentaryTemporalComma ? false
@@ -3161,7 +3185,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         : composed.surface;
       const considerationSurface = mexihcoContent?.surface || (nomati
         ? composed.surface.replace(/^./u, letter => letter.toUpperCase()).replace(/[.?!]+$/u, "") + (punctuation === "period" ? "." : "") : "");
-      const temporalSurface = temporalBoundary || alreadyStateTime
+      const temporalSurface = temporalBoundary || stateTime
         ? `In ${adjoinedSource.surface.replace(/^./u, letter => letter.toLowerCase()).replace(/[.?!]+$/u, "")}, ${principalSource.surface.replace(/^./u, letter => letter.toLowerCase()).replace(/[.?!]+$/u, "")}.`
         : "";
       const quailTemporalWriting = supported && quailTemporalUse
@@ -3949,7 +3973,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
             boat.formula.replaceAll("Ø", "0"), motion.sentenceFormulaDisplay].join(" + "),
         });
       })();
-      const boundarySurface = compassionateHeart?.surface || documentaryTemporalComma || documentaryMannerSurface || firstDegreeMeans?.surface || sacrificeSentenceWriting?.surface || anniversaryPurpose?.surface || occasionalBeginning?.surface || toltecPurposeRephrase?.surface || deerFurSimilarityWriting?.surface || buildingMaterialsQuestion?.surface || mercyWishWriting?.surface || negativeTemporalBoundaryProjection?.surface || dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
+      const boundarySurface = numeralPart || compassionateHeart?.surface || documentaryTemporalComma || documentaryMannerSurface || firstDegreeMeans?.surface || sacrificeSentenceWriting?.surface || anniversaryPurpose?.surface || occasionalBeginning?.surface || toltecPurposeRephrase?.surface || deerFurSimilarityWriting?.surface || buildingMaterialsQuestion?.surface || mercyWishWriting?.surface || negativeTemporalBoundaryProjection?.surface || dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
       const surface = supported ? sharedIntervenerProjection?.surface || wishAdverbialProjection?.surface
         || boundarySurface || composedSentenceSurface : "";
       const sunlightFormula = documentarySunlight
