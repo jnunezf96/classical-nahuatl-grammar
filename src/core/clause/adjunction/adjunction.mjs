@@ -681,12 +681,14 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       if (targetObject.isClassicalComparisonResultFrame?.(input) === true
         && input.authorizationStatus === "authorized"
         && (input.routeId === "similarity-iuhqui-principal"
+          || (input.routeId === "size-ixquich" && input.operationFrame?.sizeIxquichFrame)
           || (input.routeId === "similarity-iuhqui-larger-concatenate"
             && input.operationFrame?.choices?.position === "preposed"
             && input.operationFrame?.sourceSlots?.similarityClause?.surface === "iuhqui in tēcpan cihuātl"
             && input.operationFrame?.sourceSlots?.headClause?.surface === "Nahnacocheh, ihītznacocheh."))) {
-        const surface = input.routeId === "similarity-iuhqui-principal"
-          ? input.embeddedSurface : input.selectedResult?.surface || input.surfaceForms?.[0] || "";
+        const surface = ["similarity-iuhqui-principal", "size-ixquich"].includes(input.routeId)
+          ? input.embeddedSurface || input.surface.replace(/[.?!]+$/u, "")
+          : input.selectedResult?.surface || input.surfaceForms?.[0] || "";
         return Object.freeze({
           kind: "canonical-adverbial-adjunction-source-unit", role,
           ok: Boolean(surface && input.formulaRealization),

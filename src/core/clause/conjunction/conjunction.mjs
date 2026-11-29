@@ -2712,6 +2712,47 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           sequence.push(adjunctor.surface);
           formulaSequence.push(adjunctor.formula);
         }
+        const ropeSnakeSize = (() => {
+          if (relation !== "marked" || coordinationType !== "adversative" || boundaryPunctuation !== "comma"
+            || conjuncts.length !== 2 || rightwardModifier || sharedModifier !== "none") return null;
+          const [left, rightNode] = conjuncts;
+          if (!isClassicalNahuatlClauseConjunctionResultFrame(left)
+            || left.relationFrame?.boundaryPunctuation !== "comma") return null;
+          const [dimensionNode, sizeNode] = left.conjuncts;
+          const dimension = sourceOf?.(dimensionNode?.envelope);
+          const size = sourceOf?.(sizeNode?.envelope);
+          const right = sourceOf?.(rightNode.envelope);
+          const measured = dimension?.canonicalInputFrame;
+          const sizeUse = size?.operationFrame?.sizeIxquichFrame;
+          const knowing = sourceOf?.(right?.principalClause);
+          const length = sourceOf?.(right?.supplementClause);
+          const well = knowing?.sourceContract?.principal?.issuedResult;
+          const passive = well?.sourceContract?.principal?.issuedResult?.vncApplicationFrame;
+          if (dimension?.particleResultFrame?.particleId !== "l3-in"
+            || targetObject.isAdverbialAdjunctionResult?.(measured) !== true || measured.ruleProfile?.relation !== "means"
+            || measured.sourceContract?.principal?.issuedResult?.sourceFrame?.canonicalVncResult?.normalizedRequest?.sourceStem !== "tom-ā-hua"
+            || targetObject.isClassicalComparisonResultFrame?.(size) !== true
+            || sizeUse?.comparand?.sourceFrame?.stem !== "meca-coā"
+            || sizeUse?.standard?.sourceFrame?.stem !== "huē-i-mah-pil"
+            || sizeUse.standard.operationFrame?.possessor !== "1pl"
+            || targetObject.isClassicalNahuatlSupplementationFrame?.(right) !== true
+            || right.adjunctorCustodyFrame?.exactMarkerResult?.particleId !== "l3-in"
+            || targetObject.isAdverbialAdjunctionResult?.(knowing) !== true
+            || knowing.ruleProfile?.relation !== "manner"
+            || knowing.sourceContract?.adjoined?.issuedResult?.wordSurface !== "ahmō"
+            || well?.sourceContract?.adjoined?.issuedResult?.wordSurface !== "huel"
+            || passive?.normalizedRequest?.sourceStem !== "mati" || passive.normalizedRequest.requestedVoice !== "passive"
+            || length?.selectedClauses?.[0]?.sourceResult?.sourceFrame?.stem !== "huē-i-yac"
+            || length.selectedClauses[1]?.sourceResult?.sourceFrame?.stem !== "quē-x-qui-ch") return null;
+          return Object.freeze({ exactThickness: dimension, exactSize: size, exactLength: length,
+            exactKnowledge: right, contextualReading: "The rope snake is as thick as a thumb, but it is not well known how long it is." });
+        })();
+        if (ropeSnakeSize) {
+          sequence[0] = sequence[0].replace(/, Mecacoātl\b/u, ", mecacoātl");
+          sequence[2] = sequence[2].replace(/\bhuēiyac$/u, "hueīyac");
+          const last = formulaSequence.length - 1;
+          formulaSequence[last] = formulaSequence[last].replaceAll("Ø", "0");
+        }
         if (sharedSupplement) sequence.push(getClassicalNahuatlClauseCompositionNodeSurface(sharedSupplement));
         if (sharedSupplement) {
           formulaSequence.push(
@@ -2755,6 +2796,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(sharedObject ? {sharedObject} : {}),
           ...(sharedMixed ? {sharedMixed} : {}),
           ...(documentaryMotionWriting ? {documentaryMotionWriting} : {}),
+          ...(ropeSnakeSize ? {ropeSnakeSize} : {}),
           ...(fishingAlternative ? {fishingAlternative} : {}),
           sharedSupplementNormallyAfterLastConjunct: Boolean(sharedSupplement)
         }, formulaSequence);

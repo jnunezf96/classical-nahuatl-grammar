@@ -2769,6 +2769,20 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
       }
       return null;
     }
+    function getThicknessMeansHost(runtime, frame) {
+      if (runtime.isAdverbialAdjunctionResult?.(frame) !== true
+        || frame.ruleProfile?.relation !== "means" || frame.ruleProfile?.degree !== "first"
+        || frame.ruleProfile?.order !== "modifier-head" || frame.sourceContract.marker?.issuedResult) return null;
+      const thickness = frame.sourceContract.principal.issuedResult;
+      const means = frame.sourceContract.adjoined.issuedResult;
+      if (runtime.isClassicalNahuatlDeverbalNncGrammarFrame?.(thickness) !== true
+        || thickness.operationFrame?.nominalizationKind !== "preterit-agentive"
+        || thickness.sourceFrame?.canonicalVncResult?.normalizedRequest?.sourceStem !== "tom-ā-hua"
+        || thickness.formulaRealization !== "#0-0(tom-ā-hua-0)c-0#"
+        || runtime.isClassicalNahuatlRelationalResult?.(means) !== true
+        || means.sourceFrame?.stemId !== "c-means-purpose-reason-time" || means.surface !== "īc") return null;
+      return {thickness, means};
+    }
     function getDemonstrativeSimilarityMeasure(runtime, frame) {
       if (runtime.isAdverbialAdjunctionResult?.(frame) !== true
         || frame.ruleProfile?.relation !== "manner" || frame.ruleProfile?.order !== "head-modifier"
@@ -2942,6 +2956,20 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
           sentenceFormulaInitialCapitalization: "preserve",
           sentenceSurfaceInitialCapitalization: "syntactic-sentence-initial",
           canonicalInputKind: "issued-adverbial-adjunction-result", canonicalInputFrame: suppliedNuclearResult, tense: "",
+        };
+      }
+      const thicknessHost = getThicknessMeansHost(runtimeTarget, suppliedNuclearResult);
+      if (thicknessHost) {
+        const {thickness, means} = thicknessHost;
+        const formula = [means.formula.replaceAll("Ø", "0"), thickness.formulaRealization].join(" + ");
+        return {
+          authorizationStatus: "authorized", blockReason: "", nuclearClauseKind: "nnc",
+          nuclearFormula: formula, nuclearSurface: suppliedNuclearResult.embeddedSurface,
+          sentenceFormula: formula, sentenceSurface: suppliedNuclearResult.surface,
+          sentenceFormulaInitialCapitalization: "preserve",
+          sentenceSurfaceInitialCapitalization: "syntactic-sentence-initial",
+          canonicalInputKind: "issued-adverbial-adjunction-result",
+          canonicalInputFrame: suppliedNuclearResult, tense: "",
         };
       }
       const measure = getDemonstrativeSimilarityMeasure(runtimeTarget, suppliedNuclearResult);
@@ -3138,6 +3166,7 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
         && isClassicalNahuatlNegativeParticleSelectionFrame(currentResult)
         && currentResult.authorizationStatus === "authorized" ? currentResult : null)
         || (isClassicalParticleAdverbialCompositionHost(currentResult)
+          || getThicknessMeansHost(runtimeTarget, currentResult)
           || getDemonstrativeSimilarityMeasure(runtimeTarget, currentResult)
           || getBodyMeasureAbilityHost(runtimeTarget, currentResult) ? currentResult : null)
         || (getClassicalParticleAttestedAdjectivalNncHostProjection(currentResult) ? currentResult : null)

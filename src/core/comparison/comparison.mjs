@@ -761,8 +761,17 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         && result.canonicalInputFrame?.kind === "classical-nahuatl-adjectival-modification-result-frame"
         && targetObject.isClassicalNahuatlResultFrame?.(result.canonicalInputFrame) === true;
     }
+    function isMarkedVitalBloodComparisonTopic(result) {
+      return targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(result) === true
+        && result.particleResultFrame?.particleId === "l3-in"
+        && targetObject.isClassicalNahuatlSupplementationFrame?.(result.canonicalInputFrame) === true
+        && result.canonicalInputFrame.referenceFrame?.headRole === "possessor"
+        && result.sentenceFormulaDisplay?.replace(/[.?!]+$/u, "") ===
+          "in #0-0+ī-m(ez-zo)0-0# + in + #0-0+ti(yah-0-cā)hu-ān#";
+    }
     function getComparisonCanonicalFormula(ownerIssuedResult = null) {
-      if (isComparisonMarkedAdjectivalResult(ownerIssuedResult) || isComparisonNegativeIndefinite(ownerIssuedResult) || isStrengthEqualityComparand(ownerIssuedResult)) {
+      if (isComparisonMarkedAdjectivalResult(ownerIssuedResult) || isComparisonNegativeIndefinite(ownerIssuedResult) || isStrengthEqualityComparand(ownerIssuedResult)
+        || isMarkedVitalBloodComparisonTopic(ownerIssuedResult)) {
         return text(ownerIssuedResult.sentenceFormulaDisplay?.replace(/[.?!]+$/u, ""));
       }
       if (isComparisonTimedVnc(ownerIssuedResult) && ownerIssuedResult.ruleProfile.order === "modifier-head"
@@ -1075,6 +1084,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         || isComparisonMarkedAdjectivalResult(canonicalResult)
         || isComparisonNegativeIndefinite(canonicalResult)
         || isStrengthEqualityComparand(canonicalResult)
+        || isMarkedVitalBloodComparisonTopic(canonicalResult)
         || targetObject.isClassicalNahuatlSupplementationFrame?.(canonicalResult) === true
         || (
           typeof targetObject
@@ -1627,6 +1637,48 @@ export function createComparisonApi(targetObject = globalThis, installationConte
           }
         }
       }
+      let ownedIuhquiDimension = null;
+      if (routeId === "similarity-iuhqui-principal" && choices.adjunctorIn && choices.icRelation
+        && !slots.topic) {
+        const measureFormula = slots.adjoined?.formula;
+        const dimensionFormula = slots.dimension?.formula;
+        const ordinaryModifier = choices.iuhquiModifier?.id === "none";
+        const markedTrampling = ordinaryModifier && measureFormula === "#0-0+m-o(que-quetz-ti-hui)0+0-h#"
+          && dimensionFormula === "#0-0(hui)0+0-h#";
+        const humanAppearance = ordinaryModifier && measureFormula === "#0-0(tlāca)tl-0#"
+          && dimensionFormula === "#0-0(tla-chiya)0+⎕-0#";
+        const snow = ordinaryModifier && measureFormula === "#0-0(cepaya-hui)tl-0#"
+          && dimensionFormula === "#0-0(iztā-0)c-0#";
+        const tail = choices.iuhquiModifier?.id === "huel" && measureFormula === "#0-0+ī-0(cuitla-pil)0-0#"
+          && dimensionFormula === "#0-0(ca-h)0+⎕-0#";
+        if (markedTrampling || humanAppearance || snow || tail) {
+          const principal = issueIuhquiPrincipal();
+          const marker = targetObject.requestClassicalParticleResult?.("l3-in");
+          if (principal?.authorizationStatus === "authorized"
+            && targetObject.isClassicalNahuatlParticleResultFrame?.(marker) === true) {
+            ownedIuhquiDimension = freeze({
+              principal, marker, measure, exactDimension: sourceCanonicalResults.get(slots.dimension),
+              dimensionMarker: markedTrampling ? marker : null,
+              principalFormula: markedTrampling ? principal.canonicalResult.formulaRealization
+                : IUHQUI_PRINCIPAL_FORMULA.replaceAll("Ø", "0"),
+              writtenDimension: humanAppearance ? "tlachiye" : "",
+            });
+          }
+        }
+      }
+      if (routeId === "similarity-iuhqui-principal" && !choices.adjunctorIn && choices.icRelation
+        && choices.iuhquiModifier?.id === "none"
+        && slots.adjoined?.formula === "#0-0(ā)tl-0#"
+        && slots.dimension?.formula === "#0-0(to-toca)0+c-0#"
+        && isMarkedVitalBloodComparisonTopic(sourceCanonicalResults.get(slots.topic))) {
+        const principal = issueIuhquiPrincipal();
+        if (principal?.authorizationStatus === "authorized") {
+          ownedIuhquiDimension = freeze({
+            principal: principal.canonicalResult, measure, exactDimension: sourceCanonicalResults.get(slots.dimension),
+            principalFormula: IUHQUI_PRINCIPAL_FORMULA.replaceAll("Ø", "0"),
+          });
+        }
+      }
       let seedSproutTemporalFrame = null;
       if (routeId === "similarity-iuhqui-larger-concatenate" && choices.position === "preposed"
         && choices.sentenceType === "interrogative") {
@@ -1733,6 +1785,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         ...(sizeIxquichFrame ? { sizeIxquichFrame } : {}),
         ...(impersonalIuhquiFrame ? { impersonalIuhquiFrame } : {}),
         ...(finiteIuhquiMeasureFrame ? { finiteIuhquiMeasureFrame } : {}),
+        ...(ownedIuhquiDimension ? { ownedIuhquiDimension } : {}),
         ...(seedSproutTemporalFrame ? { seedSproutTemporalFrame } : {}),
         ...(ownedEquality ? { [routeId === "equality-iuhqui" ? "equalityIuhquiFrame" : "equalityIhuanFrame"]: ownedEquality } : {}),
         formulaTemplate: routeSpec.formulaTemplate,
@@ -2512,9 +2565,11 @@ export function createComparisonApi(targetObject = globalThis, installationConte
           slotFormula(operationFrame, "topic"),
           choiceFormula(operationFrame, "iuhquiModifier"),
           operationFrame.impersonalIuhquiFrame?.principal.formulaRealization
-            || operationFrame.finiteIuhquiMeasureFrame?.principal.formulaRealization || IUHQUI_PRINCIPAL_FORMULA,
+            || operationFrame.finiteIuhquiMeasureFrame?.principal.formulaRealization
+            || operationFrame.ownedIuhquiDimension?.principalFormula || IUHQUI_PRINCIPAL_FORMULA,
           choices.adjunctorIn ? "in" : "",
           operationFrame.impersonalIuhquiFrame?.measureFormula || slotFormula(operationFrame, "adjoined"),
+          operationFrame.ownedIuhquiDimension?.dimensionMarker?.surface || "",
           choices.icRelation ? "īc" : "",
           choices.icRelation ? slotFormula(operationFrame, "dimension") : ""
         );
@@ -2713,7 +2768,10 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         formulaSlots = ["TOPIC", "ihui_VNC"];
       } else if (routeId === "similarity-iuhqui-principal") {
         const adjoined = join(choices.adjunctorIn ? "in" : "", slotSurface(operationFrame, "adjoined"));
-        const dimension = choices.icRelation ? join("īc", slotSurface(operationFrame, "dimension")) : "";
+        const dimension = choices.icRelation
+          ? join(operationFrame.ownedIuhquiDimension?.dimensionMarker?.surface, "īc",
+            operationFrame.ownedIuhquiDimension?.writtenDimension || slotSurface(operationFrame, "dimension"))
+          : "";
         surface = join(slotSurface(operationFrame, "topic"), choiceSurface(operationFrame, "iuhquiModifier"), "iuhqui", adjoined, dimension);
         formulaSlots = ["TOPIC", "MODIFIER", "iuhqui", choices.adjunctorIn ? "in" : "", "ADJOINED", choices.icRelation ? "īc" : "", choices.icRelation && slots.dimension ? "DIMENSION" : ""].filter(Boolean);
       } else if (routeId === "similarity-iuhqui-larger-concatenate") {

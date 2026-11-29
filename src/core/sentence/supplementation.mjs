@@ -2461,6 +2461,24 @@ export function createClassicalNahuatlSupplementationApi(
       clauseEnvelopeSources.set(issued, sourceFrame);
       return issued;
     }
+    if (targetObject.isClassicalComparisonResultFrame?.(sourceFrame) === true
+      && sourceFrame.authorizationStatus === "authorized"
+      && sourceFrame.routeId === "size-ixquich" && sourceFrame.operationFrame?.sizeIxquichFrame) {
+      const exact = sourceFrame.operationFrame.sizeIxquichFrame;
+      const nucleus = buildClassicalNahuatlSupplementationClauseEnvelope(exact.principal, arguments[1] || {});
+      if (!isClassicalNahuatlSupplementationClauseEnvelope(nucleus)) return nucleus;
+      const projection = {
+        ...nucleus, sourceFrameKind: sourceFrame.kind,
+        formulaRealization: sourceFrame.formulaRealization,
+        surface: sourceFrame.surface.replace(/[.?!]+$/u, ""),
+      };
+      delete projection.canonicalSignature;
+      const issued = issueFrame(issuedClauseEnvelopes, {
+        ...projection, canonicalSignature: signValue(projection, "supplementation-clause"),
+      });
+      clauseEnvelopeSources.set(issued, sourceFrame);
+      return issued;
+    }
     if (targetObject.isAdverbialAdjunctionResult?.(sourceFrame) === true) {
       const nucleus = buildClassicalNahuatlSupplementationClauseEnvelope(
         sourceFrame.sourceContract?.principal?.issuedResult,
