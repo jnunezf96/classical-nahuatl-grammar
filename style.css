@@ -1274,6 +1274,12 @@ body.is-nonverb-mode .calc-operator--derivation {
 }
 
 .calc-status.is-error {
+  background: var(--workbench-invalid-soft, #fff5f2);
+  border-color: var(--workbench-invalid-line, #a94a3e);
+  color: var(--workbench-invalid, #84372f);
+}
+
+.calc-status.is-no-result {
   background: rgba(183, 92, 34, 0.12);
   border-color: rgba(183, 92, 34, 0.35);
   color: #6f3b18;

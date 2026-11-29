@@ -3360,26 +3360,25 @@ export function createUiStateModule(targetObject = globalThis) {
       const isTemplateOnlyVerb = targetObject.isComposerTemplateOnlyBaseValue(targetObject.getSearchInputBase(verbInput?.value || ""));
       const hasVerb = Boolean(verbMeta?.displayVerb) && !isTemplateOnlyVerb;
       const isParticleMode = getActiveTenseMode() === targetObject.TENSE_MODE.particula;
-      const hasError = Boolean(targetObject.document.querySelector("#all-tense-conjugations .conjugation-error")) || Boolean(targetObject.document.getElementById("verb")?.classList.contains("error"));
+      const hasIncompatibleInput = Boolean(verbInput?.classList.contains("error"))
+        || Boolean(targetObject.document.querySelector("#all-tense-conjugations .conjugation-input-error"));
       const hasRows = Boolean(targetObject.document.querySelector("#all-tense-conjugations .conjugation-row"));
-      statusEl.classList.toggle("is-error", hasError);
+      statusEl.classList.toggle("is-error", hasVerb && !isParticleMode && hasIncompatibleInput);
+      statusEl.classList.toggle("is-no-result", hasVerb && !hasRows && (isParticleMode || !hasIncompatibleInput));
       if (!hasVerb) {
         statusEl.textContent = getPlaceholderLabel("conjugations", getClassicalLocaleContext(), isParticleMode ? "Ingresa una partícula o colocación para ver su marco Andrews." : "Ingresa un verbo para ver las conjugaciones.");
-        statusEl.classList.remove("is-error");
         return;
       }
       if (isParticleMode) {
         statusEl.textContent = hasRows ? "Partícula · diagnóstico Andrews; no genera cláusulas verbales o nominales." : "Partícula · sin inventario confirmado.";
-        statusEl.classList.toggle("is-error", !hasRows);
+        return;
+      }
+      if (hasIncompatibleInput) {
+        statusEl.textContent = targetObject.getUiCopyLabel("calc-status-incompatible", "Revisa la combinación: hay formas incompatibles.");
         return;
       }
       if (!hasRows) {
         statusEl.textContent = targetObject.getUiCopyLabel("calc-status-no-results", "Sin resultados para esta combinación.");
-        statusEl.classList.add("is-error");
-        return;
-      }
-      if (hasError) {
-        statusEl.textContent = targetObject.getUiCopyLabel("calc-status-incompatible", "Revisa la combinación: hay formas incompatibles.");
         return;
       }
       const modeLabel = targetObject.getUiCopyLabel("calc-status-mode-prefix", "Entrada estructural");
