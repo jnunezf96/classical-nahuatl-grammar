@@ -2827,6 +2827,7 @@ export function createClassicalClauseRelationControllerGlobals(
           referenceMode === "shared"
           && principalPreview?.unitKind === "vnc"
           && principalPreview?.silentSpecificObjectAuthorized !== true
+          && !principalPreview.exactReflexiveDesignation
           && principalPreview?.subject?.features?.person === "3"
           && supplementParticipant?.features?.person === "3"
           && principalPreview.subject.features.number

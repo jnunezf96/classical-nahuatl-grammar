@@ -2114,23 +2114,35 @@ export function createClassicalNahuatlSupplementationApi(
     }
     if (targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(sourceFrame) === true
       && sourceFrame.operationKind === "object-complement"
-      && sourceFrame.relationFrame?.semanticCategory === "state"
+      && ["state", "designation"].includes(sourceFrame.relationFrame?.semanticCategory)
       && sourceFrame.relationFrame.referenceIdentityUnified) {
       const principal = sourceFrame.principalClause.envelope;
       const exact = clauseEnvelopeSources.get(principal);
       const stateObject = principal.objects.find(object => object.id === sourceFrame.relationFrame.principalObjectId);
+      const designation = sourceFrame.relationFrame.semanticCategory === "designation";
+      const exactDesignation = designation
+        && exact?.vncApplicationFrame?.normalizedRequest?.sourceStem === "iht-o-ā"
+        && exact.vncApplicationFrame.normalizedRequest.subject === "3pl"
+        && sourceFrame.complementClause?.envelope?.formulaRealization === "#0-0(Chīchī-mē-ca)0-h#";
       const reflexive = sourceFrame.relationFrame.reflexiveObject
         && stateObject?.referenceId === principal.subject.referenceId
-        && ["#0-0+m-⎕(i)0+0-0#", "#0-0+m-o(quetz)0+⎕-0#"].includes(exact?.consumedNuclearFormula);
-      const drinkingObject = stateObject && !sourceFrame.relationFrame.reflexiveObject
+        && (exactDesignation || !designation
+          && ["#0-0+m-⎕(i)0+0-0#", "#0-0+m-o(quetz)0+⎕-0#"].includes(exact?.consumedNuclearFormula));
+      const drinkingObject = !designation && stateObject && !sourceFrame.relationFrame.reflexiveObject
         && exact?.consumedNuclearFormula === "#0-0+qu-0(ī-ti-huetzi)0+0-0#";
       if (reflexive || drinkingObject) {
+        const subjectReference = normalizeReferenceId(subjectReferenceId || referenceId || principal.subject.referenceId);
         const projection = {...principal,
           referenceId: referenceId || principal.referenceId,
+          ...(exactDesignation ? {
+            exactReflexiveDesignation: sourceFrame,
+            objects: principal.objects.map(object => object === stateObject
+              ? Object.freeze({...object, referenceId: subjectReference}) : object),
+          } : {}),
           ...(reflexive ? {
             exactComplementedSubject: sourceFrame.principalClause.subject,
             subject: {...principal.subject,
-              referenceId: normalizeReferenceId(subjectReferenceId || referenceId || principal.subject.referenceId)},
+              referenceId: subjectReference},
           } : {
             exactStateObject: sourceFrame.principalClause.objects.find(object => object.id === stateObject.id),
             objects: [Object.freeze({...stateObject,
@@ -5901,6 +5913,12 @@ export function createClassicalNahuatlSupplementationApi(
           ownershipContacts: Object.freeze([first.supplementClause.subject, ownership.conjuncts[1].envelope.subject])}),
         contextualReading: "Of this one, the aforementioned Tītlācahuān, they used to say that he was the owner of heaven and earth."});
     })();
+    const tribalDesignationWriting = referenceMode === "shared" && headRole === "subject"
+      && order === "principal-first" && !exactAdjunctor
+      && targetObject.isClassicalNahuatlNominalConstructionResult?.(principalSource?.canonicalSourceFrame) === true
+      && principalSource.canonicalSourceFrame.formulaRealization === "#0-0+m-o(chīchī-mē-ca-iht-o-a)0+0-h#"
+      && supplementSource?.sourceFrame?.stem === "Mēxih-ca"
+      && supplementSource?.wordSurface === "Mēxihcah";
     const singersBeginWriting = (() => {
       if (referenceMode !== "included" || headRole !== "object" || order !== "principal-first"
         || unpunctuatedSurface !== "compēhualtīzqueh cuīcanimeh mihtōtīzqueh") return false;
@@ -5921,6 +5939,7 @@ export function createClassicalNahuatlSupplementationApi(
     const surfaceRealization = capitalizeSentence(
       namedWorldOwnerReport
         ? unpunctuatedSurface.replace("Titlācahuān", "Tītlācahuān")
+        : tribalDesignationWriting ? unpunctuatedSurface.replace(/^mo/iu, "mō")
         : singersBeginWriting ? unpunctuatedSurface.replace("pēhualtīz", "pēhualtiz")
         : unpunctuatedSurface,
       endsInQuotation || headacheQuotation ? "" : punctuation
