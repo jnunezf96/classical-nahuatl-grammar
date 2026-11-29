@@ -1206,7 +1206,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           && targetObject.isClassicalNahuatlSupplementationClauseEnvelope?.(node.envelope) === true
         ));
       const parentKinds = commonScope ? conjuncts.map(node => node.envelope.sentenceKind) : [];
-      const sentenceKind = extra.quinExclamation && commonScope ? "exclamation" : parentKinds.length && parentKinds.every(kind => kind === "question")
+      const sentenceKind = (extra.quinExclamation || extra.townLordsVocative) && commonScope ? "exclamation" : parentKinds.length && parentKinds.every(kind => kind === "question")
         ? "question" : parentKinds.length && parentKinds.every(kind => kind === "assertion")
           ? "assertion" : "unclaimed";
       return freezeClassicalNahuatlClauseConjunction({
@@ -3626,6 +3626,72 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             baseContextualReading: "tomorrow or the day after, soon",
           });
         })();
+        const townGuarding = (() => {
+          if (relation !== "unmarked" || coordinationType !== "additive" || level !== "principal"
+            || polarity !== "positive" || conjuncts.length !== 2 || boundaryMark
+            || rightwardModifier || sharedModifier !== "none" || sharedSupplement) return null;
+          const roles = conjuncts.map((node, index) => {
+            const exactClause = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(node.envelope);
+            if (targetObject.isClassicalNahuatlNominalConstructionResult?.(exactClause) !== true
+              || exactClause.constructionKind !== "nominal-embed-vnc") return null;
+            const facts = exactClause.sourceAuthorizationFrame?.lexicalFacts;
+            const operation = exactClause.operationFrame;
+            const exactObject = facts?.capturedEmbedResult;
+            const exactMatrix = facts?.capturedMatrixVncResult;
+            const matrixRequest = exactMatrix?.vncApplicationFrame?.normalizedRequest;
+            const exactTarget = exactClause.canonicalResult;
+            const exactSubject = exactTarget?.resultFrame?.participantProjection?.targetSubject;
+            if (targetObject.isClassicalNahuatlOrdinaryNncResult?.(exactObject) !== true
+              || exactObject.sourceFrame?.stem !== ["ā", "tepē"][index]
+              || exactObject.sourceFrame?.sourceClass !== "tl-1-a" || exactObject.operationFrame?.state !== "absolutive"
+              || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(exactMatrix) !== true
+              || matrixRequest?.sourceStem !== "piya" || matrixRequest.verbClass !== "B"
+              || matrixRequest.sourceValence !== "projective-nonhuman" || matrixRequest.tense !== "future"
+              || matrixRequest.mood !== "indicative" || matrixRequest.subject !== "3sg"
+              || operation?.relation !== "object" || operation.route !== "object"
+              || operation.selectedVoice !== "active" || operation.incorporatedObjectId !== "source-object-1"
+              || operation.targetObjectRequests?.length !== 0 || exactSubject?.agreement !== "3sg"
+              || exactTarget.normalizedRequest?.tense !== "future") return null;
+            return Object.freeze({exactClause, exactObject, exactMatrix, exactTarget, exactSubject});
+          });
+          if (!roles.every(Boolean) || roles[0].exactMatrix !== roles[1].exactMatrix) return null;
+          return Object.freeze({
+            sourceSection: "52.6", exactRoles: Object.freeze(roles), exactGuardMatrix: roles[0].exactMatrix,
+            sharedGuard: Object.freeze({agreement: "3sg", exactSubjects: Object.freeze(roles.map(role => role.exactSubject))}),
+            literalReading: "It will guard the water and it will guard the hill.",
+            contextualReading: "It will guard the town/city.",
+          });
+        })();
+        const townLordsVocative = (() => {
+          if (relation !== "unmarked" || coordinationType !== "additive" || level !== "principal"
+            || polarity !== "positive" || conjuncts.length !== 2 || boundaryMark
+            || rightwardModifier || sharedModifier !== "none" || sharedSupplement) return null;
+          const members = conjuncts.map((node, index) => {
+            const exactVocative = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(node.envelope);
+            if (targetObject.isClassicalNahuatlVocativeFrame?.(exactVocative) !== true
+              || exactVocative.speakerGender !== "male" || exactVocative.companionClause) return null;
+            const exactOwnerhood = exactVocative.preteritVocativeProjection?.exactSourceResult;
+            const exactNoun = exactOwnerhood?.operationFrame?.ownerhoodSourceCaptureFrame?.canonicalNncResult;
+            const stem = ["ā", "tepē"][index];
+            if (targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(exactOwnerhood) !== true
+              || exactOwnerhood.operationFrame?.constructionKind !== "ownerhood"
+              || targetObject.isClassicalNahuatlOrdinaryNncResult?.(exactNoun) !== true
+              || exactNoun.sourceFrame?.stem !== stem || exactNoun.sourceFrame?.sourceClass !== "tl-1-a"
+              || exactOwnerhood.formulaRealization !== `#0-0(${stem}-huah-0)qu-eh#`
+              || exactVocative.formulaRealization !== `#0-0(${stem}-huah-0)qu-eh#é`) return null;
+            return Object.freeze({exactVocative, exactOwnerhood, exactNoun,
+              writtenForm: exactVocative.embeddedSurface});
+          });
+          if (!members.every(Boolean)) return null;
+          return Object.freeze({
+            sourceSection: "52.6", exactMembers: Object.freeze(members),
+            sharedAddress: Object.freeze({agreement: "3pl", humanness: "human"}),
+            literalReading: "O owners of water, O owners of a hill!",
+            contextualReading: "O lords of the town/city!",
+          });
+        })();
+        if (townLordsVocative) sequence.splice(0, sequence.length,
+          ...townLordsVocative.exactMembers.map(member => member.writtenForm));
         const quinExclamation = (() => {
           if (relation !== "marked" || coordinationType !== "additive" || level !== "principal"
             || conjuncts.length !== 2 || boundaryPunctuation !== "comma" || leftContextAbsent
@@ -3725,6 +3791,8 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(ropeSnakeSize ? {ropeSnakeSize} : {}),
           ...(crabHawkSize ? {crabHawkSize} : {}),
           ...(fishingAlternative ? {fishingAlternative} : {}),
+          ...(townGuarding ? {townGuarding} : {}),
+          ...(townLordsVocative ? {townLordsVocative} : {}),
           ...(quinExclamation ? {quinExclamation} : {}),
           ...(nearFutureCalendar ? {nearFutureCalendar} : {}),
           ...(inverseBirdSize ? {inverseBirdSize} : {}),
