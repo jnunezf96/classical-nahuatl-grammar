@@ -10442,6 +10442,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           // These accepted spellings affect class selection or formula segmentation.
           ...((normalized.sourceStem === "tēmoa" && normalized.verbClass === "A")
             || (normalized.sourceStem === "calaqui" && normalized.verbClass === "B")
+            || (normalized.sourceStem === "i-ht-o-ā" && normalized.verbClass === "C")
             || (normalized.sourceStem === "coco-ā" && normalized.verbClass === "C"
               && normalized.requestedVoice === "impersonal")
             ? {sourceStem: normalized.sourceStem} : {}),

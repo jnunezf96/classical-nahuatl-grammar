@@ -89,6 +89,12 @@ export function exportClauseContextReloadNode(r,v,visit) {
     return {type: 'clause:rumored-report', principal: visit(v.principalClause), supplement: visit(v.supplementClause),
       options: {mach: v.machSelected, fuseQuilMach: v.quilMachFused, adjunctor: v.adjunctor}};
   }
+  if (r.isClassicalNahuatlSupplementationFrame?.(v) === true
+    && v.operationKind === "such-that-adjunction" && v.frozenEllipsis === false) {
+    return {type: "clause:such-that-adjunction", principal: visit(v.principalClause),
+      supplement: visit(v.supplementClause), marker: visit(v.markerClause),
+      ...(v.adjunctorClause ? {adjunctor: visit(v.adjunctorClause)} : {})};
+  }
   if(r.isClassicalNahuatlSupplementationFrame?.(v)===true) {
     const inputs=r.getClassicalNahuatlSupplementationReloadInputs(v);need(inputs&&exact(inputs.options,RELATION));
     return {type:'clause:supplementation',principal:visit(inputs.principalClause),supplement:visit(inputs.supplementClause),
@@ -218,6 +224,17 @@ export function replayClauseContextReloadNode(r,n,prior) {
       const request = {operationKind: 'rumored-report', principalClause: prior(n.principal),
         supplementClause: prior(n.supplement), options: n.options};
       return r.executeClassicalGrammarApplicationRequest({operationId: 'sentence:supplementation', args: [request]})?.canonicalResult;
+    }
+    if (n?.type === "clause:such-that-adjunction") {
+      need(exact(n, ["type", "principal", "supplement", "marker", "adjunctor"])
+        && prior(n.principal) && prior(n.supplement) && prior(n.marker)
+        && (n.adjunctor === undefined || prior(n.adjunctor)));
+      const request = {operationKind: "such-that-adjunction", principalClause: prior(n.principal),
+        supplementClause: prior(n.supplement), markerClause: prior(n.marker),
+        adjunctorClause: n.adjunctor === undefined ? null : prior(n.adjunctor)};
+      return r.executeClassicalGrammarApplicationRequest({
+        operationId: "sentence:supplementation", args: [request],
+      })?.canonicalResult;
     }
     if(n?.type==='clause:supplementation') {
       need(exact(n,['type','principal','supplement','options'])&&prior(n.principal)&&prior(n.supplement)&&exact(n.options,RELATION));

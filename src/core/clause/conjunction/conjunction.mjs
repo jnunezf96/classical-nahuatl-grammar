@@ -4287,6 +4287,47 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           if(eligibility.reason) return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,eligibility.reason);
           looseCorrelationMemberRole=eligibility.role;
         }
+        if (correlationType === "loose" && looseCorrelationMemberRole === "adverbial"
+          && conjuncts.length === 2) {
+          const exactClauses = conjuncts.map(node =>
+            targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(node.envelope));
+          const isModifier = (clause, relation) =>
+            targetObject.isAdverbialAdjunctionResult?.(clause) === true
+            && clause.ruleProfile?.relation === relation && clause.ruleProfile?.degree === "second"
+            && clause.ruleProfile?.order === "modifier-head";
+          const members = exactClauses.map(clause => {
+            if (!isModifier(clause, "place")) return null;
+            const exactDepth = clause.sourceContract?.principal?.issuedResult;
+            const exactDirection = clause.sourceContract?.adjoined?.issuedResult;
+            if (!isModifier(exactDepth, "manner")
+              || targetObject.isClassicalNahuatlRelationalResult?.(exactDirection) !== true
+              || exactDirection.sourceFrame?.stemId !== "pa-direction"
+              || exactDirection.formula !== "#Ø-Ø(ni-pa)Ø-Ø#") return null;
+            const exactBottom = exactDepth.sourceContract?.principal?.issuedResult;
+            const exactExtent = exactDepth.sourceContract?.adjoined?.issuedResult;
+            if (![[exactBottom, "tlani"], [exactExtent, "cen"]].every(([result, stem]) =>
+              targetObject.isClassicalNahuatlAdverbialNuclearResult?.(result) === true
+              && result.sourceFrame?.stem === stem && result.formulaRealization === `#Ø-Ø(${stem})⎕-Ø#`)) return null;
+            return Object.freeze({exactClause: clause, exactDirection, exactDepth, exactBottom, exactExtent});
+          });
+          if (members.every(Boolean) && exactClauses[0] !== exactClauses[1]
+            && members[0].exactDirection !== members[1].exactDirection) {
+            const contrastingAbyssLocations = Object.freeze({
+              sourceSection: "52.5.2", exactMembers: Object.freeze(members),
+              contextualLocations: Object.freeze(["over here", "over there"]),
+              contextualReading: "Over here there is an abyss, and over there there is an abyss.",
+            });
+            const written = members.map(({exactDirection, exactExtent, exactBottom}) =>
+              `${exactDirection.surface} ${exactExtent.wordSurface}${exactBottom.wordSurface}`);
+            return finalizeClassicalNahuatlClauseConjunctionResultFrame(operationKind, conjuncts,
+              [`${written[0]},`, written[1]], {
+                relation: "unmarked", coordinationType: "alternative-or-contrastive",
+                correlationType, pattern, boundaryPunctuation: "comma", looseCorrelationMemberRole,
+                pairedItemsAreAdverbialModifiersNotConjunctors: true,
+              }, {contrastingAbyssLocations}, members.map(({exactDirection, exactExtent, exactBottom}) =>
+                [exactDirection.formula, exactExtent.formulaRealization, exactBottom.formulaRealization].join(" + ")));
+          }
+        }
         const particles = correlationType === "standard"
           ? CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_CORRELATIVE_PATTERNS[pattern]
           : ["", ""];

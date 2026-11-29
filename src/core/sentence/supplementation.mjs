@@ -1567,7 +1567,7 @@ export function createClassicalNahuatlSupplementationApi(
     ));
     if (matches("nanquilia", "nan-qui-lia", "notza")) return "speech-action";
     if (matches("ilhuia", "il-huia")) return "saying";
-    if (matches("ihtoa", "iht-o-a")) {
+    if (matches("ihtoa", "iht-o-a", "i-ht-o-a")) {
       const valence = normalizeToken(sourceFrame?.normalizedRequest?.sourceValence
         || canonicalMachinery?.requestedSourceValence || "");
       return valence === "projective-nonhuman" ? "speech-action" : "speech";
