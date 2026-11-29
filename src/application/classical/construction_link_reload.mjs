@@ -598,10 +598,17 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
     "subject", "mood", "tense", "introductory-particle"];
   const optional = new Map([["object-person", "objectPerson"], ["source-initial-i", "sourceInitialISelection"]]);
   const values = choicesFor(finite, [...required,
-    ...finite.choices.map(choice => choice.choiceId).filter(id => optional.has(id))]);
-  if (!values || !Object.values(values).every(value => typeof value === "string")
+    ...finite.choices.map(choice => choice.choiceId).filter(id => optional.has(id) || ["finite-impersonal", "finite-passive"].includes(id))]);
+  if (!values || !Object.entries(values).every(([id, value]) => id === "finite-passive" || typeof value === "string")
     || !["", "mā", "tlā"].includes(values["introductory-particle"])
     || !source.arguments.every((value, index) => value === values[required[index]])) return null;
+  const impersonal = values["finite-impersonal"];
+  if (impersonal !== undefined && (impersonal !== "tla-impersonal"
+    || values["source-valence"] !== "intransitive")) return null;
+  const passive = values["finite-passive"];
+  if (passive !== undefined && (impersonal || values["source-valence"] !== "specific-projective"
+    || !Array.isArray(passive) || passive.length !== 2
+    || !passive.every(value => typeof value === "string" && value))) return null;
   let sentenceOptions;
   if (sentence) {
     if (sentence.operationId !== "vnc:sentence-result" || sentence.inputRefs.join() !== "1" || sentence.slots.length) return null;
@@ -632,12 +639,20 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
   if (!engine) return null;
   const application = engine.make({operationId: "vnc:application", args: [{
     sourceStem, verbClass, sourceValence, objectKind: values["object-kind"], subject, mood, tense,
+    ...(impersonal ? {requestedVoice: "impersonal", nonactiveOptionId: impersonal} : {}),
+    ...(passive ? {requestedVoice: "passive", sourceSubject: passive[0], nonactiveOptionId: passive[1]} : {}),
     ...(values["introductory-particle"] ? {sentenceOptions: {introductoryParticle: values["introductory-particle"]}} : {}),
     ...Object.fromEntries([...optional].filter(([id]) => Object.hasOwn(values, id))
       .map(([id, property]) => [property, values[id]])),
   }]})?.canonicalResult;
   const normalized = application?.normalizedRequest;
-  if (!normalized || (normalized.sentenceOptions?.introductoryParticle || "") !== values["introductory-particle"]
+  if (!normalized || normalized.derivationType !== "direct"
+    || normalized.voice !== (impersonal ? "impersonal" : passive ? "passive" : "active")
+    || (impersonal && (normalized.nonactiveOptionId !== impersonal
+      || application.resultFrame?.selectedVoiceOperation !== impersonal))
+    || (passive && (normalized.sourceVoice !== "active" || normalized.sourceObjectRequests?.length !== 1
+      || normalized.sourceSubject !== passive[0] || normalized.nonactiveOptionId !== passive[1]))
+    || (normalized.sentenceOptions?.introductoryParticle || "") !== values["introductory-particle"]
     || ![["sourceStem", sourceStem], ["verbClass", verbClass], ["sourceValence", sourceValence],
     ["objectKind", values["object-kind"]], ["subject", subject], ["mood", mood], ["tense", tense],
     ...[...optional].filter(([id]) => Object.hasOwn(values, id)).map(([id, property]) => [property, values[id]]),
