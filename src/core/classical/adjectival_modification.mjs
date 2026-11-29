@@ -1940,6 +1940,7 @@ function buildIncorporatedClauseStem(
   return stem ? deepFreeze({
     clause,
     stem,
+    formulaCarriers: deepFreeze(carriers.filter(Boolean)),
     subjectPersonCarriers: deepFreeze([
       slotFrame.slots?.subject?.pers1 || "",
       slotFrame.slots?.subject?.pers2 || "",

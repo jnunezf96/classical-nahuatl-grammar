@@ -8231,6 +8231,20 @@ function evaluateNominalCompoundConstruction(request, target, sourceAuthorizatio
       sentenceFrame,
     )
   );
+  const incorporation = lexicalFacts.capturedAdjectivalModificationFrame;
+  const embedStem = incorporation?.incorporatedStem;
+  const predicateStem = typedSlotFrame?.slots?.predicate?.stem;
+  const flatFormula = targetResult.formulaRealization;
+  const predicateStart = predicateStem ? flatFormula?.indexOf(`(${predicateStem})`) : -1;
+  let incorporationFormula = "";
+  if (embedStem && predicateStart >= 0
+    && (predicateStem === embedStem || predicateStem.startsWith(`${embedStem}-`))) {
+    const boundary = predicateStart + 1;
+    const modifier = incorporation.modifierPart.formulaCarriers.join("-");
+    const head = incorporation.headPart.formulaCarriers.join("-");
+    incorporationFormula = flatFormula.slice(0, boundary) + modifier + "+" + head
+      + flatFormula.slice(boundary + embedStem.length);
+  }
   return deepFreeze({
     kind: "classical-nahuatl-nominal-construction-result-frame",
     version: VERSION,
@@ -8374,6 +8388,7 @@ function evaluateNominalCompoundConstruction(request, target, sourceAuthorizatio
     formulaProjection: {
       kind: "classical-nahuatl-compound-nnc-formula-projection",
       formulaRealization: targetResult.formulaRealization,
+      ...(incorporationFormula ? { incorporationFormula } : {}),
       projectionSource: "typed-nnc-slot-frame",
       writtenSurfaceAuthority: false,
     },

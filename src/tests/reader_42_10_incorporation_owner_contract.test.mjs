@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRuntimeInstance} from '../runtime/create_runtime.mjs';
+const r=(await createRuntimeInstance({documentObject:{getElementById:()=>null,addEventListener(){}}})).runtimeObject;
+const noun=(stem,sourceClass,extra={})=>{const source=r.buildClassicalNahuatlOrdinaryNncSourceFrame({stem,sourceClass});const result=r.requestClassicalOrdinaryNncResult(source,r.buildClassicalNahuatlOrdinaryNncOperationFrame(source,{subject:'3common',state:'absolutive',...extra}));assert.equal(result?.authorizationStatus,'authorized',source.blockReason);return result};
+const water=noun('ā','tl-1-a'),great=noun('huē-i','zero'),shore=noun('tēn','tli-1');
+const ocean=r.requestClassicalAdjectivalModificationResult({operationKind:'adjectival-modification',topology:'ordinary',head:water,modifier:great,order:'modifier-head-preposed',adjunctor:'none',linkRole:'shared-subject'});
+const bridge=()=>r.projectClassicalNahuatlAdjectivalModificationForIncorporation(ocean,r.buildClassicalNahuatlAdjectivalModificationIncorporationAnalysis({sequenceStatus:'lexicalized-concatenate'}));
+const request=projection=>({constructionKind:'compound-nnc',structure:'integrated',embedRole:'association',possessorOrientation:'matrix',subject:'3common',state:'absolutive',animacy:'nonanimate',source:{embedStem:projection.incorporatedStem,embedClass:'zero',embedConstituent:{kind:'adjectival-modification',stem:projection.incorporatedStem,resultFrame:projection.canonicalAdjectivalModificationResult,bridgeFrame:projection},matrixStem:'tēn',matrixClass:'tli',matrixSourceClass:'tli-1',matrixConstituent:{kind:'ordinary-nnc',stem:'tēn',resultFrame:shore}}});
+
+test('actual runtime exposes the existing exact whole incorporation Source and preserves both source subjects and head-only number deletion',()=>{
+ const projection=bridge();
+ assert.equal(r.isClassicalNahuatlAdjectivalModificationIncorporationAnalysis(projection.incorporationAnalysis),true);
+ assert.equal(r.isClassicalNahuatlAdjectivalModificationIncorporationFrame(projection),true);
+ assert.equal(projection.canonicalAdjectivalModificationResult,ocean);
+ assert.equal(projection.modifierPart.clause.sourceResult,great);
+ assert.equal(projection.modifierPart.clause.typedSlotFrame,great.typedSlotFrame);
+ assert.equal(projection.headPart.clause.sourceResult,water);
+ assert.equal(projection.headPart.clause.typedSlotFrame,water.typedSlotFrame);
+ assert.deepEqual(projection.modifierPart.subjectPersonCarriers,['0','0']);
+ assert.equal(projection.modifierNumberDyadPreserved,true);
+ assert.equal(projection.headNumberDyadDeleted,true);
+ assert.equal(projection.incorporatedStem,'huēi-ā');
+ for(const bad of [{...ocean},{...ocean,selectedClauses:[...ocean.selectedClauses].reverse()}])assert.equal(r.projectClassicalNahuatlAdjectivalModificationForIncorporation(bad,projection.incorporationAnalysis),null);
+ assert.equal(r.projectClassicalNahuatlAdjectivalModificationForIncorporation(ocean,{...projection.incorporationAnalysis}),null);
+});
+
+test('the same actual installed signer is accepted by nominal owner and application gateway without trusting copied whole/bridge',()=>{
+ const projection=bridge(),q=request(projection);
+ const direct=r.evaluateClassicalNahuatlNominalConstruction(q);
+ assert.equal(direct.authorizationStatus,'authorized',direct.blockReason);
+ assert.equal(direct.wordSurface,'huēiātēntli');
+ const receipt=r.executeClassicalGrammarApplicationRequest({operationId:'grammar:nominal-construction',args:[q,ocean,shore]});
+ assert.equal(receipt.authorizationStatus,'authorized',receipt.blockReason);
+ const made=receipt.canonicalResult;
+ assert.equal(made.wordSurface,'huēiātēntli');
+ assert.equal(made.formulaProjection.incorporationFormula, '#0-0(0-0-huē-i-0-0+0-0-ā-tēn)tli-0#');
+ assert.equal(made.operationFrame.adjectivalModificationIncorporationFrame,projection);
+ assert.equal(made.sourceAuthorizationFrame.lexicalFacts.capturedEmbedResult,ocean);
+ assert.equal(made.sourceAuthorizationFrame.lexicalFacts.capturedMatrixNncResult,shore);
+ for(const bad of [{...projection},{...projection,headPart:{...projection.headPart}},{...projection,canonicalAdjectivalModificationResult:{...ocean}}]){
+  assert.equal(r.isClassicalNahuatlAdjectivalModificationIncorporationFrame(bad),false);
+  assert.notEqual(r.evaluateClassicalNahuatlNominalConstruction(request(bad)).authorizationStatus,'authorized');
+  try{assert.notEqual(r.executeClassicalGrammarApplicationRequest({operationId:'grammar:nominal-construction',args:[request(bad)]}).authorizationStatus,'authorized')}catch(e){assert.match(e.message,/forbidden-authority|canonical|source/)}
+ }
+ const altered={...q,source:{...q.source,embedConstituent:{...q.source.embedConstituent,resultFrame:{...ocean}}}};
+ assert.notEqual(r.evaluateClassicalNahuatlNominalConstruction(altered).authorizationStatus,'authorized');
+ try{assert.notEqual(r.executeClassicalGrammarApplicationRequest({operationId:'grammar:nominal-construction',args:[altered]}).authorizationStatus,'authorized')}catch(e){assert.match(e.message,/forbidden-authority/)}
+});
+
+test('whole incorporation retains the first modifier original initial-i analysis through nominal retained spelling',()=>{
+ const verb=r.requestClassicalVncSentenceResultFrame(r.requestClassicalVncApplicationResult({sourceStem:'izta-ya',verbClass:'B',sourceValence:'intransitive',sourceInitialISelection:'real',subject:'3sg',mood:'indicative',tense:'present'}));
+ const white=r.requestClassicalDeverbalNncResult({constructionKind:'predicate-nominalization',nominalizationKind:'preterit-agentive',canonicalVncResult:verb,preteritSourceAnalysis:'obsolete-root',nominalSpelling:'retained-lexical',subject:'3common',state:'absolutive',animacy:'nonanimate'});
+ const fixed=r.requestClassicalAdjectivalModificationResult({operationKind:'adjectival-modification',topology:'ordinary',head:water,modifier:white,order:'modifier-head-preposed',adjunctor:'none'});
+ const projection=r.projectClassicalNahuatlAdjectivalModificationForIncorporation(fixed,r.buildClassicalNahuatlAdjectivalModificationIncorporationAnalysis({sequenceStatus:'lexicalized-concatenate'}));
+ assert.equal(projection.modifierPart.sourceInitialISelection,'real');
+ assert.equal(projection.modifierPart.canonicalInitialISourceFrame,white.sourceFrame.preteritVncCaptureFrame.canonicalVncSourceAnalysisFrame);
+ assert.equal(projection.modifierPart.clause.sourceResult,white);
+ assert.equal(projection.incorporatedStem,'iztāc-ā');
+});
+test('the installed nominal owner and formation picker pin the original incorporation signer instead of mutable public validators',()=>{
+ const projection=bridge(),q=request(projection),validate=r.isClassicalNahuatlAdjectivalModificationIncorporationFrame;
+ try {
+  r.isClassicalNahuatlAdjectivalModificationIncorporationFrame=()=>true;
+  assert.equal(r.evaluateClassicalNahuatlNominalConstruction(q).authorizationStatus,'authorized');
+  const bad={...projection};assert.notEqual(r.evaluateClassicalNahuatlNominalConstruction(request(bad)).authorizationStatus,'authorized');
+  const picker=r.issueClassicalNahuatlFormationResultBindingFrame('grammar:nominal-construction',{...ocean},{fixedSequenceAnalysis:'lexicalized-concatenate'});
+  assert.equal(picker.authorizationStatus,'blocked');
+ } finally {r.isClassicalNahuatlAdjectivalModificationIncorporationFrame=validate;}
+});

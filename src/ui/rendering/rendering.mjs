@@ -33118,7 +33118,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         || frame.typedSlotFrame
         || null;
       const specificLinearFormula = getClassicalResultFormatProjection(
-        frame.formulaRealization,
+        frame.formulaProjection?.incorporationFormula || frame.formulaRealization,
         frame.authorizationStatus
       );
       renderClassicalFormulaDerivedAnnotations(
@@ -47330,9 +47330,11 @@ export function createUiRenderingApi(targetObject = globalThis) {
           canonical,
           resultFamily
         );
+      const specificFormula = canonical.formulaProjection?.incorporationFormula
+        || diagrammaticProjection?.linearFormula || projection.linearFormula || projection.formula || "";
       const linearSection =
         createClassicalUnifiedCapabilityLinearSection(
-          diagrammaticProjection?.linearFormula || projection.linearFormula || projection.formula || "", canonical
+          specificFormula, canonical
         );
       const diagramSection =
         createClassicalUnifiedCapabilityDiagramSection(
@@ -47373,7 +47375,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
           linearSection.dataset.classicalLinearFormulaSpecificity = general ? "general" : "specific";
           const formulaNode = linearSection.querySelector(".classical-rule-surface__formula");
           if (general) renderClassicalGeneralFormulaAnnotations(formulaNode, diagrammaticProjection.generalLinearFormula);
-          else renderClassicalFormulaDerivedAnnotations(formulaNode, diagrammaticProjection?.linearFormula || projection.linearFormula || projection.formula || "",
+          else renderClassicalFormulaDerivedAnnotations(formulaNode, specificFormula,
             canonical.typedSlotFrame || canonical.resultFrame?.typedSlotFrame
             || canonical.canonicalInputFrame?.sourceNncSlotFrame
             || canonical.contextualNncSentenceFrame?.sourceNncSlotFrame || null, canonical);
