@@ -33,8 +33,8 @@ function run(ctx = {}) {
     const expected = new Map([
         ["ACI-P076-L011-65C1B6BAA4", ["-", ["chip", "ā", "hua"]]],
         ["ACI-P076-L011-95E2129026", [true, false, false]],
-        ["ACI-P077-L008-528B47A88A", [false, "verbcore-citation-authority", "te-(nōtza)"]],
-        ["ACI-P077-L013-8BD5CC70A0", ["te-(nōtza)", "tla-(chīhua)", "m-o-(zōmā)", "t-o-(tla-zo-h-tla)"]],
+        ["ACI-P077-L008-528B47A88A", [false, "verbcore-citation-authority", "tē-(nōtza)"]],
+        ["ACI-P077-L013-8BD5CC70A0", ["tē-(nōtza)", "tla-(chīhua)", "m-o-(zōmā)", "t-o-(tla-zo-h-tla)"]],
     ]);
 
     s.eq("accepted Lesson 7 Groups 1-3 cover the reviewed atoms once", {

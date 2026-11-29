@@ -2648,7 +2648,7 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         formulaAuthority = "Andrews Lesson 6";
       } else if (valence === "projective-human") {
         marker = "te";
-        citationForm = `te-${wrapClassicalNahuatlLesson7Stem(normalizedStem)}`;
+        citationForm = `tē-${wrapClassicalNahuatlLesson7Stem(normalizedStem)}`;
         objectRole = "nonspecific-human-projective-citation";
         formulaAuthority = "Andrews Lesson 6";
         projectiveCitationRepresentative = marker;
@@ -2665,7 +2665,7 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
       } else if (valence === "specific-projective") {
         const representative = getClassicalNahuatlProjectiveCitationRepresentative(options);
         marker = representative.marker;
-        citationForm = `${marker}-${wrapClassicalNahuatlLesson7Stem(normalizedStem)}`;
+        citationForm = `${marker === "te" ? "tē" : marker}-${wrapClassicalNahuatlLesson7Stem(normalizedStem)}`;
         objectRole = representative.objectRole;
         formulaAuthority = "Andrews Lesson 6";
         projectiveCitationRepresentative = marker;
