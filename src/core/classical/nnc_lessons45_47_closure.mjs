@@ -1735,18 +1735,21 @@ function resolveOwnerIssuedDerivedSourceCarrier(
   if (normalized.formationId === "ordinary-specific-location") {
     const exact = normalized.upstreamResult;
     const facts = exact?.sourceAuthorizationFrame?.lexicalFacts;
-    const house = facts?.capturedEmbedResult;
-    const rope = facts?.capturedMatrixNncResult;
+    const embed = facts?.capturedEmbedResult;
+    const matrix = facts?.capturedMatrixNncResult;
     const sourceStem = exact?.operationFrame?.compoundStem;
+    const school = sourceStem === "cal-me-ca"
+      && embed?.sourceFrame?.stem === "cal" && embed.sourceFrame.sourceClass === "tli-1"
+      && matrix?.sourceFrame?.stem === "me-ca" && ["tl-1-a", "tl-1-b"].includes(matrix.sourceFrame.sourceClass);
+    const rockCranny = sourceStem === "tē-cama"
+      && embed?.sourceFrame?.stem === "tē" && embed.sourceFrame.sourceClass === "tl-1-a"
+      && matrix?.sourceFrame?.stem === "cama" && matrix.sourceFrame.sourceClass === "tl-1-a";
     if (targetObject.isClassicalNahuatlNominalConstructionResult?.(exact) !== true
       || exact.constructionKind !== "compound-nnc"
-      || exact.sourceFrame?.structure !== "integrated"
-      || exact.operationFrame?.embedRole !== "association"
-      || exact.operationFrame?.state !== STATE.ABSOLUTIVE || sourceStem !== "cal-me-ca"
-      || targetObject.isClassicalNahuatlOrdinaryNncResult?.(house) !== true
-      || targetObject.isClassicalNahuatlOrdinaryNncResult?.(rope) !== true
-      || house.sourceFrame?.stem !== "cal" || house.sourceFrame?.sourceClass !== "tli-1"
-      || rope.sourceFrame?.stem !== "me-ca" || !["tl-1-a", "tl-1-b"].includes(rope.sourceFrame?.sourceClass)
+      || exact.sourceFrame?.structure !== "integrated" || exact.operationFrame?.embedRole !== "association"
+      || exact.operationFrame?.state !== STATE.ABSOLUTIVE || !(school || rockCranny)
+      || targetObject.isClassicalNahuatlOrdinaryNncResult?.(embed) !== true
+      || targetObject.isClassicalNahuatlOrdinaryNncResult?.(matrix) !== true
       || normalized.stemId !== "co-c-specific-location" || normalized.option !== OPTION.TWO
       || normalized.constructionKind !== "relational-nnc" || normalized.state !== STATE.ABSOLUTIVE
       || normalized.possessorId || normalized.subjectMode !== "adverbialized"
@@ -1758,7 +1761,8 @@ function resolveOwnerIssuedDerivedSourceCarrier(
     const carrier = freeze({
       kind: "classical-nahuatl-relational-derived-source-carrier", version: 1,
       authorizationStatus: "authorized", ownerOperationId: "ordinary-specific-location",
-      ownerResult: exact, ownerSource: exact.sourceFrame, exactHouseResult: house, exactRopeResult: rope,
+      ownerResult: exact, ownerSource: exact.sourceFrame,
+      ...(school ? {exactHouseResult: embed, exactRopeResult: matrix} : {exactRockCranny: true}),
       sourceKind: "nounstem", sourceFormation: "ordinary-specific-location",
       sourceVoice: "not-applicable", sourceStem,
       typedSourceAuthority: true, callerSuppliedAuthorityAccepted: false,
@@ -2954,7 +2958,7 @@ function buildSourceFrame(
             : battleEdgeLocative || upstreamSourceCarrier?.ownerhoodRelicLocativeCapability?.absolutiveTownSite
               || normalized.selectedImperfectPredicateSource?.exactIncorporatedParticleResult?.particleId === "l3-no-adverbial"
               || (stem.stemId === "co-c-specific-location"
-              && upstreamSourceCarrier?.exactOrdinaryNncResult) ? "second" : stem.absolutiveAdverbialDegree || ""
+              && (upstreamSourceCarrier?.exactOrdinaryNncResult || upstreamSourceCarrier?.exactRockCranny)) ? "second" : stem.absolutiveAdverbialDegree || ""
           : "",
       subjectId: normalized.subjectId,
       requestedSubjectId: normalized.requestedSubjectId || normalized.subjectId,

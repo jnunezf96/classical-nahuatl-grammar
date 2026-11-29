@@ -1206,7 +1206,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           && targetObject.isClassicalNahuatlSupplementationClauseEnvelope?.(node.envelope) === true
         ));
       const parentKinds = commonScope ? conjuncts.map(node => node.envelope.sentenceKind) : [];
-      const sentenceKind = (extra.quinExclamation || extra.townLordsVocative) && commonScope ? "exclamation" : parentKinds.length && parentKinds.every(kind => kind === "question")
+      const sentenceKind = extra.perishingAlternativeQuestion ? "question" : (extra.quinExclamation || extra.townLordsVocative) && commonScope ? "exclamation" : parentKinds.length && parentKinds.every(kind => kind === "question")
         ? "question" : parentKinds.length && parentKinds.every(kind => kind === "assertion")
           ? "assertion" : "unclaimed";
       return freezeClassicalNahuatlClauseConjunction({
@@ -1999,7 +1999,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
       const formulaRealization = normalizedFormulaSequence.join(" + ");
       const terminalForceFrame = deriveClassicalNahuatlClauseConjunctionTerminalForce(
         operationKind, conjuncts, relationFrame, extra);
-      const surfaceRealization = extra.battleQuestions?.surface || (extra.disrespectPurposeAntithesis || extra.nightWindProgressive
+      const surfaceRealization = extra.perishingAlternativeQuestion?.surface || extra.battleQuestions?.surface || (extra.disrespectPurposeAntithesis || extra.nightWindProgressive
         ? `${realizeClassicalNahuatlClauseConjunctionSentence(surfaceSequence.slice(0, 1))} ${realizeClassicalNahuatlClauseConjunctionSentence(surfaceSequence.slice(1))}`
         :
         realizeClassicalNahuatlClauseConjunctionSentence(surfaceSequence, terminalForceFrame));
@@ -3193,6 +3193,55 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             contextualReading: "Will you fall victim in battle? Or will our Lord's heart be compassionate?",
           });
         })();
+        const perishingAlternativeQuestion = (() => {
+          if (relation !== "marked" || coordinationType !== "alternative" || level !== "principal"
+            || conjuncts.length !== (leftContextAbsent ? 1 : 2) || polarity !== "positive"
+            || rightwardModifier !== "no-zo-eh" || modifierAdjunctor !== "none"
+            || sharedModifier !== "none" || boundaryPunctuation !== "none") return null;
+          const originQuestion = leftContextAbsent ? null : sourceOf?.(first.envelope);
+          if (!leftContextAbsent && (targetObject.isAdverbialAdjunctionResult?.(originQuestion) !== true
+            || originQuestion.ruleProfile?.interrogativeForceRetained !== true
+            || originQuestion.ruleProfile?.relation !== "place"
+            || originQuestion.sourceContract?.principal?.issuedResult?.sourceContract?.principal?.issuedResult
+              ?.canonicalResultFrame?.operationFrame?.targetStem !== "tzilih-t-o")) return null;
+          const whole = sourceOf?.((leftContextAbsent ? first : second).envelope);
+          const manner = whole?.sourceContract?.adjoined?.issuedResult;
+          const perishing = whole?.sourceContract?.principal?.issuedResult;
+          const quen = manner?.sourceContract?.adjoined?.issuedResult;
+          const amih = manner?.sourceContract?.principal?.issuedResult;
+          const amihRequest = amih?.vncApplicationFrame?.normalizedRequest;
+          const perishingRequest = perishing?.vncApplicationFrame?.normalizedRequest;
+          const exactEh = sourceOf?.(sharedSupplement?.envelope);
+          const exactNoZo = targetObject.requestClassicalParticleResult?.("l3-no-zo");
+          if (![whole, manner].every(parent =>
+            targetObject.isAdverbialAdjunctionResult?.(parent) === true
+            && parent.ruleProfile?.relation === "manner"
+            && parent.ruleProfile?.degree === "second"
+            && parent.ruleProfile?.marking === "unmarked"
+            && parent.ruleProfile?.order === "modifier-head")
+            || whole.ruleProfile.recursion !== "modifier" || whole.ruleProfile.unitType !== "sentence"
+            || quen?.wordSurface !== "quēn" || quen?.operationFrame?.contextFrame?.interrogativeForce !== true
+            || ![amih, perishing].every(parent => targetObject.isClassicalNahuatlVncSentenceResultFrame?.(parent) === true)
+            || amihRequest?.sourceStem !== "am-i-ā" || amihRequest.subject !== "3sg"
+            || amih.sentenceSurfaceDisplay !== "Amih"
+            || perishingRequest?.sourceStem !== "poh-pol-i-hui" || perishingRequest.subject !== "3sg"
+            || perishingRequest.tense !== "future"
+            || perishingRequest.derivationOptionId !== "causative:type-two:hua:poh-pol-i-huī-hua"
+            || perishingRequest.causativeObjectKind !== "reflexive"
+            || perishing.sentenceSurfaceDisplay !== "Mopohpolihuītīz"
+            || targetObject.isClassicalNahuatlPronominalNncResult?.(exactEh) !== true
+            || exactEh.sourceFrame?.stem !== "eh" || exactEh.operationFrame?.subject !== "3common"
+            || targetObject.isClassicalNahuatlParticleResultFrame?.(exactNoZo) !== true) return null;
+          const right = `Auh ${quen.wordSurface} no ceh ${amih.sentenceSurfaceDisplay.toLocaleLowerCase()} ${perishing.sentenceSurfaceDisplay.toLocaleLowerCase().replace("pohpolihuītīz", "pohpolihuitīz")}?`;
+          const formula = ["auh", quen.formulaRealization, exactNoZo.formula, exactEh.formulaRealization,
+            amih.consumedNuclearFormula, perishing.consumedNuclearFormula].join(" + ");
+          return Object.freeze({
+            surface: originQuestion ? `${originQuestion.surface} ${right}` : right,
+            formula, sourceSection: "52.4.2.b", exactOriginQuestion: originQuestion, exactQuestion: whole, exactMannerQuestion: manner,
+            exactQuen: quen, exactAmih: amih, exactPerishing: perishing, exactEh, exactNoZo,
+            writtenModifier: "no ceh", contextualReading: "Or in what other manner will he (H) perish?",
+          });
+        })();
         const guide = sharedMixed ? sourceOf?.(second.envelope) : null;
         const stand = sharedMixed ? sourceOf?.(first.envelope) : null;
         const guideClosure = guide?.canonicalResultFrame;
@@ -3324,6 +3373,10 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             sequence[index] += boundaryMark;
             index += 1 + (relation === "marked" ? 1 : 0) + (rightwardModifier ? 1 : 0);
           }
+        }
+        if (perishingAlternativeQuestion) {
+          const left = perishingAlternativeQuestion.exactOriginQuestion?.formula;
+          formulaSequence.splice(0, formulaSequence.length, ...[left, perishingAlternativeQuestion.formula].filter(Boolean));
         }
         if (battleQuestions) {
           formulaSequence[0] = battleQuestions.leftFormula;
@@ -3948,7 +4001,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             exactLeaving.sentenceFormulaDisplay.replace(/[.?!]+$/u, ""),
           ].join(" + ");
         }
-        const trailingSupplement = ihuanProxyPrincipal || negativeAdditiveLiaison
+        const trailingSupplement = perishingAlternativeQuestion || ihuanProxyPrincipal || negativeAdditiveLiaison
           || drinkingQuestionAlternative || alternativeConditionGroup || summoningCompanyModifier ? null : sharedSupplement;
         if (trailingSupplement) {
           sequence.push(getClassicalNahuatlClauseCompositionNodeSurface(trailingSupplement));
@@ -3994,6 +4047,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(ihuanProxyPrincipal ? {ihuanProxyPrincipal} : {}),
           ...(negativeAdditiveLiaison ? {negativeAdditiveLiaison} : {}),
           ...(summoningCompanyModifier ? {summoningCompanyModifier} : {}),
+          ...(perishingAlternativeQuestion ? {perishingAlternativeQuestion} : {}),
           ...(battleQuestions ? {battleQuestions} : {}),
           ...(drinkingQuestionAlternative ? {drinkingQuestionAlternative} : {}),
           ...(alternativeConditionGroup ? {alternativeConditionGroup, conditionalCuePresent: true} : {}),

@@ -3682,7 +3682,23 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
             site.formula, marked.sentenceFormulaDisplay];
           return parts.every(Boolean) ? parts.join(" + ") : "";
         })() : "";
-      const projectedFormula = locativePurportFormula || immediateImpersonalBeginning || occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
+      const rockCrannyQuestionFormula = supported && profile.relation === "place"
+        && profile.order === "modifier-head" && profile.degree === "second" && !markerSource.issuedResult
+        ? (() => {
+          const question = adjoinedSource.issuedResult;
+          const host = principalSource.issuedResult;
+          const origin = host?.sourceContract?.adjoined?.issuedResult;
+          const finite = host?.sourceContract?.principal?.issuedResult;
+          if (targetObject.isClassicalNahuatlRelationalResult?.(question) !== true
+            || question.sourceFrame?.formationId !== "can-interrogative"
+            || question.sourceFrame.sentencePosition !== "initial"
+            || !isAdverbialAdjunctionResult(host) || host.ruleProfile?.relation !== "place"
+            || origin?.sourceFrame?.upstreamSourceCarrier?.ownerResult?.sourceFrame
+              ?.upstreamSourceCarrier?.exactRockCranny !== true
+            || finite?.canonicalResultFrame?.operationFrame?.targetStem !== "tzilih-t-o") return "";
+          return `${[question.formula, origin.formula, finite.consumedNuclearFormula].join(" + ")}?`;
+        })() : "";
+      const projectedFormula = rockCrannyQuestionFormula || locativePurportFormula || immediateImpersonalBeginning || occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
         adjoinedSource: realizedAdjoinedSource,
@@ -3690,7 +3706,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         profile,
         surface,
         sharedIntervenerProjection,
-        conjunctionFormula: locativePurportFormula || immediateImpersonalBeginning || occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
+        conjunctionFormula: rockCrannyQuestionFormula || locativePurportFormula || immediateImpersonalBeginning || occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
       });
       const result = targetObject.attachGrammarAstContract({
         ...composed,
@@ -3712,7 +3728,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         relationalNumeralCoCContract,
         ruleProfile: dawnTemporalUse ? Object.freeze({...profile, dawnTemporalUse})
           : clauseReferentPurposeUse ? Object.freeze({...profile, clauseReferentPurposeUse})
-          : buildingMaterialsQuestion ? Object.freeze({...profile, interrogativeForceRetained: true}) : profile,
+          : (buildingMaterialsQuestion || rockCrannyQuestionFormula) ? Object.freeze({...profile, interrogativeForceRetained: true}) : profile,
         ...(profile.intensityUse ? {
           quantitativePredicateParent: request.principalClause,
           intensityAdverbParent: request.adjoinedUnit,
