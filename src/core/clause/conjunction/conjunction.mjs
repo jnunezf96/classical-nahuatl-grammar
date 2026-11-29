@@ -2028,6 +2028,8 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           surfaceForms: [surfaceRealization, extra.governingInstrumentsPair?.inlineSourceSurface,
             extra.nearFutureCalendar?.inlineSourceSurface, extra.mealLexicalPair?.inlineSourceSurface,
             extra.afflictionLexicalPair?.inlineSourceSurface, extra.battleEdgeLexicalPair?.inlineSourceSurface,
+            extra.handFootLexicalPair?.inlineSourceSurface, extra.discourseLexicalPair?.inlineSourceSurface,
+            extra.goodBreedingLexicalPair?.inlineSourceSurface,
             extra.ordinaryLexicalUnit?.inlineSourceSurface, extra.honorificTownLexicalPair?.inlineSourceSurface, extra.diggingStickTumplineLexicalPair?.inlineSourceSurface,
             extra.nearYouLexicalPair?.inlineSourceSurface, extra.marshLexicalPair?.inlineSourceSurface].filter(Boolean),
           source: sentenceSequence ? "typed-sentence-sequence-boundary-realization" : "typed-conjunction-boundary-realization",
@@ -4129,6 +4131,87 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             contextualReadings: Object.freeze(["your (honorific) town", "your (honorific) city"]),
           });
         })();
+        const associatedPossessedPair = (() => {
+          if (conjuncts.length !== 2 || lexicalType !== "bread-and-butter"
+            || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
+            || affectiveCoverage !== "none") return null;
+          const possessors = conjuncts.map(node => node.envelope.possessor);
+          const sharedPossessorReferenceId = possessors[0]?.referenceId;
+          if (!sharedPossessorReferenceId || possessors.some(possessor =>
+            possessor?.referenceId !== sharedPossessorReferenceId)
+            || !conjunctParentResults.every(member =>
+              targetObject.isClassicalNahuatlOrdinaryNncResult?.(member) === true
+              && member.operationFrame?.state === "possessive")) return null;
+          const [left, right] = conjunctParentResults.map(member => member.sourceFrame);
+          const handFoot = possessors.every(possessor => possessor.category === "1sg")
+            && left.stem === "māi" && left.sourceClass === "tl-2-a"
+            && right.stem === "icxi" && right.sourceClass === "tl-1-b" && right.supportiveInitialI === true;
+          const discourse = possessors.every(possessor => possessor.category === "3sg")
+            && left.stem === "tlahtōl" && left.sourceClass === "tli-1"
+            && right.stem === "ihīyo" && right.sourceClass === "tl-1-b" && right.supportiveInitialI === false;
+          const grandson = possessors.every(possessor => possessor.category === "3sg")
+            && left.stem === "tēn-tzon" && left.sourceClass === "tli-1"
+            && right.stem === "īx-cuah-mōl" && right.sourceClass === "tli-1"
+            && right.supportiveInitialI === false;
+          if ((!handFoot && !discourse && !grandson)
+            || conjuncts.some(node => node.subject.category !== (grandson ? "3sg" : "3common"))) return null;
+          const sharedSubjectReferenceId = conjuncts[0].subject.referenceId;
+          return Object.freeze({
+            kind: grandson ? "grandson" : handFoot ? "body" : "discourse", sourceSection: "52.6.2",
+            exactMembers: Object.freeze([...conjunctParentResults]),
+            exactPossessors: Object.freeze(possessors), sharedPossessorReferenceId,
+            sharedSubjectReferenceId,
+            ...(grandson ? {
+              contextualSubject: Object.freeze({ referenceId: sharedSubjectReferenceId, category: "3sg", humanness: "human" }),
+              documentaryWriting: Object.freeze({
+                rawSecondToken: "īīxcuahmōl", exactTypographyStatus: "verified-source-image",
+                canonicalInlineSurface: sequence.join(" "),
+              }),
+            } : { inlineSourceSurface: sequence.join(" ") }),
+            literalReading: grandson ? "He is his beard and he is his eyebrows." : handFoot ? "It is my hand and it is my foot." : "It is his word and it is his breath.",
+            contextualReadings: Object.freeze(grandson ? ["his grandson", "his great-grandson"] : handFoot ? ["it is my body"]
+              : ["his discourse", "his utterance", "his oral communication"]),
+          });
+        })();
+        const handFootLexicalPair = associatedPossessedPair?.kind === "body" ? associatedPossessedPair : null;
+        const discourseLexicalPair = associatedPossessedPair?.kind === "discourse" ? associatedPossessedPair : null;
+        const grandsonLexicalPair = associatedPossessedPair?.kind === "grandson" ? associatedPossessedPair : null;
+        const goodBreedingLexicalPair = (() => {
+          if (conjuncts.length !== 2 || lexicalType !== "bread-and-butter"
+            || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
+            || affectiveCoverage !== "none" || conjuncts.some(node =>
+              node.subject.category !== "3sg" || node.envelope.possessor)) return null;
+          const organicStems = ["ez", "tla-pa-l"];
+          const organicTargets = ["ez-zō", "tla-pa-l-lō"];
+          const goodBreeding = conjunctParentResults.every((member, index) => {
+            const source = member?.sourceFrame?.canonicalNncResult;
+            return targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(member) === true
+              && member.constructionKind === "patientive"
+              && member.operationFrame?.characteristicReading === "organic-possession"
+              && member.operationFrame.characteristicOrganicPossessionFrame?.organicTargetStem === organicTargets[index]
+              && member.canonicalResult?.state === "possessive"
+              && targetObject.isClassicalNahuatlOrdinaryNncResult?.(source) === true
+              && source.sourceFrame?.stem === organicStems[index] && source.sourceFrame.sourceClass === "tli-1";
+          });
+          if (!goodBreeding) return null;
+          const states = conjunctParentResults.map(member => member.canonicalResult.nncSlotFrame?.slots?.state);
+          if (!states.every(state => state?.arity === "monadic" && state.slots.length === 1
+            && state.slots[0].carrier === "tē" && state.slots[0].possessorRole === "nonspecific-human")) return null;
+          const sharedSubjectReferenceId = conjuncts[0].subject.referenceId;
+          return Object.freeze({
+            kind: "good-breeding", sourceSection: "52.6.2", exactMembers: Object.freeze([...conjunctParentResults]),
+            exactOrganicSources: Object.freeze(conjunctParentResults.map(member => member.sourceFrame.canonicalNncResult)),
+            exactPossessiveStates: Object.freeze(states), sharedSubjectReferenceId,
+            contextualSubject: Object.freeze({ referenceId: sharedSubjectReferenceId, category: "3sg", humanness: "human" }),
+            contextualPossessor: Object.freeze({
+              referenceId: `${sharedSubjectReferenceId}-nonspecific-possessor`,
+              category: "nonspecific-human", humanness: "human",
+            }),
+            inlineSourceSurface: sequence.join(" "),
+            literalReading: "He is someone’s blood and he is someone’s redness.",
+            contextualReadings: Object.freeze(["he is a person of good breeding"]),
+          });
+        })();
         const diggingStickTumplineLexicalPair = (() => {
           if (conjuncts.length !== 2 || lexicalType !== "bread-and-butter"
             || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
@@ -4221,11 +4304,15 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             : marshLexicalPair ? "andrews-52.6.1-paired-marsh"
             : afflictionLexicalPair ? "andrews-52.6.2-sad-and-painful"
             : battleEdgeLexicalPair ? "andrews-52.6.2-battle-edge-locatives"
+            : handFootLexicalPair ? "andrews-52.6.2-hand-and-foot"
+            : discourseLexicalPair ? "andrews-52.6.2-word-and-breath"
+            : grandsonLexicalPair ? "andrews-52.6.2-beard-and-eyebrows"
+            : goodBreedingLexicalPair ? "andrews-52.6.2-blood-and-redness"
             : associatedOrdinaryUnit ? associatedOrdinaryUnit.source
             : honorificTownLexicalPair ? "andrews-52.6.2-honorific-water-and-hill"
             : diggingStickTumplineLexicalPair ? "andrews-52.6.2-digging-stick-and-tumpline"
             : mealLexicalPair ? "andrews-52.6.2-supper-and-breakfast" : "user-selected-contextual-reading",
-          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair || mealLexicalPair || nearYouLexicalPair || marshLexicalPair),
+          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedPossessedPair || goodBreedingLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair || mealLexicalPair || nearYouLexicalPair || marshLexicalPair),
           sameSubjectReferent: true,
           stateRealization,
           adjunctorDistribution,
@@ -4249,6 +4336,10 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(marshLexicalPair ? {marshLexicalPair} : {}),
           ...(afflictionLexicalPair ? {afflictionLexicalPair} : {}),
           ...(battleEdgeLexicalPair ? {battleEdgeLexicalPair, markerFrames: battleEdgeLexicalPair.exactMarkers} : {}),
+          ...(handFootLexicalPair ? {handFootLexicalPair} : {}),
+          ...(discourseLexicalPair ? {discourseLexicalPair} : {}),
+          ...(grandsonLexicalPair ? {grandsonLexicalPair} : {}),
+          ...(goodBreedingLexicalPair ? {goodBreedingLexicalPair} : {}),
           ...(associatedOrdinaryUnit ? {
             ordinaryLexicalUnit: associatedOrdinaryUnit.witness,
             [associatedOrdinaryUnit.resultField]: associatedOrdinaryUnit.witness,
@@ -4256,7 +4347,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(honorificTownLexicalPair ? {honorificTownLexicalPair} : {}),
           ...(diggingStickTumplineLexicalPair ? {diggingStickTumplineLexicalPair} : {}),
           ...(mealLexicalPair ? {mealLexicalPair} : {}),
-          ...(nearYouLexicalPair || mealLexicalPair || marshLexicalPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair ? {conjunctParentResults: Object.freeze(conjunctParentResults)} : {}),
+          ...(nearYouLexicalPair || mealLexicalPair || marshLexicalPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedPossessedPair || goodBreedingLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair ? {conjunctParentResults: Object.freeze(conjunctParentResults)} : {}),
           ...(governingInstrumentsPair ? {governingInstrumentsPair} : {}),
         }, formulaSequence);
       }
