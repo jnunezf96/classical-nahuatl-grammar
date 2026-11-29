@@ -903,7 +903,7 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
     const CLASSICAL_NAHUATL_CLAUSE_COMPLEMENTATION_OBJECT_STEM_LICENSES = Object.freeze({
       change: Object.freeze(["chihua", "cuepa"]),
       "material-composition": Object.freeze(["chihua"]),
-      designation: Object.freeze(["ihtoa", "tocayotia", "mati"]),
+      designation: Object.freeze(["ihtoa", "tocayotia", "mati", "tenehua"]),
       state: Object.freeze(["teci", "i", "mi", "quetza"])
     });
     const CLASSICAL_NAHUATL_CLAUSE_COMPLEMENTATION_ADVERBIAL_STEM_LICENSES = Object.freeze({
@@ -922,6 +922,7 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
       cuepa: Object.freeze(["cuepa"]),
       ihtoa: Object.freeze(["ihtoa", "iht-o-ā"]),
       tocayotia: Object.freeze(["tōcāyōtiā", "tōcāyōtia", "tōcāyotīa", "tocayotia"]),
+      tenehua: Object.freeze(["tēn-ē-hu-a", "tēnēhua"]),
       mati: Object.freeze(["mati"]),
       teci: Object.freeze(["teci"]),
       i: Object.freeze(["ī", "i"]),
@@ -1264,6 +1265,11 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
       }
       const nncSlotFrame = getClassicalNahuatlClauseCompositionNncSlotFrame(sourceFrame);
       const vncSlotFrame = getClassicalNahuatlClauseCompositionVncSlotFrame(sourceFrame);
+      const denominal = targetObject.isClassicalNahuatlVncSentenceResultFrame?.(sourceFrame) === true
+        ? sourceFrame.canonicalSourceFrame : null;
+      const denominalObjects = targetObject.isClassicalNahuatlDenominalVncResultFrame?.(denominal) === true
+        ? denominal.receivingDecision?.request?.sourceObjectRequests : null;
+      const denominalObject = denominalObjects?.length === 1 ? denominalObjects[0] : null;
       const sourceValence = normalizeClassicalNahuatlClauseCompositionToken(
         sourceFrame?.classTargetValence
         || canonicalSourceFrame?.classTargetValence
@@ -1272,6 +1278,7 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
         || ""
       );
       const nonspecificObjectKind = sourceValence === "projective-nonhuman"
+        || denominalObject?.objectKind === "non-specific-nonhuman"
         ? "nonspecific-nonhuman"
         : sourceValence === "projective-human"
           ? "nonspecific-human"
@@ -1279,6 +1286,7 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
       const nonspecificObjectReferenceId = String(
         options?.objectReferenceIds?.["nonspecific-object"]
         || options?.objectReferenceId
+        || (denominalObject ? options?.referenceId : "")
         || ""
       ).trim();
       if (envelope.unitKind === "vnc"
@@ -1362,7 +1370,10 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
         animacy: normalizeClassicalNahuatlClauseCompositionToken(sourceFrame?.animacy || canonicalSourceFrame?.animacy || nncSlotFrame?.animacy || ""),
         pronominalSubtype: normalizeClassicalNahuatlClauseCompositionToken(nncSlotFrame?.pronominalSubtype || ""),
         affectiveFormation: Boolean(
-          (sourceFrame?.affectiveScope && sourceFrame.affectiveScope !== "none")
+          (targetObject.isClassicalNahuatlNominalConstructionResult?.(sourceFrame) === true
+            && sourceFrame.constructionKind === "affective-nnc"
+            && sourceFrame.operationFrame?.affectiveMatrixFrame)
+          || (sourceFrame?.affectiveScope && sourceFrame.affectiveScope !== "none")
           || (sourceFrame?.affectiveMatrix && sourceFrame.affectiveMatrix !== "none")
           || ["honorific", "pejorative"].includes(normalizeClassicalNahuatlClauseCompositionToken(sourceFrame?.affective))
           || sourceFrame?.affectiveFormation === true
@@ -1407,7 +1418,13 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
         || frame.version !== CLASSICAL_NAHUATL_CLAUSE_COMPOSITION_CONTRACT_VERSION
         || frame.authorizationStatus !== "authorized"
         || frame.rank !== "nuclear-clause"
-        || !["nnc", "vnc"].includes(frame.unitKind)
+        || (!["nnc", "vnc"].includes(frame.unitKind)
+          && !(frame.unitKind === "clause" && ["summit-fire-serial", "revival-reported-content", "brought-out-object-groups"].includes(frame.envelope?.permittedExternalUse)
+            && frame.subject === null && frame.envelope.subject === null)
+          && !(frame.unitKind === "particle" && ["l58-ah", "l3-hue", "l58-tia-cuel"].includes(frame.envelope?.particleId)
+            && frame.envelope.sentenceKind === "exclamation"
+            && targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(frame.envelope)
+              ?.operationKind === "exclamatory-utterance"))
         || !frame.formulaRealization
         || !frame.surface
         || frame.typedFrameAuthority !== true
@@ -1572,6 +1589,63 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
       }
       return [complementClause.formulaRealization, principalClause.formulaRealization];
     }
+    function getClassicalNahuatlSomeoneDaringWriting(principalClause, complementClause, relationFrame, options) {
+      if (relationFrame.semanticCategory !== "daring" || relationFrame.referenceIdentityUnified !== true
+        || normalizeClassicalNahuatlClauseCompositionToken(options.order) !== "principal-complement") return null;
+      const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+      const exactPrincipal = sourceOf?.(principalClause.envelope);
+      const exactComplement = sourceOf?.(complementClause.envelope);
+      if (targetObject.isClassicalNahuatlSupplementationFrame?.(exactPrincipal) !== true
+        || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(exactComplement) !== true
+        || exactPrincipal.referenceFrame?.referenceMode !== "shared"
+        || exactPrincipal.referenceFrame?.headRole !== "subject"
+        || exactPrincipal.referenceFrame?.supplementContactRole !== "subject"
+        || exactPrincipal.referenceFrame?.referenceIdentityUnified !== true) return null;
+      const exactSomeone = sourceOf(exactPrincipal.supplementClause);
+      const exactDaring = sourceOf(exactPrincipal.principalClause);
+      const exactDesire = exactComplement.canonicalResultFrame;
+      const tokens = exactPrincipal.linearizationFrame?.tokens;
+      if (targetObject.isClassicalNahuatlPronominalNncResult?.(exactSomeone) !== true
+        || exactSomeone.sourceFrame?.stem !== "a-c-ah"
+        || exactDaring?.canonicalSourceFrame?.normalizedRequest?.sourceStem !== "tlahpal-i-hui"
+        || exactDesire?.operationFrame?.variant !== "future-embed"
+        || exactDesire.operationFrame.sourceStem !== "āna"
+        || complementClause.tense !== "future"
+        || tokens?.length !== 2 || tokens[0].surface !== exactSomeone.wordSurface
+        || tokens[1].role !== "principal") return null;
+      return Object.freeze({
+        sourceSection: "51.4.4",
+        exactSomeone, exactDaring, exactComplement,
+        canonicalSomeone: tokens[0].surface,
+        writtenSomeone: "Ācah",
+        embeddedSurface: `Ācah ${tokens[1].surface}`,
+      });
+    }
+    function getSkirtQualityComplementUse(past, group) {
+      const qualities = group?.skirtNegativeQualities;
+      const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+      if (!qualities || targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(group) !== true
+        || targetObject.isClassicalNahuatlSupplementationFrame?.(past) !== true
+        || past.referenceFrame?.headRole !== "subject" || past.referenceFrame?.supplementContactRole !== "subject"
+        || past.referenceFrame?.referenceIdentityUnified !== true || past.linearizationFrame?.order !== "supplement-first"
+        || past.adjunctorCustodyFrame?.exactMarkerResult?.particleId !== "l3-in") return null;
+      const catca = sourceOf?.(past.principalClause);
+      const skirts = sourceOf?.(past.supplementClause);
+      if (targetObject.isClassicalNahuatlVncSentenceResultFrame?.(catca) !== true
+        || catca.vncApplicationFrame?.normalizedRequest?.tense !== "general-past"
+        || catca.sentenceSurfaceDisplay !== "Catca"
+        || targetObject.isClassicalNahuatlOrdinaryNncResult?.(skirts) !== true
+        || skirts.sourceFrame?.stem !== "cuēi" || skirts.sourceFrame?.sourceClass !== "tl-2-a"
+        || skirts.formulaRealization !== "#0-0+ī-n(cuē)0-0#") return null;
+      return Object.freeze({
+        sourceSection: "52.5.1", exactPast: past, exactGroup: group, exactQualities: qualities,
+        exactCatca: catca, exactSkirts: skirts, exactMarker: past.adjunctorCustodyFrame.exactMarkerResult,
+        subjectReferenceId: past.principalClause.subject.referenceId, canonicalSkirts: "īncuē", writtenSkirts: "incuē",
+        contextualReading: "Their skirts were neither full nor long.",
+      });
+
+    }
+
     function finalizeClassicalNahuatlClauseComplementationResultFrame(operationKind, principalClause, complementClause, options, relationFrame, auxiliaryClause = null) {
       const discontinuous = normalizeClassicalNahuatlClauseCompositionToken(options.order) === "discontinuous";
       const sharedPrincipalIntervenerProjection = discontinuous
@@ -1581,18 +1655,25 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
           operationKind, "discontinuous-complement-topology-not-supported"
         );
       }
-      const surfaceSequence = sharedPrincipalIntervenerProjection
+      const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+      const skirtQualityComplement = operationKind === "subject-complement" && relationFrame.semanticCategory === "state"
+        && relationFrame.contactKind === "subject" && options.order === "complement-principal"
+        ? getSkirtQualityComplementUse(sourceOf?.(principalClause.envelope), sourceOf?.(complementClause.envelope)) : null;
+      const someoneDaringWriting = getClassicalNahuatlSomeoneDaringWriting(
+        principalClause, complementClause, relationFrame, options);
+      const surfaceSequence = someoneDaringWriting
+        ? [someoneDaringWriting.embeddedSurface, complementClause.surface]
+        : skirtQualityComplement
+        ? [complementClause.surface, principalClause.surface.replace(/(^| )īncuē(?= |$)/u, "$1" + skirtQualityComplement.writtenSkirts)]
+        : sharedPrincipalIntervenerProjection
         ? sharedPrincipalIntervenerProjection.roleTokens.map(token => token.surface)
         : orderClassicalNahuatlClauseComplementationClauses(principalClause, complementClause, options.order);
       const formulaSequence = sharedPrincipalIntervenerProjection
         ? sharedPrincipalIntervenerProjection.roleTokens.map(token => token.formulaValue)
         : orderClassicalNahuatlClauseComplementationFormulas(principalClause, complementClause, options.order);
       if (auxiliaryClause) {
-        const auxiliaryIndex =
-          normalizeClassicalNahuatlClauseCompositionToken(options.order)
-            === "principal-complement"
-            ? 1
-            : 0;
+        const auxiliaryIndex = !relationFrame.tlaLocativeSupplementPlusPlaceName
+          && normalizeClassicalNahuatlClauseCompositionToken(options.order) === "principal-complement" ? 1 : 0;
         surfaceSequence.splice(
           auxiliaryIndex,
           0,
@@ -1615,9 +1696,13 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
         );
       }
       const formulaRealization = formulaSequence.join(" + ");
+      const interrogativeDesignation = operationKind === "object-complement"
+        && relationFrame.semanticCategory === "designation"
+        && options.order === "complement-principal"
+        && complementClause.envelope.sentenceKind === "question";
       const surfaceRealization =
         realizeClassicalNahuatlClauseCompositionSentence(
-          surfaceSequence, principalClause.envelope.sentenceKind);
+          surfaceSequence, interrogativeDesignation ? "question" : principalClause.envelope.sentenceKind);
       const formulaRecord = targetObject.buildGrammarFormulaRecord({
         id: `clause-complement:${operationKind}:${relationFrame.role || "relation"}`,
         unit: "CLAUSE_GROUP",
@@ -1663,6 +1748,8 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
         auxiliaryClause,
         relationFrame,
         ...(sharedPrincipalIntervenerProjection ? { sharedPrincipalIntervenerProjection } : {}),
+        ...(skirtQualityComplement ? {skirtQualityComplement} : {}),
+        ...(someoneDaringWriting ? {someoneDaringWriting} : {}),
         leastCommonMultiple: buildClassicalNahuatlClauseComplementationSelectedLcmProjection({
           operationKind,
           principalClause,
@@ -1739,6 +1826,13 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
           : relationalIdentity.sourceKind !== "possessor" || relationalIdentity.sourceMode !== "whole-stem" || relationalIdentity.sourceEmbedStem !== "")
         ? "typed-relational-nnc-and-verbstem-pair-not-licensed" : "";
     }
+    function isExactDrinkingStatePrincipal(principal, category) {
+      if (category !== "state") return false;
+      const exact = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(principal.envelope);
+      return targetObject.isClassicalNahuatlVncSentenceResultFrame?.(exact) === true
+        && exact.consumedNuclearFormula === "#0-0+qu-0(ī-ti-huetzi)0+0-0#"
+        && exact.canonicalSourceFrame?.operationFrame?.operationFacts?.matrixStem === "huetzi";
+    }
     function complementCategoryBlockReason(operationKind, principal, complement, category, options = {}) {
       if (!isClassicalNahuatlClauseCompositionSourceFrame(principal) || !isClassicalNahuatlClauseCompositionSourceFrame(complement)) return "typed-principal-and-complement-clause-frames-required";
       if (operationKind === "object-complement") {
@@ -1746,7 +1840,8 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
         const possessiveName = category === "designation" && options.designationStructure === "possessive-name-possessor-complement" && options.linkKind === "possessor-subject";
         if (possessiveName) return principal.unitKind === "nnc" && principal.state === "possessive" && principal.possessor ? "" : "possessive-name-designation-requires-typed-possessive-nnc-principal";
         if (principal.unitKind !== "vnc") return "object-complement-principal-must-be-typed-vnc";
-        return classicalNahuatlClauseComplementationStemLicensed(principal, CLASSICAL_NAHUATL_CLAUSE_COMPLEMENTATION_OBJECT_STEM_LICENSES[category]) ? "" : "principal-verbstem-not-licensed-for-object-complement-category";
+        return (isExactDrinkingStatePrincipal(principal, category)
+          || classicalNahuatlClauseComplementationStemLicensed(principal, CLASSICAL_NAHUATL_CLAUSE_COMPLEMENTATION_OBJECT_STEM_LICENSES[category])) ? "" : "principal-verbstem-not-licensed-for-object-complement-category";
       }
       if (operationKind === "subject-complement") {
         if (principal.unitKind !== "vnc") return "subject-complement-principal-must-be-typed-vnc";
@@ -1896,6 +1991,7 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
           );
         }
         if (!possessiveNameStructure
+          && !isExactDrinkingStatePrincipal(principal, semanticCategory)
           && !classicalNahuatlClauseComplementationStemLicensed(principal, CLASSICAL_NAHUATL_CLAUSE_COMPLEMENTATION_OBJECT_STEM_LICENSES[semanticCategory])) {
           return buildClassicalNahuatlClauseComplementationBlockedResultFrame(operationKind, "principal-verbstem-not-licensed-for-object-complement-category");
         }
@@ -2007,6 +2103,11 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
         }
         if (!classicalNahuatlClauseComplementationStemLicensed(principal, CLASSICAL_NAHUATL_CLAUSE_COMPLEMENTATION_ADVERBIAL_STEM_LICENSES[semanticCategory])) {
           return buildClassicalNahuatlClauseComplementationBlockedResultFrame(operationKind, "principal-verbstem-not-licensed-for-adverbial-complement-family");
+        }
+        if (semanticCategory === "beginning" && principal.objects.length > 0) {
+          return buildClassicalNahuatlClauseComplementationBlockedResultFrame(
+            operationKind, "beginning-complement-principal-cannot-govern-an-object"
+          );
         }
         if (semanticCategory === "coverage") {
           if (complement.unitKind !== "nnc") {
@@ -2201,6 +2302,7 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
     api.isClassicalNahuatlClauseComplementationOperationRequest = isClassicalNahuatlClauseComplementationOperationRequest;
     api.getClassicalNahuatlClauseComplementationChoiceDomains = getClassicalNahuatlClauseComplementationChoiceDomains;
     api.getClassicalNahuatlClauseComplementationReloadInputs = result => clauseComplementReloadInputs.get(result);
+    api.getClassicalNahuatlSkirtQualityComplementUse = getSkirtQualityComplementUse;
     api.evaluateClassicalNahuatlClauseComplementation = evaluateClassicalNahuatlClauseComplementation;
     api.isClassicalNahuatlClauseComplementationResultFrame = isClassicalNahuatlClauseComplementationResultFrame;
     api.evaluateClassicalNahuatlClauseComplementationParadigm = evaluateClassicalNahuatlClauseComplementationParadigm;

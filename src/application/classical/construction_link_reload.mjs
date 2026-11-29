@@ -238,6 +238,21 @@ export function translateClassicalConstructionLink(runtime, address) {
   if (["nnc:ordinary", "nnc:sentence-surface"].includes(resultNode.operationId)) {
     return translateOrdinaryNominalLink(nodes, root);
   }
+  if (resultNode.operationId === "particle:result") {
+    const particleId = choicesFor(resultNode, ["particle-id"])?.["particle-id"];
+    const legacyParticles = ["l3-in", "l3-ye", "l3-cuix", "l3-zan"];
+    if (root !== 0 || nodes.length !== 1 || resultNode.inputRefs.length || resultNode.slots.length
+      || !legacyParticles.includes(particleId)) return null;
+    return {
+      kind: "classical-grammar-result-reload-recipe",
+      version: 1,
+      nodes: [
+        {type: "particle:source", particleId},
+        {type: "particle:result", source: 0, options: {}},
+      ],
+      roots: {result: 1},
+    };
+  }
   if (resultNode.operationId === "particle:negative-selection") {
     const choices = choicesFor(resultNode, ["preceding-particle", "sentence-kind", "particle-id"]);
     if (!choices || !Object.values(choices).every(value => typeof value === "string")
@@ -387,6 +402,32 @@ export function replayLegacyDenominalLink(runtime, address) {
   const result = make({exactFiniteDenominalParent: finite, sourceOperationFrame: finite.operationFrame,
     operationId: continuation.formation, subject: continuation.subject, tense: continuation.tense});
   return result?.exactFiniteDenominalParent === finite ? {result, results: [finite, result]} : null;
+}
+
+export function replayLegacyOpenTransitionLink(runtime, address) {
+  if (typeof address !== "string" || address.length > 4096) return null;
+  const decoded = decodeClassicalConstructionNumber(address);
+  if (decoded.status !== "decoded" || decoded.blueprint.nodes.length !== 1) return null;
+  const [node] = decoded.blueprint.nodes;
+  if (node.operationId !== "phonology:open-transition" || node.inputRefs.length || node.slots.length) return null;
+  const coordinates = new Map([
+    ["stem-final-phoneme", "stemFinalPhoneme"],
+    ["following-vowel", "followingVowel"],
+    ["supportive-i", "stemInitialSupportiveI"],
+    ["requested-spelling", "requestedSpelling"],
+  ]);
+  const options = {boundaryType: "compound-stem-boundary"};
+  for (const {choiceId, value} of node.choices) {
+    if (!coordinates.has(choiceId)
+      || (choiceId === "supportive-i" ? value !== true : typeof value !== "string" || !value)) return null;
+    options[coordinates.get(choiceId)] = value;
+  }
+  const result = runtime.classicalPortableMake?.make({
+    operationId: "phonology:open-transition", args: [options],
+  })?.canonicalResult;
+  if (result?.authorizationStatus !== "authorized" || result.boundaryType !== options.boundaryType
+    || [...coordinates.values()].some(property => (result[property] || undefined) !== options[property])) return null;
+  return {result, results: [result]};
 }
 
 // This older portable format carries both a construction number and an exact

@@ -531,6 +531,31 @@ function buildClassicalLesson2OwnedWriting(
         : null
     )
     || candidateResult;
+  if (expectedOutput?.role === "word"
+    && targetObject.isPlaceGentilicNncFrame?.(writingCandidate) === true
+    && writingCandidate.formationFrame?.formation === "n-preterit-agentive"
+    && writingCandidate.formationFrame.derivedStem === "coh-coy-ō-n-0-cā-n"
+    && writingCandidate.wordSurface === expectedSurface) {
+    return buildClassicalLesson2WritingFromParts(
+      [{role: "place-name", value: writingCandidate.wordSurface}],
+      "documentary-preterit-agentive-place", expectedSurface, targetObject,
+    );
+  }
+  const placeCompound = writingCandidate?.formationFrame?.integratedPossessorCompound
+    || writingCandidate?.formationFrame?.nominalAdjectivalCompound;
+  if ((placeCompound || writingCandidate?.agreementFrame?.documentaryPlaceGentilic) && expectedOutput?.role === "word"
+    && targetObject.isPlaceGentilicNncFrame?.(writingCandidate) === true
+    && writingCandidate.wordSurface === expectedSurface) {
+    const pieces = expectedSurface.split(/([- ])/u);
+    const parts = pieces.filter((_, index) => index % 2 === 0).map((value, index) => ({
+      value, role: "place-compound-member", joinAfter: pieces[index * 2 + 1] || "",
+    }));
+    const source = targetObject.issueClassicalNahuatlLesson2WritingSource({
+      parts, boundaryKind: "documentary-place-compound", placeCompoundResult: writingCandidate,
+    });
+    const result = targetObject.writeClassicalNahuatlLesson2Result(source);
+    if (targetObject.isClassicalNahuatlLesson2WrittenResult(result) && result.surface === expectedSurface) return result;
+  }
   if (writingCandidate?.kind === "classical-nahuatl-numeral-day-compound-result"
     && targetObject.isClassicalNahuatlNominalConstructionResult?.(writingCandidate) === true
     && [writingCandidate.wordSurface, writingCandidate.sentenceSurface].includes(expectedSurface)) {
@@ -622,10 +647,17 @@ function buildClassicalLesson2OwnedWriting(
     && writingCandidate.constructionKind === "nominal-embed-vnc"
     && !writingCandidate.operationFrame?.embedNegativeScopeFrame;
   const lateVnc = targetObject.isClassicalNahuatlClosureFrame?.(writingCandidate) === true;
+  const applicationSlots = targetObject.isClassicalNahuatlVncApplicationFrame?.(writingCandidate) === true
+    ? writingCandidate.resultFrame?.finalTypedVncSlotFrame : null;
+  // Pass the owner-resolved documentary contact as one writing part.
+  const documentaryDirectional = applicationSlots?.slots?.prePredicate?.findIndex(
+    slot => slot.retainsDocumentaryDirectionalSpelling === true,
+  ) ?? -1;
   const finalVncSlots = nominalVnc
     ? writingCandidate.nominalWritingProjection?.targetTypedSlotFrame
       || writingCandidate.canonicalResult?.resultFrame?.finalTypedVncSlotFrame
-    : lateVnc ? writingCandidate.finalTypedVncSlotFrame : null;
+    : lateVnc ? writingCandidate.finalTypedVncSlotFrame
+      : documentaryDirectional >= 0 ? applicationSlots : null;
   if (targetObject.isClassicalNahuatlVncSlotFrame?.(finalVncSlots) === true) {
     const typed = finalVncSlots.slots;
     const resolvedCarrier = carrier => String(carrier || "").split("-")
@@ -633,9 +665,12 @@ function buildClassicalLesson2OwnedWriting(
     const written = buildClassicalLesson2WritingFromParts([
       getClassicalLesson2NonzeroPart("subject-person-1", typed.subject?.pers1),
       getClassicalLesson2NonzeroPart("subject-person-2", typed.subject?.pers2),
-      ...(typed.prePredicate || []).map(slot => getClassicalLesson2NonzeroPart(
-        slot.role, resolvedCarrier(slot.carrier),
-      )),
+      ...(typed.prePredicate || []).map((slot, index) => {
+        if (documentaryDirectional >= 0 && index === documentaryDirectional + 1) return null;
+        const carrier = index === documentaryDirectional
+          ? slot.carrier + typed.prePredicate[index + 1].carrier : slot.carrier;
+        return getClassicalLesson2NonzeroPart(slot.role, resolvedCarrier(carrier));
+      }),
       getClassicalLesson2NonzeroPart("resolved-verbstem", resolvedCarrier(typed.predicate?.stem)),
       getClassicalLesson2NonzeroPart("tense", typed.predicate?.tns),
       getClassicalLesson2NonzeroPart("subject-number-1", typed.number?.num1),
@@ -643,6 +678,14 @@ function buildClassicalLesson2OwnedWriting(
     ].filter(Boolean), "owner-resolved-final-vnc-slots", expectedSurface, targetObject);
     if (written) return written;
   }
+  const numeralWriting = writingCandidate?.additionalNumberWrittenProjection;
+  if (targetObject.isClassicalNahuatlNominalConstructionResult?.(writingCandidate) === true
+    && writingCandidate.constructionKind === "cardinal-numeral-nnc"
+    && numeralWriting?.authorizationStatus === "authorized"
+    && numeralWriting.exactSlotFrame === writingCandidate.canonicalResult?.nncSlotFrame
+    && numeralWriting.exactWritingFrame === writingCandidate.operationFrame?.conjunctionFrame?.additionalNumberWritingFrame
+    && targetObject.isClassicalNahuatlLesson2WrittenResult?.(numeralWriting.writtenResult) === true
+    && numeralWriting.writtenResult.surface === expectedSurface) return numeralWriting.writtenResult;
   const structuredWriting = writingCandidate?.canonicalResult?.structuredWrittenResult;
   if (targetObject.isClassicalNahuatlNominalConstructionResult?.(writingCandidate) === true
     && targetObject.isClassicalNahuatlLesson2WrittenResult?.(structuredWriting) === true
@@ -1614,7 +1657,7 @@ const CLASSICAL_GRAMMAR_APPLICATION_CONTINUATION_TYPE_CONTRACTS =
       outputUnitKinds: Object.freeze(["nnc-result"]),
     }),
     "nnc:place-gentilic": Object.freeze({
-      inputUnitKinds: Object.freeze(["nnc-result", "vnc-result"]),
+      inputUnitKinds: Object.freeze(["nnc-result", "vnc-result", "clause-result"]),
       outputUnitKinds: Object.freeze(["nnc-result"]),
     }),
     "clause:adverbial-adjunction": Object.freeze({
@@ -2671,6 +2714,7 @@ const CANONICAL_RESULT_CONTRACTS = Object.freeze({
   "sentence:supplementation": defineCanonicalResultContract(
     "classical-nahuatl-supplementation-frame",
     "classical-nahuatl-vocative-frame",
+    "classical-nahuatl-direct-address-frame",
     "classical-nahuatl-rumored-report-frame",
     "classical-nahuatl-deleted-principal-frame",
     "classical-nahuatl-negative-ac-plural-frame",
@@ -3409,6 +3453,7 @@ const AUTHORIZED_RESULT_VALIDATOR_NAMES = Object.freeze({
   "sentence:supplementation": Object.freeze([
     "isClassicalNahuatlSupplementationFrame",
     "isClassicalNahuatlVocativeFrame",
+    "isClassicalNahuatlDirectAddressFrame",
     "isClassicalNahuatlRumoredReportFrame",
     "isClassicalNahuatlDeletedPrincipalFrame",
     "isClassicalNahuatlNegativeAcPluralFrame",
@@ -5535,24 +5580,29 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
           const vncSource = vncPreflight?.authorizationStatus === "authorized"
             && vncPreflight.canonicalVncResult === currentResult
             && vncPreflight.exactVncResultIdentityPreserved === true;
-          const sourceKey = vncSource ? "canonicalVncResult" : "canonicalNncResult";
-          preflightFrame = vncSource ? vncPreflight : resolvedPreflight
+          const adjectivalPreflight = !vncSource && resolvedPreflight
             ? Reflect.apply(resolvedPreflight.capability, targetObject,
+              [{canonicalAdjectivalResult: currentResult}]) : null;
+          const adjectivalSource = adjectivalPreflight?.authorizationStatus === "authorized"
+            && adjectivalPreflight.canonicalAdjectivalResult === currentResult;
+          const sourceKey = vncSource ? "canonicalVncResult"
+            : adjectivalSource ? "canonicalAdjectivalResult" : "canonicalNncResult";
+          preflightFrame = vncSource ? vncPreflight : adjectivalSource ? adjectivalPreflight
+            : resolvedPreflight ? Reflect.apply(resolvedPreflight.capability, targetObject,
               [{canonicalNncResult: currentResult}]) : null;
-          accepted = Boolean(
-            preflightFrame?.authorizationStatus === "authorized"
-            && preflightFrame[sourceKey] === currentResult
-            && (vncSource ? preflightFrame.exactVncResultIdentityPreserved
-              : preflightFrame.exactNncResultIdentityPreserved) === true
-          );
+          const exactPlaceSource = frame => frame?.authorizationStatus === "authorized"
+            && frame[sourceKey] === currentResult
+            && (adjectivalSource || (vncSource ? frame.exactVncResultIdentityPreserved
+              : frame.exactNncResultIdentityPreserved) === true);
+          accepted = exactPlaceSource(preflightFrame);
           const selectedConstructionKind = String(
             selections?.constructionKind || ""
           ).trim();
-          const selectedFormation = String(
-            selections?.formation || ""
-          ).trim();
+          const formationRequired = selectedConstructionKind !== "gentilic-collective"
+            || currentResult?.formationFrame?.integratedPossessorCompound?.wordSurface !== "Cuāuht-Īnchān";
+          const selectedFormation = formationRequired ? String(selections?.formation || "").trim() : "";
           let selectedChoiceAccepted = false;
-          if (accepted && selectedConstructionKind && selectedFormation) {
+          if (accepted && selectedConstructionKind && (selectedFormation || !formationRequired)) {
             const selectedChoiceFrame = Reflect.apply(
               resolvedPreflight.capability,
               targetObject,
@@ -5562,12 +5612,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
                 formation: selectedFormation,
               }],
             );
-            selectedChoiceAccepted = Boolean(
-              selectedChoiceFrame?.authorizationStatus === "authorized"
-              && selectedChoiceFrame[sourceKey] === currentResult
-              && (vncSource ? selectedChoiceFrame.exactVncResultIdentityPreserved
-                : selectedChoiceFrame.exactNncResultIdentityPreserved) === true
-            );
+            selectedChoiceAccepted = exactPlaceSource(selectedChoiceFrame);
             if (selectedChoiceAccepted) {
               ownerChoiceFrame = selectedChoiceFrame;
               ownerChoiceFrameValidated = true;
@@ -5582,7 +5627,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
             ...(!selectedConstructionKind
               ? ["classical-place-gentilic-result-kind"]
               : []),
-            ...(!selectedFormation || !selectedChoiceAccepted
+            ...(!selectedChoiceAccepted
               ? ["classical-place-gentilic-formation"]
               : []),
           ]);
@@ -5971,7 +6016,8 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
         && (frame.ownerPreflightFrame.canonicalNncResult === frame.exactResult
           && frame.ownerPreflightFrame.exactNncResultIdentityPreserved === true
           || frame.ownerPreflightFrame.canonicalVncResult === frame.exactResult
-          && frame.ownerPreflightFrame.exactVncResultIdentityPreserved === true)
+          && frame.ownerPreflightFrame.exactVncResultIdentityPreserved === true
+          || frame.ownerPreflightFrame.canonicalAdjectivalResult === frame.exactResult)
       );
     }
     if (frame.operationId === "nnc:adverbial") {

@@ -683,6 +683,17 @@ const ORDINARY_NNC_LEXICON = Object.freeze({
     naturalPossessionSemantics: "body-part",
     subclass: "tli-1",
   }),
+  nāhua: defineOrdinaryNncLexeme({
+    nounClass: "tl",
+    referentialAnimacy: "nonanimate",
+    naturalPossessionPolicy: "naturally-possessed",
+    naturalPossessionSemantics: "natural-association-unspecified",
+    subclass: "tl-1-b",
+    boundaryFacts: Object.freeze({
+      sourceEvidence: "46.8.1",
+      restrictedPredicate: "nāhua",
+    }),
+  }),
   māi: defineOrdinaryNncLexeme({
     nounClass: "tl",
     referentialAnimacy: "nonanimate",
@@ -786,6 +797,7 @@ const ORDINARY_NNC_PARADIGM_REQUEST_KEYS = Object.freeze(new Set([
   "polarity",
 ]));
 const PRONOMINAL_NNC_FAMILIES = Object.freeze([
+  "locative-modifier",
   "personal-simple",
   "personal-compound",
   "personal-compound-derived",
@@ -848,6 +860,7 @@ function definePronominalNncLexeme(
 }
 
 const PRONOMINAL_NNC_LEXICON = Object.freeze({
+  on: definePronominalNncLexeme("locative-modifier"),
   eh: definePronominalNncLexeme("personal-simple"),
   yeh: definePronominalNncLexeme("personal-simple"),
   "eh-huā": definePronominalNncLexeme("personal-compound", {
@@ -1027,6 +1040,14 @@ const PRONOMINAL_NNC_LEXICON = Object.freeze({
     matrixForm: "chi",
     sourceStructure: "embed-matrix",
   }),
+});
+const PRONOMINAL_QUANTITIVE_RELATIONAL_ORDINAL_HEAD_PROFILE = Object.freeze({
+  kind: "classical-nahuatl-pronominal-relational-ordinal-head-profile",
+  relation: "relational-ic-ordinal-head",
+  familyId: "quantitive",
+  requiredStemFormation: "plain",
+  participantContact: "none",
+  authorityScope: "typed-pronominal-quantitive-family",
 });
 const PRONOMINAL_NNC_SOURCE_INPUT_KEYS = Object.freeze(
   new Set(["stem", "embedStem", "matrixStem"]),
@@ -3718,6 +3739,7 @@ export function createClassicalNahuatlNncApplicationModule(
       "chī": "chī",
     }[normalizeChoice(matrixFamily)] || normalizeStem(matrixFamily);
     const familyOptions = {
+      "locative-modifier": {subtype: "locative-modifier"},
       "personal-simple": {
         subtype: "personal-simple",
         thirdCommonVariant: normalizedStem === "eh" ? "eh" : "yeh",
@@ -3944,6 +3966,8 @@ export function createClassicalNahuatlNncApplicationModule(
       lexicalEntryId,
       ...(lexicalEntry?.quantitiveReferenceScope
         ? {quantitiveReferenceScope: lexicalEntry.quantitiveReferenceScope} : {}),
+      ...(familyId === "quantitive"
+        ? {relationalOrdinalHeadProfile: PRONOMINAL_QUANTITIVE_RELATIONAL_ORDINAL_HEAD_PROFILE} : {}),
       internalReduplicationFrame: baseLexicalEntry ? internalReduplication : null,
       allowedStemFormations: Object.freeze(familyId === "quantitive"
         && deriveQuantitiveInternalReduplication(stem, targetObject)

@@ -2541,6 +2541,13 @@ ${renderPlaceGentilicNncOptions("classical-place-gentilic-lexical-record")}
                             <option value="compound">conjunctive compound</option>
                           </select>
                         </label>
+                        <label class="classical-rule-control" data-construction-for="cardinal-numeral-nnc" hidden>
+                          <span class="classical-rule-control__label">Conjunction spelling</span>
+                          <select id="classical-cardinal-conjunction-spelling-style" data-classical-rule-logic-control="cardinal-conjunction-spelling-style">
+                            <option value="fully-assimilated" selected>Assimilated spelling</option>
+                            <option value="source-preserving">Retain the nasal</option>
+                          </select>
+                        </label>
                         <label class="classical-rule-control" data-construction-for="compound-nnc,cardinal-numeral-nnc" data-nominal-stem-relation-control="true" hidden>
                           <span class="classical-rule-control__label">Stem relation</span>
                           <select id="classical-construction-reduplication" data-classical-rule-logic-control="nominal-stem-relation">

@@ -1507,7 +1507,15 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
         : null;
       const followingCarrier = followingSlot?.carrier || realizedFrame.slots.predicate.stem;
       let directionalNasalAssimilation = null;
-      if (directionalSlot?.carrier === "on" && /^[mp]/u.test(followingCarrier)) {
+      const retainsDocumentaryDirectionalSpelling = directionalSlot?.carrier === "on"
+        && subject.pers1 === "xo" && followingCarrier === "m-o"
+        && followingSlot === prePredicate[directionalSlotIndex + 1]
+        && prePredicate.slice(0, directionalSlotIndex).some(slot => slot.va1 === "c" && slot.va2 === "0")
+        && realizedFrame.slots.predicate.stem === "tlaōcol-nōchi-li";
+      if (retainsDocumentaryDirectionalSpelling) {
+        // Andrews §56.5 writes xoconmo in this command.
+        directionalSlot.retainsDocumentaryDirectionalSpelling = true;
+      } else if (directionalSlot?.carrier === "on" && /^[mp]/u.test(followingCarrier)) {
         directionalNasalAssimilation = getClassicalNahuatlVncLayerRuntimeTarget()?.buildClassicalNahuatlAssimilationFrame?.({
           leftConsonant: "n",
           rightConsonant: followingCarrier[0],

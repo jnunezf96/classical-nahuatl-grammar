@@ -913,6 +913,17 @@ function resolveClassicalNahuatlAdverbialExactSource(
       record = getAdverbialExactSourceRecord({ clauseKind, slotFrame, canonicalSourceResult, target });
     }
     const nounSource = canonicalSourceResult?.sourceFrame;
+    if (!record && target.isClassicalNahuatlOrdinaryNncResult?.(canonicalSourceResult) === true
+      && nounSource?.stem === "cē-l" && nounSource.sourceClass === "zero"
+      && canonicalSourceResult.operationFrame?.includedPossessor === "3common"
+      && clauseKind === "nnc-absolutive" && slotFrame?.slots?.predicate?.stem === "ī-0-cē-l") {
+      record = makeRecord({
+        id: "54.3-misfortune-cel", section: "54.3", family: "incorporation-only-nnc",
+        clauseKind, degree: "second-degree", domain: "manner", surface: "cēl",
+        predicateStem: "cē-l", incorporatedStem: "cē-l", num1: "0",
+        externalAllowed: false, lexicalReadings: ["uniquely"],
+      });
+    }
     if (!record && clauseKind === "nnc-absolutive"
       && target.isClassicalNahuatlOrdinaryNncSourceFrame?.(nounSource)
       && nounSource.useShape === "truncated"
@@ -1034,7 +1045,7 @@ function resolveClassicalNahuatlAdverbialExactSource(
     surfaceStringAuthority: false,
   });
   ISSUED_ADVERBIAL_EXACT_SOURCE_RESOLUTIONS.add(frame);
-  if (!blockReason && (obsoleteRootGeneralUseCaptureFrame || productivePreteritAgentiveRecord)) {
+  if (!blockReason && (obsoleteRootGeneralUseCaptureFrame || productivePreteritAgentiveRecord || record?.id === "54.3-misfortune-cel")) {
     EXACT_SOURCE_PRODUCTIVE_RECORDS.set(frame, record);
   }
   return frame;
@@ -2042,6 +2053,16 @@ function resolveExactIncorporationMatrix(exactResult, target, retainedSentence =
 }
 
 function evaluateIncorporatedRecord(record, request, target, exactMatrix = null) {
+  if (record.id === "54.3-misfortune-cel") {
+    const denominal = exactMatrix?.sentence?.canonicalSourceFrame;
+    if (target.isClassicalNahuatlDenominalVncResultFrame?.(denominal) !== true
+      || denominal.operationFrame?.operationId !== "included-possessor-ti"
+      || denominal.sourceFrame?.includedPossessorFamily !== "misfortune"
+      || denominal.sourceFrame.nounStem !== "tlahu-ēl-i-l"
+      || denominal.sourceFrame.tense !== "preterit" || !denominal.sourceFrame.exclamatory) {
+      return {authorizationStatus: "blocked", blockReason: "54.3-cel-requires-issued-misfortune-matrix"};
+    }
+  }
   if (!record.incorporatedAllowed) {
     return { authorizationStatus: "blocked", blockReason: "lesson44-source-does-not-license-incorporation" };
   }

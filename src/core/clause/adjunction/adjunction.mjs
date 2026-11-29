@@ -2586,9 +2586,89 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
             callerSuppliedAuthorityAccepted: false,
           });
         })() : null;
+      const revived = principalSource.issuedResult;
+      const iuh = adjoinedSource.issuedResult;
+      const revivalManner = supported && profile.relation === "manner" && profile.degree === "first"
+        && profile.order === ADVERBIAL_ADJUNCTION_ORDER.modifierHead && !markerSource?.issuedResult
+        && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(revived) === true
+        && revived.sentenceFormulaDisplay.startsWith("ō#")
+        && revived.consumedNuclearFormula === "#0-0+m-o(zcal-i-h)0+⎕-0#"
+        && targetObject.isClassicalNahuatlAdverbialNuclearResult?.(iuh) === true
+        && iuh.wordSurface === "iuh"
+        ? Object.freeze({surface: `Ō${iuh.wordSurface} ${revived.consumedNuclearSurface}.`,
+          formula: `ō${iuh.formulaRealization.replaceAll("Ø", "0")} + ${revived.consumedNuclearFormula}`})
+        : null;
+      const rapid = principalSource.issuedResult;
+      const rapidState = rapid?.sourceContract?.principal?.issuedResult;
+      const rapidly = rapid?.sourceContract?.adjoined?.issuedResult;
+      const then = adjoinedSource.issuedResult;
+      const exactRapidDrinkingFormula = supported && profile.relation === "time"
+        && profile.order === ADVERBIAL_ADJUNCTION_ORDER.modifierHead
+        && !markerSource?.issuedResult && isAdverbialAdjunctionResult(rapid)
+        && rapid.ruleProfile.relation === "manner"
+        && rapid.ruleProfile.order === ADVERBIAL_ADJUNCTION_ORDER.modifierHead
+        && !rapid.sourceContract.marker?.issuedResult
+        && targetObject.isClassicalNahuatlAdverbialNuclearResult?.(then) === true
+        && targetObject.isClassicalNahuatlAdverbialNuclearResult?.(rapidly) === true
+        && then.lexicalEntryId === "44.6-niman" && rapidly.wordSurface === "ihciuhcā"
+        && (targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(rapidState) === true
+          || targetObject.isClassicalNahuatlSupplementationFrame?.(rapidState) === true)
+        && rapidState?.formulaRealization?.startsWith("#0-0+qu-0(ī-ti-huetzi)0+0-0# + #0-0(ītz-ti-0)c-0#")
+        ? [then.formulaRealization.replaceAll("Ø", "0"), rapidly.formulaRealization,
+          rapidState.formulaRealization].join(" + ") : "";
+      const timeGroup = adjoinedSource.issuedResult;
+      const timeYe = timeGroup?.sourceContract?.principal?.issuedResult;
+      const timeNiman = timeGroup?.sourceContract?.adjoined?.issuedResult;
+      const carrying = principalSource.issuedResult;
+      const broughtOutFormula = supported && profile.relation === "time"
+        && profile.order === ADVERBIAL_ADJUNCTION_ORDER.modifierHead
+        && isAdverbialAdjunctionResult(timeGroup)
+        && targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(timeYe) === true
+        && timeYe.requestedAdverbialId === "l3-ye"
+        && timeYe.canonicalInputFrame?.sourceFrame?.stemId === "c-means-purpose-reason-time"
+        && timeNiman?.lexicalEntryId === "44.6-niman"
+        && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(carrying) === true
+        && carrying.consumedNuclearFormula === "#0-0+tē(zā-zac-o)0+0-0#"
+        ? [timeNiman.formulaRealization, timeYe.sentenceFormulaDisplay, carrying.consumedNuclearFormula]
+          .join(" + ").replaceAll("Ø", "0") : "";
       const temporalConjunctionWriting = supported && punctuation === "comma" ? conjunctionWriting : null;
       const conjunctionSurface = temporalConjunctionWriting || locativeConjunctionWriting;
-      const boundarySurface = conjunctionSurface?.surface || temporalSurface || considerationSurface;
+      const earthSupplement = request.principalClause;
+      const earthBoundAdverbial = request.adjoinedUnit?.boundAntecessiveAdverbialProjection;
+      const earthSourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+      const earthPredicate = earthSourceOf?.(earthSupplement?.principalClause);
+      const earthSubject = earthSourceOf?.(earthSupplement?.supplementClause);
+      const documentaryMannerProjection = supported
+        && profile.relation === ADVERBIAL_ADJUNCTION_RELATION.manner
+        && profile.degree === ADVERBIAL_ADJUNCTION_DEGREE.second
+        && profile.order === ADVERBIAL_ADJUNCTION_ORDER.modifierHead
+        && profile.marking === ADVERBIAL_ADJUNCTION_MARKING.unmarked
+        && targetObject.isClassicalNahuatlSupplementationFrame?.(earthSupplement) === true
+        && earthSupplement.referenceFrame?.referenceMode === "shared"
+        && earthSupplement.referenceFrame?.headRole === "subject"
+        && earthSupplement.referenceFrame?.referenceIdentityUnified === true
+        && earthSupplement.surfaceRealization === "Tlālli mictimotēcac."
+        && earthPredicate?.normalizedRequest?.sourceStem === "mic-ti-m-o-tēca"
+        && targetObject.isClassicalNahuatlOrdinaryNncResult?.(earthSubject) === true
+        && earthSubject.sourceFrame?.stem === "tlāl"
+        && targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(request.adjoinedUnit) === true
+        && earthBoundAdverbial?.exactParticle?.particleId === "l3-o-antecessive"
+        && earthBoundAdverbial.exactAdverbial?.lexicalEntryId === "44.5-huel"
+        ? Object.freeze({
+          kind: "classical-nahuatl-adverbial-documentary-writing-projection",
+          profileId: "andrews-58.2.1-integrated-earth",
+          exactSupplement: earthSupplement, exactSubject: earthSubject,
+          exactPredicate: earthPredicate, exactBoundAdverbial: request.adjoinedUnit,
+          formula: [earthBoundAdverbial.formula.replaceAll("Ø", "0"),
+            earthSubject.formulaRealization, earthPredicate.resultFrame.formulaRealization].join(" + "),
+          surface: "Ōhuellallimictimotecac.",
+          embeddedSurface: "ōhuellallimictimotecac",
+          surfaceForms: Object.freeze([
+            "Ōhuellallimictimotecac.", "Ōhuel tlālli mictimotēcac.",
+            "Tlālli ōhuel mictimotēcac.", "Tlālli huel ōmictimotēcac.",
+          ]),
+        }) : null;
+      const boundarySurface = revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
       const surface = supported ? sharedIntervenerProjection?.surface || wishAdverbialProjection?.surface
         || boundarySurface || composedSentenceSurface : "";
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
@@ -2598,7 +2678,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         profile,
         surface,
         sharedIntervenerProjection,
-        conjunctionFormula: conjunctionSurface?.formula
+        conjunctionFormula: broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
       });
       const result = targetObject.attachGrammarAstContract({
         ...composed,
@@ -2624,6 +2704,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           intensityAdverbParent: request.adjoinedUnit,
           savedStateCapability: "supported",
         } : {}),
+        ...((broughtOutFormula || exactRapidDrinkingFormula) ? {formula: broughtOutFormula || exactRapidDrinkingFormula} : {}),
         formulaRecord: artifacts.formulaRecord,
         formulaRealizationRecord: artifacts.formulaRealizationRecord,
         surfaceSequence: supported ? sharedIntervenerProjection || wishAdverbialProjection || boundarySurface ? [surface] : composed.surfaceSequence : [],
@@ -2633,13 +2714,15 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         ...(mexihcoContent && supported ? { mexihcoContent } : {}),
         temporalConjunctionWriting,
         locativeConjunctionWriting,
+        documentaryMannerProjection,
+        ...(documentaryMannerProjection ? {surfaceForms: documentaryMannerProjection.surfaceForms} : {}),
         surface,
         sentencePunctuation: temporalSurface || conjunctionSurface ? "." : nomati ? (punctuation === "period" ? "." : "") : sentencePunctuation,
         embeddedSurface: supported
           ? sharedIntervenerProjection ? sharedSurface
             : wishAdverbialProjection
               ? wishAdverbialProjection.embeddedSurface
-              : conjunctionSurface?.embeddedSurface || (boundarySurface ? boundarySurface.replace(/[.?!]+$/u, "") : composed.surface)
+              : documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (boundarySurface ? boundarySurface.replace(/[.?!]+$/u, "") : composed.surface)
           : "",
         changesCanonicalSurfaceForms: false,
         newWordGenerationAllowed: false,

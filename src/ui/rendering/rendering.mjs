@@ -60,7 +60,7 @@ import {getNativeGrammarControls, getWritingSourcePresentation, setChoiceDesignC
 import { readClassicalSourceObjectRows, getClassicalSourceObjectControls,
   restoreClassicalSourceObjectRows, syncClassicalSourceObjectRows }
   from "../composer/source_objects.mjs?v=20261007-panel-source-objects-1&interfaceRelease=1.2.36&ownerDecision=20261031-2";
-import { replayLegacyDenominalLink, replayLegacyPortableVncLink, translateClassicalConstructionLink } from "../../application/classical/construction_link_reload.mjs";
+import { replayLegacyDenominalLink, replayLegacyOpenTransitionLink, replayLegacyPortableVncLink, translateClassicalConstructionLink } from "../../application/classical/construction_link_reload.mjs";
 import { isCompactResultAddress, writeCompactResultAddress, COMPACT_RESULT_DATA_FRAGMENT } from "../../application/classical/compact_result_link.mjs";
 import { exportClassicalResultReloadRecipe, inspectClassicalResultLink, encodeVerifiedClassicalResultLink, replayClassicalResultReloadRecipe, reissueClassicalAcceptedBuildBinding, matchesAcceptedVncContinuationBuild, matchesAcceptedNominalCompoundBuild, matchesAcceptedDeverbalBuild, supportsFutureObjectResultReload, supportsNominalCompoundResultReload }
   from "../../application/classical/result_reload.mjs?deverbalReload=20261024-8&stemReload=20261024-2&innerParticle=20261024-1&remainingReload=20261024-1&conjunctReload=20261023-1&v=20261007-reader-40-2-175&acceptedBuild=20261023-1&nominalReload=20261024-4&complexReload=20261027-1&placeReload=20261027-2&ownerDecision=20261031-2";
@@ -22709,13 +22709,30 @@ export function createUiRenderingApi(targetObject = globalThis) {
         const numeralCitation = targetObject.getClassicalNahuatlBasicNumeralEmbedCitation?.(continuedResult);
         const dayNoun = targetObject.isClassicalNahuatlOrdinaryNncResult?.(continuedResult) === true
           && continuedResult.sourceFrame?.stem === "ilhui" && continuedResult.sourceFrame.sourceClass === "tl-1-b";
-        const activeImperfectLocative = universalContinuation.navigator?.operations?.some(operation =>
+        const resultBoundLocative = universalContinuation.navigator?.operations?.some(operation =>
           operation.operationId === "nnc:relational"
           && operation.ownerBindingFrameValidated === true
           && operation.ownerBindingInputResult === continuedResult
-          && operation.ownerBindingIds?.includes("relational-source:imperfect-active:n-locative")
+          && [
+            "relational-source:imperfect-active:n-locative",
+            "relational-source:possessed-specific-location:co-c-specific-location",
+          ].some(bindingId => operation.ownerBindingIds?.includes(bindingId))
         );
-        if (activeImperfectLocative || continuedResult?.kind === "classical-nahuatl-numeral-day-compound-result"
+        const resultBoundVocative = universalContinuation.navigator?.operations?.some(operation =>
+          operation.operationId === "sentence:supplementation"
+          && operation.ownerBindingFrameValidated === true
+          && operation.ownerBindingInputResult === continuedResult
+          && operation.ownerBindingIds?.includes("vocative:principal")
+        );
+        const documentaryPlace = universalContinuation.navigator?.operations?.some(operation =>
+          operation.operationId === "nnc:place-gentilic"
+          && operation.ownerBindingFrameValidated === true
+          && operation.ownerBindingInputResult === continuedResult
+          && (operation.ownerBindingFrame?.ownerPreflightFrame?.canonicalAdjectivalResult === continuedResult
+            || operation.ownerBindingFrame?.ownerPreflightFrame?.integratedPossessorCompound?.whole === continuedResult
+            || operation.ownerBindingFrame?.ownerPreflightFrame?.incorporatedImperfectPlace?.locative === continuedResult)
+        );
+        if (resultBoundLocative || resultBoundVocative || documentaryPlace || continuedResult?.kind === "classical-nahuatl-numeral-day-compound-result"
           || numeralCitation?.canonicalNumeralSourceAnalysisFrame?.value === 1 || dayNoun
           || targetObject.isClassicalNahuatlRelationalResult?.(continuedResult) === true
           || (targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(continuedResult) === true
@@ -24451,6 +24468,8 @@ export function createUiRenderingApi(targetObject = globalThis) {
           makeClassicalCustomFormationPlacement("nounstem", "derivation"),
         "classical-cardinal-conjunction-form":
           makeClassicalCustomFormationPlacement("nounstem", "derivation"),
+        "classical-cardinal-conjunction-spelling-style":
+          makeClassicalCustomFormationPlacement("nounstem", "derivation"),
         "classical-cardinal-measure-meaning":
           makeClassicalCustomFormationPlacement("nounstem", "derivation"),
         "classical-cardinal-measure-composition":
@@ -25432,6 +25451,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
       resultKind = "",
       exactVncResult = null,
       exactNncResult = null,
+      exactAdjectivalResult = null,
     ) {
       const control = targetObject.document?.getElementById?.("classical-place-gentilic-formation");
       const parts = targetObject.getClassicalSourcePartControlState?.() || {};
@@ -25441,8 +25461,9 @@ export function createUiRenderingApi(targetObject = globalThis) {
       const fields = targetObject.getPlaceGentilicNncFormationDecision?.({
         constructionKind: resultKind,
         ...(exactVncResult ? { canonicalVncResult: exactVncResult }
-          : exactNncResult ? { canonicalNncResult: exactNncResult }
-            : { source: { embedStem } }),
+          : exactAdjectivalResult ? { canonicalAdjectivalResult: exactAdjectivalResult }
+            : exactNncResult ? { canonicalNncResult: exactNncResult }
+              : { source: { embedStem } }),
       });
       const available=fields?.formation?.options||[];
       for(const option of Array.from(control?.options||[])){
@@ -28409,7 +28430,11 @@ export function createUiRenderingApi(targetObject = globalThis) {
         }
         const exactVncPlacePreflight = exactPlaceBinding?.ownerBindingFrame
           ?.ownerPreflightFrame;
-        const allowedPlaceKinds = exactVncPlacePreflight?.canonicalVncResult === exactPlaceResult
+        const exactAdjectivalPlaceSource = exactVncPlacePreflight?.canonicalAdjectivalResult === exactPlaceResult
+          ? exactPlaceResult : null;
+        const allowedPlaceKinds = exactAdjectivalPlaceSource || exactVncPlacePreflight?.canonicalVncResult === exactPlaceResult
+          || exactVncPlacePreflight?.integratedPossessorCompound?.whole === exactPlaceResult
+          || exactVncPlacePreflight?.incorporatedImperfectPlace?.locative === exactPlaceResult
           ? exactVncPlacePreflight?.availableConstructionKinds : null;
         for (const option of Array.from(placeGentilicResultKindControl?.options || [])) {
           if (Array.isArray(allowedPlaceKinds)) {
@@ -28437,7 +28462,8 @@ export function createUiRenderingApi(targetObject = globalThis) {
         const exactVncPlaceSource = exactPlaceBinding?.ownerBindingFrame
           ?.ownerPreflightFrame?.canonicalVncResult === exactPlaceResult
           ? exactPlaceResult : null;
-        syncClassicalPlaceGentilicFormationOptions(placeGentilicResultKind, exactVncPlaceSource, exactVncPlaceSource ? null : exactPlaceResult);
+        syncClassicalPlaceGentilicFormationOptions(placeGentilicResultKind, exactVncPlaceSource,
+          exactVncPlaceSource || exactAdjectivalPlaceSource ? null : exactPlaceResult, exactAdjectivalPlaceSource);
         if (
           exactPlaceResult
           && formationControl
@@ -28498,6 +28524,8 @@ export function createUiRenderingApi(targetObject = globalThis) {
         setPlaceGentilicControlVisible(
           "classical-gentilic-source-place-matrix",
           placeGentilicResultKind === "gentilic" && placeGentilicFormation === "ca-co-c-silent"
+            && exactPlaceResult?.formationFrame?.nominalAdjectivalCompound?.wordSurface !== "Tlīliuhqui-Tepēc"
+            && exactPlaceResult?.formationFrame?.perfectivePlaceName?.wordSurface !== "Ātl-Īcēuhyān"
         );
         setPlaceGentilicControlVisible(
           "classical-place-affective-analysis",
@@ -31194,10 +31222,13 @@ export function createUiRenderingApi(targetObject = globalThis) {
           "classical-place-gentilic-result-kind", "place-name");
         const exactVncSource = exactBinding?.ownerBindingFrame?.ownerPreflightFrame
           ?.canonicalVncResult === exactBinding?.exactResult ? exactBinding?.exactResult : null;
+        const exactAdjectivalSource = exactBinding?.ownerBindingFrame?.ownerPreflightFrame
+          ?.canonicalAdjectivalResult === exactBinding?.exactResult ? exactBinding?.exactResult : null;
         return {
           ...(exactBinding?.exactResult
             ? exactVncSource ? {canonicalVncResult: exactVncSource}
-              : { canonicalNncResult: exactBinding.exactResult }
+              : exactAdjectivalSource ? {canonicalAdjectivalResult: exactAdjectivalSource}
+                : { canonicalNncResult: exactBinding.exactResult }
             : {}),
           ...(exactBinding?.exactResult && !exactVncSource && formation === "two-clause-concatenate"
             ? {headStem: getClassicalNominalConstructionControlValue("classical-place-gentilic-head", "")}
@@ -31208,7 +31239,9 @@ export function createUiRenderingApi(targetObject = globalThis) {
             ? {collectivityPossessiveVariant: getClassicalNominalConstructionControlValue(
               "classical-gentilic-collectivity-ending", "0")}
             : {}),
-          formation,
+          formation: resultKind === "gentilic-collective"
+            && exactBinding?.exactResult?.formationFrame?.integratedPossessorCompound?.wordSurface === "Cuāuht-Īnchān"
+            ? "" : formation,
           usage: getClassicalNominalConstructionControlValue("classical-place-gentilic-result-kind", "place-name") === "place-name"
             ? "adverbial"
             : "ordinary",
@@ -31923,6 +31956,10 @@ export function createUiRenderingApi(targetObject = globalThis) {
             ? getClassicalNominalConstructionControlValue("classical-cardinal-gross-number-variant", "tin") : "tin",
           conjunctionForm: conjunctionRelevant
             ? getClassicalNominalConstructionControlValue("classical-cardinal-conjunction-form", "separate") : "separate",
+          ...(conjunctionRelevant && cardinalValue === 11 && countKind === "ordinary"
+            && getClassicalNominalConstructionControlValue("classical-cardinal-conjunction-form") === "compound"
+            && getClassicalNominalConstructionControlValue("classical-cardinal-conjunction-spelling-style") === "source-preserving"
+            ? {conjunctionSpellingStyle: "source-preserving"} : {}),
           classifierSelectionExplicit: classifier !== "basic",
           matrixVerbClass: getClassicalNominalConstructionControlValue("classical-rule-logic-class", "A"),
           matrixValence: valence,
@@ -33793,6 +33830,8 @@ export function createUiRenderingApi(targetObject = globalThis) {
           "classical-source-matrix"
         )?.value || ""
       ).trim();
+      const possessedLocation = sourceFormation === "possessed-specific-location";
+      const possessedMatrix = /[aeiouāēīō]$/u.test(sourceEmbedStem) ? "c" : "co";
       const inheritedRelationalSource = sourceFormation === "relational-nnc-predicate"
         ? exactBinding.exactResult.sourceFrame : null;
       return {
@@ -33804,6 +33843,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         ...(sourceFormation === "imperfect-active" && stemId === "n-locative"
           && selectedChoice?.derivedRelationalSourcePossessorFixed
           ? { subjectMode: "normal" } : {}),
+        ...(possessedLocation ? { subjectMode: "normal", subjectId: "3common" } : {}),
         ...(inheritedRelationalSource ? {
           state: selectedChoice?.derivedRelationalSourceState || inheritedRelationalSource.state,
           possessorId: selectedChoice?.derivedRelationalSourceState
@@ -33820,14 +33860,15 @@ export function createUiRenderingApi(targetObject = globalThis) {
             : "relational-nnc",
           formation: sourceFormation === "ordinary-nnc-general-use" ? "option-three" : "option-two",
           ...(sourceFormation === "ordinary-nnc-general-use"
-            ? {sourceKind: request.nounstem?.sourceKind || "nounstem"} : {}),
+            ? {sourceKind: request.nounstem?.sourceKind || "nounstem"}
+            : possessedLocation ? {sourceKind: "possessed-stem"} : {}),
           sourceFormation,
           ...(associatedEntity
             ? { pertinencySourceKind: "associated-entity" }
             : {}),
           sourceMode: "embed-matrix",
-          sourceEmbedStem,
-          sourceMatrixStem: inheritedRelationalSource ? "pa" : sourceMatrixStem,
+          ...(!possessedLocation ? {sourceEmbedStem} : {}),
+          sourceMatrixStem: inheritedRelationalSource ? "pa" : possessedLocation ? possessedMatrix : sourceMatrixStem,
           upstreamResult: exactBinding.exactResult,
         },
       };
@@ -34035,10 +34076,11 @@ export function createUiRenderingApi(targetObject = globalThis) {
     function renderClassicalPendingCardinalNumericSource(block, overrides = {}) {
       const parts = targetObject.getClassicalSourcePartControlState?.();
       const stem = String(parts?.sourceWholeStem || "").trim();
+      const sourceUse = getClassicalNominalConstructionControlValue("classical-rule-logic-nnc-source-use", "");
       const source = targetObject.getClassicalBasalUnitFromRuntime?.() === "nnc"
         && !overrides[ClassicalCapabilityExactNncResultFrame] && !ActiveClassicalGrammarResultSourceCapture
         && !ActiveClassicalGrammarResultBinding && parts?.mode === "whole-stem" && /^[1-9][0-9]*$/u.test(stem)
-        && getClassicalNominalConstructionControlValue("classical-rule-logic-nnc-source-use","nounstem") === "nounstem"
+        && (!sourceUse || sourceUse === "nounstem")
         ? targetObject.buildClassicalNahuatlNominalConstructionTypedSourceFrame?.({value:Number(stem)}) : null;
       const active = source?.kind === "classical-nahuatl-cardinal-numeric-source-frame"
         && targetObject.isClassicalNahuatlNominalConstructionTypedSourceFrame?.(source) === true;
@@ -34413,7 +34455,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         : "blocked";
       const selectedOutputLabel = targetObject.document.createElement("span");
       selectedOutputLabel.className = "classical-rule-surface__single-nnc-answer-label";
-      selectedOutputLabel.textContent = "Classical Nahuatl";
+      selectedOutputLabel.textContent = projection.observationLabel ? "Boundary observation" : "Classical Nahuatl";
       const surface = targetObject.document.createElement("strong");
       surface.className = "classical-rule-surface__single-nnc-surface";
       surface.dataset.classicalRelationalNncSurface = "true";
@@ -35208,13 +35250,20 @@ export function createUiRenderingApi(targetObject = globalThis) {
         nestedResult?.sentenceFormulaDisplay,
         nestedResult?.sentenceFormula
       ].find(value => typeof value === "string" && value.trim()) || "";
-      if (!surface) return null;
+      const observationLabel = identityCapture.operationId === "phonology:open-transition"
+        && canonical.operationId === "cn-l2-open-transition"
+        && canonical.analysisRole === "boundary-observation"
+        && canonical.authorizationStatus === "authorized"
+        && targetObject.isClassicalNahuatlTranscriptionAnalysisFrame?.(canonical) === true
+        ? "Open transition" : "";
+      if (!surface && !observationLabel) return null;
       return Object.freeze({
         canonicalResult: canonical,
         applicationResult: identityCapture.applicationResult,
         operationId: identityCapture.operationId,
         outputKind: identityCapture.outputKind,
         // Sentence case changes presentation only; retain names, quotes and formulas.
+        observationLabel,
         surface: surface.replace(/\p{L}/u, initial => initial.toUpperCase()),
         formula: linearFormula,
         linearFormula,
@@ -35287,13 +35336,21 @@ export function createUiRenderingApi(targetObject = globalThis) {
       expectedFrame = null
     ) {
       const normalizedParticleId = String(particleId || "").trim();
+      const issueMarker = () => {
+        const source = targetObject.buildClassicalNahuatlParticleSourceFrame?.(normalizedParticleId);
+        const receipt = source && targetObject.classicalPortableMake?.seed({
+          operationId: "particle:result", args: [source, {}],
+        });
+        return receipt?.authorizationStatus === "authorized" ? receipt.canonicalResult
+          : targetObject.requestClassicalParticleResult?.(normalizedParticleId);
+      };
       const snapshot=getClassicalComparisonOperationSnapshot();
       if (ADJUNCTION_OPERATION_ROUTES.includes(readClassicalClauseSelections().relation)) {
         if(snapshot?.kind!=="adjunction-operation-contract" || snapshot.controller!==controller
           ||!isCurrentComparisonOperationSnapshot(snapshot) || expectedFrame!==snapshot.contract.currentChoiceFrame
           ||!ClassicalConstructionSession.canTransition(ClassicalConstructionSession.position.revision)
           ||ClassicalPositionExecuting || ClassicalConstructionSession.position.construction.sourcePending)return false;
-        const result=normalizedParticleId?targetObject.requestClassicalParticleResult?.(normalizedParticleId):null;
+        const result = normalizedParticleId ? issueMarker() : null;
         if(normalizedParticleId && !result)return false;
         const transition=transitionComparisonOperationSnapshot(snapshot,result
           ?{type:"capture",role:"marker",result}:{type:"clear-capture",role:"marker"},expectedFrame);
@@ -35321,9 +35378,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         normalizedParticleId
         && typeof targetObject.requestClassicalParticleResult === "function"
       ) {
-        const issuedResult = targetObject.requestClassicalParticleResult(
-          normalizedParticleId
-        );
+        const issuedResult = issueMarker();
         const previewCapture =
           targetObject.captureClassicalGrammarApplicationResult?.(
             issuedResult,
@@ -35699,7 +35754,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
       if (select?.id === "classical-vnc-source-stem") return "Verb examples";
       if (select?.dataset?.classicalClauseRelationDecision === "relation") {
         if (["supplementation", "parallel-structure", "comparison", "contextual-first-person-realization", "negative-ac-plural"].includes(value)) return "Reference and order";
-        if (["vocative", "rumored-report", "deleted-principal", "exclamatory-utterance", "such-that-adjunction"].includes(value)) return "Speech and address";
+        if (["vocative", "direct-address", "rumored-report", "deleted-principal", "exclamatory-utterance", "such-that-adjunction"].includes(value)) return "Speech and address";
         if (value.includes("complement") || value.includes("conjunction") || ["adjectival-modification", "sentence-sequence"].includes(value)) return "Clause links";
         return "Circumstances";
       }
@@ -35992,6 +36047,63 @@ export function createUiRenderingApi(targetObject = globalThis) {
       if (!host) return null;
       clearOwnerChoicePortals(targetObject.document);
       host.replaceChildren();
+      const binding = ActiveClassicalGrammarResultBinding;
+      const speaker = targetObject.document.getElementById("classical-source-context-speaker-gender");
+      const needsVocativeContext = decisionContract?.blockReason === "classical-clause-relation-vocative-discourse-context-required";
+      if (speaker && binding?.selectedBindingId === "vocative:principal"
+        && (needsVocativeContext || decisionContract?.relation === "vocative")) {
+        const field = targetObject.document.createElement("label");
+        field.className = "classical-rule-control";
+        const caption = targetObject.document.createElement("span");
+        caption.textContent = "Speaker sex";
+        const select = speaker.cloneNode(true);
+        select.removeAttribute("id");
+        select.removeAttribute("aria-disabled");
+        select.removeAttribute("data-classical-source-context-constituent");
+        select.setAttribute("aria-label", caption.textContent);
+        select.disabled = false;
+        select.value = decisionContract.derived?.speakerGender || speaker.value;
+        select.addEventListener("change", () => {
+          if (ActiveClassicalGrammarResultBinding?.exactResult !== binding.exactResult
+            || ActiveClassicalGrammarResultBinding?.selectedBindingId !== binding.selectedBindingId) return;
+          speaker.value = select.value;
+          enterClassicalGrammarResultBindingChoice(binding.selectedBindingId, {allowExecution: false});
+        });
+        field.append(caption, select);
+        host.append(field);
+      }
+      if (decisionContract?.relation === "exclamatory-utterance") {
+        const controller = getClassicalClauseRelationControllerForRendering();
+        const options = getClassicalClauseRelationMarkerOptions(controller, decisionContract.relation);
+        if (options.length) {
+          const field = targetObject.document.createElement("label");
+          field.className = "classical-rule-control";
+          const caption = targetObject.document.createElement("span");
+          caption.textContent = "Clause introducer";
+          const select = targetObject.document.createElement("select");
+          select.setAttribute("aria-label", caption.textContent);
+          for (const [id, text] of [["", "No introducer"], ...options.map(option => [option.particleId, option.sourceForm])]) {
+            const option = targetObject.document.createElement("option");
+            option.value = id;
+            option.textContent = text;
+            select.append(option);
+          }
+          select.value = controller.getCapturedCanonicalResult("introducer")?.particleId || "";
+          select.addEventListener("change", () => {
+            if (getClassicalClauseRelationControllerForRendering() !== controller
+              || readClassicalClauseSelections().relation !== "exclamatory-utterance") return;
+            if (!select.value) {
+              controller.clearCapture("introducer");
+            } else {
+              if (!setClassicalClauseRelationMarkerOption(controller, select.value)) return;
+              controller.captureCurrentResult("introducer", ActiveClassicalClauseRelationMarkerResult);
+            }
+            refreshClassicalClauseRelationWorkflow();
+          });
+          field.append(caption, select);
+          host.append(field);
+        }
+      }
       const decisions = Array.from(decisionContract?.decisions || []).filter(
         decision => decision?.required === true
       );
@@ -36287,7 +36399,8 @@ export function createUiRenderingApi(targetObject = globalThis) {
       ) {
         captureRoleLabels.principal = "typed first-person reflexive VNC";
       } else if (selectedRelation === "exclamatory-utterance") {
-        captureRoleLabels.principal = "first utterance constituent";
+        captureRoleLabels.introducer = "clause introducer";
+        captureRoleLabels.principal = "principal constituent";
         captureRoleLabels.adjoined = "second utterance constituent";
         captureRoleLabels.dependent = "third utterance constituent";
         captureRoleLabels.supplement = "fourth utterance constituent";
@@ -36380,7 +36493,9 @@ export function createUiRenderingApi(targetObject = globalThis) {
               "adjoined"
             ]
           ).filter(role => role !== "marker")
-        : ["principal", "adjoined", "dependent", "supplement"];
+        : selectedRelation === "exclamatory-utterance"
+          ? ["introducer", "principal", "adjoined", "dependent", "supplement"]
+          : ["principal", "adjoined", "dependent", "supplement"];
       captureActionRoles.forEach(role => {
         const roleLabel = captureRoleLabels[role] || role;
         const captureButton = appendClassicalWholeCanvasPanelActionButton(captureActions, {
@@ -36429,7 +36544,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
       if (markerOptions.length) {
         const particleCaptureRoles = selectedRelation
           === "exclamatory-utterance"
-          ? ["principal", "adjoined", "dependent", "supplement", "marker"]
+          ? ["introducer", "marker"]
           : selectedRelation === "such-that-adjunction"
             ? ["principal", "dependent", "marker"]
             : selectedRelation === "supplementation"
@@ -36473,7 +36588,9 @@ export function createUiRenderingApi(targetObject = globalThis) {
             ...captureActionRoles,
             ...(controllerState.captures?.marker?.captured ? ["marker"] : [])
           ]
-        : ["principal", "adjoined", "dependent", "supplement", "marker"];
+        : selectedRelation === "exclamatory-utterance"
+          ? ["introducer", "principal", "adjoined", "dependent", "supplement", "marker"]
+          : ["principal", "adjoined", "dependent", "supplement", "marker"];
       Array.from(new Set(captureCardRoles)).forEach(role => {
         appendClassicalClauseRelationCaptureCard(
           captureGrid,
@@ -37908,6 +38025,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
     ]);
 
     const CLASSICAL_CAPABILITY_TYPED_SOURCE_CHOICE_LABELS = Object.freeze({
+      pathChoiceId: "Denominal path",
       includedPossessor: "Included person",
       finiteSingularConnector: "Singular connector",
       patientReferenceId: "Patient",
@@ -38177,6 +38295,11 @@ export function createUiRenderingApi(targetObject = globalThis) {
           : compoundPredicate ? ["compoundMatrixStem", "compoundMatrixInitialISelection"]
           : []
       );
+      if (binding.operationId === "grammar:nominal-construction"
+        && binding.exactSource?.kind === "classical-nahuatl-cardinal-numeric-source-frame") {
+        normalGrammarChoiceIds.delete("subject");
+        normalGrammarChoiceIds.delete("animacy");
+      }
       if(binding.operationId==='vnc:application'){normalGrammarChoiceIds.add('applicativeObjectKind');normalGrammarChoiceIds.add('applicativeObjectPerson');}
       const specializedControlProjection = getClassicalSpecializedTypedVncControlProjection(
         binding, getActiveClassicalRuleLogicSurfaceFrame());
@@ -38284,7 +38407,11 @@ export function createUiRenderingApi(targetObject = globalThis) {
         const select = targetObject.document.createElement("select");
         select.classicalTypedSourceChoiceBinding = binding;
         select.dataset.classicalCapabilityChoiceId = choiceId;
-        if (ownerOptions[0]?.inventoryFieldRef) select.dataset.inventoryMirrorsFieldRef = ownerOptions[0].inventoryFieldRef;
+        const numericSubject = choiceId === "subject"
+          && binding.exactSource?.kind === "classical-nahuatl-cardinal-numeric-source-frame";
+        if (ownerOptions[0]?.inventoryFieldRef && !numericSubject) {
+          select.dataset.inventoryMirrorsFieldRef = ownerOptions[0].inventoryFieldRef;
+        }
         select.dataset.classicalCapabilityOwnerProjection = "exact-binding";
         select.dataset.classicalGrammarAuthority = "false";
         select.required = requiredChoiceIds.includes(choiceId);
@@ -41052,7 +41179,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         adjectivalOperation:{controlId:'classical-adjectival-nnc-operation',presentationLifetime:'operation'},
         ...(kind==='cardinal-numeral-nnc'?{
           ...Object.fromEntries(Object.entries({value:'value',countKind:'count-kind',classifier:'classifier',ordinaryNumberVariant:'ordinary-number-variant',numeralVariant:'numeral-variant',
-            conjunctionForm:'conjunction-form',modifier:'modifier',grossPossessorKind:'gross-possessor-kind',grossPossessiveNumberVariant:'gross-number-variant',measureComposition:'measure-composition'})
+            conjunctionForm:'conjunction-form',conjunctionSpellingStyle:'conjunction-spelling-style',modifier:'modifier',grossPossessorKind:'gross-possessor-kind',grossPossessiveNumberVariant:'gross-number-variant',measureComposition:'measure-composition'})
             .map(([key,address])=>[key,{controlId:`classical-cardinal-${address}`,presentationLifetime:'operation'}])),
           ...(getClassicalBasalUnitFromSurfaceForRendering()==='vnc'?Object.fromEntries(Object.entries(getClassicalNominalEmbedChoicePresentation().choices).filter(([key])=>['subject','mood','tense','voice'].includes(key))):{})
         }:{}),
@@ -45272,6 +45399,11 @@ export function createUiRenderingApi(targetObject = globalThis) {
           if (status) status.textContent = recoveryRoles.length
             ? `Choose ${recoveryRoles[0]} for this construction.`
             : formatClassicalClauseRelationValue(result?.blockReason || "Result role unavailable");
+          if (normalizedBindingId === "vocative:principal") {
+            syncClassicalClauseRelationCapabilityChoices({
+              relation: "vocative", blockReason: result?.blockReason,
+            }, recoveryRoles);
+          }
           syncClassicalGrammarWorkspaceHistory();
           syncClassicalCapabilityApplyOperationState();
           return false;
@@ -47576,7 +47708,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         || applicationResult?.operationId !== normalizedOperationId
         || projection.applicationResult !== applicationResult
         || projection.canonicalResult !== canonical
-        || !String(projection.surface || "").trim()
+        || !String(projection.surface || projection.observationLabel || "").trim()
       ) return null;
       const block = targetObject.document?.getElementById?.(
         "classical-rule-logic-surface"
@@ -47756,7 +47888,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
       const primaryTitle = targetObject.document.createElement("h4");
       primaryTitle.className =
         "classical-rule-surface__format-title classical-rule-surface__single-result-title";
-      primaryTitle.textContent = "Generated form";
+      primaryTitle.textContent = projection.observationLabel ? "Boundary observation" : "Generated form";
       primaryHeading.appendChild(primaryTitle);
       const selectedOutput = targetObject.document.createElement("div");
       selectedOutput.className =
@@ -47769,7 +47901,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
       surface.className = "classical-rule-surface__single-result-surface";
       surface.dataset.classicalCapabilitySurface = "canonical-result";
       surface.dataset.classicalGrammarAuthority = "false";
-      surface.textContent = String(projection.surface || "");
+      surface.textContent = String(projection.surface || projection.observationLabel || "");
       selectedOutput.append(selectedOutputLabel, surface);
       if (canonical.savedStateCapability === "deliberately-unsupported"
         && ((targetObject.isClassicalNahuatlRelationalResult?.(canonical) === true
@@ -47904,7 +48036,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
       if (hasClassicalGrammarResultSourceContinuationCandidate(canonical)) {
         if (continueAction) actions.appendChild(continueAction);
       }
-      actions.appendChild(copyAction);
+      if (projection.surface) actions.appendChild(copyAction);
       const resultStatus = targetObject.document.createElement("div");
       resultStatus.className = "classical-rule-surface__action-status";
       resultStatus.dataset.classicalWholeCanvasActionStatus = "true";
@@ -48002,7 +48134,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         !projection
         || projection.applicationResult !== applicationResult
         || projection.canonicalResult !== canonical
-        || !projection.surface
+        || !(projection.surface || projection.observationLabel)
       ) return null;
       const rendered = renderClassicalUnifiedCapabilityResultPanel({
         applicationResult,
@@ -50438,7 +50570,8 @@ export function createUiRenderingApi(targetObject = globalThis) {
         if (!address.hash && address.searchParams.getAll("r").length === 1) {
           const incomingAddress = address.searchParams.get("r");
           const linked = replayLegacyPortableVncLink(targetObject, incomingAddress)
-            ?? replayLegacyDenominalLink(targetObject, incomingAddress);
+            ?? replayLegacyDenominalLink(targetObject, incomingAddress)
+            ?? replayLegacyOpenTransitionLink(targetObject, incomingAddress);
           if (linked && restoreClassicalMixedReloadSession({}, () => {
             if (importClassicalPortableHistory(targetObject, linked.results)) scheduleClassicalVncReloadSave();
           }, {result: linked.result})) return true;
@@ -50778,6 +50911,13 @@ export function createUiRenderingApi(targetObject = globalThis) {
       if (!targetObject.isClassicalGrammarApplicationCapabilityNavigator(
         navigator
       )) return false;
+      if (ActiveClassicalClauseRelationResult?.canonicalResult !== capture.canonicalResult) {
+        ActiveClassicalClauseRelationController = null;
+        ActiveClassicalClauseRelationInputScope = null;
+        ActiveClassicalClauseRelationMarkerResult = null;
+        ActiveClassicalClauseRelationMarkerOptionId = "";
+        resetClassicalClauseRelationSelections();
+      }
       const restoredPlace = restoreSourceEditor && targetObject.isPlaceGentilicNncFrame?.(capture.canonicalResult) === true;
       if (restoredPlace) {
         targetObject.setClassicalSourcePartsMode?.("whole-stem", {clearValues: true});
@@ -50805,6 +50945,12 @@ export function createUiRenderingApi(targetObject = globalThis) {
       // A newly accepted Result has no operation binding yet. Show that
       // honestly so choosing the same operation emits its normal change.
       if (operationChoice) operationChoice.value = "";
+      const buildTask = targetObject.document?.getElementById?.("classical-build-task");
+      if (buildTask) {
+        buildTask.value = "";
+        delete buildTask.dataset.buildTaskOperation;
+      }
+
 
       const root = targetObject.document?.getElementById?.(
         "classical-capability-navigator"
@@ -51049,6 +51195,21 @@ export function createUiRenderingApi(targetObject = globalThis) {
       if (!writingResult || targetObject.document.getElementById("classical-transcription-source")) {
         card.append(action);
       }
+      const vocativeBinding = targetObject.issueClassicalClauseRelationBindingFrame?.(
+        "sentence:supplementation", exactResult, ["principal"]
+      );
+      if (targetObject.isClassicalClauseRelationBindingFrame?.(vocativeBinding) === true
+        && vocativeBinding.exactResult === exactResult && vocativeBinding.bindingIds.includes("vocative:principal")) {
+        const address = targetObject.document.createElement("button");
+        address.type = "button";
+        address.className = action.className;
+        address.textContent = "Address someone";
+        address.addEventListener("click", () => {
+          if (ClassicalConstructionSession.position.accepted.result !== exactResult) return;
+          api.stageClassicalCompositionTarget(exactResult, "vocative:principal", {commitSource: true});
+        });
+        card.append(address);
+      }
       if (targetObject.getClassicalSupplementationIntervenerSource?.(exactResult)) {
         const reuseAction = targetObject.document.createElement("button");
         reuseAction.type = "button";
@@ -51279,6 +51440,9 @@ export function createUiRenderingApi(targetObject = globalThis) {
         if (applied?.authorizationStatus !== "authorized") return false;
         const capture = probe.captureCurrentResult(role, exactResult);
         if (capture?.authorizationStatus !== "authorized") return false;
+        if (applied.relation === "direct-address") {
+          return probe.buildDecisionContract({relation: "direct-address"}).authorizationStatus === "authorized";
+        }
         if (binding.operationId === "clause:adverbial-adjunction") {
           // Retain actual other operands when testing this candidate. The
           // private owner, shared with Make, supplies formal profile evidence.

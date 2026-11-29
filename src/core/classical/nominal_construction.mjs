@@ -141,6 +141,7 @@ const CURRICULUM_LESSON_BY_CONSTRUCTION = Object.freeze({
   "compound-nnc": 31,
   "affective-nnc": 32,
   "cardinal-numeral-nnc": 34,
+  "cardinal-counted-noun-unit": 45,
   "calendar-date-nnc": 42,
   "numeral-day-compound-nnc": 46,
   "adjectival-nnc": 41,
@@ -970,6 +971,7 @@ function getNominalConstructionTrustedResultFrames(request = {}) {
     request?.source?.canonicalNncResult,
     request?.source?.canonicalLexicalConjunctionResult,
     request?.source?.numeralResult,
+    request?.source?.countedNounResult,
     request?.source?.daySignResult,
     request?.source?.embedConstituent?.resultFrame,
     request?.source?.embedConstituent?.bridgeFrame,
@@ -1921,6 +1923,13 @@ function issueClassicalNahuatlNominalConstructionSourceAuthorization(
       && suppliedResult
       && target.isClassicalNahuatlOrdinaryNncResult?.(suppliedResult) === true
       && (suppliedResult.sourceFrame.restrictedUseOnly !== true
+        || constructionKind === "compound-nnc"
+          && normalizeKey(request.structure || source.structure) === "conjunctive"
+          && constituentStem === "yohua-l" && matrixStem === "eh-eh-ca"
+          && suppliedResult.sourceFrame.nounClass === "tli"
+          && suppliedResult.operationFrame?.state === "absolutive"
+          && suppliedResult.operationFrame?.stemFormation === "plain"
+          && suppliedResult.stemOperation?.predicateFormation === "source-stem"
         || constructionKind === "nominal-embed-vnc"
           && normalizeKey(request.relation || source.relation) === "object"
           && suppliedResult.sourceFrame.attestedGeneralUseStem === constituentStem)
@@ -2489,7 +2498,9 @@ function issueClassicalNahuatlNominalConstructionSourceAuthorization(
         forbiddenKey
         || normalizeKey(constituentObject?.kind) !== "vnc-result"
         || normalizeStem(constituentObject?.stem) !== matrixStem
-        || matrixResultProjection?.sourceStem !== matrixStem
+        || (matrixResultProjection?.sourceStem !== matrixStem
+          && !(matrixResultProjection?.internalTlaImpersonal === true
+            && matrixStem === `tla-${matrixResultProjection.sourceStem}`))
         || matrixResultProjection?.verbClass
           !== normalizeToken(source.matrixVerbClass || source.verbClass).toUpperCase()
         || projectedObjectCount !== expectedObjectCount
@@ -3181,7 +3192,11 @@ function issueClassicalNahuatlNominalConstructionSourceAuthorization(
     })
     : null;
 
-  const firstConjunctVestige = compoundStructure === "conjunctive"
+  const retainedNightWindL = compoundStructure === "conjunctive"
+    && embedStem === "yohua-l" && matrixStem === "eh-eh-ca"
+    && capturedEmbedResult?.sourceFrame?.nounClass === "tli"
+    && capturedMatrixNncResult?.sourceFrame?.nounClass === "tl";
+  const firstConjunctVestige = retainedNightWindL ? "l" : compoundStructure === "conjunctive"
     ? embedSourceClassFrame?.nounClass === "tl"
       ? "l"
       : embedSourceClassFrame?.nounClass === "tli"
@@ -3211,6 +3226,7 @@ function issueClassicalNahuatlNominalConstructionSourceAuthorization(
       firstConjunctSourceClass: embedSourceClassFrame.sourceClass,
       firstConjunctNum1Class: embedSourceClassFrame.nounClass,
       firstConjunctVestige,
+      firstConjunctVestigeAlreadyInStem: retainedNightWindL,
       secondConjunctSourceClass: matrixSourceClassFrame?.sourceClass || "",
       governmentRelation: false,
       vestigeChoiceRequired: false,
@@ -6576,7 +6592,10 @@ function evaluateNominalEmbedConstruction(request, target, sourceAuthorizationFr
     && ["object", "direct-object"].includes(route) && targetVoice === "impersonal"
     && targetSourceValence === "intransitive" && sourceObjectRequests.length === 1
     && sourceObjectRequests[0].objectKind === "nonspecific-nonhuman";
+  const internalTlaAdverbMatrix = relation === "adverb" && route === "direct-adverb"
+    && targetVoice === "impersonal" && lexicalFacts.capturedMatrixInternalTlaImpersonal;
   if ((vncEvaluation.canonicalResult?.authorizationStatus !== "authorized"
+      || internalTlaAdverbMatrix
       || lexicalFacts.patientiveNncEmbed
       || authenticatedOrdinaryInherentMatrix
       || retainedMatrixParadigm?.selectedStemOverride
@@ -6590,6 +6609,7 @@ function evaluateNominalEmbedConstruction(request, target, sourceAuthorizationFr
       || (classIndependentMatrix || authenticatedOrdinaryInherentMatrix)
         && lexicalFacts.capturedMatrixInherentImpersonal
       || incorporatedNonhumanImpersonalMatrix
+      || internalTlaAdverbMatrix
       || (targetVoice === "passive"
         && (relation === "complement"
           && complementReferenceFrame?.authorizationStatus === "authorized"
@@ -6659,12 +6679,12 @@ function evaluateNominalEmbedConstruction(request, target, sourceAuthorizationFr
         nonactiveOptionId: exactApplication.resultFrame.selectedNonactiveOptionId,
         tlaFusion: original.tlaFusion, silentSpecificObject: original.silentSpecificObject,
       } : projection;
-      const inheritedMatrixCoordinate = (classIndependentMatrix || authenticatedOrdinaryInherentMatrix)
+      const inheritedMatrixCoordinate = (classIndependentMatrix || authenticatedOrdinaryInherentMatrix || internalTlaAdverbMatrix)
         && projection.sourceSubject === matrixCoordinateSubject
         && matrixApplication.normalizedRequest.mood === vncRequest.mood
         && matrixApplication.normalizedRequest.tense === vncRequest.tense
         && (classIndependentMatrix && projection.sourceVoice === targetVoice
-          || authenticatedOrdinaryInherentMatrix && targetVoice === "impersonal"
+          || (authenticatedOrdinaryInherentMatrix || internalTlaAdverbMatrix) && targetVoice === "impersonal"
             && vncRequest.nonactiveOptionId === matrixApplication.resultFrame.selectedNonactiveOptionId)
         ? matrixApplication : null;
       // The application service takes a canonical nucleus as continuation;
@@ -7986,13 +8006,25 @@ function evaluateNominalCompoundConstruction(request, target, sourceAuthorizatio
         .filter(carrier => !["0", "Ø", "⎕"].includes(carrier)), matrix,
     ]);
   }
+  const seeingPatientive = lexicalFacts.capturedEmbedPatientiveCaptureFrame;
+  // §36.3 attests this patientive shape inside the ye compound.
+  const seeingPatientiveCompound = structure === "integrated"
+    && embed === "tla-t-hu-i" && matrix === "ye"
+    && target.isClassicalNahuatlOrdinaryNncResult?.(ownedMatrix) === true
+    && ownedMatrix.sourceFrame?.stem === "ye"
+    && target.isClassicalNahuatlPatientiveNncContinuationCaptureFrame?.(seeingPatientive) === true
+    && seeingPatientive.patientiveSourceFamily === "impersonal-core"
+    && seeingPatientive.sourceStem === "tla-t-hu-i"
+    && seeingPatientive.canonicalPatientiveSourceFrame?.sourceStem === "it-hu-ī-hua";
+  if (seeingPatientiveCompound) embed = "tla-t-hui-0-cā";
   let compoundStem = "";
   if (structure === "conjunctive") {
     const vestige = normalizeKey(
       lexicalFacts.firstConjunctVestige || "tl"
     );
     if (!["l", "tl", "tli"].includes(vestige)) return buildBlockedFrame("compound-nnc", "conjunctive-compound-first-num1-vestige-required", request);
-    compoundStem = joinStemParts([embed, vestige, matrix]);
+    compoundStem = joinStemParts(lexicalFacts.conjunctiveStructureFrame?.firstConjunctVestigeAlreadyInStem
+      ? [embed, matrix] : [embed, vestige, matrix]);
   } else if (structure === "linked-connective-t") {
     // §58.2.5 also permits the selected connective between nounstems
     // whose matrix is nonrelational. It is part of the compound stem.
@@ -11127,6 +11159,36 @@ function realizeNumeralConstruction(
       blockReason: "numeral-conjunctive-compound-not-licensed-for-selected-structure",
     };
   }
+  const requestedSpellingStyle = normalizeKey(source.conjunctionSpellingStyle || "fully-assimilated");
+  if (!["fully-assimilated", "source-preserving"].includes(requestedSpellingStyle)) {
+    return { authorizationStatus: "blocked", blockReason: "cardinal-conjunction-spelling-style-not-recognized" };
+  }
+  // §34.8's short om retains its underlying identity; §2.11.1 separately
+  // authorizes the assimilated and nasal-retaining written boundaries. The
+  // contextual nasal spelling is on (§2.6), never a caller-supplied whole word.
+  let additionalNumberWritingFrame = null;
+  if (requestedConjunctionForm === "compound" && stems.length === 2
+    && ["c", "z"].includes(firstSound(realizedTerms[1].stem))) {
+    const boundaryFrame = target.buildClassicalNahuatlAssimilationFrame({
+      leftConsonant: "n", rightConsonant: "s", sourceLeftMorpheme: "on",
+      sourceRightMorpheme: realizedTerms[1].stem,
+      grammaticalConstruction: true, spellingStyle: requestedSpellingStyle,
+    });
+    if (!target.isClassicalNahuatlTranscriptionAnalysisFrame(boundaryFrame)
+      || boundaryFrame.authorizationStatus !== "authorized"
+      || boundaryFrame.selectedRuleId !== "cn-l2-211-regressive-nasal-sibilant") {
+      return { authorizationStatus: "blocked", blockReason: "cardinal-conjunction-writing-authority-required" };
+    }
+    additionalNumberWritingFrame = deepFreeze({
+      kind: "classical-nahuatl-cardinal-additional-number-writing-frame",
+      authorizationStatus: "authorized", underlyingMorph: "om",
+      contextualNasalMorph: "on", spellingStyle: requestedSpellingStyle,
+      boundaryFrame, sourceRightStem: realizedTerms[1].stem,
+      grammarChanged: false, formulaStringAuthority: false, surfaceStringAuthority: false,
+    });
+  } else if (source.conjunctionSpellingStyle) {
+    return { authorizationStatus: "blocked", blockReason: "cardinal-conjunction-nasal-sibilant-boundary-required" };
+  }
   let compoundRightmostResultFrame = null;
   if (requestedConjunctionForm === "compound" && stems.length === 2) {
     compoundRightmostResultFrame = evaluateNominalConstruction({
@@ -11146,13 +11208,14 @@ function realizeNumeralConstruction(
     terms: realizedTerms,
     stems,
   });
+  const writtenConjunction = deepFreeze({...conjunctionFrame, additionalNumberWritingFrame});
   return {
     authorizationStatus: "authorized",
     stem: stems.join("-"),
     terms: realizedTerms,
     restrictions,
     matrixStem: classifierStem || "basic-numeral",
-    conjunctionFrame,
+    conjunctionFrame: writtenConjunction,
     downgradedConjunctionFrame,
     compoundRightmostResultFrame,
   };
@@ -11302,6 +11365,12 @@ function evaluateCardinalNominalConstruction(request, target, decision=null) {
   decision?.field("numeralVariant",numeralVariantValues,normalizeKey(request.numeralVariant||source.numeralVariant)||numeralVariantValues[0],{path:Object.hasOwn(request,"numeralVariant")?["numeralVariant"]:["source","numeralVariant"],applicable:countKind==="ordinary"});
   const conjunctionValues=classifier==="basic"&&value>=11&&value<=14?["separate","compound"]:["separate"];
   decision?.field("conjunctionForm",conjunctionValues,normalizeKey(source.conjunctionForm||"separate"),{path:["source","conjunctionForm"],applicable:numeralOutputKind==="nnc"});
+  decision?.field("conjunctionSpellingStyle", ["fully-assimilated", "source-preserving"],
+    normalizeKey(source.conjunctionSpellingStyle || "fully-assimilated"), {
+      path: ["source", "conjunctionSpellingStyle"],
+      applicable: numeralOutputKind === "nnc" && countKind === "ordinary" && classifier === "basic"
+        && value === 11 && normalizeKey(source.conjunctionForm) === "compound",
+    });
   const possessive=state==="possessive"&&numeralOutputKind==="nnc",possessorKind=normalizeKey(request.grossPossessorKind||source.grossPossessorKind||source.possessorAnimacy||"animate");
   const possessorKindField=decision?.field("grossPossessorKind",["animate","nonanimate"],possessorKind,{path:Object.hasOwn(request,"grossPossessorKind")?["grossPossessorKind"]:["source","grossPossessorKind"],applicable:possessive});
   // This existing contextual choice declares a nonanimate plural referent;
@@ -12117,6 +12186,43 @@ function evaluateCardinalNominalConstruction(request, target, decision=null) {
   let formulaRealization = targetResult.formulaRealization;
   let wordSurface = targetResult.wordSurface;
   let sentenceSurface = targetResult.sentenceSurface;
+  let additionalNumberWrittenProjection = null;
+  const additionalWriting = conjunctionFrame.additionalNumberWritingFrame;
+  if (additionalWriting?.spellingStyle === "source-preserving") {
+    const slots = targetResult.nncSlotFrame.slots;
+    const canonicalParts = slots.predicate.stem.split("-");
+    const boundaryIndex = conjunctionFrame.conjuncts[0].realizedStem.split("-").length;
+    if (canonicalParts[boundaryIndex] !== "oz") return buildBlockedFrame(
+      "cardinal-numeral-nnc", "cardinal-conjunction-written-boundary-custody-required", request);
+    const writtenParts = [...canonicalParts];
+    writtenParts[boundaryIndex] = additionalWriting.boundaryFrame.realizedLeftMorpheme;
+    const carriers = [slots.subject.pers1, slots.subject.pers2,
+      ...slots.participant.slots.map(slot => slot.carrier),
+      ...slots.state.slots.map(slot => slot.carrier),
+      writtenParts.join(""), slots.number.num1, slots.number.num2];
+    const writingSource = target.issueClassicalNahuatlLesson2WritingSource({
+      boundaryKind: "typed-nnc-slots",
+      parts: carriers.filter(value => value && !["0", "Ø", "⎕"].includes(value))
+        .map(value => ({role: "cardinal-written-morph", value})),
+    });
+    const writtenResult = target.writeClassicalNahuatlLesson2Result(writingSource);
+    if (!target.isClassicalNahuatlLesson2WrittenResult(writtenResult)) return buildBlockedFrame(
+      "cardinal-numeral-nnc", "cardinal-conjunction-written-result-required", request);
+    additionalNumberWrittenProjection = deepFreeze({
+      kind: "classical-nahuatl-cardinal-additional-number-written-projection",
+      authorizationStatus: "authorized", exactSlotFrame: targetResult.nncSlotFrame,
+      exactWritingFrame: additionalWriting, canonicalPredicateStem: slots.predicate.stem,
+      canonicalFormula: formulaRealization, writtenPredicateParts: writtenParts,
+      writingSource, writtenResult, formulaChanged: false, grammarChanged: false,
+      formulaStringAuthority: false, surfaceStringAuthority: false,
+    });
+    wordSurface = writtenResult.surface;
+    const sentenceWord = `${modifierSurface ? `${modifierSurface} ` : ""}${wordSurface}`;
+    sentenceSurface = `${sentenceWord.charAt(0).toUpperCase()}${sentenceWord.slice(1)}.`;
+    targetResult.wordSurface = wordSurface;
+    targetResult.sentenceSurface = sentenceSurface;
+    targetResult.additionalNumberWrittenProjection = additionalNumberWrittenProjection;
+  }
   if (cobNumeralFrame && modifierSurface) {
     sentenceSurface = `${modifierSurface} ${targetResult.wordSurface}.`;
   }
@@ -12242,6 +12348,7 @@ function evaluateCardinalNominalConstruction(request, target, decision=null) {
     constructionFamily: "cardinal-numeral-nnc",
     authorizationStatus: targetResult.authorizationStatus,
     blockReason: targetResult.blockReason,
+    additionalNumberWrittenProjection,
     sourceFrame,
     operationFrame: {
       kind: "classical-nahuatl-cardinal-nominal-operation-frame",
@@ -12544,7 +12651,8 @@ function issueCardinalNumericSourceBinding(exactSourceFrame, callerSelections, t
   const domains = {
     countKind:["ordinary","gross"], classifier:CARDINAL_NOMINAL_CLASSIFIERS,
     animacy:["animate","nonanimate"], subject:["1sg","2sg","3sg","1pl","2pl","3pl","3common"],
-    conjunctionForm:["separate","compound"], modifier:["none","oc","canah","quēn","ahzo-quēn"],
+    conjunctionForm:["separate","compound"],
+    conjunctionSpellingStyle:["fully-assimilated","source-preserving"], modifier:["none","oc","canah","quēn","ahzo-quēn"],
     state:["absolutive","possessive"], possessor:["1sg","2sg","3sg","1pl","2pl","3pl"],
     grossPossessorKind:["animate","nonanimate"], grossPossessiveNumberVariant:["tin","ti"],
     numeralVariant:["automatic","plain","initial-y","short","full","y-loss","y-retained","y-to-x"],
@@ -12565,6 +12673,7 @@ function issueCardinalNumericSourceBinding(exactSourceFrame, callerSelections, t
     ordinaryNumberVariant:values.ordinaryNumberVariant || "tin",
     ...(grossPossessive(values) ? {possessor:values.possessor || (values.grossPossessorKind === "nonanimate" ? "3sg" : "3pl")} : {}),
     source:{conjunctionForm:values.conjunctionForm || "separate", numeralVariant:values.numeralVariant || "",
+      ...(values.conjunctionSpellingStyle ? {conjunctionSpellingStyle:values.conjunctionSpellingStyle} : {}),
       ...(grossPossessive(values) ? {
         grossPossessorKind:values.grossPossessorKind || "animate",
         grossPossessiveNumberVariant:values.grossPossessiveNumberVariant || "tin",
@@ -12588,6 +12697,8 @@ function issueCardinalNumericSourceBinding(exactSourceFrame, callerSelections, t
   const fields = {
     countKind:domains.countKind, classifier:domains.classifier, animacy:domains.animacy, subject:domains.subject,
     conjunctionForm:domains.conjunctionForm, modifier:domains.modifier,
+    conjunctionSpellingStyle:probe({...selections, conjunctionSpellingStyle:"source-preserving"})?.authorizationStatus === "authorized"
+      ? domains.conjunctionSpellingStyle : [],
     state:selections.countKind === "gross" ? domains.state : ["absolutive"],
     ...(selections.countKind !== "gross" ? {
       numeralVariant:analysis?.numeralSourceAnalysisFrame?.availableVariants || [],
@@ -12603,11 +12714,11 @@ function issueCardinalNumericSourceBinding(exactSourceFrame, callerSelections, t
   };
   const dependencies = {
     countKind:["state","subject","ordinaryNumberVariant","grossPossessorKind","possessor","grossPossessiveNumberVariant"],
-    classifier:["numeralVariant","ordinaryNumberVariant","conjunctionForm"],
+    classifier:["numeralVariant","ordinaryNumberVariant","conjunctionForm","conjunctionSpellingStyle"],
     state:["grossPossessorKind","possessor","grossPossessiveNumberVariant"],
     grossPossessorKind:["possessor","grossPossessiveNumberVariant"],
     animacy:["subject","ordinaryNumberVariant"], subject:["ordinaryNumberVariant"],
-    conjunctionForm:["ordinaryNumberVariant"],
+    conjunctionForm:["ordinaryNumberVariant","conjunctionSpellingStyle"],
   };
   const blockedDescendant = {
     "cardinal-numeral-nnc-is-absolutive-only-except-gross-count":"state",
@@ -13279,6 +13390,122 @@ function isClassicalNahuatlNumeralDayCompoundResult(frame=null){
 }
 
 
+function evaluateCardinalCountedNounUnit(request = {}, target = globalThis) {
+  const source = request?.source && typeof request.source === "object"
+    && !Array.isArray(request.source) ? request.source : {};
+  const numeral = source.numeralResult || null;
+  const noun = source.countedNounResult || null;
+  const numeralValid = isClassicalNahuatlNominalConstructionResult(numeral)
+    && numeral.constructionKind === "cardinal-numeral-nnc"
+    && numeral.operationFrame?.countKind === "ordinary";
+  const ordinaryNounValid = target.isClassicalNahuatlOrdinaryNncResult?.(noun) === true
+    && noun.operationFrame?.state === "absolutive"
+    && ["3sg", "3common"].includes(noun.operationFrame?.subject);
+  const fusedAgentiveNounValid = target
+    .isClassicalNahuatlDeverbalNncGrammarFrame?.(noun) === true
+    && noun.operationFrame?.nominalizationKind
+      === "customary-agentive-reanalysis"
+    && noun.operationFrame?.sourceStage === "customary-present-predicate"
+    && noun.operationFrame?.sourceVoice === "active"
+    && noun.operationFrame?.sourceValence === "intransitive"
+    && noun.sourceFrame?.canonicalVncResult?.resultFrame
+      ?.activeMachineryFrame?.classTargetDerivedFromTlaFusion === true
+    && noun.sourceFrame.canonicalVncResult.resultFrame.surfaceRealization
+      === noun.wordSurface;
+  const nounValid = ordinaryNounValid || fusedAgentiveNounValid;
+  const requestValid = normalizeConstructionKind(request.constructionKind)
+      === "cardinal-counted-noun-unit"
+    && normalizeKey(request.order) === "modifier-head"
+    && normalizeKey(request.relation) === "number-counted-noun"
+    && Reflect.ownKeys(request).every(key => ["constructionKind", "order",
+      "relation", "source"].includes(key))
+    && Reflect.ownKeys(source).every(key => ["numeralResult",
+      "countedNounResult"].includes(key));
+  if (!requestValid || !numeralValid || !nounValid) return buildBlockedFrame(
+    "cardinal-counted-noun-unit",
+    !requestValid ? "cardinal-counted-noun-profile-required"
+      : !numeralValid ? "exact-cardinal-numeral-parent-required"
+        : "exact-countable-noun-parent-required",
+    request,
+  );
+  const formula = `${numeral.formulaRealization} + ${
+    noun.formulaRealization || noun.formula}`;
+  const wordSurface = `${numeral.wordSurface} ${noun.wordSurface}`;
+  const operationFrame = deepFreeze({
+    kind:"classical-nahuatl-cardinal-counted-noun-operation-frame",
+    version:VERSION,authorizationStatus:"authorized",
+    exactNumeralParent:numeral,exactCountedNounParent:noun,
+    value:numeral.operationFrame.value,
+    classifier:numeral.operationFrame.classifier,
+    countKind:numeral.operationFrame.countKind,
+    order:"modifier-head",relation:"number-counted-noun",
+    participantContact:"counted-reference",
+    countedNounAuthority:deepFreeze(fusedAgentiveNounValid ? {
+      kind:"deverbal-fused-agentive",
+      exactNominalParent:noun,
+      exactVncParent:noun.sourceFrame.canonicalVncResult,
+      exactNucleusParent:noun.sourceFrame.canonicalNucleusResult,
+      nominalizationKind:noun.operationFrame.nominalizationKind,
+      sourceStage:noun.operationFrame.sourceStage,
+      sourceVoice:noun.operationFrame.sourceVoice,
+      sourceValence:noun.operationFrame.sourceValence,
+      derivationalAncestryPreserved:true,
+    } : {
+      kind:"ordinary-countable-noun",exactNominalParent:noun,
+      derivationalAncestryPreserved:true,
+    }),
+    formulaProjection:deepFreeze({exactNumeralFormula:numeral.formulaRealization,
+      exactCountedNounFormula:noun.formulaRealization || noun.formula,
+      result:formula}),
+    writtenProjection:deepFreeze({exactNumeralWritten:numeral.wordSurface,
+      exactCountedNounWritten:noun.wordSurface,result:wordSurface}),
+    callerSuppliedAuthorityAccepted:false,formulaStringAuthority:false,
+    surfaceStringAuthority:false,
+  });
+  const sourceAuthorizationFrame = deepFreeze({
+    kind:"classical-nahuatl-nominal-construction-source-authorization-frame",
+    version:VERSION,constructionKind:"cardinal-counted-noun-unit",
+    authorizationStatus:"authorized",blockReason:"",
+    sourceConstituents:deepFreeze({numeralResult:numeral,
+      countedNounResult:noun}),lexicalFacts:deepFreeze({
+      relation:"number-counted-noun",order:"modifier-head"}),
+    lexicalFactsReadOnly:true,sourceConstituentsOnly:true,
+    documentaryExampleAuthority:false,lessonMetadataAuthority:false,
+    formulaStringAuthority:false,surfaceStringAuthority:false,
+    callerSuppliedAuthorityAccepted:false,
+  });
+  ISSUED_SOURCE_AUTHORIZATION_FRAMES.add(sourceAuthorizationFrame);
+  const canonicalResult = deepFreeze({
+    kind:"classical-nahuatl-cardinal-counted-noun-result",
+    version:VERSION,authorizationStatus:"authorized",
+    exactNumeralParent:numeral,exactCountedNounParent:noun,
+    formulaRealization:formula,wordSurface,
+    sentenceSurface:`${wordSurface.slice(0,1).toUpperCase()}${wordSurface.slice(1)}.`,
+    formulaStringAuthority:false,surfaceStringAuthority:false,
+  });
+  const completed = {
+    kind:"classical-nahuatl-nominal-construction-result-frame",
+    version:VERSION,constructionKind:"cardinal-counted-noun-unit",
+    constructionFamily:"cardinal-counted-noun",authorizationStatus:"authorized",
+    blockReason:"",sourceFrame:sourceAuthorizationFrame,sourceAuthorizationFrame,
+    operationFrame,
+    canonicalTargetEvaluator:"evaluateClassicalNahuatlNominalConstruction",
+    canonicalResult,
+    formulaRealization:formula,wordSurface,
+    sentenceSurface:`${wordSurface.slice(0,1).toUpperCase()}${wordSurface.slice(1)}.`,
+    ordinalEligibleNumeralHead:true,typedFrameAuthority:true,
+    callerSuppliedAuthorityAccepted:false,formulaStringAuthority:false,
+    surfaceStringAuthority:false,curriculumLesson:"45",
+    lessonMetadataAuthorizesOutput:false,
+  };
+  const result = deepFreeze({...completed,
+    greatestCommonDivisor:buildEvaluatedGcdFrame(completed),
+    leastCommonMultiple:buildSelectedLcmFrame(request,completed,"scalar"),
+  });
+  ISSUED_CONSTRUCTION_FRAMES.add(result);
+  return result;
+}
+
 function evaluateNominalConstruction(request = {}, target = globalThis) {
   const authorizationDescriptor=Object.getOwnPropertyDescriptor(request,"sourceAuthorizationFrame");
   if(authorizationDescriptor&&!Object.hasOwn(authorizationDescriptor,"value"))return buildBlockedFrame("","current-issued-nominal-source-authorization-required",{});
@@ -13326,6 +13553,13 @@ function evaluateNominalConstruction(request = {}, target = globalThis) {
     );
   }
   if (!constructionKind) return buildBlockedFrame("", "recognized-typed-construction-kind-required", request);
+  if (constructionKind === "cardinal-counted-noun-unit") {
+    const result = evaluateCardinalCountedNounUnit(request, target);
+    if (result.authorizationStatus === "authorized") {
+      NOMINAL_CONSTRUCTION_REQUESTS.set(result, deepFreeze(cloneNominalConstructionRequest(request)));
+    }
+    return result;
+  }
   if (constructionKind === "numeral-day-compound-nnc") {
     const {embedConstituent, matrixConstituent} = request.source || {};
     const result = issueClassicalNahuatlNumeralDayCompoundResult(

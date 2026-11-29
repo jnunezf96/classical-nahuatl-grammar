@@ -29,6 +29,7 @@ const AVAILABILITY_SOURCE_PROBE_REFERENCES = Object.freeze({
   objectReferenceId: "availability-object", possessorReferenceId: "availability-possessor",
 });
 const CAPTURE_ROLES = Object.freeze([
+  "introducer",
   "principal",
   "adjoined",
   "dependent",
@@ -52,6 +53,7 @@ const COMPARISON_RELATION = "comparison";
 const SUPPLEMENTATION_RELATIONS = Object.freeze([
   "supplementation",
   "vocative",
+  "direct-address",
   "rumored-report",
   "deleted-principal",
   "negative-ac-plural",
@@ -283,6 +285,7 @@ const ALLOWED_SELECTION_KEYS = Object.freeze([
   "identicalAdjoinedClauseEllipsis",
   "boundaryPunctuation",
   "sharedSupplementRole",
+  "documentarySequenceProfile",
   "modifierAdjunctor",
   "compoundHeadTarget",
   "sharedModifierScope",
@@ -620,7 +623,7 @@ export function createClassicalClauseRelationControllerGlobals(
     if (normalizedRelation === "supplementation") {
       return Object.freeze(["principal", "adjoined", "marker"]);
     }
-    if (normalizedRelation === "vocative") {
+    if (["vocative", "direct-address"].includes(normalizedRelation)) {
       return Object.freeze(["principal", "adjoined"]);
     }
     if (normalizedRelation === "rumored-report") {
@@ -916,6 +919,9 @@ export function createClassicalClauseRelationControllerGlobals(
         return particleId === "l3-in";
       }
       return sourceEvidence.unitType !== "particle";
+    }
+    if (role === "introducer") {
+      return operationId === "sentence:supplementation" && relation === "exclamatory-utterance";
     }
     if (
       sourceEvidence.unitType === "particle"
@@ -2337,7 +2343,10 @@ export function createClassicalClauseRelationControllerGlobals(
       }
       if (relation === "conjunction" || relation === "sentence-sequence") {
         const sequence = relation === "sentence-sequence";
-        const punctuationValues = sequence ? ["comma", "semicolon"] : ["none", "comma", "semicolon"];
+        const documentaryProfile = sequence ? normalizeToken(selectionObject.documentarySequenceProfile) : "";
+        if (documentaryProfile) operationSelections.documentarySequenceProfile = documentaryProfile;
+        const punctuationValues = ["andrews-57-1-revival-content", "andrews-57-1-revival-report", "andrews-57-4-brought-out-sequence"].includes(documentaryProfile)
+          ? ["preserve-terminal"] : sequence ? ["comma", "semicolon"] : ["none", "comma", "semicolon"];
         const boundaryPunctuation = normalizeToken(selectionObject.boundaryPunctuation || (sequence ? "" : "none"));
         decisions.push(buildDecision({id:"boundary-punctuation",values:punctuationValues,selectedValue:boundaryPunctuation,reason:"Writing punctuation between the captured clauses"}));
         if(!punctuationValues.includes(boundaryPunctuation)) diagnostics.push("recognized-boundary-punctuation-required");
@@ -2872,6 +2881,10 @@ export function createClassicalClauseRelationControllerGlobals(
                 ? "male-bonding"
                 : "";
         operationSelections.semanticGroup = semanticGroup;
+      } else if (relation === "direct-address") {
+        requiredCaptureRoles = ["principal", "adjoined"];
+        requireRole("principal");
+        requireRole("adjoined");
       } else if (relation === "vocative") {
         requiredCaptureRoles = ["principal"];
         requireRole("principal");
@@ -3110,6 +3123,7 @@ export function createClassicalClauseRelationControllerGlobals(
         operationSelections.contextualSilentFirstPerson = selectedValue;
       } else if (relation === "exclamatory-utterance") {
         optionalCaptureRoles = [
+          "introducer",
           "principal",
           "adjoined",
           "dependent",
@@ -3406,6 +3420,9 @@ export function createClassicalClauseRelationControllerGlobals(
           }
         }
       } else if (relation === "subject-complement") {
+        if (targetObject.getClassicalNahuatlSkirtQualityComplementUse?.(
+          getValidatedCapture("principal")?.canonicalResult, getValidatedCapture("adjoined")?.canonicalResult,
+        )) return Object.freeze({impossible: false, reason: ""});
         if (principal.captured && principal.unitKind !== "vnc") {
           return impossible("A subject-complement principal must be a VNC Result.");
         }
@@ -3456,6 +3473,13 @@ export function createClassicalClauseRelationControllerGlobals(
           || (adjoined.captured && !clauseKinds.includes(adjoined.unitKind))
         ) {
           return impossible("Principal deletion requires a typed adverbial or speech Result, a VNC deleted principal, and a typed supplement.");
+        }
+      } else if (relation === "direct-address") {
+        if (principal.captured && !clauseKinds.includes(principal.unitKind)) {
+          return impossible("Direct address requires a preceding clause Result.");
+        }
+        if (adjoined.captured && adjoined.unitKind !== "nnc") {
+          return impossible("Direct address requires a following NNC Result.");
         }
       } else if (relation === "vocative") {
         if (
@@ -3530,6 +3554,9 @@ export function createClassicalClauseRelationControllerGlobals(
           all: freezeArray(["principal", "adjoined", "dependent"]),
         });
       }
+      if (relation === "direct-address") {
+        return Object.freeze({all: freezeArray(["principal", "adjoined"])});
+      }
       if ([
         "conjunction",
         COMPARISON_RELATION,
@@ -3541,7 +3568,7 @@ export function createClassicalClauseRelationControllerGlobals(
       }
       if (relation === "exclamatory-utterance") {
         return Object.freeze({
-          any: freezeArray(["principal", "adjoined", "dependent", "supplement", "marker"]),
+          any: freezeArray(["introducer", "principal", "adjoined", "dependent", "supplement", "marker"]),
         });
       }
       if (relation === "such-that-adjunction") {
@@ -4726,7 +4753,12 @@ export function createClassicalClauseRelationControllerGlobals(
         ? "lexical-conjunction-shared-referent"
         : contract.relation === "conjunction" && contract.operationSelections.contextualSilentFirstPerson === true
           ? "conjunction-first-person" : "";
-      const conjunctRoles = contract.relation === "conjunction"
+      const revivalReport = contract.relation === "sentence-sequence"
+        && contract.operationSelections.documentarySequenceProfile === "andrews-57-1-revival-report";
+      const broughtOutSequence = contract.relation === "sentence-sequence"
+        && contract.operationSelections.documentarySequenceProfile === "andrews-57-4-brought-out-sequence";
+      const conjunctRoles = revivalReport || broughtOutSequence ? ["principal", "adjoined", "dependent", "supplement"]
+        : contract.relation === "conjunction"
         && contract.operationSelections.leftContextAbsent === true
         ? ["principal"]
         : ["principal", "adjoined", "dependent"];
@@ -4739,7 +4771,9 @@ export function createClassicalClauseRelationControllerGlobals(
       const objectReference = ["object", "mixed"].includes(sharedRole) ? sharedSupplement?.subject?.referenceId || "" : "";
       const conjuncts = conjunctRoles
         .filter(role => Boolean(getValidatedCapture(role)))
-        .map((role, index) => getCapturedCompositionNode(
+        .map((role, index) => (revivalReport && role === "supplement") || (broughtOutSequence && role === "principal")
+          ? buildCapturedClauseCompositionSourceFrame(role, {referenceId: `conjunct-${index + 1}`})
+          : getCapturedCompositionNode(
           role,
           sharedReference || `conjunct-${index + 1}`,
           possessorReference,
@@ -4748,7 +4782,7 @@ export function createClassicalClauseRelationControllerGlobals(
       const request = {
         operationKind: contract.relation,
         conjuncts,
-        ...(contract.relation === "conjunction" && getValidatedCapture("marker")
+        ...((contract.relation === "conjunction" || revivalReport) && getValidatedCapture("marker")
           ? {[supplementReference ? "sharedSupplementAdjunctor" : "conjunctorResult"]: getValidatedCapture("marker").canonicalResult} : {}),
         sharedSupplement,
         options: {
@@ -4836,11 +4870,44 @@ export function createClassicalClauseRelationControllerGlobals(
           possessorReferenceId: "adverbial-complement-possessor",
         };
       }
+      if (operationKind === "adverbial-complement" && semanticCategory === "daring") {
+        const whole = getValidatedCapture("principal")?.canonicalResult;
+        if (targetObject.isClassicalNahuatlSupplementationFrame?.(whole) === true
+          && whole.referenceFrame?.referenceMode === "shared"
+          && whole.referenceFrame?.headRole === "subject"
+          && whole.referenceFrame?.supplementContactRole === "subject"
+          && whole.referenceFrame?.referenceIdentityUnified) {
+          const subject = whole.principalClause.subject;
+          const complement = buildCapturedClauseCompositionSourceFrame("adjoined", complementOptions);
+          if (complement?.subject?.category === subject.category) {
+            complementOptions = {...complementOptions, referenceId: subject.referenceId,
+              subjectReferenceId: subject.referenceId};
+          }
+        }
+      }
+      const skirtQuality = operationKind === "subject-complement" && semanticCategory === "state"
+        && contract.operationSelections.contactKind === "subject"
+        && contract.operationSelections.order === "complement-principal"
+        ? targetObject.getClassicalNahuatlSkirtQualityComplementUse?.(
+          getValidatedCapture("principal")?.canonicalResult, getValidatedCapture("adjoined")?.canonicalResult,
+        ) : null;
+      if (skirtQuality) {
+        complementOptions = {...complementOptions, referenceId: skirtQuality.subjectReferenceId,
+          subjectReferenceId: skirtQuality.subjectReferenceId};
+      }
+      const principalClause = buildCapturedClauseCompositionSourceFrame("principal", principalOptions);
+      if (operationKind === "object-complement"
+        && linkKind === "object-subject") {
+        const object = principalClause?.objects?.find(item =>
+          item.id === contract.operationSelections.principalObjectId)
+          || (principalClause?.objects?.length === 1 ? principalClause.objects[0] : null);
+        if (object?.objectKind === "reflexive" && object.referenceId) {
+          complementOptions = {...complementOptions, referenceId: object.referenceId,
+            subjectReferenceId: object.referenceId};
+        }
+      }
       return Object.freeze({
-        principalClause: buildCapturedClauseCompositionSourceFrame(
-          "principal",
-          principalOptions,
-        ),
+        principalClause,
         complementClause: buildCapturedClauseCompositionSourceFrame(
           "adjoined",
           complementOptions,
@@ -5379,6 +5446,13 @@ export function createClassicalClauseRelationControllerGlobals(
             supplementActsAsStandaloneUtterance: false,
           },
         };
+      } else if (relation === "direct-address") {
+        request = {
+          operationKind: "direct-address",
+          nncClause: buildEnvelope("adjoined", "direct-address-referent"),
+          options: {companionClause: buildEnvelope("principal", "direct-address-companion"),
+            companionOrder: "clause-first"},
+        };
       } else if (relation === "vocative") {
         const companionClause = selected.vocativeCompanion === "with-clause"
           ? targetObject.buildClassicalNahuatlSupplementationClauseEnvelope(
@@ -5555,6 +5629,7 @@ export function createClassicalClauseRelationControllerGlobals(
         request = {
           operationKind: "exclamatory-utterance",
           constituents: [
+            "introducer",
             "principal",
             "adjoined",
             "dependent",
@@ -5592,6 +5667,7 @@ export function createClassicalClauseRelationControllerGlobals(
       const canonicalResult = applicationResult?.canonicalResult || null;
       const validatorName = {
         vocative: "isClassicalNahuatlVocativeFrame",
+        "direct-address": "isClassicalNahuatlDirectAddressFrame",
         "rumored-report": "isClassicalNahuatlRumoredReportFrame",
         "deleted-principal": "isClassicalNahuatlDeletedPrincipalFrame",
         "negative-ac-plural": "isClassicalNahuatlNegativeAcPluralFrame",

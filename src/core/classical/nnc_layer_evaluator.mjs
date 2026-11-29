@@ -7185,6 +7185,7 @@ export function createClassicalNahuatlNncLayerEvaluatorApi(targetObject = global
         personal: "personal-simple",
         interrogative: "interrogative",
         "quantitive-personal-compound": "quantitive-personal-compound",
+        "locative-modifier": "locative-modifier",
         demonstrative: "demonstrative",
         indefinite: "indefinite",
         quantitive: "quantitive",
@@ -7475,6 +7476,7 @@ export function createClassicalNahuatlNncLayerEvaluatorApi(targetObject = global
         const quantitiveAuthorityRecord = options.quantitiveAuthorityRecord;
         subtypeDetail = isClassicalNahuatlQuantitiveAuthorityRecord(quantitiveAuthorityRecord) ? quantitiveAuthorityRecord.matrixFamily : "";
       } else if (subtype === "quantitive-personal-compound") subtypeDetail = "quantitive-personal-compound";
+      else if (subtype === "locative-modifier") subtypeDetail = "pronominal-can-modifier";
       const referentKey = normalizeClassicalNahuatlNncToken(options.subjectReferentCategory || options.subjectReferentAnimacy || options.humanness || "").toLowerCase();
       const humanSubject = referentKey === "nonhuman"
         ? false
@@ -7656,6 +7658,11 @@ export function createClassicalNahuatlNncLayerEvaluatorApi(targetObject = global
       let sourceIdentityAlternants = [];
       if (requestedState !== "absolutive") {
         blockReason = "pronominal-nncs-occur-only-in-absolutive-state";
+      } else if (subtype === "locative-modifier") {
+        semanticKind = "deictic-locative-modifier";
+        subtypeDetail = "pronominal-can-modifier";
+        sourceStem = sourceIdentityStem = "on";
+        if (subject !== "3sg") blockReason = "pronominal-can-modifier-source-requires-third-singular-form";
       } else if (subtype === "relative") {
         blockReason = "canvas-has-no-relative-pronominal-nnc-subtype";
       } else if (subtype === "personal-simple") {

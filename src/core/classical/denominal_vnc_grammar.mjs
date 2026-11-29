@@ -679,6 +679,7 @@ function normalizeSourceRequest(request = {}, exactNncBinding = null) {
       || exactNncBinding.canonicalNncSourceProjection.stemOperation.predicateFormation === "source-stem",
     sourceInitialISelection: key(
       exactNncBinding?.canonicalBoundNominalSourceFrame?.sourceInitialISelection
+      || exactNncBinding?.canonicalNncSourceProjection?.sourceInitialISelection
       || request.sourceInitialISelection || request.sourceInitialIKind,
     ),
     numeralStem: normalizeStem(request.numeralStem),
@@ -1046,7 +1047,8 @@ function isOperationApplicable(spec, sourceFrame) {
       return sourceFrame.sourceKind === "relational-compound-or-predicate"
         && RELATIONAL_HUIA_STEMS.includes(nounStem);
     case "transitive-i-a":
-      return sourceFrame.sourceKind === "nounstem-plus-stock-i"
+      return (sourceFrame.sourceKind === "nounstem-plus-stock-i"
+        || sourceFrame.canonicalNncSourceProjection?.signedTransitiveStockI === true)
         && TRANSITIVE_IA_SOURCE_STEMS.includes(nounStem)
         && ["ch", "l", "c", "n"].some(final => compactStem(nounStem).endsWith(final));
     default:
@@ -1617,6 +1619,15 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
       return projection;
     }
     const ordinary = targetObject.getClassicalNahuatlNncContinuationSourceConstituents?.(result);
+    if (ordinary?.nncType === "ordinary" && ordinary.state === "absolutive"
+      && ordinary.stemOperation?.predicateFormation === "source-stem"
+      && ordinary.predicateStem === "izcal" && ordinary.canonicalSourceFrame?.sourceClass === "tli-1") {
+      const previous = compoundContinuationProjections.get(result);
+      if (previous) return previous;
+      const projection = deepFreeze({...ordinary, signedTransitiveStockI: true, sourceInitialISelection: "supportive"});
+      compoundContinuationProjections.set(result, projection);
+      return projection;
+    }
     if (ordinary) return ordinary;
     const citation = targetObject.getClassicalNahuatlCompoundNncRestrictedUseCitationProjection?.(result);
     if (citation?.authorizationStatus !== "authorized"
@@ -1751,6 +1762,7 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
     const sourceKindSupported = sourceState === "possessive"
       ? sourceKind === "possessive-nnc-predicate"
       : ["nounstem", "nounroot-or-stem-as-root", ...(projection.sourceKind === "deverbal-yo-nounstem" ? ["deverbal-yo-nounstem"] : []),
+        ...(projection.signedTransitiveStockI ? ["nounstem-plus-stock-i"] : []),
         ...(temporal ? ["temporal-compound-nounstem"] : [])].includes(sourceKind);
     const sourceSubject = normalizePerson(
       projection.subjectParticipantFrame?.agreement
@@ -2277,6 +2289,7 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
           || (
             exactNncBinding.sourceState === "absolutive"
             && !["nounstem", "nounroot-or-stem-as-root", ...(exactNncBinding.sourceKind === "deverbal-yo-nounstem" ? ["deverbal-yo-nounstem"] : []),
+              ...(exactNncBinding.canonicalNncSourceProjection?.signedTransitiveStockI ? ["nounstem-plus-stock-i"] : []),
               ...(temporalSource ? ["temporal-compound-nounstem"] : [])].includes(
               spec.sourceKind
             )

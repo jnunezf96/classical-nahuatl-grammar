@@ -159,7 +159,7 @@ export const CLASSICAL_NAHUATL_LESSONS45_47_RELATIONAL_STEMS = freeze([
     optionGroup: "option-two-only",
     classicalMatrix: "co/c",
     relationalKind: "specific-location",
-    allowedSourceKinds: sourceKinds("nounstem", "compound-nounstem", "temporal-yo-stem", "body-part-stem"),
+    allowedSourceKinds: sourceKinds("nounstem", "compound-nounstem", "temporal-yo-stem", "body-part-stem", "possessed-stem"),
     affective: true,
   },
   {
@@ -446,6 +446,22 @@ const SELECTED_IMPERFECT_PREDICATE_SOURCE_ANALYSES = freeze([{
     incorporatedEmbed: {kind: "particle", stem: "nō"},
     predicateStem: "hui", tenseCarrier: "yā", initialI: "supportive-omitted",
   },
+},{
+  id: "andrews-48-2-1-quin-ehua", enteredStems: ["quin-ē-hua-yā"],
+  sourceRef: "Andrews 48.2.1.a", particleId: "l3-quin", placeName: true,
+  declaration: {
+    sourceKind: "incorporated-adverb-imperfect-predicate", sourceFormation: "imperfect-active",
+    sourceVoice: "active", incorporatedEmbed: {kind: "particle", stem: "quin"},
+    predicateStem: "ē-hua", tenseCarrier: "yā", initialI: "not-applicable",
+  },
+},{
+  id: "andrews-48-2-1-itztapal-nanatzca", enteredStems: ["itz-tapal-na-na-tz-ca-yā"],
+  sourceRef: "Andrews 48.2.1.a", nounClass: "tli-1", placeName: true,
+  declaration: {
+    sourceKind: "incorporated-adverb-imperfect-predicate", sourceFormation: "imperfect-active",
+    sourceVoice: "active", incorporatedEmbed: {kind: "nounstem", stem: "itz-tapal"},
+    predicateStem: "na-na-tz-ca", tenseCarrier: "yā", initialI: "not-applicable",
+  },
 }]);
 
 function isSelectedImperfectPredicateSource(frame, receipts) {
@@ -460,7 +476,8 @@ function isSelectedImperfectPredicateSource(frame, receipts) {
     && frame.documentedSourceAnalysis === receipt.documentedSourceAnalysis
     && frame.sourceKind === "incorporated-adverb-imperfect-predicate"
     && frame.sourceFormation === "imperfect-active" && frame.sourceVoice === "active"
-    && frame.tenseCarrier === "yā" && frame.initialI === "supportive-omitted"
+    && frame.tenseCarrier === "yā" && (frame.initialI === "supportive-omitted"
+      || (receipt.documentedSourceAnalysis?.placeName === true && frame.initialI === "not-applicable"))
     && frame.selectedState === STATE.ABSOLUTIVE
     && frame.selectedSubjectMode === "adverbialized"
     && frame.perfectiveClassClaimed === false && frame.finiteActorClaimed === false
@@ -1570,6 +1587,53 @@ function resolveOwnerIssuedDerivedSourceCarrier(
   issuedUpstreamSourceCarriers,
   selectedImperfectPredicateSources,
 ) {
+  if (normalized.formationId === "possessed-specific-location") {
+    const exact = normalized.upstreamResult;
+    const projection = targetObject.getClassicalNahuatlNncContinuationSourceConstituents?.(exact);
+    const lexical = projection?.canonicalSourceFrame;
+    const predicate = exact?.typedSlotFrame?.slots?.predicate;
+    const stem = predicate?.stem;
+    if (targetObject.isClassicalNahuatlOrdinaryNncResult?.(exact) !== true
+      || projection?.canonicalResultFrame !== exact
+      || lexical?.lexicalEntryId !== `ordinary-nounstem:${lexical?.stem}`
+      || lexical?.naturalPossessionPolicy !== "naturally-possessed"
+      || exact.operationFrame?.state !== "possessive" || !exact.operationFrame?.possessor
+      || !stem || normalized.stemId !== "co-c-specific-location" || normalized.option !== OPTION.TWO
+      || normalized.state !== STATE.POSSESSIVE || normalized.possessorId !== exact.operationFrame.possessor
+      || normalized.subjectMode !== "normal" || normalized.subjectId !== "3common"
+      || normalized.sourceKind !== "possessed-stem"
+      || normalized.sourceMatrixStem !== (/[aeiouāēīō]$/u.test(stem) ? "c" : "co")
+      || normalized.sourceStem || normalized.sourceEmbedStem) {
+      return {diagnostics: ["canonical-possessed-specific-location-coordinates-required"], carrier: null, normalized};
+    }
+    const identity = freeze({
+      kind: "classical-nahuatl-possessed-specific-location-identity-frame", version: 1,
+      authorizationStatus: "authorized", exactOrdinaryNncResult: exact,
+      exactOrdinaryNncSourceFrame: lexical, exactOrdinaryNncOperationFrame: exact.operationFrame,
+      canonicalSourceClass: lexical.sourceClass, naturalPossessionPolicy: lexical.naturalPossessionPolicy,
+      exactRestrictedUsePredicate: predicate,
+    });
+    const relationalCompoundNounstemCapability = lexical.stem === "nāhua" ? freeze({
+      kind: "classical-nahuatl-relational-c-compound-nounstem-capability", version: 1,
+      authorizationStatus: "authorized", exactNahuaIdentityFrame: identity,
+      exactOrdinaryNncResult: exact, typedCarrier: `${stem}-${normalized.sourceMatrixStem}`,
+      sourceNounClass: "tli", sourceNounSubclass: "1", lexicalVicinityAuthority: true,
+    }) : null;
+    const carrier = freeze({
+      kind: "classical-nahuatl-relational-derived-source-carrier", version: 1,
+      authorizationStatus: "authorized", ownerOperationId: "possessed-specific-location",
+      ownerResult: exact, ownerSource: lexical, exactOrdinaryNncResult: exact,
+      exactOrdinaryNncSourceFrame: lexical, exactOrdinaryNncOperationFrame: exact.operationFrame,
+      possessedSpecificLocationIdentityFrame: identity, relationalCompoundNounstemCapability,
+      sourceKind: "possessed-stem", sourceFormation: "possessed-specific-location", sourceStem: stem,
+      sourceSegments: freeze([freeze({morpheme: stem, role: "possessed-source",
+        typedCarrier: stem, formulaCarrier: stem, writtenCarrier: stem})]),
+      typedSourceAuthority: true, callerSuppliedAuthorityAccepted: false,
+    });
+    issuedUpstreamSourceCarriers.add(carrier);
+    return {diagnostics: [], carrier, normalized: {...normalized,
+      sourceStem: stem, sourceEmbedStem: stem, sourceVoice: "not-applicable"}};
+  }
   if (normalized.selectedImperfectPredicateSourceSupplied) {
     const selected = normalized.selectedImperfectPredicateSource;
     const blocked = reason => ({diagnostics: [reason], carrier: null, normalized});
@@ -1687,6 +1751,22 @@ function resolveOwnerIssuedDerivedSourceCarrier(
   // nominal Source. Its final-vowel inflection is not the compound embed.
   if (normalized.formationId === "can-modified" && normalized.upstreamResult) {
     const exact = normalized.upstreamResult;
+    if (targetObject?.isClassicalNahuatlPronominalNncSourceFrame?.(exact) === true
+      && exact.familyId === "locative-modifier" && exact.stem === "on"
+      && normalized.stemId === "n-locative" && normalized.option === OPTION.TWO
+      && normalized.constructionKind === "relational-nnc" && normalized.sourceKind === "interrogative-modifier"
+      && normalized.state === STATE.ABSOLUTIVE && normalized.subjectMode === "adverbialized"
+      && !normalized.possessorId && !normalized.sourceStem && !normalized.sourceEmbedStem
+      && normalized.sourceMatrixStem === "n") {
+      const carrier = freeze({kind: "classical-nahuatl-relational-derived-source-carrier",
+        contractKind: "classical-nahuatl-relational-derived-source-carrier", version: 1,
+        ownerOperationId: "nnc:pronominal-source", canonicalSourceFrame: exact,
+        sourceKind: "interrogative-modifier", sourceFormation: "can-modified",
+        sourceStem: exact.stem, typedSourceAuthority: true, callerSuppliedAuthorityAccepted: false});
+      issuedUpstreamSourceCarriers.add(carrier);
+      return {diagnostics: [], carrier, normalized: {...normalized,
+        sourceVoice: "not-applicable", sourceStem: exact.stem, sourceEmbedStem: exact.stem}};
+    }
     const projection = targetObject?.getClassicalNahuatlNncContinuationSourceConstituents?.(exact);
     const lexical = projection?.canonicalSourceFrame;
     const blocked = reason => ({diagnostics: [reason], carrier: null, normalized});
@@ -2219,6 +2299,56 @@ function buildSourceFrame(
   if (!normalized.nounstemRequestValid) {
     return { diagnostics: ["nounstem-request-required"], normalized };
   }
+  const documentaryId = normalizeToken(request.nounstem.documentaryWritingProfileId);
+  if (normalized.constructionKind === "relational-ordinal-composition") {
+    const ordinal = request.nounstem.canonicalRelationalResult;
+    const numeral = request.nounstem.canonicalNumeralResult;
+    const blocked = reason => ({diagnostics: [reason], normalized});
+    if (targetObject.isClassicalNahuatlRelationalResult?.(ordinal) !== true
+      || ordinal.stemId !== "c-means-purpose-reason-time" || ordinal.option !== OPTION.ONE
+      || ordinal.sourceFrame.relationalFunction !== "ordinal") {
+      return blocked("exact-ordinal-relational-parent-required");
+    }
+    const cardinal = targetObject.isClassicalNahuatlNominalConstructionResult?.(numeral) === true
+      && (numeral.constructionKind === "cardinal-numeral-nnc"
+        || numeral.constructionKind === "cardinal-counted-noun-unit" && numeral.ordinalEligibleNumeralHead === true)
+      && numeral.operationFrame?.countKind === "ordinary";
+    const profile = numeral?.sourceFrame?.relationalOrdinalHeadProfile;
+    const quantitive = targetObject.isClassicalNahuatlPronominalNncResult?.(numeral) === true
+      && profile?.relation === "relational-ic-ordinal-head"
+      && numeral.sourceFrame.familyId === profile.familyId
+      && numeral.operationFrame?.sourceFrame === numeral.sourceFrame
+      && numeral.operationFrame?.derivedSourceFrame === null
+      && numeral.operationFrame?.stemFormation === profile.requiredStemFormation
+      && numeral.typedSlotFrame?.slots?.participant?.arity === "vacant";
+    if (!cardinal && !quantitive) return blocked("exact-ordinal-cardinal-or-quantitive-head-required");
+    if (normalized.stemId !== ordinal.stemId || normalized.option !== OPTION.ONE
+      || normalized.sourceKind !== "relational-result" || normalized.sourceMode !== "modifier-head"
+      || normalized.formationId !== "ordinal-numeral-composition"
+      || normalized.state !== STATE.ABSOLUTIVE || normalized.subjectMode !== "adverbialized"
+      || normalized.subjectId !== "3common" || normalized.affective !== "none"
+      || normalized.possessorId || normalized.nounConnector || normalized.numberConnector
+      || normalized.sourceStem || normalized.sourceEmbedStem || normalized.sourceMatrixStem
+      || normalized.upstreamResult || normalized.sourceCompositionSupplied
+      || normalized.selectedImperfectPredicateSourceSupplied || normalized.negative
+      || normalized.adjunctorIn || normalized.dependentClausePresent || request.nounstem.degree) {
+      return blocked("relational-ordinal-composition-shape-required");
+    }
+    if (documentaryId && (documentaryId !== "andrews-58-8-ic-ei"
+      || numeral.constructionKind !== "cardinal-numeral-nnc"
+      || numeral.operationFrame.value !== 3 || numeral.wordSurface !== "ēyi")) {
+      return blocked("relational-documentary-writing-profile-context-mismatch");
+    }
+    const {sourceFrame} = ordinal;
+    return {diagnostics: [], normalized, stem: sourceFrame.stem, sourceFrame: freeze({
+      ...sourceFrame, constructionKind: normalized.constructionKind,
+      sourceKind: normalized.sourceKind, formationId: normalized.formationId,
+      state: STATE.ABSOLUTIVE, possessorId: "",
+      canonicalRelationalResult: ordinal, canonicalNumeralResult: numeral,
+      documentaryWritingProfileId: documentaryId, quantitiveOrdinalHead: quantitive,
+    })};
+  }
+  if (documentaryId) return {diagnostics: ["relational-documentary-writing-profile-not-licensed"], normalized};
   const upstreamSource = resolveOwnerIssuedDerivedSourceCarrier(
     targetObject,
     normalized,
@@ -2628,6 +2758,31 @@ function buildSourceFrame(
 }
 
 function buildOperationFrame(targetObject, sourceFrame) {
+  if (sourceFrame.constructionKind === "relational-ordinal-composition") {
+    const ordinal = sourceFrame.canonicalRelationalResult;
+    const numeral = sourceFrame.canonicalNumeralResult;
+    const parentOperation = ordinal.operationFrame;
+    const formula = `${ordinal.formula} + ${numeral.formulaRealization}`;
+    const numeralWritten = sourceFrame.documentaryWritingProfileId ? "ēi" : numeral.wordSurface;
+    const surface = `${ordinal.surface} ${numeralWritten}`;
+    const inherentInterrogative = sourceFrame.quantitiveOrdinalHead
+      && numeral.discourse?.inherentInterrogative === true;
+    return {diagnostics: [], operationFrame: freeze({
+      ...parentOperation, sourceFrame, operationId: "relational-ordinal-numeral-composition",
+      ordinalFrame: freeze({exactOrdinalParent: ordinal, exactNumeralParent: numeral,
+        exactHeadSource: numeral.sourceFrame, exactHeadOperation: numeral.operationFrame,
+        participantContact: "none", order: "modifier-head", degree: "first"}),
+      contextualFacts: freeze({...parentOperation.contextualFacts,
+        inherentInterrogative, interrogativeForce: inherentInterrogative}),
+      formulaAndSurface: freeze({
+        ...parentOperation.formulaAndSurface, formula, surface,
+        formulaProjection: freeze({kind: "classical-nahuatl-relational-ordinal-formula-projection",
+          exactOrdinalParent: ordinal, exactNumeralParent: numeral, result: formula}),
+        writtenProjection: freeze({kind: "classical-nahuatl-relational-ordinal-written-projection",
+          exactOrdinalParent: ordinal, exactNumeralParent: numeral, result: surface}),
+      }),
+    })};
+  }
   const predicateRecord = ["associated-entity", "pertinency"].includes(sourceFrame.constructionKind)
     ? buildDerivedPredicate(sourceFrame)
     : buildRelationalPredicate(targetObject, sourceFrame);
@@ -2838,7 +2993,8 @@ export function createClassicalNahuatlNncClosureApi(targetObject = globalThis) {
       || Object.keys(request).some(field => !fields.includes(field))
       || request.sourceKind !== "incorporated-adverb-imperfect-predicate"
       || request.sourceFormation !== "imperfect-active" || request.sourceVoice !== "active"
-      || request.tenseCarrier !== "yā" || request.initialI !== "supportive-omitted"
+      || request.tenseCarrier !== "yā" || (request.initialI !== "supportive-omitted"
+        && !(documentedSourceAnalysis?.placeName === true && request.initialI === "not-applicable"))
       || !embed || typeof embed !== "object" || Array.isArray(embed)
       || Object.keys(embed).some(field => !["kind", "stem"].includes(field))
       || !["particle", "nounstem"].includes(embed.kind)
@@ -2879,14 +3035,26 @@ export function createClassicalNahuatlNncClosureApi(targetObject = globalThis) {
 
   function resolveClassicalNahuatlSelectedImperfectPredicateSourceFrame(request = {}) {
     if (!request || typeof request !== "object" || Array.isArray(request)
-      || Object.keys(request).some(field => !["enteredStem", "sourceKind", "sourceFormation"].includes(field))
+      || Object.keys(request).some(field => !["enteredStem", "sourceKind", "sourceFormation",
+        "canonicalParticleResult", "canonicalNncResult"].includes(field))
       || String(request.sourceKind || "").trim()
         && request.sourceKind !== "incorporated-adverb-imperfect-predicate"
       || request.sourceFormation !== "imperfect-active") return null;
     const enteredStem = String(request.enteredStem || "").normalize("NFC").trim()
       .replace(/^\(([\p{L}\p{M}-]+)\)$/u, "$1");
     const analysis = SELECTED_IMPERFECT_PREDICATE_SOURCE_ANALYSES.find(record => record.enteredStems.includes(enteredStem));
-    const source = analysis ? issueSelectedImperfectPredicateSource(analysis.declaration, analysis) : null;
+    const particle = request.canonicalParticleResult;
+    const noun = request.canonicalNncResult;
+    if (!analysis || (analysis.particleId
+      ? noun || targetObject.isClassicalNahuatlParticleResultFrame?.(particle) !== true
+        || particle.particleId !== analysis.particleId
+      : analysis.nounClass
+        ? particle || targetObject.isClassicalNahuatlOrdinaryNncResult?.(noun) !== true
+          || noun.sourceFrame?.sourceClass !== analysis.nounClass
+          || noun.sourceFrame?.stem !== analysis.declaration.incorporatedEmbed.stem
+        : particle || noun)) return null;
+    const source = issueSelectedImperfectPredicateSource(analysis.declaration,
+      particle || noun ? freeze({...analysis, canonicalEmbed: particle || noun}) : analysis);
     if (source?.authorizationStatus === "authorized") {
       recordPortableSource(source, "nnc:resolved-imperfect-source", [request]);
     }
@@ -3354,10 +3522,9 @@ export function createClassicalNahuatlNncClosureApi(targetObject = globalThis) {
     const { formulaAndSurface } = operationFrame;
     const grammarFrame = buildGrammarFrame(sourceFrame, operationFrame);
     issuedGrammarFrames.add(grammarFrame);
-    const presentation = buildClassicalNahuatlRelationalNncPresentation(
-      sourceFrame,
-      operationFrame,
-    );
+    const ordinalComposition = sourceFrame.constructionKind === "relational-ordinal-composition";
+    const presentation = ordinalComposition ? null
+      : buildClassicalNahuatlRelationalNncPresentation(sourceFrame, operationFrame);
     const result = withRelationalDecision({
       kind: "classical-nahuatl-relational-nnc-relational-result",
       contractKind: "classical-nahuatl-relational-nnc-relational-result",
@@ -3394,6 +3561,9 @@ export function createClassicalNahuatlNncClosureApi(targetObject = globalThis) {
       writtenProjection: formulaAndSurface.writtenProjection,
       formulaDerivedFromWritten: false,
       writtenDerivedFromFormula: false,
+      ...(ordinalComposition ? {
+        sentenceSurface: `${formulaAndSurface.surface[0].toUpperCase()}${formulaAndSurface.surface.slice(1)}${operationFrame.contextualFacts.interrogativeForce ? "?" : "."}`,
+      } : {}),
       ...(presentation
         ? {
           nncSlotFrame: presentation.nncSlotFrame,

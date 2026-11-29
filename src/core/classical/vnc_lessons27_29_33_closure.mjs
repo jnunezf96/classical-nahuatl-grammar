@@ -6333,7 +6333,12 @@ export function createClassicalNahuatlVncClosureApi(targetObject = globalThis) {
     const sourceTyped = getBaseTypedFrame(coordinate);
     const canonicalSourceStem = text(frame.canonicalVncSourceStem);
     if (!sourceTyped || !frame.embedStem || !canonicalSourceStem) return null;
-    const realizedStem = `${frame.embedStem}-${text(sourceTyped.slots.predicate.stem)}`;
+    const matrixStem = text(sourceTyped.slots.predicate.stem);
+    const internalTlaAfterL = frame.coordinate.voice === "impersonal"
+      && frame.operationFrame.relation === "adverb"
+      && coordinate.resultFrame.selectedVoiceOperation === "tla-impersonal"
+      && frame.embedStem.endsWith("l") && matrixStem.startsWith("tla-");
+    const realizedStem = `${frame.embedStem}-${internalTlaAfterL ? matrixStem.slice(1) : matrixStem}`;
     // Nonactive promotion already belongs to the exact matrix coordinate.
     // Inheriting its issued slots must not restore an active object prefix.
     const incorporatedImpersonalObject = frame.coordinate.voice === "impersonal"

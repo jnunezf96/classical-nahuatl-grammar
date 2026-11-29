@@ -700,7 +700,25 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         || resultFrame?.finiteSurfaceFrame?.typedFrame
         || null;
     }
+    function isComparisonTimedVnc(result) {
+      return targetObject.isAdverbialAdjunctionResult?.(result) === true
+        && result.ruleProfile?.relation === "time"
+        && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(result.sourceContract?.principal?.issuedResult) === true;
+    }
     function getComparisonCanonicalFormula(ownerIssuedResult = null) {
+      if (isComparisonTimedVnc(ownerIssuedResult) && ownerIssuedResult.ruleProfile.order === "modifier-head"
+        && !ownerIssuedResult.sourceContract.marker?.issuedResult) {
+        const { adjoined, principal } = ownerIssuedResult.sourceContract;
+        const modifier = text(adjoined?.issuedResult?.formulaRealization).replaceAll("Ø", "0");
+        const head = text(principal.issuedResult.consumedNuclearFormula);
+        if (modifier && head) return joinComparisonFormula(modifier, head);
+      }
+      if (targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(ownerIssuedResult) === true
+        && ownerIssuedResult.particleResultFrame?.particleId === "l3-in-tla"
+        && isComparisonTimedVnc(ownerIssuedResult.canonicalInputFrame)) {
+        const embedded = getComparisonCanonicalFormula(ownerIssuedResult.canonicalInputFrame);
+        if (embedded) return "in tlā " + embedded;
+      }
       const nncSlotFrame = getComparisonNncSlotFrame(ownerIssuedResult);
       if (
         nncSlotFrame
@@ -979,6 +997,9 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       const vncSlotFrame = getComparisonVncSlotFrame(canonicalResult);
       const compositionResultAuthorized = Boolean(
         targetObject.isAdverbialAdjunctionResult?.(canonicalResult) === true
+        || (targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(canonicalResult) === true
+          && canonicalResult.particleResultFrame?.particleId === "l3-in-tla"
+          && isComparisonTimedVnc(canonicalResult.canonicalInputFrame))
         || (isClassicalComparisonResultFrame(canonicalResult)
           && canonicalResult.routeId === "similarity-iuhqui-principal")
         || targetObject.isClassicalNahuatlSupplementationFrame?.(canonicalResult) === true
@@ -2062,6 +2083,24 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         sourceAgreementChanged: false, formulaAndWrittenDerivedIndependently: true,
         formulaStringAuthority: false, surfaceStringAuthority: false });
     }
+    function isThirstComparisonQuestion(operationFrame) {
+      const base = sourceCanonicalResults.get(operationFrame.sourceSlots?.baseClause);
+      const future = sourceCanonicalResults.get(operationFrame.sourceSlots?.degreeClause);
+      const today = base?.canonicalInputFrame;
+      const isThirst = (timed, tense) => {
+        const request = timed?.sourceContract?.principal?.issuedResult?.canonicalSourceFrame?.normalizedRequest;
+        return isComparisonTimedVnc(timed) && request?.sourceStem === "ā-miqui"
+          && request.subject === "2sg" && request.tense === tense;
+      };
+      const now = today?.sourceContract?.adjoined?.issuedResult;
+      return base?.particleResultFrame?.particleId === "l3-in-tla"
+        && isThirst(today, "present") && isThirst(future, "future")
+        && targetObject.isPlaceGentilicNncFrame?.(now) === true
+        && now.formation === "n-preterit-agentive"
+        && now.usage === "adverbial-nnc"
+        && now.formulaRealization === "#0-0(āx-0-cā-n)⎕-0#"
+        && future.sourceContract.adjoined.issuedResult?.lexicalEntryId === "44.6-moztla";
+    }
     function slotSurface(operationFrame, slotId) {
       return text(operationFrame.sourceSlots?.[slotId]?.surface);
     }
@@ -2361,6 +2400,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
           slotFormula(operationFrame, "baseClause"),
           "quēn",
           choiceFormula(operationFrame, "questionCollocation"),
+          isThirstComparisonQuestion(operationFrame) && choices.questionCollocation?.id === "oc-yeh-cencah-hualcah" ? "in + īc" : "",
           slotFormula(operationFrame, "degreeClause")
         );
       } else if (routeId === "superlative-adverbial") {
@@ -2493,7 +2533,11 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         surface = join(slotSurface(operationFrame, "comparand"), choiceSurface(operationFrame, "degreeMarker"), slotSurface(operationFrame, "principal"), slotSurface(operationFrame, "standard"), choices.adjunctorIn ? "in" : "", "īc", slotSurface(operationFrame, "point"));
         formulaSlots = ["COMPARAND", "DEGREE", "PANAHUIA_SPECIFIED", "STANDARD", choices.adjunctorIn ? "in" : "", "īc", "POINT"].filter(Boolean);
       } else if (routeId === "question-how-much-more") {
-        surface = comma(slotSurface(operationFrame, "baseClause"), join("quēn", choiceSurface(operationFrame, "questionCollocation"), slotSurface(operationFrame, "degreeClause")));
+        const thirstQuestion = isThirstComparisonQuestion(operationFrame);
+        const base = slotSurface(operationFrame, "baseClause");
+        const pointMarker = thirstQuestion && choices.questionCollocation?.id === "oc-yeh-cencah-hualcah" ? "in īc" : "";
+        surface = comma(thirstQuestion ? base.replace(/^in tlā /iu, "In tla ") : base,
+          join("quēn", choiceSurface(operationFrame, "questionCollocation"), pointMarker, slotSurface(operationFrame, "degreeClause")));
         formulaSlots = ["BASE", "quēn", "COMPARATIVE_COLLOCATION", "DEGREE_CLAUSE"];
       } else if (routeId === "superlative-adverbial") {
         surface = join(slotSurface(operationFrame, "topic"), choices.copula ? "ca" : "", choiceSurface(operationFrame, "superlativeAdverbial"), slotSurface(operationFrame, "predicate"));

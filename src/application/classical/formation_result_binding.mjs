@@ -1272,6 +1272,33 @@ function probeRelationalConstruction(
   }
   if (ownerPreflight.validate("isClassicalNahuatlOrdinaryNncResult", exactResult)) {
     const nominal = invoke(target, "getClassicalNahuatlNncContinuationSourceConstituents", [exactResult]).value;
+    if (nominal?.state === "possessive" && nominal.possessor) {
+      const predicate = exactResult.typedSlotFrame?.slots?.predicate?.stem || "";
+      const location = ownerPreflight.invoke("evaluateClassicalNahuatlRelationalNnc", [{
+        nounstem: {
+          kind: "classical-nahuatl-nnc-nounstem-request",
+          stemId: "co-c-specific-location", operation: "relational-nnc", formation: "option-two",
+          sourceKind: "possessed-stem", sourceFormation: "possessed-specific-location",
+          sourceMode: "embed-matrix", sourceMatrixStem: /[aeiouāēīō]$/u.test(predicate) ? "c" : "co",
+          upstreamResult: exactResult,
+        },
+        state: nominal.state, possessorId: nominal.possessor,
+        subjectMode: "normal", subjectId: "3common", sentencePosition: "noninitial",
+      }]);
+      if (!location.threw && ownerPreflight.validate("isClassicalNahuatlRelationalResult", location.value)
+        && location.value.sourceFrame?.upstreamSourceCarrier?.ownerResult === exactResult) {
+        const choice = makeChoice({
+          bindingId: "relational-source:possessed-specific-location:co-c-specific-location",
+          inputRole: "possessed-specific-location", ownerPreflightKind: location.value.kind,
+          derivedRelationalSourceStem: predicate,
+          derivedRelationalSourceState: nominal.state,
+          derivedRelationalSourcePossessor: nominal.possessor,
+          requiredChoiceIds: [],
+        });
+        choices.push(choice);
+        evidence.push(Object.freeze({choice, ownerPreflight: location.value}));
+      }
+    }
     const characteristic = ownerPreflight.invoke("evaluateClassicalNahuatlRelationalNnc", [{
       nounstem: {kind: "classical-nahuatl-nnc-nounstem-request", stemId: "n-locative",
         operation: "relational-nnc", formation: "option-two", sourceFormation: "can-modified", upstreamResult: exactResult},

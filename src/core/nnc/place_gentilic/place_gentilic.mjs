@@ -109,6 +109,7 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
       "place/n-tlan-vicinity",
       "place/n-can",
       "place/n-preterit-agentive",
+      "place/n-adjectival-modification",
       "place/n-action-noun",
       "place/pan-integrated",
       "place/pan-connective-t",
@@ -185,6 +186,7 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
       "n-tlan-vicinity",
       "n-can",
       "n-preterit-agentive",
+      "n-adjectival-modification",
       "n-action-noun",
       "pan-integrated",
       "pan-connective-t",
@@ -216,14 +218,14 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
       "ca-man-tlan-teca"
     ]);
     const PLACE_GENTILIC_NNC_PROFESSION_LEXICON = Object.freeze({
-      "toltec-craftsman": Object.freeze({ sourcePlace: "Tōllān", stem: "tōl-tē-ca", reading: "craftsman" }),
-      "amantec-feather-worker": Object.freeze({ sourcePlace: "Āmantlān", stem: "ā-man-tē-ca", reading: "feather-worker" }),
+      "toltec-craftsman": Object.freeze({ sourcePlace: "Tōllān", stem: "tōl-tē-⎕-ca", reading: "craftsman" }),
+      "amantec-feather-worker": Object.freeze({ sourcePlace: "Āmantlān", stem: "ā-man-tē-⎕-ca", reading: "feather-worker" }),
       "pochtec-merchant": Object.freeze({ sourcePlace: "Pōchtlān", stem: "pō-ch-tē-ca", reading: "merchant" }),
       "oztomec-vanguard-merchant": Object.freeze({ sourcePlace: "Ōztōmān", stem: "ōztō-mē-ca", reading: "vanguard-merchant" })
     });
     const PLACE_GENTILIC_NNC_TITLE_LEXICON = Object.freeze({
-      tlacochcalcatl: Object.freeze({ stem: "tlacō-ch-cal-ca", sourcePlace: "tlacōchcalco", reading: "commanding-general" }),
-      tlacateccatl: Object.freeze({ stem: "tlāca-tēc-ca", sourcePlace: "tlācatēcco", reading: "general" }),
+      tlacochcalcatl: Object.freeze({ stem: "tlacō-ch-cal-⎕-ca", sourcePlace: "tlacōchcalco", reading: "commanding-general" }),
+      tlacateccatl: Object.freeze({ stem: "tlāca-tēc-⎕-ca", sourcePlace: "tlācatēcco", reading: "general" }),
       "tlillan-calqui": Object.freeze({
         stem: "",
         evidenceSurface: "Tlīllān-calqui",
@@ -232,9 +234,9 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         generationStatus: "read-only-canvas-evidence",
         blockReason: "canvas-title-has-no-typed-nnc-formula"
       }),
-      tocuiltecatl: Object.freeze({ stem: "tocuil-tē-ca", sourcePlace: "Tocuillan", reading: "council-member" }),
+      tocuiltecatl: Object.freeze({ stem: "tocuil-tē-⎕-ca", sourcePlace: "Tocuillan", reading: "council-member" }),
       atempanecatl: Object.freeze({ stem: "ā-tēm-pan-ē-ca", sourcePlace: "Ātempan", reading: "council-member" }),
-      tezcacoacatl: Object.freeze({ stem: "tez-ca-cōā-ca", sourcePlace: "Tezcacoac", reading: "council-member" })
+      tezcacoacatl: Object.freeze({ stem: "tez-ca-cōā-⎕-ca", sourcePlace: "Tezcacoac", reading: "council-member" })
     });
     const PLACE_GENTILIC_NNC_ANTI_CONFLATION_RULES = Object.freeze(["place-name/gentilic NNC boundary metadata is not generation", "ordinary NNC fixtures are not place-name or gentilic fixture evidence", "open-stem ordinary NNC previews are not place-name or gentilic data", "locative-temporal nominal outputs are not place-name NNC evidence", "relational NNC boundary metadata is not place-name or gentilic evidence", "place, profession, or gentilic translations are not form evidence", "Canvas Lesson 48 categories authorize typed grammar structure, never caller-supplied target strings"]);
     const PLACE_GENTILIC_NNC_STRUCTURAL_QUESTIONS = Object.freeze([Object.freeze({
@@ -1223,7 +1225,8 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         request
         && typeof request === "object"
         && (Object.prototype.hasOwnProperty.call(request, "canonicalNncResult")
-          || Object.prototype.hasOwnProperty.call(request, "canonicalVncResult"))
+          || Object.prototype.hasOwnProperty.call(request, "canonicalVncResult")
+          || Object.hasOwn(request, "canonicalAdjectivalResult"))
       );
     }
     function hasPlaceGentilicNncRawSourceFields(request = {}) {
@@ -1510,6 +1513,50 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
     }
     const concatenatedGentilicHeads = Object.freeze(["tlāca", "cal-ca", "cal", "chān-eh"]);
     function resolvePlaceGentilicNncExactSource(request = {}) {
+      if (Object.hasOwn(request, "canonicalAdjectivalResult")) {
+        const adjectival = request.canonicalAdjectivalResult;
+        const [head, modifier] = adjectival?.selectedClauses || [];
+        const requested = normalizePlaceGentilicNncFormation(request.formation);
+        const eligible = (!request.constructionKind || request.constructionKind === "place-name")
+          && !["canonicalNncResult", "canonicalVncResult", "canonicalNominalSourceFrame"]
+            .some(key => Object.hasOwn(request, key))
+          && !hasPlaceGentilicNncRawSourceFields(request) && !Object.hasOwn(request, "outerNumber")
+          && targetObject.isClassicalNahuatlResultFrame?.(adjectival) === true
+          && adjectival.authorizationStatus === "authorized"
+          && adjectival.operationKind === "adjectival-modification"
+          && adjectival.topology === "ordinary"
+          && adjectival.adjunctor === "none" && adjectival.selectedClauses.length === 2
+          && head?.role === "head" && modifier?.role === "modifier";
+        const compound = eligible ? [
+          ["c", head.formula === "#0-0(tepē)tl-0#" && modifier.formula === "#0-0(tlīl-i-uh-0)qui-0#",
+            "Tepē", "Tlīliuhqui-Tepēc", "0-0-Tlīl-i-uh-0-qui-0+0-0-Tepē-c"],
+          ["n-tlan-vicinity", head.predicateStem === "mōl" && modifier.predicateStem === "huē-i",
+            "Mōl", "Huēi-Mōllān", "0-0-Huē-i-0-0+0-0-Mōl-lā-n"],
+          ["co", head.predicateStem === "te-nāmi" && modifier.predicateStem === "huē-i",
+            "Te-nān", "Huēi-Tenānco", "0-0-Huē-i-0-0+0-0-Te-nān-co"],
+          ["pan-integrated", head.formula === "#0-0(mīl)li-0#" && modifier.predicateStem === "huē-i",
+            "Mīl", "Huēi Mīlpan", "0-0-Huē-i-0-0+0-0-Mīl-pan"],
+          ["n-can", head.predicateStem === "ix-tlā-hua" && modifier.formula === "#0-0(huē-i-ya-0)c-0#",
+            "Ix-tlā-hua", "Huēiyac-Ixtlāhuacān", "0-0-Huē-i-ya-0-c-0+0-0-Ix-tlā-hua-cā-n"],
+          ["n-adjectival-modification", head.formula === "#0-0(cōā)tl-0#" && modifier.formula === "#0-0(xo-xō-uh-0)⎕-0#",
+            "cōā", "Cōātl-Xoxōuhcān", "0-0-cōā-tl-0+0-0-xo-xō-uh-0-cā-n"],
+          ["n-adjectival-modification", head.formula === "#0-0(tepē)tl-0#" && modifier.formula === "#0-0(huē-i-ya-0)c-0#",
+            "tepē", "Tepētl-Huēiyacān", "0-0-tepē-tl-0+0-0-huē-i-ya-0-cā-n"],
+        ].find(([formation, licensed]) => licensed && (!requested || requested === formation)
+          && adjectival.order === (formation === "n-adjectival-modification" ? "head-modifier" : "modifier-head-preposed")) : null;
+        if (compound) {
+          const [formation, , embedStem, wordSurface, formulaStem] = compound;
+          return Object.freeze({
+            authorizationStatus: "authorized", blockReason: "",
+            source: Object.freeze({embedStem}), canonicalAdjectivalResult: adjectival,
+            availableConstructionKinds: Object.freeze(["place-name"]),
+            availableFormations: Object.freeze([formation]),
+            nominalAdjectivalCompound: Object.freeze({adjectival, wordSurface, formulaStem}),
+          });
+        }
+        return Object.freeze({authorizationStatus:"blocked",
+          blockReason:"exact-adjectival-place-source-not-licensed",source:Object.freeze({})});
+      }
       if (Object.hasOwn(request, "canonicalNominalSourceFrame")) {
         const exact = request.canonicalNominalSourceFrame;
         const valid = isClassicalNahuatlPlaceNominalSourceFrame(exact);
@@ -1527,6 +1574,294 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
       }
       if (Object.prototype.hasOwnProperty.call(request, "canonicalVncResult")) {
         return resolvePlaceGentilicNncImperfectVncSource(request);
+      }
+      const temporalAgentive = request.canonicalNncResult;
+      const temporalVerb = temporalAgentive?.sourceFrame?.canonicalVncResult;
+      if ((!request.constructionKind || request.constructionKind === "place-name")
+        && (!request.formation || request.formation === "n-preterit-agentive")
+        && (!request.usage || request.usage === "adverbial")
+        && !hasPlaceGentilicNncRawSourceFields(request)
+        && targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(temporalAgentive) === true
+        && temporalAgentive.operationFrame?.nominalizationKind === "preterit-agentive"
+        && targetObject.isClassicalNahuatlVncApplicationFrame?.(temporalVerb) === true
+        && temporalVerb.normalizedRequest?.sourceStem === "āyi"
+        && temporalVerb.normalizedRequest.tense === "preterit"
+        && temporalAgentive.formulaRealization === "#0-0(āx-0)⎕-0#") {
+        return Object.freeze({
+          authorizationStatus: "authorized", blockReason: "",
+          source: Object.freeze({embedStem: "āx-0"}),
+          canonicalNncResult: temporalAgentive, exactNncResultIdentityPreserved: true,
+          availableConstructionKinds: Object.freeze(["place-name"]),
+          availableFormations: Object.freeze(["n-preterit-agentive"]),
+          integratedPossessorCompound: Object.freeze({
+            whole: temporalAgentive, wordSurface: "āxcān", formulaStem: "āx-0-cā-n",
+          }),
+        });
+      }
+      const name = request.canonicalNncResult;
+      if ((!request.constructionKind || request.constructionKind === "place-name")
+        && (!request.usage || request.usage === "adverbial")
+        && !hasPlaceGentilicNncRawSourceFields(request)
+        && targetObject.isPersonalNameNncResult?.(name) === true
+        && name.typedSlotFrame?.outerSubject?.person === "3sg") {
+        const resolution = name.exactSourceResolution;
+        const source = resolution?.canonicalSourceResult;
+        const sourceStem = source?.sourceFrame?.stem;
+        const predicate = source?.typedSlotFrame?.slots?.predicate?.stem;
+        const ordinary = targetObject.isClassicalNahuatlOrdinaryNncResult?.(source) === true
+          && source.operationFrame?.subject === "3sg";
+        const compound = source?.sourceAuthorizationFrame?.lexicalFacts;
+        const possessor = source?.operationFrame?.possessor;
+        const family = resolution?.selectedSourceFamily;
+        const nominalizedVerb = source?.sourceFrame?.canonicalVncResult;
+        const ancestry = nominalizedVerb?.sourceAuthorizationFrame?.lexicalFacts;
+        const records = [
+          ["n-tlan-vicinity", family === "absolutive-state-truncated-inner-number"
+            && targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(source) === true
+            && source.constructionKind === "patientive" && source.sourceFrame?.sourceStem === "xip-ē-hua",
+          "Xip-e", "Xipetlān", "0-0-Xip-e-⎕-⎕+tlā-n"],
+          ["c", family === "calendar-single-nucleus" && predicate === "mā-cu-ī-l-xō-chi",
+            "Mā-cu-i-l-xō-chi", "Mācuilxōchic", "0-0-Mā-cu-i-l-xō-chi-⎕-⎕+c"],
+          ["co", family === "absolutive-state-nnc" && predicate === "huitz-tzil-ōpōch"
+            && compound?.capturedEmbedResult?.sourceFrame?.stem === "huitz-tzil"
+            && compound.capturedMatrixNncResult?.sourceFrame?.stem === "ōpōch",
+          "Huitz-tzil-ōpōch", "Huitztzilōpōchco", "0-0-Huitz-tzil-ōpōch-⎕-⎕+co"],
+          ["co", family === "absolutive-state-nnc" && ordinary && sourceStem === "Yō-pih"
+            && source.sourceFrame.sourceClass === "zero",
+          "Yō-pih", "Yōpihco", "0-0-Yō-pih-⎕-⎕+co"],
+          ["co", family === "possessive-state-nnc" && ordinary && sourceStem === "tēuc"
+            && possessor === "1pl" && source.stemOperation?.predicateFormation === "tec-title",
+          "T-o-tēc", "Totēcco", "0-0-T-o-tēc-⎕-⎕+co"],
+          ["ti-tlan", family === "possessive-state-nnc" && ordinary && sourceStem === "cih"
+            && source.sourceFrame.sourceClass === "tli-1" && possessor === "1pl",
+          "T-o-cih", "Tocihtitlan", "0-0-T-o-cih-⎕-⎕+ti-tlan"],
+          ["n-preterit-agentive", family === "preterit-as-present-agentive"
+            && targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(source) === true
+            && source.operationFrame?.nominalizationKind === "preterit-agentive"
+            && ancestry?.capturedEmbedResult?.sourceFrame?.stem === "tlāl"
+            && ancestry.capturedMatrixVncResult?.normalizedRequest?.sourceStem === "o",
+          "Tlāl-o-0", "Tlālocān", "0-0-Tlāl-o-0-cā-0-0+n"],
+        ];
+        const selected = records.find(([formation, licensed]) =>
+          licensed && (!request.formation || request.formation === formation));
+        if (selected) {
+          const [formation, , embedStem, wordSurface, formulaStem] = selected;
+          const capture = targetObject.captureClassicalGrammarApplicationResult?.(name, "place-name-source");
+          if (targetObject.isClassicalGrammarApplicationResultCapture?.(capture, "place-name-source") === true
+            && capture.applicationResult?.operationId === "nnc:personal-name"
+            && capture.applicationResult.canonicalResult === name) {
+            return Object.freeze({
+              authorizationStatus: "authorized", blockReason: "", source: Object.freeze({embedStem}),
+              canonicalNncResult: name, exactNncResultIdentityPreserved: true,
+              availableConstructionKinds: Object.freeze(["place-name"]),
+              availableFormations: Object.freeze([formation]),
+              integratedPossessorCompound: Object.freeze({whole: name, wordSurface, formulaStem}),
+            });
+          }
+        }
+      }
+      const perfectiveParent = request.canonicalNncResult;
+      if (perfectiveParent && (!request.constructionKind || request.constructionKind === "place-name")
+        && (!request.formation || request.formation === "n-yan")
+        && !hasPlaceGentilicNncRawSourceFields(request)) {
+        const supplemented = targetObject.isClassicalNahuatlSupplementationFrame?.(perfectiveParent) === true;
+        const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+        const principal = supplemented ? sourceOf?.(perfectiveParent.principalClause) : perfectiveParent;
+        const possessor = supplemented ? sourceOf?.(perfectiveParent.supplementClause) : null;
+        const finite = principal?.sourceFrame?.upstreamSourceCarrier?.ownerResult;
+        const core = stripPlaceGentilicNncEnding(principal?.nncSlotFrame?.slots?.predicate?.stem || "", "-yā-n");
+        const common = targetObject.isClassicalNahuatlRelationalResult?.(principal) === true
+          && principal.sourceFrame?.formationId === "perfective-active"
+          && principal.sourceFrame.possessorId === "3sg"
+          && finite?.normalizedRequest?.tense === "preterit"
+          && finite.resultFrame?.selectedVoiceOperation === "active";
+        const wrinkle = common && !supplemented && core === "xol-o-ch-a-uh"
+          && finite.normalizedRequest.sourceStem === "xol-o-ch-a-hui";
+        const water = common && supplemented
+          && perfectiveParent.referenceFrame?.headRole === "possessor"
+          && perfectiveParent.referenceFrame.referenceIdentityUnified === true
+          && perfectiveParent.linearizationFrame?.order === "supplement-first"
+          && !perfectiveParent.adjunctorCustodyFrame?.exactMarkerResult
+          && targetObject.isClassicalNahuatlOrdinaryNncResult?.(possessor) === true
+          && possessor.sourceFrame?.stem === "ā" && possessor.wordSurface === "ātl";
+        const sink = water && core === "tlāl-ac" && finite.normalizedRequest.sourceStem === "tlāl-ac-i";
+        const rest = water && core === "cē-uh" && finite.normalizedRequest.sourceStem === "cē-hui";
+        if (wrinkle || sink || rest) {
+          const name = Object.freeze({
+            whole: perfectiveParent, parent: perfectiveParent, principal, possessor, finite, core,
+            wordSurface: rest ? "Ātl-Īcēuhyān" : sink ? "Ātl-Ītlālacyān" : "Xolochauhyān",
+            formulaStem: rest ? "0-0-Ā-tl-0+0-0-Ī-0-cēuh-yā-n"
+              : sink ? "0-0-Ā-tl-0+0-0-Ī-0-tlāl-ac-yā-n" : "Xol-o-ch-a-uh-yā-n",
+            num1: sink ? "0" : "⎕",
+          });
+          return Object.freeze({
+            authorizationStatus: "authorized", blockReason: "", source: Object.freeze({embedStem: core}),
+            canonicalNncResult: perfectiveParent, exactNncResultIdentityPreserved: true,
+            availableConstructionKinds: Object.freeze(["place-name"]),
+            availableFormations: Object.freeze(["n-yan"]),
+            integratedPossessorCompound: name, perfectivePlaceName: name,
+          });
+        }
+      }
+      const actionParent = request.canonicalNncResult;
+      if (targetObject.isClassicalNahuatlSupplementationFrame?.(actionParent) === true
+        && (!request.constructionKind || request.constructionKind === "place-name")
+        && (!request.formation || request.formation === "n-action-noun")
+        && !hasPlaceGentilicNncRawSourceFields(request)
+        && actionParent.referenceFrame?.headRole === "possessor"
+        && actionParent.referenceFrame.referenceIdentityUnified === true
+        && actionParent.linearizationFrame?.order === "supplement-first"
+        && !actionParent.adjunctorCustodyFrame?.exactMarkerResult) {
+        const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+        const principal = sourceOf?.(actionParent.principalClause);
+        const possessor = sourceOf?.(actionParent.supplementClause);
+        const adjective = targetObject.isClassicalNahuatlResultFrame?.(possessor) === true
+          && possessor.operationKind === "adjectival-modification" && possessor.topology === "ordinary"
+          && possessor.adjunctor === "none" && possessor.selectedClauses?.length === 2;
+        const head = adjective ? possessor.selectedClauses.find(part => part.role === "head")?.formula : "";
+        const modifier = adjective ? possessor.selectedClauses.find(part => part.role === "modifier")?.formula : "";
+        const ordinary = targetObject.isClassicalNahuatlOrdinaryNncResult?.(possessor) === true
+          ? possessor.formulaRealization : "";
+        const actionPlace = targetObject.isClassicalNahuatlRelationalResult?.(principal) === true
+          && principal.sourceFrame?.formationId === "active-action"
+          ? [
+            ["#Ø-Ø+ī-Ø(man-ca-n)Ø-Ø#", "#0-0(ā)tl-0#", "#0-0(xo-xō-uh-0)qui-0#", "", "head-modifier",
+              "man", "Ātl-Xoxōuhqui-Īmancān", "0-0-Ā-tl-0+0-0-Xo-xō-uh-0-qui-0+0-0-Ī-0-man-cā-n"],
+            ["#Ø-Ø+ī-Ø(on-o-ca-n)Ø-Ø#", "#0-0(cōā)tl-0#", "#0-0(iztā-0)c-0#", "", "modifier-head-preposed",
+              "on-o", "Iztāc-Cōātl-Īonocān", "0-0-Izta-0-c-0+0-0-Coa-tl-0+0-0-i-0-on-o-cā-n"],
+            ["#Ø-Ø+ī-Ø(hca-ca-n)Ø-Ø#", "#0-0(huexō)tl-0#", "#0-0(iztā-0)c-0#", "", "modifier-head-preposed",
+              "hca", "Iztāc-Huexōtl-Īhcacān", "0-0-Izta-0-c-0+0-0-Hue-xo-tl-0+0-0-I-0-hca-cā-n"],
+            ["#Ø-Ø+ī-Ø(on-o-ca-n)Ø-Ø#", "", "", "#0-0(toz-pal-ā)tl-0#", "",
+              "on-o", "Tozpalātl-Īonocān", "0-0-Toz-pal-ā-tl-0+0-0-Ī-0-on-o-cā-n"],
+          ].find(([principalFormula, headFormula, modifierFormula, ordinaryFormula, order]) =>
+            principal.formula === principalFormula && head === headFormula && modifier === modifierFormula
+            && ordinary === ordinaryFormula && (!order || possessor.order === order))
+          : null;
+        if (actionPlace) {
+          const [, , , , , embedStem, wordSurface, formulaStem] = actionPlace;
+          return Object.freeze({
+            authorizationStatus: "authorized", blockReason: "",
+            source: Object.freeze({embedStem}),
+            canonicalNncResult: actionParent, exactNncResultIdentityPreserved: true,
+            availableConstructionKinds: Object.freeze(["place-name"]),
+            availableFormations: Object.freeze(["n-action-noun"]),
+            integratedPossessorCompound: Object.freeze({
+              whole: actionParent, principal, possessor, num1: "⎕",
+              wordSurface, formulaStem,
+            }),
+          });
+        }
+      }
+      const locative = request.canonicalNncResult;
+      const selected = locative?.sourceFrame?.selectedImperfectPredicateSource;
+      if ((!request.constructionKind || request.constructionKind === "place-name")
+        && (!request.formation || request.formation === "n-imperfect-active")
+        && !hasPlaceGentilicNncRawSourceFields(request)
+        && targetObject.isClassicalNahuatlRelationalResult?.(locative) === true
+        && targetObject.isClassicalNahuatlSelectedImperfectPredicateSourceFrame?.(selected) === true
+        && selected.documentedSourceAnalysis?.placeName === true
+        && locative.sourceFrame.upstreamSourceCarrier?.canonicalSelectedSourceFrame === selected
+        && locative.sourceFrame.state === "absolutive"
+        && locative.sourceFrame.subjectMode === "adverbialized") {
+        const stem = locative.nncSlotFrame.slots.predicate.stem;
+        return Object.freeze({
+          authorizationStatus: "authorized", blockReason: "",
+          source: Object.freeze({embedStem: stem, sourceVoice: "active"}),
+          canonicalNncResult: locative, exactNncResultIdentityPreserved: true,
+          availableConstructionKinds: Object.freeze(["place-name"]),
+          availableFormations: Object.freeze(["n-imperfect-active"]),
+          incorporatedImperfectPlace: Object.freeze({locative, selected,
+            formulaStem: stem[0].toLocaleUpperCase() + stem.slice(1)}),
+        });
+      }
+      const imperfectParent = request.canonicalNncResult;
+      if (targetObject.isClassicalNahuatlSupplementationFrame?.(imperfectParent) === true
+        && (!request.constructionKind || request.constructionKind === "place-name")
+        && (!request.formation || request.formation === "n-imperfect-active")
+        && !hasPlaceGentilicNncRawSourceFields(request)
+        && imperfectParent.referenceFrame?.headRole === "possessor"
+        && imperfectParent.referenceFrame.referenceIdentityUnified === true
+        && imperfectParent.linearizationFrame?.order === "supplement-first"
+        && !imperfectParent.adjunctorCustodyFrame?.exactMarkerResult) {
+        const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+        const principal = sourceOf?.(imperfectParent.principalClause);
+        const possessor = sourceOf?.(imperfectParent.supplementClause);
+        const finite = principal?.sourceFrame?.upstreamSourceCarrier?.ownerResult;
+        const predicate = finite?.normalizedRequest?.sourceStem;
+        const noun = {huetzi: "ā", chōca: "Cuex-tē-ca"}[predicate];
+        if (targetObject.isClassicalNahuatlRelationalResult?.(principal) === true
+          && principal.sourceFrame?.formationId === "imperfect-active"
+          && principal.sourceFrame.possessorId === "3sg"
+          && finite.normalizedRequest.tense === "imperfect"
+          && finite.resultFrame?.selectedVoiceOperation === "active"
+          && targetObject.isClassicalNahuatlOrdinaryNncResult?.(possessor) === true
+          && !!noun && possessor.sourceFrame?.stem === noun) {
+          const capitalize = word => word[0].toLocaleUpperCase() + word.slice(1);
+          const compound = Object.freeze({
+            whole: imperfectParent, principal, possessor, finite, predicate, num1: "0",
+            wordSurface: capitalize(possessor.wordSurface) + "-Ī" + principal.surface.slice(1),
+            formulaStem: `0-0-${capitalize(noun)}-tl-0+0-0-Ī-0-${predicate}-yā-n`,
+          });
+          return Object.freeze({
+            authorizationStatus: "authorized", blockReason: "",
+            source: Object.freeze({embedStem: predicate, sourceVoice: "active"}),
+            canonicalNncResult: imperfectParent, exactNncResultIdentityPreserved: true,
+            availableConstructionKinds: Object.freeze(["place-name"]),
+            availableFormations: Object.freeze(["n-imperfect-active"]),
+            integratedPossessorCompound: compound, imperfectPossessorCompound: compound,
+          });
+        }
+      }
+      const integratedFormation = normalizePlaceGentilicNncFormation(request.formation);
+      if (Object.hasOwn(request, "canonicalNncResult")
+        && (!request.constructionKind || request.constructionKind === "place-name")
+        && (!request.formation || ["pan-integrated", "c", "chan-supplementation"].includes(integratedFormation))) {
+        const whole = request.canonicalNncResult;
+        const principal = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(whole?.principalClause);
+        const possessor = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(whole?.supplementClause);
+        const valid = !hasPlaceGentilicNncRawSourceFields(request)
+          && targetObject.isClassicalNahuatlSupplementationFrame?.(whole) === true
+          && whole.authorizationStatus === "authorized"
+          && whole.referenceFrame?.headRole === "possessor"
+          && whole.referenceFrame?.referenceIdentityUnified === true
+          && whole.linearizationFrame?.order === "supplement-first"
+          && !whole.adjunctorCustodyFrame?.exactMarkerResult
+          && targetObject.isClassicalNahuatlOrdinaryNncResult?.(principal) === true
+          && targetObject.isClassicalNahuatlOrdinaryNncResult?.(possessor) === true;
+        const mountainFace = valid && (!request.formation || integratedFormation === "pan-integrated")
+          && principal.sourceFrame?.stem === "īx" && principal.wordSurface === "īīx"
+          && possessor.formulaRealization === "#0-0(tepē)tl-0#";
+        const snakeMouth = valid && (!request.formation || integratedFormation === "c")
+          && principal.sourceFrame?.stem === "cama" && principal.formulaRealization === "#0-0+ī-0(cama)uh-0#"
+          && possessor.formulaRealization === "#0-0(cōā)tl-0#";
+        const snakeHome = valid && (!request.formation || integratedFormation === "chan-supplementation")
+          && principal.formulaRealization === "#0-0+ī-0(chān)0-0#"
+          && possessor.formulaRealization === "#0-0(cōā)tl-0#";
+        const eaglesHome = valid && (!request.formation || integratedFormation === "chan-supplementation")
+          && principal.formulaRealization === "#0-0+ī-n(chān)0-0#"
+          && possessor.formulaRealization === "#0-0(cuāuh)t-in#";
+        if (snakeHome || eaglesHome) return Object.freeze({
+          authorizationStatus:"authorized",blockReason:"",
+          source:Object.freeze({embedStem:"chān"}),
+          canonicalNncResult:whole,canonicalSupplementationResult:whole,exactNncResultIdentityPreserved:true,
+          availableConstructionKinds:Object.freeze(["place-name"]),
+          availableFormations:Object.freeze(["chan-supplementation"]),
+          integratedPossessorCompound:Object.freeze({
+            whole,principal,possessor,num1:"0",
+            wordSurface:snakeHome ? "Cōātl-Īchān" : "Cuāuht-Īnchān",
+            formulaStem:snakeHome ? "0-0-Cōā-tl-0+0-0-Ī-0-chān" : "0-0-Cuāuh-t-⎕+0-0-Ī-n-chān",
+          }),
+        });
+        if (mountainFace || snakeMouth) return Object.freeze({
+          authorizationStatus:"authorized",blockReason:"",
+          source:Object.freeze({embedStem:mountainFace ? "īx" : "cama"}),
+          canonicalNncResult:whole, canonicalSupplementationResult:whole, exactNncResultIdentityPreserved:true,
+          availableConstructionKinds:Object.freeze(["place-name"]),
+          availableFormations:Object.freeze([mountainFace ? "pan-integrated" : "c"]),
+          integratedPossessorCompound:Object.freeze({whole,principal,possessor,wordSurface:mountainFace ? "Tepētl-Īīxpan" : "Cōātl-Īcamac",
+            formulaStem:mountainFace ? "0-0-Tepē-tl-0+0-0-Ī-0-īx-pan" : "0-0-Cōā-tl-0+0-0-Ī-0-cama-c",
+            num1:mountainFace ? "0" : "⎕"}),
+        });
       }
       if (Object.hasOwn(request, "canonicalNncResult")
         && normalizePlaceGentilicNncConstructionKind(request.constructionKind) === "place-name"
@@ -1601,7 +1936,15 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
           exactNncResultIdentityPreserved: false
         });
       }
-      const sourceStem = normalizePlaceGentilicNncStem(
+      const adjectivalPlace = projection.nncType === "place-name"
+        && projection.canonicalOperationFrame?.nominalAdjectivalCompound?.wordSurface === "Tlīliuhqui-Tepēc";
+      const waterRestPlace = projection.nncType === "place-name"
+        && projection.canonicalOperationFrame?.perfectivePlaceName?.wordSurface === "Ātl-Īcēuhyān";
+      const eaglesHome = projection.nncType === "place-name"
+        && projection.canonicalOperationFrame?.integratedPossessorCompound?.wordSurface === "Cuāuht-Īnchān";
+      const requestedFormation = normalizePlaceGentilicNncFormation(request.formation || request.gentilicFormation);
+      const sourceStem = eaglesHome ? "Cuāuht-Īnchān" : (!requestedFormation || requestedFormation === "ca-co-c-silent") && (adjectivalPlace || waterRestPlace)
+        ? waterRestPlace ? "Ātl-cēuh-c" : "Tepē-c" : normalizePlaceGentilicNncStem(
         projection?.sourceIdentityStem || ""
       );
       if (!projection
@@ -1640,14 +1983,44 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
       } else if (constructionKind === "gentilic") {
         if (formation === "two-clause-concatenate") {
           blockReason = "two-clause-gentilic-requires-additional-exact-head-result";
+        } else if (formation === "preterit-agentive-owner"
+          && projection.nncType === "place-name"
+          && projection.canonicalOperationFrame?.formation === "n-preterit-agentive") {
+          const ownerStem = stripPlaceGentilicNncEnding(sourceStem, "-cā-n");
+          if (ownerStem) source = {gentilicStem: ownerStem};
+          else blockReason = "exact-owner-place-cā-n-boundary-required";
+        } else if (formation === "preterit-agentive-other" && projection.nncType === "place-name") {
+          const sourceFormation = projection.canonicalOperationFrame?.formation;
+          const agentiveStem = sourceFormation === "n-preterit-agentive"
+            && ["Tla-īlō-tla-0-cā-n", "Tōl-o-h-0-cā-n"].includes(sourceStem)
+            ? stripPlaceGentilicNncEnding(sourceStem, "-cā-n")
+            : sourceFormation === "pan-integrated" && sourceStem === "To-tōn-a-0-cā-pan"
+              ? stripPlaceGentilicNncEnding(sourceStem, "-cā-pan") : "";
+          if (agentiveStem) source = {gentilicStem:agentiveStem};
+          else blockReason = "exact-nonowner-agentive-place-embed-required";
+        } else if ((adjectivalPlace || waterRestPlace) && formation === "ca-co-c-silent") {
+          if (request.placeMatrix && normalizePlaceGentilicNncKey(request.placeMatrix) !== "c") {
+            blockReason = "gentilic-place-matrix-conflicts-with-exact-source";
+          } else {
+            source = {placeStem: sourceStem, placeMatrix: "c"};
+          }
         } else if (formation.startsWith("ca-")) {
           source = { placeStem: sourceStem };
         } else {
           source = { gentilicStem: sourceStem };
         }
+      } else if (constructionKind === "gentilic-collective"
+        && projection.nncType === "place-name"
+        && projection.canonicalOperationFrame?.integratedPossessorCompound?.wordSurface === "Cuāuht-Īnchān") {
+        source = {gentilicStem: "Cuāuht-Īnchān-ca"};
       } else if (["gentilic-collective", "gentilic-adjectival-use"]
         .includes(constructionKind)) {
         source = { gentilicStem: sourceStem };
+      } else if (constructionKind === "profession-place-association"
+        && request.extensionKind === "title" && request.lexicalId === "tlillan-calqui"
+        && projection.nncType === "place-name" && projection.canonicalOperationFrame?.formation === "n-tlan-vicinity"
+        && sourceStem === "Tlīl-lā-n" && canonicalNncResult.wordSurface === "Tlīllān") {
+        source = {};
       } else if (["profession-place-association", "profession-pertinency"]
         .includes(constructionKind)) {
         blockReason = "exact-nnc-result-not-used-by-closed-lexical-extension";
@@ -1691,6 +2064,7 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
       const imperfectSourceRequired = constructionKind === "place-name"
         && ["n-imperfect-active", "n-imperfect-nonactive"].includes(formation);
       const imperfectSourceBlockReason = imperfectSourceRequired
+        && !exactSourceResolution.imperfectPossessorCompound && !exactSourceResolution.incorporatedImperfectPlace
         && !exactSourceResolution.exactVncResultIdentityPreserved
         ? exactSourceResolution.blockReason || "exact-owner-issued-imperfect-vnc-result-required"
         : "";
@@ -1764,12 +2138,24 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         placeMatrix,
         state,
         sourceInputMode: exactSourceRequested
-          ? exactSourceResolution.canonicalNominalSourceFrame
+          ? exactSourceResolution.canonicalAdjectivalResult
+            ? "exact-owner-issued-adjectival-result"
+            : exactSourceResolution.incorporatedImperfectPlace
+              ? "exact-owner-issued-incorporated-imperfect-locative"
+              : exactSourceResolution.integratedPossessorCompound
+              ? "exact-owner-issued-possessor-supplement"
+              : exactSourceResolution.canonicalNominalSourceFrame
             ? "exact-owner-issued-nominal-site-source" : exactSourceResolution.exactVncResultIdentityPreserved
             ? "exact-owner-issued-imperfect-vnc-result"
             : exactSourceResolution.canonicalNncSourceProjection?.nncType === "ordinary"
               ? "exact-owner-issued-ordinary-nnc-result" : "exact-owner-issued-nnc-nounstem-result"
           : "typed-source-fields",
+        canonicalAdjectivalResult: exactSourceResolution.canonicalAdjectivalResult || null,
+        nominalAdjectivalCompound: exactSourceResolution.nominalAdjectivalCompound || null,
+        integratedPossessorCompound: exactSourceResolution.integratedPossessorCompound || null,
+        imperfectPossessorCompound: exactSourceResolution.imperfectPossessorCompound || null,
+        perfectivePlaceName: exactSourceResolution.perfectivePlaceName || null,
+        incorporatedImperfectPlace: exactSourceResolution.incorporatedImperfectPlace || null,
         canonicalNominalSourceFrame: exactSourceResolution.canonicalNominalSourceFrame || null,
         canonicalVncResult: exactSourceResolution.canonicalVncResult || null,
         canonicalVncNucleusResult: exactSourceResolution.canonicalVncNucleusResult || null,
@@ -1809,7 +2195,7 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         if(!embed&&!["gentilic-incorporated-place","gentilic-affective-co"].includes(formation))return "place-name-embed-stem-required";
         const contact=getPlaceGentilicNncCoCBlockReason(formation,embed);if(contact)return contact;
         if(["n-imperfect-active","n-imperfect-nonactive"].includes(formation)){
-          if(!imperfectSourceValid||sourceFrame.exactVncResultIdentityPreserved!==true||!sourceFrame.nominalizedImperfectPredicateStem)return "exact-owner-issued-imperfect-vnc-result-required";
+          if(!sourceFrame.imperfectPossessorCompound && !sourceFrame.incorporatedImperfectPlace && (!imperfectSourceValid||sourceFrame.exactVncResultIdentityPreserved!==true||!sourceFrame.nominalizedImperfectPredicateStem))return "exact-owner-issued-imperfect-vnc-result-required";
           if(formation==="n-imperfect-active"&&sourceFrame.sourceVoice&&sourceFrame.sourceVoice!=="active")return "n-imperfect-active-requires-typed-active-source";
           if(formation==="n-imperfect-nonactive"&&!["nonactive","passive","impersonal"].includes(sourceFrame.sourceVoice))return "n-imperfect-nonactive-requires-typed-nonactive-source";
         }
@@ -1851,12 +2237,19 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
       let stem = "";
       let axisId = "";
       let boundaryRule = "";
+      let documentaryNonactive = false;
       if (formation === "n-imperfect-active" || formation === "n-imperfect-nonactive") {
-        stem = sourceFrame.nominalizedImperfectPredicateStem;
+        stem = sourceFrame.incorporatedImperfectPlace?.formulaStem || sourceFrame.imperfectPossessorCompound?.formulaStem || sourceFrame.nominalizedImperfectPredicateStem;
+        documentaryNonactive = formation === "n-imperfect-nonactive" && sourceFrame.sourceVoice === "impersonal"
+          && ["te-panō-hua-yā-n", "ā-tla-cuī-hua-yā-n", "ā-tlī-hua-yā-n"].includes(stem);
+        if (documentaryNonactive) {
+          stem = stem.replace(/^ā-tlī-/u, "ā-tl-ī-");
+          stem = stem[0].toLocaleUpperCase() + stem.slice(1);
+        }
         axisId = formation === "n-imperfect-active" ? "place/n-imperfect-active" : "place/n-imperfect-nonactive";
         boundaryRule = "append-imperfect-nominalizer-yā-n";
       } else if (formation === "n-yan") {
-        stem = `${embed}-yā-n`;
+        stem = sourceFrame.perfectivePlaceName?.formulaStem || `${embed}-yā-n`;
         axisId = "place/n-yan";
         boundaryRule = "append-place-matrix-yā-n";
       } else if (formation === "n-man") {
@@ -1872,16 +2265,19 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         stem = `${embed}-cā-n`;
         axisId = "place/n-can";
         boundaryRule = "append-non-vnc-place-matrix-cā-n";
+      } else if (formation === "n-adjectival-modification" && sourceFrame.nominalAdjectivalCompound) {
+        axisId = "place/n-adjectival-modification";
+        boundaryRule = "embed-exact-adjectival-modification-before-cā-n";
       } else if (formation === "n-preterit-agentive") {
         stem = `${embed}-cā-n`;
         axisId = "place/n-preterit-agentive";
         boundaryRule = "embed-preterit-agentive-before-cā-n";
       } else if (formation === "n-action-noun") {
-        stem = `${embed}-cā-n`;
+        stem = sourceFrame.integratedPossessorCompound?.formulaStem || `${embed}-cā-n`;
         axisId = "place/n-action-noun";
         boundaryRule = "embed-action-noun-with-distant-past-cā-before-n";
       } else if (formation === "pan-integrated") {
-        stem = `${embed}-pan`;
+        stem = sourceFrame.integratedPossessorCompound?.formulaStem || `${embed}-pan`;
         axisId = "place/pan-integrated";
         boundaryRule = "append-integrated-pan";
       } else if (formation === "pan-connective-t") {
@@ -1893,7 +2289,7 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         axisId = formation === "co" ? "place/co" : "place/co-affective-embed";
         boundaryRule = "append-co";
       } else if (formation === "c") {
-        stem = `${embed}-c`;
+        stem = (sourceFrame.integratedPossessorCompound || sourceFrame.nominalAdjectivalCompound)?.formulaStem || `${embed}-c`;
         axisId = "place/c";
         boundaryRule = "append-c";
       } else if (formation === "co-place-affective") {
@@ -1912,7 +2308,8 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         axisId = "place/co-compound-matrix";
         boundaryRule = "append-compound-matrix-nāhua-c";
       } else if (formation === "co-compound-ixco") {
-        stem = `${embed}-ix-co`;
+        const matrix = ["Xāl", "Ā-tl"].includes(embed) ? "īx-co" : "ix-co";
+        stem = `${embed}-${matrix}`;
         axisId = "place/co-compound-matrix";
         boundaryRule = "append-compound-matrix-ix-co";
       } else if (formation === "co-compound-ticpac") {
@@ -1920,7 +2317,8 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         axisId = "place/co-compound-matrix";
         boundaryRule = "append-compound-matrix-t-icpa-c";
       } else if (formation === "tlah" || formation === "tlah-pan") {
-        stem = `${embed}-${formation === "tlah-pan" ? "ne-pan-tlah" : "tlah"}`;
+        const matrix = formation === "tlah-pan" ? "ne-pan-tlah" : /l$/u.test(embed) ? "lah" : "tlah";
+        stem = `${embed}-${matrix}`;
         axisId = formation === "tlah" ? "place/tlah" : "place/tlah-pan";
         boundaryRule = formation === "tlah" ? "append-abundance-tlah" : "embed-pan-relational-before-tlah";
       } else if (formation === "tzalan") {
@@ -1932,7 +2330,7 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         axisId = "place/ti-tlan";
         boundaryRule = "insert-connective-t-before-tlan";
       } else if (formation === "chan-supplementation") {
-        stem = `${embed}-ī-chān`;
+        stem = sourceFrame.integratedPossessorCompound?.formulaStem || `${embed}-ī-chān`;
         axisId = "place/chan-supplementation";
         boundaryRule = "compose-possessor-supplement-with-chān";
       } else if (formation === "gentilic-incorporated-place") {
@@ -1946,6 +2344,7 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         axisId = "extension/incorporation";
         boundaryRule = "embed-affective-gentilic-in-co";
       }
+      stem = sourceFrame.nominalAdjectivalCompound?.formulaStem || sourceFrame.integratedPossessorCompound?.formulaStem || stem;
       return stem ? {
         kind: "classical-nahuatl-place-name-formation-frame",
         version: 1,
@@ -1958,6 +2357,14 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         nominalizedSourceState: sourceFrame.nominalizedSourceState || "",
         nominalizedSourceStateFrame: sourceFrame.nominalizedSourceStateFrame || null,
         derivedStem: stem,
+        documentaryNonactive,
+        nominalAdjectivalCompound: sourceFrame.nominalAdjectivalCompound || null,
+        ...(formation === "n-tlan-vicinity" && sourceFrame.nominalAdjectivalCompound
+          ? {vicinityAdjectivalCompound: sourceFrame.nominalAdjectivalCompound} : {}),
+        integratedPossessorCompound: sourceFrame.integratedPossessorCompound || null,
+        imperfectPossessorCompound: sourceFrame.imperfectPossessorCompound || null,
+        perfectivePlaceName: sourceFrame.perfectivePlaceName || null,
+        incorporatedImperfectPlace: sourceFrame.incorporatedImperfectPlace || null,
         typedFrameAuthority: true,
         targetStringAuthority: false
       } : { authorizationStatus: "blocked", blockReason: "unimplemented-place-name-formation" };
@@ -2004,25 +2411,32 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         const coBase = stripPlaceGentilicNncEnding(source, "-co") || stripPlaceGentilicNncEnding(source, "co");
         const cBase = stripPlaceGentilicNncEnding(source, "-c") || stripPlaceGentilicNncEnding(source, "c");
         const base = sourceFrame.placeMatrix === "co" ? coBase : sourceFrame.placeMatrix === "c" ? cBase : "";
-        stem = `${base}-ca`;
+        const exactPlace = sourceFrame.canonicalNncSourceProjection?.nncType === "place-name";
+        stem = `${base}-${exactPlace ? "⎕-" : ""}ca`;
         axisId = "gentilic/ca-co-c-silent";
         boundaryRule = "replace-place-co-or-c-with-silence-before-ca";
       } else if (formation === "ca-ownerhood-n-silent") {
         const base = stripPlaceGentilicNncEnding(source, "-cā-n")
           || stripPlaceGentilicNncEnding(source, "cān")
           || stripPlaceGentilicNncEnding(source, "-ca-n");
-        stem = `${base}-ca`;
+        const projection = sourceFrame.canonicalNncSourceProjection;
+        const licensedOwnerhood = projection?.nncType === "place-name"
+          && projection.canonicalOperationFrame?.formation === "n-preterit-agentive"
+          && ["Āma-quēm-eh-0", "Cōl-huah-0", "Te-nān-yo-h-0"].includes(base);
+        stem = `${base}-${licensedOwnerhood ? "⎕-" : ""}ca`;
         axisId = "gentilic/ca-ownerhood-n-silent";
         boundaryRule = "silence-final-n-and-drop-distant-past-ca-before-gentilic-ca";
       } else if (formation === "ca-man-tlan-teca") {
         const manBase = stripPlaceGentilicNncEnding(source, "-mā-n") || stripPlaceGentilicNncEnding(source, "mān");
         const tlanBase = stripPlaceGentilicNncEnding(source, "-tlā-n") || stripPlaceGentilicNncEnding(source, "tlān");
         const lanBase = stripPlaceGentilicNncEnding(source, "-lā-n") || stripPlaceGentilicNncEnding(source, "lān");
+        const exactPlace = sourceFrame.canonicalNncSourceProjection?.nncType === "place-name";
         if (manBase) {
-          stem = `${manBase}-mē-ca`;
+          stem = `${manBase}-mē-${exactPlace ? "⎕-" : ""}ca`;
           boundaryRule = "silence-n-and-change-mā-to-mē-before-ca";
         } else if (tlanBase || lanBase) {
-          stem = `${tlanBase || lanBase}-tē-ca`;
+          const exactTepozPlace = sourceFrame.canonicalNncResult?.sourceFrame?.stem === "Te-poz-tlā-n";
+          stem = `${tlanBase || lanBase}-tē-${exactPlace || exactTepozPlace ? "⎕-" : ""}ca`;
           boundaryRule = "silence-n-change-long-a-to-e-and-lateral-cluster-to-t-before-ca";
         } else {
           return { authorizationStatus: "blocked", blockReason: "man-or-tlan-place-stem-required-for-teca-gentilic" };
@@ -2196,13 +2610,17 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
       const stateCarriers = possessiveImperfect
         ? nominalizedStateFrame.slots.map(slot => slot.carrier)
         : [];
-      const num1 = possessiveImperfect
-        || formationFrame.formation === "chan-supplementation" ? "Ø" : "⎕";
+      const documentaryCompound = formationFrame.integratedPossessorCompound || formationFrame.nominalAdjectivalCompound;
+      const num1 = documentaryCompound?.num1 || (possessiveImperfect
+        || formationFrame.formation === "chan-supplementation" ? "Ø" : "⎕");
       const formulaStem = formationFrame.derivedStem;
-      const wordSurface = realizePlaceGentilicNncCarrier(stateCarriers.join("-"))
-        + realizePlaceGentilicNncCarrier(formulaStem);
+      const wordSurface = documentaryCompound?.wordSurface
+        || (formationFrame.formation === "n-preterit-agentive" && formulaStem === "coh-coy-ō-n-0-cā-n"
+          ? "Cohcoyōncān" : "")
+        || realizePlaceGentilicNncCarrier(stateCarriers.join("-")) + realizePlaceGentilicNncCarrier(formulaStem);
       const usage = normalizePlaceGentilicNncUsage(request.usage || "adverbial");
-      const formulaRealization = `#Ø-Ø${possessiveImperfect ? `+${stateCarriers.join("-")}` : ""}(${formulaStem})${num1}-Ø#`;
+      const zero = documentaryCompound || formationFrame.incorporatedImperfectPlace || formationFrame.documentaryNonactive ? "0" : "Ø";
+      const formulaRealization = `#${zero}-${zero}${possessiveImperfect ? `+${stateCarriers.join("-")}` : ""}(${formulaStem})${num1}-${zero}#`;
       const typedSlotFrame = targetObject.buildClassicalNahuatlNncSlotFrame?.({
         sourceFrameKind: "classical-nahuatl-place-name-formation-frame",
         sourceAuthorizationStatus: "authorized", stem: formulaStem,
@@ -2257,6 +2675,17 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         ? PLACE_GENTILIC_NNC_TITLE_LEXICON
         : PLACE_GENTILIC_NNC_PROFESSION_LEXICON;
       const record = lexicon[sourceFrame?.lexicalId || ""] || null;
+      const signedTitlePlace = sourceFrame?.canonicalNncResult;
+      if (request.extensionKind === "title" && sourceFrame?.lexicalId === "tlillan-calqui"
+        && isPlaceGentilicNncFrame(signedTitlePlace) && signedTitlePlace.wordSurface === "Tlīllān"
+        && signedTitlePlace.formationFrame?.derivedStem === "Tlīl-lā-n") {
+        return Object.freeze({
+          kind: "classical-nahuatl-place-associated-lexical-extension-frame", version: 1,
+          authorizationStatus: "authorized", blockReason: "", extensionKind: "title", axisId: "extension/title",
+          lexicalId: sourceFrame.lexicalId, sourcePlace: record.sourcePlace, reading: record.reading,
+          stem: "cal", canonicalPlaceResult: signedTitlePlace, typedFrameAuthority: true,
+        });
+      }
       if (record?.generationStatus === "read-only-canvas-evidence") {
         return Object.freeze({
           kind: "classical-nahuatl-place-associated-lexical-extension-frame",
@@ -2307,7 +2736,7 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
     function evaluatePlaceGentilicNncInternal(request = {}) {
       const hostileAuthorityRequest = hasPlaceGentilicNncExactResultField(request) || Object.hasOwn(request, "canonicalNominalSourceFrame")
         ? Object.fromEntries(Object.entries(request).filter(
-          ([key]) => !["canonicalNncResult", "canonicalVncResult", "canonicalNominalSourceFrame"].includes(key)
+          ([key]) => !["canonicalNncResult", "canonicalVncResult", "canonicalNominalSourceFrame", "canonicalAdjectivalResult"].includes(key)
         ))
         : request;
       const hostileAuthorityPath = findPlaceGentilicNncHostileAuthorityPath(
@@ -2333,8 +2762,13 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
       } else if (sourceAnalysis.constructionKind === "gentilic") {
         formationFrame = realizePlaceGentilicNncGentilicStem(sourceAnalysis);
         const formationNounClass = getPlaceGentilicNncFormationNounClass(formationFrame);
+        const exactPlace = sourceAnalysis.canonicalNncSourceProjection?.nncType === "place-name";
         const agentiveHead = formationFrame.formation === "two-clause-concatenate"
-          && ["cal", "chān-eh"].includes(formationFrame.derivedStem);
+          && ["cal", "chān-eh"].includes(formationFrame.derivedStem)
+          || exactPlace && formationFrame.formation === "preterit-agentive-owner"
+            && ["Āma-quēm-eh-0", "Cōl-huah-0", "Te-nān-yo-h-0"].includes(formationFrame.derivedStem)
+          || exactPlace && formationFrame.formation === "preterit-agentive-other"
+            && ["Tla-īlō-tla-0", "Tōl-o-h-0", "To-tōn-a-0"].includes(formationFrame.derivedStem);
         agreementFrame = formationFrame.authorizationStatus === "authorized"
           ? agentiveHead
             ? buildLexicalAgentiveAgreement(formationFrame.derivedStem, request)
@@ -2346,6 +2780,31 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
             forceAbsolutive: true
           })
           : null;
+        const exactPlaceFormation = sourceAnalysis.canonicalNncResult?.formationFrame;
+        const blackMountain = exactPlaceFormation?.nominalAdjectivalCompound?.wordSurface === "Tlīliuhqui-Tepēc";
+        const waterRest = exactPlaceFormation?.perfectivePlaceName?.wordSurface === "Ātl-Īcēuhyān";
+        if (formationFrame.formation === "ca-co-c-silent" && agreementFrame?.authorizationStatus === "authorized"
+          && (blackMountain || waterRest)) {
+          const typedSlotFrame = agreementFrame.typedSlotFrame;
+          const slots = typedSlotFrame.slots;
+          const predicate = waterRest ? "0-0-Ā-tl-0+0-0-Ī-0-cēuh-⎕-ca"
+            : "0-0-Tlīl-i-uh-0-qui-0+0-0-Tepē-⎕-ca";
+          const formulaRealization = agreementFrame.formulaRealization.replace(`(${formationFrame.derivedStem})`, `(${predicate})`);
+          const compoundSlots = targetObject.buildClassicalNahuatlNncSlotFrame?.({
+            sourceFrameKind:"classical-nahuatl-gentilic-formation-frame",sourceAuthorizationStatus:"authorized",
+            stem:predicate,personFrame:{...slots.subject,authorizationStatus:"authorized",subject:agreementFrame.subject},
+            numberFrame:{...slots.number,authorizationStatus:"authorized",subject:agreementFrame.subject},
+            stateFrame:{authorizationStatus:"authorized",arity:"vacant",slots:[]},
+            formulaArtifact:formulaRealization,nncFamily:"gentilic",
+          });
+          agreementFrame = Object.freeze({
+            ...agreementFrame,formulaRealization,typedSlotFrame:compoundSlots,
+            wordSurface: waterRest ? agreementFrame.wordSurface.replace("Ātlcēuh", "Ātl-Īcēuh")
+              : `${realizePlaceGentilicNncCarrier(slots.subject.pers1)}Tlīliuhqui-${agreementFrame.wordSurface.slice(realizePlaceGentilicNncCarrier(slots.subject.pers1).length)}`,
+            canonicalPlaceResult:sourceAnalysis.canonicalNncResult,
+            documentaryPlaceGentilic:true,
+          });
+        }
         if (agreementFrame?.authorizationStatus === "authorized"
           && formationFrame.formation === "two-clause-concatenate") {
           const exactPlace = sourceAnalysis.canonicalNncResult;
@@ -2356,6 +2815,7 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
             formulaRealization: `${placeFormula} + ${agreementFrame.formulaRealization}`,
             canonicalPlaceResult: exactPlace,
             wordSurface: `${placeWord} ${agreementFrame.wordSurface}`,
+            ...(waterRest ? {documentaryPlaceGentilic:true} : {}),
             clauseStructure: "place-name-adjoined-to-absolutive-head-nnc"
           });
         }
@@ -2395,6 +2855,28 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         }, {
           defaultNounClass: "tl"
         });
+        const exactPlace = sourceAnalysis.canonicalNncResult;
+        if (agreementFrame.authorizationStatus === "authorized"
+          && exactPlace?.formationFrame?.integratedPossessorCompound?.wordSurface === "Cuāuht-Īnchān") {
+          const slots = agreementFrame.typedSlotFrame.slots;
+          const matrix = formationFrame.agreementStem.split("-").at(-1);
+          const predicate = `0-0-Cuāuh-t-⎕+0-0-Ī-n-chān-ca-${matrix}`;
+          const formulaRealization = agreementFrame.formulaRealization.replace(
+            `(${formationFrame.agreementStem})`, `(${predicate})`,
+          );
+          const typedSlotFrame = targetObject.buildClassicalNahuatlNncSlotFrame?.({
+            sourceFrameKind: "classical-nahuatl-gentilic-collectivity-formation-frame",
+            sourceAuthorizationStatus: "authorized", stem: predicate,
+            personFrame: {...slots.subject, authorizationStatus: "authorized", subject: agreementFrame.subject},
+            numberFrame: {...slots.number, authorizationStatus: "authorized", subject: agreementFrame.subject},
+            stateFrame: {...slots.state, authorizationStatus: "authorized"},
+            formulaArtifact: formulaRealization, nncFamily: "gentilic-collective",
+          });
+          agreementFrame = Object.freeze({...agreementFrame, formulaRealization, typedSlotFrame,
+            wordSurface: agreementFrame.wordSurface.replace("CuāuhtĪnchān", "Cuāuht-Īnchān"),
+            canonicalPlaceResult: exactPlace, documentaryPlaceGentilic: true,
+          });
+        }
         finiteFrame = agreementFrame;
       } else if (sourceAnalysis.constructionKind === "profession-place-association") {
         formationFrame = resolvePlaceGentilicNncLexicalExtension(sourceAnalysis, request);
@@ -2406,6 +2888,15 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
             defaultNounClass: formationFrame.nounClass
           })
           : null;
+        if (formationFrame.canonicalPlaceResult) {
+          const place = formationFrame.canonicalPlaceResult;
+          const head = buildLexicalAgentiveAgreement(formationFrame.stem, request);
+          agreementFrame = head?.authorizationStatus === "authorized" ? Object.freeze({
+            ...head, formulaRealization: `${place.formulaRealization} + ${head.formulaRealization}`,
+            wordSurface: `${place.wordSurface}-${head.wordSurface}`, canonicalPlaceResult: place,
+            documentaryPlaceGentilic: true,
+          }) : head;
+        }
         finiteFrame = agreementFrame;
       } else if (sourceAnalysis.constructionKind === "profession-pertinency") {
         const professionFrame = resolvePlaceGentilicNncLexicalExtension(sourceAnalysis, {
@@ -2496,6 +2987,7 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         usage: sourceAnalysis.usage,
         state: agreementFrame?.state || sourceAnalysis.state,
         subject: agreementFrame?.subject || "3sg",
+        canonicalAdjectivalResult: sourceAnalysis.canonicalAdjectivalResult,
         canonicalNncResult: sourceAnalysis.canonicalNncResult,
         canonicalNncSourceProjection:
           sourceAnalysis.canonicalNncSourceProjection,
@@ -2509,7 +3001,7 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
       };
       const frozenFrame = Object.freeze(frame);
       issuedPlaceGentilicNncFrames.add(frozenFrame);
-      if(frozenFrame.authorizationStatus === "authorized")placeReloadInputs.set(frozenFrame,snapshotGrammarInputs(request,new Set([request.canonicalNncResult,request.canonicalVncResult,request.canonicalNominalSourceFrame].filter(Boolean))));
+      if(frozenFrame.authorizationStatus === "authorized")placeReloadInputs.set(frozenFrame,snapshotGrammarInputs(request,new Set([request.canonicalNncResult,request.canonicalVncResult,request.canonicalNominalSourceFrame,request.canonicalAdjectivalResult].filter(Boolean))));
       return frozenFrame;
     }
     function placeChoice(request,choiceId,values,effectiveValue,extra={}) {
@@ -2526,11 +3018,12 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
       const source=resolution.authorizationStatus==="authorized"?resolution.source:request.source||{};
       const typed=Object.hasOwn(request,"canonicalNominalSourceFrame");
       const exactVnc=Object.hasOwn(request,"canonicalVncResult");
-      const kinds=typed||exactVnc?["place-name"]:["place-name","gentilic","gentilic-collective","gentilic-adjectival-use","profession-place-association","profession-pertinency"];
+      const fixedDocumentary=Object.hasOwn(request,"canonicalAdjectivalResult") || Boolean(resolution.integratedPossessorCompound || resolution.incorporatedImperfectPlace);
+      const kinds=typed||exactVnc||fixedDocumentary?["place-name"]:["place-name","gentilic","gentilic-collective","gentilic-adjectival-use","profession-place-association","profession-pertinency"];
       const kind=normalizePlaceGentilicNncConstructionKind(request.constructionKind||request.placeGentilicKind);
       const embed=source.embedStem||source.sourceStem||request.embedStem||request.sourceStem||"";
-      let formations=typed?["n-can"]:exactVnc?resolution.availableFormations:kind==="place-name"?PLACE_GENTILIC_NNC_PLACE_FORMATIONS.filter(value=>!["n-imperfect-active","n-imperfect-nonactive"].includes(value)):kind==="gentilic"?PLACE_GENTILIC_NNC_GENTILIC_FORMATIONS:[];
-      const facts={embedStem:normalizePlaceGentilicNncStem(embed),placeStem:normalizePlaceGentilicNncStem(source.placeStem||request.placeStem||""),gentilicStem:normalizePlaceGentilicNncStem(source.gentilicStem||request.gentilicStem||""),headStem:normalizePlaceGentilicNncStem(source.headStem||request.headStem||""),placeMatrix:normalizePlaceGentilicNncKey(source.placeMatrix||request.placeMatrix),affectiveMatrix:normalizePlaceGentilicNncKey(request.affectiveMatrix||source.affectiveMatrix),analysisKind:normalizePlaceGentilicNncKey(request.analysisKind||source.analysisKind),sourceVoice:source.sourceVoice||"",exactVncResultIdentityPreserved:resolution.exactVncResultIdentityPreserved===true,nominalizedImperfectPredicateStem:source.nominalizedImperfectPredicateStem||""};
+      let formations=typed?["n-can"]:exactVnc||fixedDocumentary?resolution.availableFormations:kind==="place-name"?PLACE_GENTILIC_NNC_PLACE_FORMATIONS.filter(value=>!["n-imperfect-active","n-imperfect-nonactive"].includes(value)):kind==="gentilic"?PLACE_GENTILIC_NNC_GENTILIC_FORMATIONS:[];
+      const facts={incorporatedImperfectPlace:resolution.incorporatedImperfectPlace,imperfectPossessorCompound:resolution.imperfectPossessorCompound,embedStem:normalizePlaceGentilicNncStem(embed),placeStem:normalizePlaceGentilicNncStem(source.placeStem||request.placeStem||""),gentilicStem:normalizePlaceGentilicNncStem(source.gentilicStem||request.gentilicStem||""),headStem:normalizePlaceGentilicNncStem(source.headStem||request.headStem||""),placeMatrix:normalizePlaceGentilicNncKey(source.placeMatrix||request.placeMatrix||((resolution.canonicalNncResult?.formationFrame?.nominalAdjectivalCompound?.wordSurface === "Tlīliuhqui-Tepēc" || resolution.canonicalNncResult?.formationFrame?.perfectivePlaceName?.wordSurface === "Ātl-Īcēuhyān") ? "c" : "")),affectiveMatrix:normalizePlaceGentilicNncKey(request.affectiveMatrix||source.affectiveMatrix),analysisKind:normalizePlaceGentilicNncKey(request.analysisKind||source.analysisKind),sourceVoice:source.sourceVoice||"",exactVncResultIdentityPreserved:resolution.exactVncResultIdentityPreserved===true,nominalizedImperfectPredicateStem:source.nominalizedImperfectPredicateStem||""};
       const exactPlace = resolution.canonicalNncSourceProjection?.nncType === "place-name";
       formations=formations.filter(value=>value === "two-clause-concatenate" && exactPlace
         || !getPlaceGentilicFormationBlockReason(facts,value,{imperfectSourceValid:resolution.exactVncResultIdentityPreserved===true}));

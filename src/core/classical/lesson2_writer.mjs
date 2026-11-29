@@ -87,7 +87,7 @@ export function createClassicalNahuatlLesson2WriterApi(targetObject = globalThis
   }
 
   function issueClassicalNahuatlLesson2WritingSource(specification = {}) {
-    const allowedKeys = new Set(["parts", "boundaryKind", "terminal"]);
+    const allowedKeys = new Set(["parts", "boundaryKind", "terminal", "placeCompoundResult"]);
     const hasForbiddenField = !specification
       || typeof specification !== "object"
       || Reflect.ownKeys(specification).some(key => !allowedKeys.has(String(key)));
@@ -115,8 +115,15 @@ export function createClassicalNahuatlLesson2WriterApi(targetObject = globalThis
     const quotationBalanced = parts.filter(part => (
       sentencePunctuation(part) && part.value === '"'
     )).length % 2 === 0;
-    const separatorsAuthorized = parts.every(part => (
+    const place = specification.placeCompoundResult;
+    const placeCompound = specification.boundaryKind === "documentary-place-compound"
+      && targetObject.isPlaceGentilicNncFrame?.(place) === true
+      && ((place.formationFrame?.integratedPossessorCompound || place.formationFrame?.nominalAdjectivalCompound)?.wordSurface === place.wordSurface
+        || place.agreementFrame?.documentaryPlaceGentilic === true)
+      && parts.map(part => part.value + (part.joinAfter || "")).join("") === place.wordSurface;
+    const separatorsAuthorized = (!place || placeCompound) && parts.every(part => (
       ["", " ", ", ", "; ", ": "].includes(part.joinAfter || "")
+      || placeCompound && part.joinAfter === "-"
     )) && ["", ".", "!", "?"].includes(terminal);
     const borrowedOrthographyAuthorized = (part, index = -1) => {
       const result = part.borrowedNncResultFrame;

@@ -19,13 +19,15 @@ export function issuePlaceGentilicSnapshot(scope,{ingress,binding,request,source
   return issue(scope,ingress,c,'place-name:n-can',{binding,ingress});
  }
  if(!request||!kinds.has(request.constructionKind))return null;
+ let exactSourceKey;
  const refs=new Set(),captures=[Object.freeze({role:'source',exact:scope.source})];
  if(binding){
   if(owner.isClassicalGrammarFormationResultBindingFrame?.(binding)!==true||binding.operationId!==operation||binding.exactResult!==scope.source)return null;
-  const key=binding.ownerPreflightFrame.canonicalVncResult===scope.source?'canonicalVncResult':'canonicalNncResult';
-  if(request[key]!==scope.source||binding.selectedOwnerChoices?.['classical-place-gentilic-result-kind']!==request.constructionKind||binding.selectedOwnerChoices?.['classical-place-gentilic-formation']!==request.formation)return null;
+  const key=exactSourceKey=['canonicalVncResult','canonicalAdjectivalResult','canonicalNncResult']
+    .find(key=>binding.ownerPreflightFrame[key]===scope.source);
+  if(!key||request[key]!==scope.source||binding.selectedOwnerChoices?.['classical-place-gentilic-result-kind']!==request.constructionKind||binding.selectedOwnerChoices?.['classical-place-gentilic-formation']!==(request.formation||''))return null;
   refs.add(scope.source);captures.push(Object.freeze({role:key,exact:scope.source}));
- }else if(!sourceContext||sourceContext.source!==scope.source||sourceContext.ingress!==ingress||sourceContext.committed!==true||scope.getSourceContext?.()!==sourceContext||request.canonicalNncResult||request.canonicalVncResult||request.canonicalNominalSourceFrame)return null;
+ }else if(!sourceContext||sourceContext.source!==scope.source||sourceContext.ingress!==ingress||sourceContext.committed!==true||scope.getSourceContext?.()!==sourceContext||request.canonicalNncResult||request.canonicalVncResult||request.canonicalNominalSourceFrame||request.canonicalAdjectivalResult)return null;
  if(!binding){
   const declaration=sourceContext.declaration;
   if(!declaration||!['whole-stem','embed-matrix'].includes(declaration.mode))return null;
@@ -39,7 +41,7 @@ export function issuePlaceGentilicSnapshot(scope,{ingress,binding,request,source
  let declared,preview,prepared;try{declared=immutable(request,refs);prepared=owner.prepareClassicalGrammarApplicationRequest?.({operationId:operation,args:[declared]});if(!prepared)return null;preview=prepared.canonicalResult;}catch{return null;}
  if(owner.isPlaceGentilicNncFrame?.(preview)!==true)return null;
  if(binding&&preview.authorizationStatus==='authorized'){
-  const key=request.canonicalVncResult?'canonicalVncResult':'canonicalNncResult';if(preview[key]!==scope.source||preview.sourceAnalysis?.[key]!==scope.source)return null;
+  const key=exactSourceKey;if(preview[key]!==scope.source||preview.sourceAnalysis?.[key]!==scope.source)return null;
  }
  const retained=preview.authorizationStatus==='authorized'?owner.getClassicalNahuatlPlaceReloadInputs?.(preview):declared;
  const ready=preview.authorizationStatus==='authorized'&&Boolean(retained);

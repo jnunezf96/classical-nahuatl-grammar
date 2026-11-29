@@ -2735,10 +2735,13 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
         ? projection : null;
     }
     function resolveClassicalNahuatlParticleCanonicalSentenceInput(options = {}) {
+      const suppliedLayer = options.nuclearResultFrame;
       const priorSentenceFrame =
         options.consumedSentenceFrame
         || options.sentenceResultFrame
-        || null;
+        || (options.particleResultFrame?.particleId === "l3-in"
+          && isClassicalNahuatlIssuedParticleSentenceLayerFrame(suppliedLayer)
+          && suppliedLayer.requestedParticleId === "l3-ye" ? suppliedLayer : null);
       if (isClassicalNahuatlIssuedParticleSentenceLayerFrame(priorSentenceFrame)) {
         return {
           authorizationStatus: "authorized",
@@ -3478,7 +3481,13 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
     }
     function getSentenceParticleEntryGuard(entry,canonicalInput,honorificized=false) {
       const specializedSentenceControlOwnsEntry=CLASSICAL_NAHUATL_SPECIALIZED_SENTENCE_PARTICLE_IDS.includes(entry?.id);
-      const placementAuthorized=["clause-initial","independent-utterance","collocation-sequence","floating"].includes(entry?.placement?.scope);
+      const adverbial = canonicalInput.canonicalInputFrame;
+      const boundAntecessive = entry?.id === "l3-o-antecessive" && !honorificized
+        && isClassicalParticleExternalAdverbialHost(adverbial)
+        && adverbial.operationFrame?.degree === "second-degree"
+        && ["44.5-huel", "44.5-cuel", "44.6-cen"].includes(adverbial.lexicalEntryId);
+      const placementAuthorized = boundAntecessive
+        || ["clause-initial","independent-utterance","collocation-sequence","floating"].includes(entry?.placement?.scope);
       const baseEntry=!specializedSentenceControlOwnsEntry&&placementAuthorized?findClassicalNahuatlSentenceParticleEntry(entry?.id):null;
       const conjunctionRouteRequired=entry?.functionScope==="conjunctor";
       const wishCarrierProfile=getClassicalNahuatlParticleWishCarrierProfile(entry);
@@ -3489,7 +3498,7 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
         && sentenceFrame.introductoryParticle==="mā" && particles.filter(x=>x==="mā").length===1
         && particles.every(x=>["mā","ō#"].includes(x)) && sentenceFrame.lesson9NegativeRequested===false
         && sentenceFrame.negativePrefixOutsideVnc===false && !honorificized);
-      return {baseEntry,specializedSentenceControlOwnsEntry,placementAuthorized,conjunctionRouteRequired,wishCarrierProfile,wishCarrierLicensed};
+      return {baseEntry,specializedSentenceControlOwnsEntry,placementAuthorized,boundAntecessive,conjunctionRouteRequired,wishCarrierProfile,wishCarrierLicensed};
     }
     function canOmitTemporalParticleDependentClause(host) {
       const source = host?.sourceFrame;
@@ -3804,6 +3813,8 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
           ? runtimeTarget.buildClassicalNahuatlVncSentenceSurfaceRealization(sentenceFrame, nuclearSurface, particleResultFrame)
         : independentUtterance
           ? `${sourceForm.charAt(0).toUpperCase()}${sourceForm.slice(1)}`
+          : lexicalGuard.boundAntecessive
+          ? `${sourceForm.charAt(0).toUpperCase()}${sourceForm.slice(1)}${nuclearSurface}`
           : rightAttachedToNucleus
             ? `${sourceForm.charAt(0).toUpperCase()}${sourceForm.slice(1)}${embeddedSentenceSurface}`
             : `${sourceForm.charAt(0).toUpperCase()}${sourceForm.slice(1)} ${embeddedSentenceSurface}`
@@ -3924,6 +3935,19 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
         nuclearClauseKind,
         canonicalInputKind: canonicalInput.canonicalInputKind,
         canonicalInputFrame: authorized ? canonicalInput.canonicalInputFrame : null,
+        boundAntecessiveAdverbialProjection: authorized && lexicalGuard.boundAntecessive
+          ? Object.freeze({
+            kind: "classical-nahuatl-bound-antecessive-adverbial-projection",
+            exactParticle: particleResultFrame,
+            exactParticleSource: particleSourceFrame,
+            exactAdverbial: canonicalInput.canonicalInputFrame,
+            exactPotential: canonicalInput.canonicalInputFrame.adverbialPotentialFrame,
+            boundary: "right-bound",
+            scope: "adverbial-constituent",
+            formula: sentenceFormulaDisplay,
+            surface: sentenceSurfaceDisplay,
+            callerSuppliedAuthorityAccepted: false,
+          }) : null,
         consumedNuclearFormula: nuclearFormula,
         consumedNuclearSurface: nuclearSurface,
         consumedSentenceFormula,

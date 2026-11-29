@@ -401,11 +401,16 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       semanticRoles = [],
     } = request;
     const spec = sourceFamilySpec(sourceFamily);
-    const morphs = Array.isArray(predicateMorphs) ? predicateMorphs.map(normalizeMorph) : [];
+    const preserveSilentPredicateSlot = spec?.id === "purposive-past-agentive"
+      || (spec?.id === "absolutive-state-nnc" && predicateMorphs?.join?.("-") === "Te-poz-tē-⎕-ca");
+    const morphs = Array.isArray(predicateMorphs)
+      ? predicateMorphs.map(morph => preserveSilentPredicateSlot && morph === "⎕" ? morph : normalizeMorph(morph))
+      : [];
     const normalizedSubjectPrefix = renderFormulaMorph(subjectPrefix);
     const normalizedSubjectConnector =
       renderFormulaMorph(subjectConnector);
-    const normalizedNumberPrefix = renderFormulaMorph(numberPrefix);
+    const normalizedNumberPrefix = spec?.id === "reflexive-preterit-agentive" && numberPrefix === "⎕"
+      ? numberPrefix : renderFormulaMorph(numberPrefix);
     const normalizedNumberSuffix = renderFormulaMorph(numberSuffix);
     if (
       !spec
@@ -682,7 +687,28 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     )) || "";
   }
 
+  function isPersonalNameExactOwnerGentilic(result) {
+    const place = result?.canonicalNncResult;
+    return targetObject.isPlaceGentilicNncFrame?.(result) === true
+      && result.constructionKind === "gentilic"
+      && result.formation === "preterit-agentive-owner"
+      && targetObject.isPlaceGentilicNncFrame?.(place) === true
+      && place.constructionKind === "place-name"
+      && place.formation === "n-preterit-agentive";
+  }
+
+  function isPersonalNameExactTepozGentilic(result) {
+    const place = result?.canonicalNncResult;
+    return targetObject.isPlaceGentilicNncFrame?.(result) === true
+      && result.constructionKind === "gentilic"
+      && result.formation === "ca-man-tlan-teca"
+      && targetObject.isClassicalNahuatlOrdinaryNncResult?.(place) === true
+      && place.sourceFrame.stem === "Te-poz-tlā-n"
+      && result.finiteFrame?.typedSlotFrame?.slots?.predicate?.stem === "Te-poz-tē-⎕-ca";
+  }
+
   function getPersonalNameExactNncSlotFrame(result = null) {
+    if (isPersonalNameExactTepozGentilic(result) || isPersonalNameExactOwnerGentilic(result)) return result.finiteFrame.typedSlotFrame;
     if (
       typeof targetObject.isClassicalNahuatlIssuedNncSentenceSurfaceFrame
         === "function"
@@ -738,6 +764,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
   }
 
   function isPersonalNameExactNncResult(result = null) {
+    if (isPersonalNameExactTepozGentilic(result) || isPersonalNameExactOwnerGentilic(result)) return true;
     return [
       "isClassicalNahuatlOrdinaryNncResult",
       "isClassicalNahuatlPronominalNncResult",
@@ -826,18 +853,95 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       && getPersonalNameExactNncSlotFrame(result)?.slots?.predicate?.stem === "tē-tla-cu-ī-liā-ni";
   }
 
+  function isExactLordFrownerNameSource(result) {
+    const finite = result?.sourceFrame?.canonicalVncResult;
+    return targetObject.isClassicalNahuatlVncApplicationIssuedResultFrame?.(finite) === true
+      && result.operationFrame?.nominalizationKind === "present-agentive"
+      && result.sourceFrame.sourceSubject === "3sg"
+      && result.sourceFrame.sourceObjectPattern === "reflexive"
+      && finite.finalTypedVncSlotFrame?.slots?.predicate?.stem === "tēuc-zōma"
+      && getPersonalNameExactNncSlotFrame(result)?.slots?.predicate?.stem === "m-o-tēuc-zōma-0";
+  }
+
   function getPersonalNameExactSourceFamilyIds({
     result = null,
     sourceType = "",
     slotFrame = null,
   } = {}) {
     if (sourceType === "nnc") {
+      if (targetObject.isClassicalNahuatlOrdinaryNncResult?.(result) === true
+        && result.sourceFrame?.stem === "cipac"
+        && slotFrame?.slots?.state?.arity === "vacant"
+        && slotFrame.slots.number?.num1 === "tli") {
+        return ["absolutive-state-nnc", "absolutive-state-truncated-inner-number", "calendar-day-sign"];
+      }
+      if (targetObject.isClassicalNahuatlNominalConstructionResult?.(result) === true
+        && result.constructionKind === "compound-nnc"
+        && ["cipac-tōn-a-l", "xō-chi-tōn-a-l"].includes(slotFrame?.slots?.predicate?.stem)
+        && ["cipac", "xō-chi"].includes(result.sourceAuthorizationFrame?.lexicalFacts?.capturedEmbedResult?.sourceFrame?.stem)
+        && result.sourceAuthorizationFrame?.lexicalFacts?.capturedMatrixNncResult?.sourceFrame?.stem === "tōn-a-l"
+        && slotFrame.slots.number?.num1 === "li") {
+        return ["absolutive-state-nnc", "absolutive-state-truncated-inner-number",
+          slotFrame.slots.predicate.stem === "cipac-tōn-a-l" ? "calendar-day-sign" : "calendar-personalizing-thing"];
+      }
+      if (targetObject.isClassicalNahuatlNominalConstructionResult?.(result) === true
+        && result.constructionKind === "calendar-date-nnc"
+        && result.operationFrame?.calendarDateFrame?.calendarBoundary === "single-nucleus") {
+        return ["absolutive-state-nnc", "calendar-single-nucleus"];
+      }
+      if (isPersonalNameExactOwnerGentilic(result)) return ["preterit-agentive"];
       if (isExactCustomaryTakerNameSource(result)) return ["customary-present-agentive"];
       const nominalization = key(
         result?.operationFrame?.nominalizationKind
         || result?.nominalizationKind
         || "",
       );
+      const buyerSource = result?.sourceFrame?.canonicalNucleusResult;
+      const buyerSlots = buyerSource?.finalTypedVncSlotFrame?.slots;
+      if (nominalization === "customary-agentive-reanalysis"
+        && slotFrame?.slots?.predicate?.stem === "tē-cōhua-ni"
+        && buyerSlots?.predicate?.stem === "cōhua"
+        && buyerSlots.predicate.tns === "ni"
+        && buyerSlots.prePredicate?.length === 1
+        && buyerSlots.prePredicate[0].carrier === "tē") return ["customary-present-agentive"];
+      const compound = result?.sourceFrame?.canonicalVncResult;
+      const ancestry = compound?.sourceAuthorizationFrame;
+
+      const landLier = nominalization === "preterit-agentive"
+        && targetObject.isClassicalNahuatlNominalConstructionResult?.(compound) === true
+        && ancestry?.nominalEmbedSelections?.route === "direct-adverb"
+        && ancestry.nominalEmbedSelections.adverbRole === "place"
+        && ancestry.lexicalFacts.capturedEmbedResult?.sourceFrame?.stem === "tlāl"
+        && ancestry.lexicalFacts.capturedEmbedResult.sourceFrame.sourceClass === "tli-1"
+        && ancestry.lexicalFacts.capturedMatrixVncApplication?.normalizedRequest?.sourceStem === "o"
+        && slotFrame?.slots?.predicate?.stem === "tlāl-o-0";
+      const preteritCapture = result?.sourceFrame?.preteritVncCaptureFrame;
+      if (nominalization === "preterit-agentive"
+        && targetObject.isClassicalNahuatlPreteritVncNominalizationCaptureFrame?.(preteritCapture) === true
+        && preteritCapture.canonicalVncResult === compound
+        && result.sourceFrame.sourceSubject === "3sg"
+        && result.sourceFrame.sourceObjectPattern === "reflexive"
+        && slotFrame?.slots?.predicate?.stem === "m-o-tel-chiuh-0") {
+        return ["reflexive-preterit-agentive"];
+      }
+      if (nominalization === "preterit-agentive"
+        && targetObject.isClassicalNahuatlPreteritVncNominalizationCaptureFrame?.(preteritCapture) === true
+        && result.sourceFrame.sourceVoiceOperation === "tla-impersonal"
+        && ["cītlal-la-tōna-0", "chāl-chiuh-tla-tōna-0", "ītz-tla-cōl-i-uh-0"].includes(slotFrame?.slots?.predicate?.stem)
+        && result.sourceFrame.canonicalNucleusResult?.operationFrame?.operationFacts
+          ?.nominalMatrixCoordinateFrame?.matrixCoordinate?.resultFrame?.selectedVoiceOperation
+            === "tla-impersonal") {
+        return ["impersonal-preterit-agentive"];
+      }
+      const sparkLier = nominalization === "preterit-agentive"
+        && targetObject.isClassicalNahuatlPreteritVncNominalizationCaptureFrame?.(preteritCapture) === true
+        && preteritCapture.canonicalVncResult === compound
+        && compound.normalizedRequest?.tense === "preterit-as-present"
+        && compound.operationFrame?.targetStem === "mil-ī-n-t-o"
+        && compound.operationFrame?.variant === "connective-t"
+        && compound.operationFrame.sourceStem === "mil-ī-ni"
+        && slotFrame?.slots?.predicate?.stem === "mil-ī-n-t-o-0";
+      if (landLier || sparkLier) return ["preterit-as-present-agentive", "preterit-agentive"];
       const nominalizationFamily = ({
         "preterit-agentive": "preterit-agentive",
         "preterit-as-present-agentive":
@@ -847,6 +951,16 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         "past-agentive": "purposive-past-agentive",
         "preterit-patientive": "passive-preterit-patientive",
       })[nominalization] || "";
+      const verb = result?.sourceFrame?.canonicalVncResult;
+      const verbSources = verb?.sourceAuthorizationFrame?.lexicalFacts;
+      if (nominalization === "preterit-agentive"
+        && targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(result) === true
+        && targetObject.isClassicalNahuatlNominalConstructionResult?.(verb) === true
+        && verb.operationFrame?.relation === "adverb"
+        && verbSources?.capturedEmbedResult?.sourceFrame?.stem === "tlāl"
+        && verbSources.capturedMatrixVncResult?.normalizedRequest?.sourceStem === "o") {
+        return ["preterit-agentive", "preterit-as-present-agentive"];
+      }
       if (nominalizationFamily) return [nominalizationFamily];
       if (slotFrame?.slots?.state?.arity !== "vacant") return ["possessive-state-nnc"];
       const number = slotFrame.slots.number || {};
@@ -907,6 +1021,9 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     slotFrame = null,
     preserveInnerSubject = false,
     namePredicateStem = "",
+    omitSupportiveHeadI = false,
+    preserveFiniteNumber = false,
+    splitPossessorTo = false,
   ) {
     if (!slotFrame) return null;
     const functionalSlots =
@@ -916,7 +1033,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     if (!functionalSlots) return null;
     // §35.3 and §56.2.1: downgrading a genuine preterit retains its
     // number dyad. Conservative qui alternatives belong to the NNC owner.
-    const preserveSourceNumber = sourceType === "nnc"
+    const preserveSourceNumber = sourceType === "nnc" || preserveFiniteNumber
       ? sourceFamily !== "absolutive-state-truncated-inner-number"
       : sourceType === "vnc"
         && sourceFamilySpec(sourceFamily)?.nominalization?.startsWith("preterit-");
@@ -926,21 +1043,24 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         ...(slotFrame.slots?.prePredicate || []).map(
           slot => slot?.carrier,
         ),
-        namePredicateStem || predicate.stem,
-        predicate.tns,
+        preserveFiniteNumber ? "tem-ō" : namePredicateStem || predicate.stem,
+        ...(preserveFiniteNumber ? [] : [predicate.tns]),
       ]
       : [
         ...(slotFrame.slots?.participant?.slots || []).map(
           slot => slot?.carrier,
         ),
-        ...(slotFrame.slots?.state?.slots || []).map(
+        ...(splitPossessorTo ? ["t", "o"] : (slotFrame.slots?.state?.slots || []).map(
           slot => slot?.carrier,
-        ),
+        )),
         namePredicateStem || predicate.stem,
       ])
       .flatMap(morph => String(morph || "").split("-"))
       .map(morph => morph === "0" ? "Ø" : morph)
       .filter(Boolean);
+    const calendarCompoundUsesZeroNumber =
+      (sourceFamily === "calendar-day-sign" && predicate.stem === "cipac-tōn-a-l")
+      || (sourceFamily === "calendar-personalizing-thing" && predicate.stem === "xō-chi-tōn-a-l");
     return buildPersonalNameInnerClauseFrame({
       sourceFamily,
       subjectPrefix: preserveInnerSubject
@@ -950,7 +1070,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       predicateMorphs,
       // An issued NNC is downgraded whole (§56.2.2). Its number dyad is
       // inside the name predicate, independently of the outer zero dyad.
-      numberPrefix: preserveSourceNumber
+      numberPrefix: calendarCompoundUsesZeroNumber ? "Ø" : omitSupportiveHeadI ? "tl" : preserveSourceNumber
         ? slotFrame.slots.number?.num1 ?? functionalSlots.numberPrefix : functionalSlots.numberPrefix,
       numberSuffix: preserveSourceNumber
         ? slotFrame.slots.number?.num2 ?? functionalSlots.numberSuffix : functionalSlots.numberSuffix,
@@ -958,13 +1078,13 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     });
   }
 
-  function getPersonalNameExactPossessorSupplementation(result = null) {
+  function getPersonalNameExactSupplementation(result = null) {
     // Bounded exact adapter for the whole two-nucleus Source (§56.3.2).
     // Other adjunction shapes remain available through their own typed Sources;
     // an unsupported exact projection is not a grammatical prohibition.
     if (targetObject.isClassicalNahuatlSupplementationFrame?.(result) !== true
       || result.referenceFrame.referenceMode !== "shared"
-      || result.referenceFrame.headRole !== "possessor"
+      || !["possessor", "subject"].includes(result.referenceFrame.headRole)
       || result.referenceFrame.supplementContactRole !== "subject"
       || result.referenceFrame.referenceIdentityUnified !== true
       || result.referenceFrame.referenceRelationship !== "identical"
@@ -1003,11 +1123,19 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     if (exactInnerSourceResults.some(source => !isPersonalNameExactNncResult(source))
       || canonicalTypedSlotFrames.some(slotFrame => !slotFrame)) return null;
     const principalIndex = expectedRoles.indexOf("principal");
-    if (canonicalTypedSlotFrames[principalIndex].slots.state.arity === "vacant") {
-      return null;
-    }
+    const principalVacant = canonicalTypedSlotFrames[principalIndex].slots.state.arity === "vacant";
+    const headRole = result.referenceFrame.headRole;
+    if (headRole === "subject") {
+      const supplementIndex = expectedRoles.indexOf("supplement");
+      const pair = canonicalTypedSlotFrames.map(frame => frame.slots.predicate.stem).join("|");
+      const allowedPair = result.linearizationFrame.order === "principal-first"
+        ? ["cōā|cuē", "coy-ō|nāhua-l", "citlal|cuē", "cōz-a-hui-0|ne-chihua-l"].includes(pair)
+        : pair === "cxi|cōā";
+      if (!allowedPair || !principalVacant
+        || canonicalTypedSlotFrames[supplementIndex].slots.state.arity === "vacant") return null;
+    } else if (principalVacant) return null;
     return {
-      sourceFamily: "possessor-supplementation",
+      sourceFamily: `${headRole}-supplementation`,
       memberTypes: ["nnc", "nnc"],
       exactInnerSourceResults,
       canonicalTypedSlotFrames,
@@ -1016,14 +1144,138 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     };
   }
 
+  function getPersonalNameExactConjunction(result) {
+    if (targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(result) !== true
+      || result.relationFrame?.sameSubjectReferent !== true
+      || result.relationFrame.adjunctorDistribution !== "none"
+      || result.conjuncts.length !== 2) return null;
+    const members = result.conjuncts.map(({envelope}) =>
+      targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(envelope));
+    const [first, second] = members;
+    const relationalFirst = targetObject.isClassicalNahuatlRelationalResult?.(first) === true;
+    if ((!relationalFirst && !isPersonalNameExactNncResult(first))
+      || !isPersonalNameExactNncResult(second)) return null;
+    const frames = [
+      relationalFirst ? first.typedSlotFrame : getPersonalNameExactNncSlotFrame(first),
+      getPersonalNameExactNncSlotFrame(second),
+    ];
+    const stems = frames.map(frame => frame?.slots?.predicate?.stem).join("|");
+    const nightWind = result.relationFrame.lexicalType === "bread-and-butter"
+      && stems === "yohua-l|eh-eh-ca"
+      && frames.map(frame => frame?.slots?.number?.num1).join("|") === "li|tl";
+    const vicinity = result.relationFrame.lexicalType === "lord-and-master" && relationalFirst
+      && stems === "tloc-eh|nāhua-qu-eh-0"
+      && second.operationFrame?.ownerhoodSourceCaptureFrame
+        ?.exactRelationalCompoundNounstemCapability?.lexicalVicinityAuthority === true;
+    if (!nightWind && !vicinity) return null;
+    return {
+      sourceFamily: "conjunctorless-personal-name-unit",
+      memberTypes: ["nnc", "nnc"],
+      exactInnerSourceResults: members,
+      canonicalTypedSlotFrames: frames,
+      exactReferenceFrame: result.relationFrame,
+      memberOrder: ["first-conjunct", "second-conjunct"],
+    };
+  }
+
+  function getPersonalNameExactDoubleDate(result) {
+    if (targetObject.isClassicalNahuatlNominalConstructionResult?.(result) !== true) return null;
+    const date = result.operationFrame?.calendarDateFrame;
+    if (date?.calendarBoundary !== "double-nucleus") return null;
+    const members = [date.ordinalNncResult, date.daySignNncResult];
+    const frames = members.map(member => member?.nncSlotFrame || member?.typedSlotFrame);
+    if (frames.some(frame => !frame)) return null;
+    return {
+      sourceFamily: "calendar-double-nucleus",
+      memberTypes: ["nnc", "nnc"],
+      exactInnerSourceResults: members,
+      canonicalTypedSlotFrames: frames,
+      exactReferenceFrame: date,
+      memberOrder: ["ordinal", "day-sign"],
+    };
+  }
+
+  function getPersonalNameExactAdverbialModification(result = null) {
+    if (targetObject.isAdverbialAdjunctionResult?.(result) !== true) return null;
+    const principal = result.sourceContract?.principal?.issuedResult;
+    const modifier = result.sourceContract?.adjoined?.issuedResult;
+    const principalSlots = getPersonalNameExactVncSlotFrame(principal);
+    const modifierSlots = modifier?.typedSlotFrame;
+    if (targetObject.isClassicalNahuatlRelationalResult?.(modifier) !== true || !principalSlots) return null;
+    const grace = modifierSlots?.slots?.predicate?.stem === "pal"
+      && modifierSlots.slots.state?.slots?.[0]?.carrier === "ī"
+      && principalSlots.slots.predicate.stem === "nem-o-hua"
+      && principalSlots.slots.predicate.tns === "ni"
+      && principal?.canonicalResultFrame?.selectedVoice === "impersonal";
+    const descent = modifierSlots?.slots?.predicate?.stem === "pan"
+      && modifierSlots.slots.state?.slots?.map(slot => slot.carrier).join("-") === "to-Ø"
+      && principalSlots.slots.predicate.stem === "temō"
+      && principalSlots.slots.predicate.tns === "0"
+      && principalSlots.slots.number?.num1 === "c";
+    if (!(grace || descent)) return null;
+    return {
+      sourceFamily: "adverbial-modification",
+      memberTypes: ["nnc", "vnc"],
+      exactInnerSourceResults: [modifier, principal],
+      canonicalTypedSlotFrames: [modifierSlots, principalSlots],
+      exactReferenceFrame: result.sourceContract,
+      memberOrder: ["modifier", "principal"],
+    };
+  }
+
   function getPersonalNameExactAdjectivalModification(result = null) {
     if (targetObject.isClassicalNahuatlResultFrame?.(result) !== true
       || result.operationKind !== "adjectival-modification"
       || result.topology !== "ordinary"
-      || result.order !== "head-modifier"
+      || !["head-modifier", "modifier-head-preposed"].includes(result.order)
       || result.adjunctor !== "none"
       || result.selectedClauses?.length !== 2) return null;
     const [head, modifier] = result.selectedClauses;
+    if (result.order === "modifier-head-preposed") {
+      if (head.unitKind !== "nnc" || modifier.unitKind !== "nnc"
+        || !isPersonalNameExactNncResult(head.sourceResult)
+        || !isPersonalNameExactNncResult(modifier.sourceResult)) return null;
+      const headSlots = getPersonalNameExactNncSlotFrame(head.sourceResult);
+      const modifierSlots = getPersonalNameExactNncSlotFrame(modifier.sourceResult);
+      const pair = [modifierSlots?.slots?.predicate?.stem, headSlots?.slots?.predicate?.stem].join("|");
+      if (!["huē-i|ōzomah", "iztā-0|coy-ō"].includes(pair)) return null;
+      return {
+        sourceFamily: "adjectival-modification",
+        memberTypes: ["nnc", "nnc"],
+        exactInnerSourceResults: [modifier.sourceResult, head.sourceResult],
+        canonicalTypedSlotFrames: [modifierSlots, headSlots],
+        exactReferenceFrame: result.formulaProjection,
+        memberOrder: [modifier.role, head.role],
+      };
+    }
+    if (head.unitKind === "nnc" && modifier.unitKind === "nnc"
+      && isPersonalNameExactNncResult(head.sourceResult)
+      && isPersonalNameExactNncResult(modifier.sourceResult)) {
+      const headSlots = getPersonalNameExactNncSlotFrame(head.sourceResult);
+      const modifierSlots = getPersonalNameExactNncSlotFrame(modifier.sourceResult);
+      const eagle = headSlots?.slots?.predicate?.stem === "cuāuh"
+        && modifierSlots?.slots?.predicate?.stem === "ē-hua-ni"
+        && modifierSlots.slots.number?.num1 === "tl"
+        && modifier.sourceResult.operationFrame?.nominalizationKind === "customary-agentive-full";
+      const lord = headSlots?.slots?.predicate?.stem === "tēuc"
+        && modifierSlots?.slots?.predicate?.stem === "ē-hua-0"
+        && modifierSlots.slots.number?.num1 === "c"
+        && modifier.sourceResult.operationFrame?.nominalizationKind === "preterit-agentive";
+      const mirror = headSlots?.slots?.predicate?.stem === "tez-ca"
+        && headSlots.slots.number?.num1 === "tl"
+        && modifierSlots?.slots?.predicate?.stem === "ih-pō-ca-0"
+        && modifier.sourceResult.operationFrame?.nominalizationKind === "present-agentive";
+      if (!mirror && (!(eagle || lord) || headSlots.slots.number?.num1 !== "tli")) return null;
+      return {
+        sourceFamily: "adjectival-modification",
+        memberTypes: ["nnc", "nnc"],
+        exactInnerSourceResults: [head.sourceResult, modifier.sourceResult],
+        canonicalTypedSlotFrames: [headSlots, modifierSlots],
+        exactReferenceFrame: result.formulaProjection,
+        memberOrder: [head.role, modifier.role],
+        omitSupportiveHeadI: eagle || lord,
+      };
+    }
     if (head.unitKind !== "nnc" || modifier.unitKind !== "vnc"
       || !isPersonalNameExactNncResult(head.sourceResult)
       || !isPersonalNameExactVncResult(modifier.sourceResult)) return null;
@@ -1077,6 +1329,33 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     return frame;
   }
 
+  function getDocumentedLaughNamePredicate(result, request) {
+    const derivation = result?.sourceFrame?.canonicalNucleusResult?.derivationOperationFrame;
+    if (key(request.affectiveScope) !== "outer-name" || key(request.affectiveMatrix) !== "tzin"
+      || key(request.outerSubject) !== "3sg"
+      || derivation?.selectedOption?.derivationLicenseId !== "cn-l25-252-huetzca-huetzqui-tia"
+      || derivation.targetClass !== "C"
+      || derivation.targetObjectRequests?.length !== 1
+      || derivation.targetObjectRequests[0].objectKind !== "nonspecific-human"
+      || getPersonalNameExactNncSlotFrame(result)?.slots?.predicate?.stem !== "tē-hue-tz-quī-tih-0") return "";
+    // §56.2.1.a gives the name short i while its finite Source retains quī.
+    return "tē-hue-tz-qui-tih-0";
+  }
+
+  function getDocumentedEagleSpeakerNamePredicate(result, request) {
+    const source = result?.sourceFrame?.canonicalVncResult;
+    const ancestry = source?.sourceAuthorizationFrame;
+    if (key(request.affectiveScope) !== "outer-name" || key(request.affectiveMatrix) !== "tzin"
+      || key(request.outerSubject) !== "2sg"
+      || result?.operationFrame?.nominalizationKind !== "present-agentive"
+      || targetObject.isClassicalNahuatlNominalConstructionResult?.(source) !== true
+      || ancestry?.nominalEmbedSelections?.adverbRole !== "manner"
+      || ancestry.lexicalFacts?.capturedEmbedResult?.sourceFrame?.stem !== "cuāuh"
+      || ancestry.lexicalFacts?.capturedMatrixVncResult?.normalizedRequest?.sourceStem !== "tla-ht-o-ā"
+      || getPersonalNameExactNncSlotFrame(result)?.slots?.predicate?.stem !== "cuāuh-tla-ht-o-a-0") return "";
+    return "cuāuh-tla-ht-o-ā-0";
+  }
+
   function resolvePersonalNameNncExactSource(request = {}) {
     const canonicalSourceResult = request?.canonicalSourceResult || null;
     if (isPersonalNameOpaqueQuotedInnerSourceFrame(canonicalSourceResult)) {
@@ -1105,14 +1384,17 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     ) {
       sourceType = "multiple-nnc";
       sourceUnitKind = "clause-unit-result";
-      multipleClauseProjection = getPersonalNameExactPossessorSupplementation(
+      multipleClauseProjection = getPersonalNameExactSupplementation(
         canonicalSourceResult,
       );
       if (!multipleClauseProjection) {
         blockReason = "exact-multiple-clause-personal-name-projection-unavailable";
       }
     } else if ((multipleClauseProjection =
-      getPersonalNameExactAdjectivalModification(canonicalSourceResult))) {
+      getPersonalNameExactAdjectivalModification(canonicalSourceResult)
+      || getPersonalNameExactAdverbialModification(canonicalSourceResult)
+      || getPersonalNameExactDoubleDate(canonicalSourceResult)
+      || getPersonalNameExactConjunction(canonicalSourceResult))) {
       sourceType = "multiple-nnc";
       sourceUnitKind = "clause-unit-result";
     } else if (isPersonalNameExactNncResult(canonicalSourceResult)) {
@@ -1168,7 +1450,16 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       : "";
     const innerClauseFrames = sourceFamily && multipleClauseProjection
       ? multipleClauseProjection.canonicalTypedSlotFrames.map((frame, index) => (
-        buildPersonalNameExactInnerClause(sourceFamily, multipleClauseProjection.memberTypes[index], frame, true)
+        buildPersonalNameExactInnerClause(
+          sourceFamily, multipleClauseProjection.memberTypes[index], frame, true,
+          sourceFamily === "adjectival-modification" && index === 1
+            && frame.slots.predicate.stem === "ōzomah" ? "ozomah"
+            : sourceFamily === "conjunctorless-personal-name-unit" && frame.slots.predicate.stem === "tloc-eh"
+              ? "tloqu-eh-0" : "",
+          multipleClauseProjection.omitSupportiveHeadI === true && index === 0,
+          sourceFamily === "adverbial-modification" && index === 1 && frame.slots.predicate.stem === "temō",
+          sourceFamily === "adverbial-modification" && index === 0 && frame.slots.predicate.stem === "pan",
+        )
       )) : [];
     const innerClauseFrame = sourceFamily && !multipleClauseProjection
       ? buildPersonalNameExactInnerClause(
@@ -1176,7 +1467,13 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         sourceType,
         slotFrame,
         sourceType === "nnc",
-        customaryFinalIAvailable ? (request.customaryFinalI === "drop" ? "tla-cui-liā-n" : "tla-cui-liā-ni") : "",
+        sourceFamily === "calendar-single-nucleus"
+          && canonicalSourceResult.operationFrame?.calendarDateFrame?.embeddedNumeralStem === "mā-cu-ī-l"
+          && slotFrame.slots.predicate.stem === "mā-cu-ī-l-xō-chi" ? "mā-cu-i-l-xō-chi"
+          : customaryFinalIAvailable ? (request.customaryFinalI === "drop" ? "tla-cui-liā-n" : "tla-cui-liā-ni")
+            : getDocumentedLaughNamePredicate(canonicalSourceResult, request)
+              || getDocumentedEagleSpeakerNamePredicate(canonicalSourceResult, request)
+              || (isPersonalNameExactOwnerGentilic(canonicalSourceResult) ? slotFrame.slots.predicate.stem + "-0" : ""),
       )
       : null;
     const sourceFrame = innerClauseFrame || innerClauseFrames.length
@@ -1244,9 +1541,12 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
   }
 
   function hasPersonalNameExactMultipleClauseCustody(frame) {
-    const projection = getPersonalNameExactPossessorSupplementation(
+    const projection = getPersonalNameExactSupplementation(
       frame.canonicalSourceResult,
-    ) || getPersonalNameExactAdjectivalModification(frame.canonicalSourceResult);
+    ) || getPersonalNameExactAdjectivalModification(frame.canonicalSourceResult)
+      || getPersonalNameExactAdverbialModification(frame.canonicalSourceResult)
+      || getPersonalNameExactDoubleDate(frame.canonicalSourceResult)
+      || getPersonalNameExactConjunction(frame.canonicalSourceResult);
     return Boolean(
       projection
       && frame.selectedSourceFamily === projection.sourceFamily
@@ -1346,10 +1646,16 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       : { blockReason: "personal-name-inner-affective-canonical-slots-required" };
   }
 
+  function isDepartedLordNameSource(source) {
+    const resolution = exactSourceResolutionBySource.get(source);
+    return resolution?.selectedSourceFamily === "adjectival-modification"
+      && resolution.canonicalTypedSlotFrames.map(frame => frame.slots.predicate.stem).join("|") === "tēuc|ē-hua-0";
+  }
+
   function getPersonalNameAffectiveScopes(source) {
     if (isPersonalNameOpaqueQuotedInnerSourceFrame(source)) return ["none"];
     return ["none", ...(["absolutive-state-nnc", "absolutive-state-truncated-inner-number", "possessive-state-nnc"].includes(source.sourceFamily) ? ["inner-source"] : []), "outer-name",
-      ...(["preterit-agentive", "preterit-as-present-agentive"].includes(source.sourceFamily) ? ["general-use-agentive"] : [])];
+      ...(["preterit-agentive", "preterit-as-present-agentive"].includes(source.sourceFamily) || isDepartedLordNameSource(source) ? ["general-use-agentive"] : [])];
   }
   function nameChoice(request, choiceId, values, effectiveValue, extra={}) {
     const authoredValue=request[choiceId], selectedValue=authoredValue===undefined||authoredValue===""?effectiveValue:authoredValue;
@@ -1378,8 +1684,10 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       ["none", "tzin", "tz", "ton"],
       "",
     );
+    const departedLordHonorific = affectiveScope === "general-use-agentive" && isDepartedLordNameSource(sourceFrame);
     if (
       !affectiveScope
+      || (departedLordHonorific && affectiveMatrix !== "tzin")
       || !affectiveMatrix
       || (isPersonalNameOpaqueQuotedInnerSourceFrame(sourceFrame)
         && (affectiveScope !== "none" || affectiveMatrix !== "none"))
@@ -1411,6 +1719,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       sourceFamily: sourceFrame.sourceFamily,
       affectiveScope,
       affectiveMatrix,
+      departedLordHonorific,
       innerNumberAdjustment:
         outerAffectiveZeroClauseIndexes.length
           ? "outer-affective-forced-zero"
@@ -1467,14 +1776,15 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       : "";
     const projectClause = (clause, clauseIndex) => {
       const slots = (operationFrame.canonicalInnerAffectiveClause || clause).slots;
-      const predicateMorphs =
-        operationFrame.affectiveScope === "general-use-agentive"
+      const applyGeneralUseAgentive = operationFrame.affectiveScope === "general-use-agentive"
+        && (!operationFrame.departedLordHonorific || clauseIndex === 1);
+      const predicateMorphs = applyGeneralUseAgentive
         ? [...slots.predicate.morphs, "cā", operationFrame.affectiveMatrix]
         : operationFrame.affectiveScope === "inner-source"
           && !operationFrame.canonicalInnerAffectiveClause
           ? [...slots.predicate.morphs, operationFrame.affectiveMatrix]
         : slots.predicate.morphs;
-      const number = operationFrame.affectiveScope === "general-use-agentive"
+      const number = applyGeneralUseAgentive
         || operationFrame.innerNumberAdjustmentClauseIndexes.includes(
           clauseIndex,
         )
@@ -1624,16 +1934,22 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     const outerMatrix = operationFrame.affectiveScope === "outer-name"
       ? realizeClassicalMorph(operationFrame.affectiveMatrix)
       : "";
+    const exactLordFrowner = exactSourceResolution?.selectedSourceFamily === "present-agentive"
+      && isExactLordFrownerNameSource(exactSourceResolution.canonicalSourceResult);
+    const exactCoyoteDisguise = exactSourceResolution?.selectedSourceFamily === "subject-supplementation"
+      && exactSourceResolution.canonicalTypedSlotFrames.map(frame => frame.slots.predicate.stem).join("|")
+        === "coy-ō|nāhua-l";
     const projectClause = (clause, clauseIndex) => {
       const slots = (operationFrame.canonicalInnerAffectiveClause || clause).slots;
-      const predicateMorphs =
-        operationFrame.affectiveScope === "general-use-agentive"
+      const applyGeneralUseAgentive = operationFrame.affectiveScope === "general-use-agentive"
+        && (!operationFrame.departedLordHonorific || clauseIndex === 1);
+      const predicateMorphs = applyGeneralUseAgentive
         ? [...slots.predicate.morphs, "cā", operationFrame.affectiveMatrix]
         : operationFrame.affectiveScope === "inner-source"
           && !operationFrame.canonicalInnerAffectiveClause
           ? [...slots.predicate.morphs, operationFrame.affectiveMatrix]
         : slots.predicate.morphs;
-      const number = operationFrame.affectiveScope === "general-use-agentive"
+      const number = applyGeneralUseAgentive
         || operationFrame.innerNumberAdjustmentClauseIndexes.includes(
           clauseIndex,
         )
@@ -1643,7 +1959,11 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         result: clauseSurfaceFromSlots({
           subjectPrefix: slots.innerSubject.prefix,
           subjectConnector: slots.innerSubject.connector,
-          predicateMorphs,
+          predicateMorphs: exactCoyoteDisguise && clauseIndex === 1
+            ? predicateMorphs.map(morph => morph === "nāhua" ? "nāhuā" : morph)
+            : exactLordFrowner && predicateMorphs[0] === "m" && predicateMorphs[1] === "o"
+              ? ["m", "ō", ...predicateMorphs.slice(2)]
+              : predicateMorphs,
           numberPrefix: number.prefix,
           numberSuffix: number.suffix,
         }),
@@ -1660,8 +1980,12 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         const exactMixedModification = exactSourceResolution?.selectedSourceFamily
           === "adjectival-modification"
           && exactSourceResolution.sourceType === "multiple-nnc";
-        const innerSurface = source.sourceFamily === "possessor-supplementation"
+        const graceName = source.sourceFamily === "adverbial-modification"
+          && exactSourceResolution?.canonicalTypedSlotFrames?.[0]?.slots?.predicate?.stem === "pal";
+        const innerSurface = graceName ? clauseProjections.map(projection => projection.result).join("-")
+          : ["possessor-supplementation", "subject-supplementation", "adverbial-modification"].includes(source.sourceFamily)
           || exactMixedModification
+          || exactSourceResolution?.selectedSourceFamily === "calendar-double-nucleus"
           ? clauseProjections.map(projection => (
             personalNameQuotedSurface(projection.result)
           )).join("-")
@@ -1925,7 +2249,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     const scope=request.affectiveScope||"none", matrix=request.affectiveMatrix||"none";
     const fields={outerSubject:nameChoice(request,"outerSubject",isPersonalNameOpaqueQuotedInnerSourceFrame(source)?[source.citationOuterSubject]:["1sg","2sg","3sg"],result.outerSubject),
       affectiveScope:nameChoice(request,"affectiveScope",getPersonalNameAffectiveScopes(source),scope),
-      affectiveMatrix:nameChoice(request,"affectiveMatrix",isPersonalNameOpaqueQuotedInnerSourceFrame(source)?["none"]:scope==="none"?["none"]:["tzin","tz","ton"],matrix)};
+      affectiveMatrix:nameChoice(request,"affectiveMatrix",isPersonalNameOpaqueQuotedInnerSourceFrame(source)?["none"]:scope==="none"?["none"]:scope==="general-use-agentive" && isDepartedLordNameSource(source)?["tzin"]:["tzin","tz","ton"],matrix)};
     if (resolution?.customaryFinalIAvailable && scope === "outer-name" && matrix === "tzin") {
       fields.customaryFinalI = nameChoice(request, "customaryFinalI", ["preserve", "drop"],
         request.customaryFinalI || "preserve");

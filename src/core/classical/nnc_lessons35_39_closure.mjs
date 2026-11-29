@@ -124,6 +124,7 @@ const PREDICATE_NOMINALIZATION_KINDS = Object.freeze([
   "instrumentive",
   "instrumentive-full",
   "present-agentive",
+  "past-agentive",
   "future-agentive",
   "passive-action",
   "active-action",
@@ -3017,6 +3018,7 @@ function predicateNominalizationCaptureSpec(
       tense: "present",
       stage: "present-predicate",
     },
+    "past-agentive": { tense: "preterit", stage: "preterit-predicate" },
     "future-agentive": {
       tense: "future",
       stage: "future-predicate",
@@ -3030,6 +3032,51 @@ function predicateNominalizationCaptureSpec(
       stage: "distant-past-predicate",
     },
   }[kind] || null;
+}
+
+function captureSeeingPatientiveCompoundActivation(result, whole, target) {
+  if (target.isClassicalNahuatlNominalConstructionResult?.(whole) !== true
+    || whole.constructionKind !== "nominal-embed-vnc"
+    || whole.canonicalResult?.resultFrame !== result
+    || whole.operationFrame?.relation !== "complement"
+    || whole.operationFrame.orientation !== "subject"
+    || whole.sourceFrame?.matrixStem !== "toca") return null;
+  const facts = whole.sourceAuthorizationFrame?.lexicalFacts;
+  const compound = facts?.capturedEmbedResult;
+  const matrix = facts?.capturedMatrixVncResult;
+  if (target.isClassicalNahuatlNominalConstructionResult?.(compound) !== true
+    || compound.constructionKind !== "compound-nnc"
+    || compound.sourceFrame?.matrixStem !== "ye"
+    || target.isClassicalNahuatlVncApplicationFrame?.(matrix) !== true) return null;
+  const patientive = compound.sourceAuthorizationFrame?.lexicalFacts
+    ?.capturedEmbedPatientiveCaptureFrame;
+  if (!isClassicalNahuatlPatientiveNncContinuationCaptureFrame(patientive)
+    || patientive.patientiveSourceFamily !== "impersonal-core"
+    || patientive.sourceStem !== "tla-t-hu-i"
+    || patientive.canonicalPatientiveSourceFrame?.sourceStem !== "it-hu-ī-hua"
+    || compound.operationFrame?.compoundStem !== "tla-t-hui-0-cā-ye") return null;
+  const projective = getExactVncResultSourceProjection(patientive.canonicalVncResult, target)
+    ?.sourceObjectRequests || [];
+  const reflexive = getExactVncResultSourceProjection(matrix, target)?.sourceObjectRequests || [];
+  if (projective.length !== 1 || projective[0].objectKind !== "nonspecific-nonhuman"
+    || projective[0].governor !== "directive"
+    || reflexive.length !== 1 || reflexive[0].objectKind !== "reflexive") return null;
+  return deepFreeze({
+    kind: "classical-nahuatl-seeing-patientive-compound-activation-capture-frame",
+    authorizationStatus: "authorized",
+    canonicalVncResult: result,
+    canonicalNominalConstructionResult: whole,
+    canonicalCompoundNounResult: compound,
+    canonicalPatientiveNncResult: patientive.canonicalPatientiveNncResult,
+    canonicalProjectiveSourceResult: patientive.canonicalVncResult,
+    activatedInternalObjectRequest: projective[0],
+    sourceObjectRequests: [projective[0], ...reflexive],
+    activatedPredicateStem: joinMorphs([compound.operationFrame.compoundStem.slice("tla-".length), whole.sourceFrame.matrixStem]),
+    matrixReflexivePreserved: true,
+    suffixAdded: false,
+    grammarAuthority: false,
+    callerSuppliedAuthorityAccepted: false,
+  });
 }
 
 function capturePatientiveComplementActivation(result, target) {
@@ -3104,13 +3151,18 @@ function buildPredicateNominalizationVncCaptureContext(result, target) {
     && result.authorizationStatus === "authorized") {
     result = result.canonicalResult?.resultFrame;
   }
-  const projection = getExactVncResultSourceProjection(result, target);
   const typedSlotFrame = result?.finalTypedVncSlotFrame || null;
   const predicateStem = normalizeStem(typedSlotFrame?.slots?.predicate?.stem);
+  const purposive = result?.operationFrame;
+  const exactHomePurposive = target?.isClassicalNahuatlClosureFrame?.(result) === true
+    && purposive?.operation === "purposive" && purposive.sourceStem === "chān-ti"
+    && purposive.operationFacts?.series === "inbound-nonfuture-indicative"
+    && predicateStem === "chān-ti-⎕-c-o" && result.normalizedRequest?.subject === "3sg";
+  const projection = getExactVncResultSourceProjection(result, target);
   const tense = getVncResultTense(result, target);
   const sourceObjectPattern = sourceObjectPatternFromVncProjection(projection);
   const sourceValence = nominalValenceFromVncProjection(projection);
-  return {exactInputResult, result, projection, typedSlotFrame, predicateStem,
+  return {exactInputResult, result, projection, typedSlotFrame, predicateStem, exactHomePurposive,
     tense, sourceObjectPattern, sourceValence, sourceSubject: getNominalizedPredicateSubject(result, projection, target), activationComputed: false,
     incorporatedComplementActivationFrame: null};
 }
@@ -3118,8 +3170,19 @@ function buildPredicateNominalizationVncCaptureContext(result, target) {
 function capturePredicateNominalizationVncResultFromContext(
   context, nominalizationKind, state, target,
 ) {
-  const {exactInputResult, result, projection, typedSlotFrame, predicateStem,
-    tense, sourceObjectPattern, sourceValence, sourceSubject} = context;
+  const {exactInputResult, result, typedSlotFrame, predicateStem} = context;
+  const pastAgentive = normalizeKey(nominalizationKind) === "past-agentive";
+  if (pastAgentive && !context.exactHomePurposive) {
+    return {authorizationStatus: "blocked", blockReason: "exact-inbound-home-purposive-required"};
+  }
+  const projection = pastAgentive
+    ? {sourceValence: "intransitive", sourceObjectRequests: [], sourceSubject: "3sg",
+      sourceVoice: "active", verbClass: result.operationFrame.targetClass}
+    : context.projection;
+  const tense = pastAgentive ? "preterit" : context.tense;
+  const sourceValence = pastAgentive ? "intransitive" : context.sourceValence;
+  const sourceObjectPattern = pastAgentive ? "none" : context.sourceObjectPattern;
+  const sourceSubject = pastAgentive ? "3sg" : context.sourceSubject;
   const spec = predicateNominalizationCaptureSpec(
     nominalizationKind,
     state
@@ -3186,7 +3249,8 @@ function capturePredicateNominalizationVncResultFromContext(
     request.objectKind === "reflexive" && request.derivationalLevel > 1);
   if (!context.activationComputed) {
     context.incorporatedComplementActivationFrame =
-      capturePatientiveComplementActivation(result, target);
+      capturePatientiveComplementActivation(result, target)
+      || captureSeeingPatientiveCompoundActivation(result, exactInputResult, target);
     context.activationComputed = true;
   }
   const frame = deepFreeze({
@@ -3338,6 +3402,9 @@ function captureDeverbalActionVncResult(
   // future core slots, separately from finite subject and tense morphology.
   if (target?.isClassicalNahuatlVncApplicationFrame?.(result) === true) {
     result = result.resultFrame;
+  }
+  if (target?.isClassicalNahuatlDenominalVncResultFrame?.(result) === true) {
+    result = result.canonicalVncFrame.resultFrame;
   }
   const canonicalCompoundResult = target?.isClassicalNahuatlNominalConstructionResult?.(result) === true
     && result.constructionKind === "nominal-embed-vnc"
@@ -6381,7 +6448,7 @@ function resolveOperationNumberFrame(operationFrame, {
       : normalizeKey(requestedConnector || operationFrame.singularConnectorChoice);
     const num1 = plural
       ? "qu"
-      : operationFrame.verbClass === "A"
+      : operationFrame.verbClass === "A" || selected === "c"
         ? "c"
         : selected === "silent"
           ? "⎕"
@@ -6473,7 +6540,7 @@ function resolveOperationNumberFrame(operationFrame, {
   });
 }
 
-function getDeverbalTargetSubjectValues(sourceFrame,operationFrame,state) {
+function getDeverbalTargetSubjectValues(sourceFrame,operationFrame,state,animacy) {
   if(operationFrame.humanActionReferenceFrame)return getClassicalNahuatlParticipantAgreementValues().filter(subject=>subject!=="3common");
   if(operationFrame.fixedTargetSubject)return [operationFrame.fixedTargetSubject];
   const profile=operationFrame.semanticProfile;
@@ -6481,6 +6548,18 @@ function getDeverbalTargetSubjectValues(sourceFrame,operationFrame,state) {
     && profile?.predicateToNounstemReanalysis?.sourceSubjectNumberCarriedIntoNnc === true
     && sourceFrame.sourceCapturedFromExactVncResult === true;
   if(!restricted)return getClassicalNahuatlParticipantAgreementValues();
+  const compound = sourceFrame.canonicalVncResult;
+  const ancestry = compound?.sourceAuthorizationFrame;
+
+
+  if (animacy === "animate" && operationFrame.nominalizationKind === "preterit-agentive"
+    && ancestry?.nominalEmbedSelections?.route === "direct-adverb"
+    && ancestry.nominalEmbedSelections.adverbRole === "place"
+    && ancestry.lexicalFacts.capturedEmbedResult?.sourceFrame?.stem === "tlāl"
+    && ancestry.lexicalFacts.capturedEmbedResult.sourceFrame.sourceClass === "tli-1"
+    && ancestry.lexicalFacts.capturedMatrixVncResult?.normalizedRequest?.sourceStem === "o") {
+    return ["3sg", "3common", "3pl"];
+  }
   const sourceSubject=sourceFrame.sourceSubject;
   return sourceSubject === "3sg" || sourceSubject === "3common" ? ["3sg","3common"] : [sourceSubject];
 }
@@ -6509,7 +6588,7 @@ function buildNncTarget(target, sourceFrame, operationFrame, request = {}, decis
   );
   const animacy = normalizeKey(operationFrame.fixedTargetAnimacy || request.animacy
     || (subject === "3common" ? "nonanimate" : operationFrame.defaultAnimacy || "animate"));
-  const subjectValues=getDeverbalTargetSubjectValues(sourceFrame,operationFrame,state);
+  const subjectValues=getDeverbalTargetSubjectValues(sourceFrame,operationFrame,state,animacy);
   const animacyValues=operationFrame.fixedTargetAnimacy?[operationFrame.fixedTargetAnimacy]
     :operationFrame.numberAnimacyFrame?.availableAnimacyReadings||["animate","nonanimate"];
   const humannessConsumed=Boolean(operationFrame.passivePatientiveFamilyFrame||operationFrame.humanActionReferenceFrame);
@@ -7945,6 +8024,7 @@ function buildPredicateNominalizationOperation(
       ? "imperfect-predicate"
       : "customary-present-predicate",
     "present-agentive": "present-predicate",
+    "past-agentive": "preterit-predicate",
     "future-agentive": "future-predicate",
     "passive-action": "distant-past-predicate",
     "active-action": "distant-past-predicate",
@@ -8319,8 +8399,14 @@ function buildPredicateNominalizationOperation(
         blockReason: "35.5-preterit-agentive-variant-not-lexically-authorized",
       };
     }
+    const attestedMeansImpersonal = sourceFrame.sourceVoiceOperation === "tla-impersonal"
+      && ["cītlal-la-tōna", "chāl-chiuh-tla-tōna", "ītz-tla-cōl-i-uh"].includes(sourceFrame.sourceStem)
+      && sourceFrame.canonicalNucleusResult?.operationFrame?.operationFacts
+        ?.nominalMatrixCoordinateFrame?.matrixCoordinate?.resultFrame?.selectedVoiceOperation
+          === "tla-impersonal";
     const preteritAgentiveSourceAuthorized = Boolean(
       sourceFrame.sourceVoice === "active"
+      || attestedMeansImpersonal
       || (
         sourceFrame.sourceVoice === "impersonal"
         && sourceFrame.sourceVoiceOperation === "inherent-impersonal"
@@ -8623,6 +8709,18 @@ function buildPredicateNominalizationOperation(
         : "36.6-imperfect-active-subject-to-possessor"
     );
     rules.push("36.6.1-36.6.3-morphemic-shape-instrumentive-realization");
+  } else if (nominalizationKind === "past-agentive") {
+    if (!isClassicalNahuatlPredicateNominalizationVncCaptureFrame(
+      sourceFrame.predicateNominalizationVncCaptureFrame
+    )) {
+      return {sourceFrame, operationFrame: null, blockReason: "exact-inbound-home-purposive-required"};
+    }
+    restrictedUse = joinMorphs([selectedSourceStem, "0"]);
+    nounClass = "zero";
+    connectorProfile = "vnc-reanalysis";
+    allowedStates = ["absolutive"];
+    fixedTargetSubject = sourceFrame.sourceSubject;
+    rules.push("56.2.1.d-purposive-past-agentive");
   } else if (nominalizationKind === "present-agentive") {
     if (sourceFrame.sourceVoice !== "active") {
       return { sourceFrame, operationFrame: null, blockReason: "present-agentive-requires-active-source" };
@@ -8855,7 +8953,12 @@ function buildPredicateNominalizationOperation(
   const capturedPreteritNumberRepertory = !explicitNumberFacts
     && ["preterit-agentive", "preterit-patientive"].includes(nominalizationKind)
     ? getCapturedPreteritNumberRepertory(sourceFrame, target) : null;
-  const preteritAgentiveNumberOptions = sourceFrame.verbClass === "A"
+  const preteritCapture = sourceFrame.preteritVncCaptureFrame;
+  const issuedPreteritNumber = ISSUED_PRETERIT_VNC_CAPTURE_FRAMES.has(preteritCapture)
+    ? preteritCapture.canonicalVncTypedSlotFrame?.slots?.number : null;
+  const preservesPostvocalicC = nominalizationKind === "preterit-agentive"
+    && issuedPreteritNumber?.num1 === "c" && issuedPreteritNumber.num2 === "0";
+  const preteritAgentiveNumberOptions = sourceFrame.verbClass === "A" || preservesPostvocalicC
     ? ["c"]
     : explicitNumberFacts || (capturedPreteritNumberRepertory
       ? ["qui", "silent"] : lexicalFrame.preteritAgentiveNumberOptions || ["qui"]);
@@ -13452,6 +13555,7 @@ function captureOwnerhoodNncSource(result = null, target = globalThis, incorpora
   let sourceKind = "";
   let characteristicPatientiveCaptureFrame = null;
   let adjectivalIncorporationFrame = null;
+  let exactRelationalCompoundNounstemCapability = null;
   const doubleNucleusProjection = target.getClassicalNahuatlDoubleNucleusOwnerhoodProjection?.(result) || null;
   if (target.isClassicalNahuatlOrdinaryNncSourceFrame?.(result)
     && result.authorizationStatus === "authorized") {
@@ -13470,6 +13574,16 @@ function captureOwnerhoodNncSource(result = null, target = globalThis, incorpora
       nounSubclass = result.sourceFrame.subclass;
       sourceKind = "ordinary-nounstem-result";
     }
+  } else if (target.isClassicalNahuatlRelationalResult?.(result) === true
+    && result.authorizationStatus === "authorized"
+    && result.sourceFrame?.upstreamSourceCarrier?.relationalCompoundNounstemCapability
+      ?.authorizationStatus === "authorized") {
+    exactRelationalCompoundNounstemCapability = result.sourceFrame.upstreamSourceCarrier
+      .relationalCompoundNounstemCapability;
+    sourceStem = exactRelationalCompoundNounstemCapability.typedCarrier;
+    nounClass = exactRelationalCompoundNounstemCapability.sourceNounClass;
+    nounSubclass = exactRelationalCompoundNounstemCapability.sourceNounSubclass;
+    sourceKind = "relational-compound-nounstem-capability";
   } else if (target.isClassicalNahuatlNominalConstructionResult?.(result)
     && result.authorizationStatus === "authorized"
     && ["compound-nnc", "affective-nnc"].includes(result.constructionKind)
@@ -13552,9 +13666,9 @@ function captureOwnerhoodNncSource(result = null, target = globalThis, incorpora
     blockReason: sourceStem && nounClass ? "" : "35.9-exact-issued-noun-source-or-agentive-parent-required",
     canonicalNncResult: sourceStem ? result : null,
     sourceStem, nounClass, nounSubclass, sourceKind, doubleNucleusProjection,
-    adjectivalIncorporationFrame,
+    adjectivalIncorporationFrame, exactRelationalCompoundNounstemCapability,
     characteristicPatientiveCaptureFrame,
-    sourceStage: ["classified-nounstem-source", "ordinary-nounstem-result", "compound-nounstem-result", "patientive-nounstem-result", "adjectival-modification-nnc-result"].includes(sourceKind)
+    sourceStage: ["classified-nounstem-source", "ordinary-nounstem-result", "compound-nounstem-result", "relational-compound-nounstem-capability", "patientive-nounstem-result", "adjectival-modification-nnc-result"].includes(sourceKind)
       ? "restricted-use-nounstem" : "nounstem-general-use",
     sourceStringAuthority: false,
     surfaceStringAuthority: false,
