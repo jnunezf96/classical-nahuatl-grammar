@@ -48623,6 +48623,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         }
         targetObject.syncClassicalConstructionSourceUnitAvailability?.();
         updateClassicalCapabilityNavigatorSelection(select);
+        compactClassicalChoiceMenu(select);
         syncClassicalGrammarResultBindingChoices();
         return null;
       }
@@ -48900,6 +48901,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         });
       }
       updateClassicalCapabilityNavigatorSelection(select);
+      compactClassicalChoiceMenu(select);
       syncClassicalGrammarResultBindingChoices();
       syncClassicalCapabilityClosureStatus();
       syncClassicalGrammarWorkspaceHistory();
