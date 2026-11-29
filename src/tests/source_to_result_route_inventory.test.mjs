@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {getPublicBuildRouteInventory} from '../ui/composition/build_task_menu.mjs';
-import {buildCellFixture, validateRouteFixtureCatalog} from '../ui/diagnostics/source_to_result_benchmark.mjs';
+import {buildCellFixture, validateRouteFixtureCatalog} from '../../scripts/lib/source_to_result_benchmark.mjs';
 
 test('route fixture catalog validates the authored denominator and returns a cell fixture', () => {
   const routeIds = getPublicBuildRouteInventory().map(route => route.routeId);

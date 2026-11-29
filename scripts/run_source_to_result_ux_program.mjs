@@ -1,4 +1,4 @@
-import {buildEvolvingUxBaseline} from '../src/ui/diagnostics/source_to_result_ux_scorecard.mjs';
+import {buildEvolvingUxBaseline} from './lib/source_to_result_ux_scorecard.mjs';
 
 export function buildUxProgramCycleReport({previous, current, intervention, decision, plannedRunCount = 2340, routeWitnessCoverage = null, repeatBatchReadiness = null} = {}) {
   if (!Number.isInteger(plannedRunCount) || plannedRunCount < 0) throw new TypeError('plannedRunCount must be a non-negative integer');

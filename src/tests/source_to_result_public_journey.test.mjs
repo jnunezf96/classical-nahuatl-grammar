@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {executePublicCell, buildPublicCellActionSequence, parsePublicSourceState, PUBLIC_VNC_SOURCE_PICKER_SELECTOR, resolveParentRestoreSettleWaitMs} from '../ui/diagnostics/source_to_result_benchmark_runner.mjs';
+import {executePublicCell, buildPublicCellActionSequence, parsePublicSourceState, PUBLIC_VNC_SOURCE_PICKER_SELECTOR, resolveParentRestoreSettleWaitMs} from '../../scripts/lib/source_to_result_benchmark_runner.mjs';
 
 test('parent restoration uses the settled predicate without charging a fixed one-second delay', () => {
   assert.equal(resolveParentRestoreSettleWaitMs({}), 50);

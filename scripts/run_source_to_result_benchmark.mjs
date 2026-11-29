@@ -1,5 +1,5 @@
 import {readFile, rename, writeFile} from 'node:fs/promises';
-import {createBenchmarkCheckpoint, recordBenchmarkCell} from '../src/ui/diagnostics/source_to_result_benchmark_runner.mjs';
+import {createBenchmarkCheckpoint, recordBenchmarkCell} from './lib/source_to_result_benchmark_runner.mjs';
 
 export async function readCheckpoint(path, plan) {
   try { return JSON.parse(await readFile(path, 'utf8')); }

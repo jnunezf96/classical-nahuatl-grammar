@@ -1,7 +1,7 @@
 import {readFile, writeFile} from 'node:fs/promises';
-import {buildCellFixture} from '../src/ui/diagnostics/source_to_result_benchmark.mjs';
-import {executePublicCell} from '../src/ui/diagnostics/source_to_result_benchmark_runner.mjs';
-import {validateCheckpointTransition, classifyApparatusBoundary} from '../src/ui/diagnostics/replay_state_boundary.mjs';
+import {buildCellFixture} from './lib/source_to_result_benchmark.mjs';
+import {executePublicCell} from './lib/source_to_result_benchmark_runner.mjs';
+import {validateCheckpointTransition, classifyApparatusBoundary} from './lib/replay_state_boundary.mjs';
 
 async function readJson(path) {
   return JSON.parse(await readFile(path, 'utf8'));

@@ -1,5 +1,5 @@
 import {readFile, writeFile} from 'node:fs/promises';
-import {buildUnresolvedReplayManifest} from '../src/ui/diagnostics/source_to_result_benchmark_runner.mjs';
+import {buildUnresolvedReplayManifest} from './lib/source_to_result_benchmark_runner.mjs';
 
 export async function buildManifest({checkpointPath, outputPath}) {
   if (typeof checkpointPath !== 'string' || !checkpointPath.trim()) throw new TypeError('checkpointPath is required');

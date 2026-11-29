@@ -13,7 +13,7 @@ import {
   buildRepeatReplicationPlan,
   buildRepeatBatchFixtures,
   evaluateRepeatBatchReadiness,
-} from '../ui/diagnostics/source_to_result_ux_scorecard.mjs';
+} from '../../scripts/lib/source_to_result_ux_scorecard.mjs';
 
 function run({context = 'empty-first-use', acceptedResult = false, boundary, activationUnits = 4, pointerClicks = 3, elapsedMs = 5000, recoveryCount = 0} = {}) {
   return {runId: `${context}-${Math.random()}`, taskId: 'simple-whole-stem', context, routeId: 'route-a', acceptedResult, boundary, activationUnits, pointerClicks, elapsedMs, recoveryCount};
