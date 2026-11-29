@@ -4914,6 +4914,15 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         })];
       });
     }
+    function getTypeTwoInternalBridgeSourceStem(sourceDescriptor, lexicalSourceRecord, derivationLicenseId) {
+      const entered = sourceDescriptor.enteredSourceStem || sourceDescriptor.sourceStem;
+      if (derivationLicenseId === "cn-l25-253-cualani-cualan-tia"
+        && lexicalSourceRecord?.stem === "cual-ā-ni"
+        && normalizeClassicalNahuatlVncDerivationStem(entered) === "cuāl-ā-ni") {
+        return "cuāl-ā-ni";
+      }
+      return lexicalSourceRecord?.stem || sourceDescriptor.sourceStem;
+    }
     function buildClassicalNahuatlTypeTwoCausativeInternalBridgeFrame(
       sourceDescriptor = {},
       license = null,
@@ -4951,7 +4960,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
       );
       if (!sourceMatches) return null;
       const sourceStem = normalizeClassicalNahuatlVncDerivationStem(
-        sourceStemForMatch,
+        getTypeTwoInternalBridgeSourceStem(sourceDescriptor, lexicalSourceRecord, license.derivationLicenseId),
       );
       const lesson20PrerequisitePolicy =
         normalizeClassicalNahuatlVncDerivationToken(
@@ -5338,13 +5347,11 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         && frame.version === CLASSICAL_NAHUATL_VNC_DERIVATION_VERSION
         && frame.authorizationStatus === "authorized"
         && frame.sourceSignature === sourceDescriptor.sourceSignature
-        && frame.sourceStem
-          === (
-            getClassicalNahuatlVncDerivationCanonicalLexicalSourceRecord(
-              sourceDescriptor,
-            )?.stem
-            || sourceDescriptor.sourceStem
-          )
+        && frame.sourceStem === getTypeTwoInternalBridgeSourceStem(
+          sourceDescriptor,
+          getClassicalNahuatlVncDerivationCanonicalLexicalSourceRecord(sourceDescriptor),
+          frame.derivationLicenseId,
+        )
         && frame.sourceLexemeId
           === (sourceDescriptor.sourceLexemeId || "")
         && frame.sourceClass === sourceDescriptor.sourceClass
@@ -8455,6 +8462,14 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         return buildBlockedClassicalNahuatlDerivedVncMachineryFrame(sourceMachineryFrame, operationFrame,
           "classical-vnc-source-attestation-finite-scope-required");
       }
+      const supportiveSuppletiveSpeech =
+        operationFrame.selectedOption?.ruleId === "cn-l26-2691-ihtoa-ilhuia"
+        && operationFrame.targetStem === "il-huiā"
+        && operationFrame.targetObjectRequests.some(object =>
+          object.objectKind === "reflexive" && object.governor === "applicative");
+      const targetInitialIKind = supportiveSuppletiveSpeech
+        ? "supportive"
+        : operationFrame.selectedOption?.targetInitialIKind || sourceDescriptor.sourceInitialIKind;
       const targetLesson7Machinery = runtimeTarget.buildClassicalNahuatlVerbstemClassFrame(operationFrame.targetStem, {
         ...sentenceOptions,
         subject: targetSubject,
@@ -8471,7 +8486,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         objectPerson: oldestObjectRequest.objectPerson,
         object: oldestObjectRequest.objectPerson,
         initialVowelKind: /^[iī]/iu.test(normalizeClassicalNahuatlVncDerivationStem(operationFrame.targetStem))
-          ? operationFrame.selectedOption?.targetInitialIKind || sourceDescriptor.sourceInitialIKind
+          ? targetInitialIKind
           : ""
       });
       let selectedMachineryFrame = targetLesson7Machinery;

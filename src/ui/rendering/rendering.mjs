@@ -22581,6 +22581,17 @@ export function createUiRenderingApi(targetObject = globalThis) {
         });
         if (wholeInput) wholeInput.value = nextSourceStem;
         if (mirrorInput) mirrorInput.value = nextSourceStem;
+        // This editor mirror comes from the exact accepted Result. Apply it
+        // as a continuation so the commit does not withdraw that Result.
+        ClassicalVncResultSourceCommitInProgress = true;
+        try {
+          targetObject.commitClassicalSourcePartsEvaluation?.({
+            force: true,
+            source: "result-continuation",
+          });
+        } finally {
+          ClassicalVncResultSourceCommitInProgress = false;
+        }
         targetObject.syncClassicalSourceCommitPresentation?.();
         applyClassicalVncResultSourceReadOnlyControls(nextSourceProjection);
       }

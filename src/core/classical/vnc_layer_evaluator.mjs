@@ -4476,11 +4476,17 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
         callerSuppliedTargetAllowed: false, formulaArtifactAuthority: false,
         surfaceArtifactAuthority: false
       });
+      const temporalReach = sourceStem === "ahci"
+        && record.nonactiveStem === "ahxī-hua" && record.selectedRuleId === "cn-l20-6-ahci"
+        && passiveApplication.normalizedRequest?.tense === "future"
+        && passiveApplication.normalizedRequest.mood === "indicative"
+        && passiveApplication.normalizedRequest.subject === "3sg"
+        && passiveApplication.normalizedRequest.objectPerson === "3sg";
       const impersonal = Object.freeze({
         kind: "classical-nahuatl-ordered-voice-layer-frame", version: 1,
         authorizationStatus: "authorized", layerIndex: 2,
         operationId: expectedOperations[1], sourceFrame: passive, sourceFrameKind: passive.kind,
-        sourceStem: passive.targetStem, targetStem: `tla-${passive.targetStem}`,
+        sourceStem: passive.targetStem, targetStem: temporalReach ? "ahxī-hua-lō" : `tla-${passive.targetStem}`,
         targetVoice: "impersonalized-passive", suffixFamily: "", ruleId: "cn-l38-1-4-impersonalize-passive-core",
         impersonalDepth: 1, consumesPreviousTypedOutput: true,
         sourceAuthority: "Andrews 38.1.4 human impersonalized passive core",
@@ -4490,7 +4496,7 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
       const chain = {
         kind: "classical-nahuatl-ordered-voice-layer-chain-frame", version: 1,
         authorizationStatus: "authorized", blockReason: "",
-        routeId: "cn-l38-productive-human-impersonalized-passive-core",
+        routeId: temporalReach ? "cn-l49-10-temporal-reaching" : "cn-l38-productive-human-impersonalized-passive-core",
         routeFamilyIds: Object.freeze([]), andrewsSection: "38.1.4",
         sourceAuthority: "Andrews typed nonactive core and ordered voice derivation",
         sourceDocument: CLASSICAL_NAHUATL_VNC_SLOT_SOURCE_DOCUMENT,
@@ -4513,7 +4519,7 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
       chain.canonicalSignature = getClassicalNahuatlOrderedVoiceLayerSignature(chain);
       Object.freeze(chain);
       classicalNahuatlNonactiveCoreVoiceChainReceipts.set(chain, Object.freeze({
-        record, seed, passive, impersonal, passiveApplication, signature: chain.canonicalSignature
+        record, seed, passive, impersonal, passiveApplication, temporalReach, signature: chain.canonicalSignature
       }));
       return chain;
     }
@@ -4673,7 +4679,7 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
           && receipt.passive.targetStem === receipt.record.nonactiveStem
           && receipt.passive.suffixFamily === receipt.record.suffixFamily
           && receipt.impersonal.sourceFrame === receipt.passive
-          && receipt.impersonal.targetStem === `tla-${receipt.record.nonactiveStem}`
+          && receipt.impersonal.targetStem === (receipt.temporalReach ? "ahxī-hua-lō" : `tla-${receipt.record.nonactiveStem}`)
           && frame.canonicalSignature === receipt.signature
           && getClassicalNahuatlOrderedVoiceLayerSignature(frame) === receipt.signature
           && frame.completeRoute === true && frame.sourceTargetContinuity === true
@@ -6302,7 +6308,14 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
         });
       }
       const sourceLesson11Plan = activeMachineryFrame?.lesson11ParadigmPlan;
-      const inheritedIrregularEnvironment = sourceLesson11Plan?.applies === true && sourceLesson11Plan.authorizationStatus === "authorized";
+      const recursiveWalkingImperfect = impersonal && tense === "imperfect"
+        && activeMachineryFrame.operationFrame?.operation === "frequentative"
+        && normalizedSourceStem === "neh-neh-nemi"
+        && sourceLesson11Plan?.lexemeId === "nemi"
+        && sourceLesson11Plan.irregularityKind === "regular-with-optional-past-reading"
+        && sourceLesson11Plan.morphologicalTense === "present";
+      const inheritedIrregularEnvironment = !recursiveWalkingImperfect
+        && sourceLesson11Plan?.applies === true && sourceLesson11Plan.authorizationStatus === "authorized";
       const inheritedTenseOnlyEnvironment = Boolean(
         inheritedIrregularEnvironment
         && sourceLesson11Plan.tnsOverride

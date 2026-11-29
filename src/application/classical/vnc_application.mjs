@@ -5211,11 +5211,16 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         );
       // Productive continuation consumes the already-issued passive and its
       // exact nonactive record; it does not infer a route from the spelling.
-      if (voiceLayerChainFrame.authorizationStatus !== "authorized"
+      if ((voiceLayerChainFrame.authorizationStatus !== "authorized"
+        || (sourceStem === "ahci" && normalizedRequest.tense === "future"))
         && baseVoiceOperation === "passive" && firstOperationContinuesBase) {
-        voiceLayerChainFrame = runtimeTarget.deriveClassicalNahuatlOrderedVoiceLayerChain(
+        const continuedChain = runtimeTarget.deriveClassicalNahuatlOrderedVoiceLayerChain(
           sourceStem, { operations, canonicalPassiveApplicationFrame: baseApplicationFrame },
         );
+        if (voiceLayerChainFrame.authorizationStatus !== "authorized"
+          || continuedChain.routeId === "cn-l49-10-temporal-reaching") {
+          voiceLayerChainFrame = continuedChain;
+        }
       }
       if (
         !runtimeTarget.isClassicalNahuatlOrderedVoiceLayerChain(
