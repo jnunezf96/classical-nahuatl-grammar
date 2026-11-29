@@ -38,7 +38,7 @@ export function createClassicalLocativeRelationalNncValidationSemanticOperations
     if (!stem) return request;
     const option = request.option || "option-two";
     const sourceKind = request.sourceKind || stem.allowedSourceKinds[0] || "nounstem";
-    const sourceStem = request.embeddedStem || stem.fixedEmbeddedStem || "cal";
+    const sourceStem = request.embeddedStem ?? (stem.fixedEmbeddedStem || "cal");
     const sourceMatrixStem = request.sourceMatrixStem || (
       stem.stemId === "co-c-specific-location"
         ? request.sourceLexemeId === "tle-fire" || !/[aeiouāēīō]$/u.test(sourceStem)
