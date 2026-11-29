@@ -208,8 +208,18 @@ test('genuine required n+p keeps original phonemes but ordinary whole Writing fo
  const excluded=r.executeClassicalGrammarApplicationRequest({operationId:'grammar:nominal-construction',args:[{...f.request,subject:'3pl',reduplication:'affinity'}]});assert.equal(excluded.authorizationStatus,'authorized',excluded.blockReason);const held=fromApplication(excluded,f.morphParts);assert.equal(held.blockReason,'writing-simple-compound-context-not-supported');
 });
 
-test('exact manner composition supplies the achi liaison writing choice',()=>{
- const make=(operationId,...args)=>r.executeClassicalGrammarApplicationRequest({operationId,args});
+test('exact manner composition supplies the achi liaison writing choice',async()=> {
+ const boot = async () => (await createRuntimeInstance({
+  portableMakeEnabled: true,
+  documentObject: {getElementById:()=>null,addEventListener(){}},
+ })).runtimeObject;
+ const r = await boot();
+ const sender = r.classicalPortableMake;
+ const receiver = (await boot()).classicalPortableMake;
+ const make = (operationId,...args) => sender.make({operationId,args});
+ const fromApplication = (application, parts) => r.issueClassicalNahuatlWritingSourceFromApplication(application, parts);
+ const bind = (source, writingVariant = 'ordinary') => r.issueClassicalNahuatlTranscriptionBindingFrame(source, {writingVariant});
+ const execute = binding => make('orthography:transcription', ...binding.executionArgs);
  const s=r.buildClassicalNahuatlPronominalNncSourceFrame({stem:'a-chi',embedStem:'a',matrixStem:'chi'});
  const pronoun=make('nnc:pronominal',s,r.buildClassicalNahuatlPronominalNncOperationFrame(s,{subject:'3common'})).canonicalResult;
  const modifier=make('nnc:adverbial',{canonicalSourceResult:pronoun}).canonicalResult;
@@ -238,13 +248,30 @@ test('exact manner composition supplies the achi liaison writing choice',()=>{
   assert.equal(r.isClassicalNahuatlTranscriptionSourceFrame(fromApplication({...pair},[])),false);
   const ordinary=bind(source);
   const elide=bind(source,selected(ordinary,'cn-l2-214-spelling-change-required'));
-  const made=execute(elide);
-  assert.equal(made.authorizationStatus,'authorized',made.blockReason);
-  assert.equal(made.canonicalResult.surface,'ach'+exactHead.wordSurface);
-  assert.equal(execute(ordinary).canonicalResult.surface,'achi '+exactHead.wordSurface);
-  assert.equal(execute(bind(source,'achi-liaison-spaced')).canonicalResult.surface,'ach '+exactHead.wordSurface);
-  const initialY=bind(source,'achi-liaison-y');
-  if (exactHead===nominal) assert.equal(execute(initialY).canonicalResult.surface,'achi yuhqui');
-  else assert.equal(initialY.authorizationStatus,'blocked');
+  const variants = [
+   [elide, 'ach' + exactHead.wordSurface],
+   [ordinary, 'achi ' + exactHead.wordSurface],
+   [bind(source, 'achi-liaison-spaced'), 'ach ' + exactHead.wordSurface],
+  ];
+  const initialY = bind(source, 'achi-liaison-y');
+  if (exactHead === nominal) variants.push([initialY, 'achi yuhqui']);
+  else assert.equal(initialY.authorizationStatus, 'blocked');
+
+  const addresses = new Set();
+  for (const [binding, expected] of variants) {
+   const made = execute(binding);
+   assert.equal(made?.authorizationStatus, 'authorized', made?.blockReason);
+   const written = made.canonicalResult;
+   assert.equal(written.surface, expected);
+   const address = sender.addressFor(written);
+   assert.ok(address);
+   addresses.add(address);
+   const reopened = receiver.open(address)?.canonicalResult;
+   assert.equal(reopened?.surface, expected);
+   const replay = receiver.requestFor(reopened);
+   assert.equal(replay.serialized, sender.requestFor(written).serialized);
+   assert.equal(reopened.sourceFrame.writingContext.exactInputResult, replay.dependencies[0]);
+  }
+  assert.equal(addresses.size, variants.length);
  }
 });
