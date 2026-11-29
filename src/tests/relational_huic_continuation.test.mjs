@@ -51,3 +51,44 @@ test('the possessive relational projection shows its typed affixes', () => {
    .map(({role, expression}) => [role, expression]),
    [['Possessor', 'ī'], ['Affective', 'tzin'], ['Adverbializer', 'co']]);
 });
+
+test('portable directional pa retains the location analysis, parent and diagram', async () => {
+ const boot = async () => (await createRuntimeInstance({
+   portableMakeEnabled: true,
+   documentObject: {getElementById: () => null, addEventListener() {}},
+ })).runtimeObject.classicalPortableMake;
+ const sender = await boot();
+ const receiver = await boot();
+ const make = (engine, request) => engine.make({
+   operationId: 'nnc:relational', args: [request],
+ })?.canonicalResult;
+ const base = {state: 'possessive', possessorId: '1pl', subjectMode: 'adverbialized'};
+ const location = {
+   kind, stemId: 'co-c-specific-location', operation: 'relational-nnc',
+   formation: 'option-two', sourceMode: 'embed-matrix', sourceFormation: 'plain-nounstem',
+   sourceEmbedStem: 'mā', sourceMatrixStem: 'c',
+ };
+ const noun = make(sender, {...base, nounstem: {...location, sourceKind: 'nounstem'}});
+ const bodyPart = make(sender, {...base, nounstem: {...location, sourceKind: 'body-part-stem'}});
+ assert.ok(noun && bodyPart);
+ assert.equal(noun.formula, bodyPart.formula);
+ assert.notEqual(sender.addressFor(noun), sender.addressFor(bodyPart));
+
+ const request = upstreamResult => ({...base, nounstem: {
+   kind, stemId: 'pa-direction', operation: 'relational-nnc', formation: 'option-two',
+   sourceMode: 'embed-matrix', sourceFormation: 'relational-nnc-predicate', upstreamResult,
+ }});
+ const child = make(sender, request(bodyPart));
+ assert.equal(child?.surface, 'tomācpa');
+ assert.equal(child.sourceFrame.upstreamSourceCarrier.ownerResult, bodyPart);
+ assert.equal(make(sender, request({...bodyPart})), undefined);
+ const address = sender.addressFor(child);
+ assert.ok(address);
+ const restored = receiver.open(address)?.canonicalResult;
+ assert.equal(restored?.formula, child.formula);
+ const [restoredLocation] = receiver.requestFor(restored).dependencies;
+ assert.equal(restored.sourceFrame.upstreamSourceCarrier.ownerResult, restoredLocation);
+ assert.equal(restoredLocation.sourceFrame.sourceKind, 'body-part-stem');
+ assert.deepEqual(restored.diagrammaticProjection.rows.filter(row => row.role.startsWith('Location '))
+   .map(({role, expression}) => [role, expression]), [['Location embed', 'mā'], ['Location matrix', 'c']]);
+});
