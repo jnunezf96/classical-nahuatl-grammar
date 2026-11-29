@@ -37962,8 +37962,11 @@ export function createUiRenderingApi(targetObject = globalThis) {
           "This pathway does not yet have an executable owner binding.";
         return null;
       }
+      const derivationChoice = binding.choiceOptionProjection?.requestedDerivation;
+      const derivationOptions = Array.isArray(derivationChoice)
+        ? derivationChoice : derivationChoice?.options || [];
       const missingDerivations = binding.operationId === "vnc:application"
-        ? (binding.choiceOptionProjection?.requestedDerivation || []).filter(option =>
+        ? derivationOptions.filter(option =>
           option.blockReason === "classical-vnc-typed-source-derivation-unavailable")
         : [];
       if (missingDerivations.length) {

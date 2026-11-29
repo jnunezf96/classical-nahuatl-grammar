@@ -46,6 +46,9 @@
       /* Critical first-paint styles: never expose the unfinished workbench. */
       #classical-workbench[aria-busy="true"] { visibility: hidden; }
       html:has(#classical-workbench[aria-busy="true"]) { overflow: hidden; }
+      .skip-link:has(+ #classical-workbench:is([aria-busy="true"], [inert])) {
+        display: none;
+      }
       body.is-language-classical #classical-bootstrap-status {
         position: fixed; inset: 0; z-index: 1100;
         display: flex; flex-direction: column; align-items: center;
@@ -137,7 +140,7 @@
       })();
     </script>
     <script type="module" src="src/browser/main.mjs?v=20261128-wayfinder-panel-landings-182"></script>
-    <link rel="stylesheet" href="src/ui/composition/composition_workbench.css?deverbalReload=20261024-8&release=20261128-wayfinder-panel-landings-182&operationFirst=20261023-4&clauseHarmony=20261023-5&clickFeedback=20261023-2&buildCategories=20261023-7&fixedChoices=20261022-1&v=20261014-task-menu-1&choicesLayout=20261014-4&objectsStyle=20261014-3&sectionStyle=20261014-9&summaryAlign=20261014-2&resultEditing=20261014-7&journeyOrganization=20261019-1&presentation=20261019-1&actionIcons=20261022-intentions-2&makePreview=20261022-1&resultLabels=20261021-1&writingSource=20261022-3&hiddenFacts=20261022-1" />
+    <link rel="stylesheet" href="src/ui/composition/composition_workbench.css?reviewConsolidation=1&deverbalReload=20261024-8&release=20261128-wayfinder-panel-landings-182&operationFirst=20261023-4&clauseHarmony=20261023-5&clickFeedback=20261023-2&buildCategories=20261023-7&fixedChoices=20261022-1&v=20261014-task-menu-1&choicesLayout=20261014-4&objectsStyle=20261014-3&sectionStyle=20261014-9&summaryAlign=20261014-2&resultEditing=20261014-7&journeyOrganization=20261019-1&presentation=20261019-1&actionIcons=20261022-intentions-2&makePreview=20261022-1&resultLabels=20261021-1&writingSource=20261022-3&hiddenFacts=20261022-1" />
     <link rel="stylesheet" href="src/ui/composition/composition_whole.css?v=20261128-wayfinder-panel-landings-182" />
     <script type="module" src="src/ui/composition/sentence_composition.mjs?choiceArchitecture=20261026-6&comparisonSource=20261026-2&interfaceRelease=1.2.182&clauseHarmony=20261023-5&clickFeedback=20261023-3&formulaSlots=20261023-30&fixedChoices=20261022-1&v=20261014-task-menu-1&choicesLayout=20261014-4&objectsPlacement=20261014-1&resultEditing=20261014-8&pickerTransport=20261014-1&sourceAdmission=20261014-3&operationClear=20261014-1&journeyOrganization=20261019-1&presentation=20261019-1&actionIcons=20261021-1&routeShapes=20261021-2&subjectTransition=20261021-29&release=20261128-wayfinder-panel-landings-182&makePreview=20261022-1&sourceNavigation=20261027-1&nameReload=20261028-13&operationPilot=20261027-1&supplementationSession=20261028-1&utteranceProjection=20261028-1&adjunctionSession=20261028-2&markerLabel=20261028-1&ownerDecision=20261031-2"></script>
     <title>Classical Nahuatl Grammar — Grammar OS v1.2.182</title>
@@ -207,7 +210,7 @@
           >
             Help
           </button>
-          <div class="ui-density-control" role="group" aria-label="Presentation depth">
+          <div class="ui-density-control" role="group" aria-labelledby="ui-density-label">
             <span class="ui-density-label" id="ui-density-label">View</span>
             <div class="ui-density-buttons">
               <button
