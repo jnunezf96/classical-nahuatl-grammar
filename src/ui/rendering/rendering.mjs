@@ -11278,6 +11278,11 @@ export function createUiRenderingApi(targetObject = globalThis) {
             authorityKey,
           );
         };
+        const documentedReading = lesson27Facts.documentedFrequentativeReading;
+        const documentedReadingLabel = documentedReading?.meaning
+          && documentedReading.targetTypedVncSlotFrame === lesson27ClosureFrame?.finalTypedVncSlotFrame
+          ? ` · Andrews §${documentedReading.sourceSection}: ${documentedReading.meaning}`
+          : "";
         const ordinaryFrequentative = [
           "ordinary-short-glottal",
           "ordinary-long",
@@ -11291,7 +11296,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         if (ordinaryFrequentative) {
           addLesson27Cue(
             "lesson27-frequentative-foundation-and-shape-choice",
-            `${lesson27OperationFrame.sourceStem} → ${lesson27OperationFrame.targetStem} · ${lesson27Facts.shapeFormula || lesson27Facts.shape || "selected frequentative shape"} · copied prefix ${lesson27Facts.copiedPrefix || "derived from Source"} · consonant is optional when the Source syllable has none · shape is a lexical user choice; copied sounds and finite Result are automatic · no stem whitelist`,
+            `${lesson27OperationFrame.sourceStem} → ${lesson27OperationFrame.targetStem} · ${lesson27Facts.shapeFormula || lesson27Facts.shape || "selected frequentative shape"} · copied prefix ${lesson27Facts.copiedPrefix || "derived from Source"} · consonant is optional when the Source syllable has none${documentedReadingLabel} · shape is a lexical user choice; copied sounds and finite Result are automatic · no stem whitelist`,
           );
         }
         if (lesson27Facts.shape === "short-glottal"

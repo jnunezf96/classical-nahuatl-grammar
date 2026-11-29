@@ -5907,6 +5907,13 @@ export function createClassicalNahuatlVncClosureApi(targetObject = globalThis) {
     if (operation === "frequentative") {
       operationFacts = {
         ...operationFacts,
+        ...(sourceStem === "hue-tz-ca" && targetStem === "hueh-hue-tz-ca"
+          && variant === "ordinary-short-glottal"
+          ? {documentedFrequentativeReading: Object.freeze({
+              meaning: "to smile", sourceSection: "27.2.1",
+              targetTypedVncSlotFrame: targetTypedFrame,
+            })}
+          : {}),
         lexicalFrequentativeMeaningFrame:
           buildLexicalFrequentativeMeaningFrame({
             variant,

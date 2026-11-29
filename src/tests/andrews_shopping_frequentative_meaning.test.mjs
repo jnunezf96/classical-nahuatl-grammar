@@ -19,3 +19,15 @@ test('attested shopping interpretation is not extended to extra repetition or a 
  const made=make('lexical-stem',extra);assert.equal(made.authorizationStatus,'authorized');assert.equal(made.operationFrame.operationFacts.attestedInterpretation,undefined);
  }
 });
+
+test('Andrews 27.2.1 binds the smile reading to the generated frequentative', () => {
+ const made = make('lexical-stem', {sourceStem: 'hue-tz-ca'});
+ assert.equal(made.authorizationStatus, 'authorized', made.blockReason);
+ const reading = made.operationFrame.operationFacts.documentedFrequentativeReading;
+ assert.equal(reading?.meaning, 'to smile');
+ assert.equal(reading.targetTypedVncSlotFrame, made.finalTypedVncSlotFrame);
+ const labels = rendering.getClassicalFormulaDerivedAnnotations(
+   made.formulaRealization, made.finalTypedVncSlotFrame, made,
+ ).map(annotation => annotation.label);
+ assert.ok(labels.some(label => label.includes('to smile')), labels.join(' | '));
+});
