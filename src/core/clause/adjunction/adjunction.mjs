@@ -3393,7 +3393,59 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
             contextualReading: "May our Lord show me mercy for yet a little while.",
           });
         })() : null;
-      const boundarySurface = mercyWishWriting?.surface || negativeTemporalBoundaryProjection?.surface || dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
+      const buildingMaterialsQuestion = supported && profile.relation === "place"
+        && profile.order === "modifier-head" && profile.degree === "first" ? (() => {
+          const origin = adjoinedSource.issuedResult;
+          const emphasis = principalSource.issuedResult;
+          const truth = emphasis?.sourceContract?.adjoined?.issuedResult;
+          const acquisition = emphasis?.sourceContract?.principal?.issuedResult;
+          if (targetObject.isClassicalNahuatlRelationalResult?.(origin) !== true
+            || origin.sourceFrame?.stemId !== "pa-direction" || origin.sourceFrame?.sentencePosition !== "initial"
+            || origin.sourceFrame?.formationId !== "plain-nounstem" || origin.sourceFrame.sourceKind !== "can-compound"
+            || origin.nncSlotFrame?.slots?.predicate?.stem !== "cā-n-pa"
+            || !isAdverbialAdjunctionResult(emphasis) || emphasis.ruleProfile?.relation !== "manner"
+            || emphasis.ruleProfile.degree !== "second" || emphasis.ruleProfile.order !== "modifier-head"
+            || targetObject.isClassicalNahuatlAdverbialNuclearResult?.(truth) !== true || truth.sourceFrame?.stem !== "nel"
+            || targetObject.isClassicalNahuatlSupplementationFrame?.(acquisition) !== true
+            || acquisition.referenceFrame?.headRole !== "object" || acquisition.referenceFrame.referenceIdentityUnified !== true
+            || acquisition.referenceFrame.principalHead?.participantFrame?.humanness !== "nonhuman") return null;
+          const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+          const finite = sourceOf?.(acquisition.principalClause);
+          const materials = sourceOf?.(acquisition.supplementClause);
+          const request = finite?.vncApplicationFrame?.normalizedRequest;
+          if (targetObject.isClassicalNahuatlVncSentenceResultFrame?.(finite) !== true
+            || request?.sourceStem !== "cui" || request.verbClass !== "A" || request.subject !== "3pl"
+            || request.mood !== "indicative" || request.tense !== "future"
+            || targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(materials) !== true
+            || materials.operationKind !== "conjunction" || materials.conjuncts.length !== 2
+            || materials.relationFrame?.unmarkedAsyndeton !== true || materials.relationFrame?.coordinationType !== "additive"
+            || materials.relationFrame?.adjoinedFunction !== "supplementary-object"
+            || materials.relationFrame?.boundaryPunctuation !== "none") return null;
+          const members = materials.conjuncts.map(node => sourceOf?.(node.envelope));
+          if (!["te", "cuahui"].every((stem, index) => {
+            const member = members[index];
+            const slots = member?.canonicalInputFrame?.sourceNncSlotFrame;
+            return targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(member) === true
+              && member.requestedParticleId === "l3-in"
+              && slots?.slots.predicate.stem === stem && slots.nounClass === "tl";
+          })) return null;
+          const clause = acquisition.surfaceRealization.replace(/[.!?]+$/u, "")
+            .replace(/^./u, initial => initial.toLocaleLowerCase());
+          const embeddedSurface = `${origin.surface} ${truth.wordSurface} ${clause}`;
+          const formulaParts = [origin.formula, truth.formulaRealization,
+            finite.consumedNuclearFormula, ...materials.conjuncts.map(node => node.envelope.formulaRealization)];
+          if (!formulaParts.every(Boolean)) return null;
+          const formula = `${formulaParts.map(part => part.replace(/[.!?]+$/u, "")).join(" + ")}?`;
+          return Object.freeze({
+            formula, sourceSection: "52.6.2", exactOrigin: origin, exactTruth: truth, exactEmphasis: emphasis,
+            exactAcquisition: acquisition, exactFinite: finite, exactMaterials: materials,
+            exactMarkedMembers: Object.freeze(members), exactMaterialContact: acquisition.referenceFrame.principalHead,
+            embeddedSurface, surface: `${embeddedSurface.replace(/^./u, initial => initial.toLocaleUpperCase())}?`,
+            literalReading: "From where in truth will they get stones and wood?",
+            contextualReading: "From where would they get stones and wood as building materials?",
+          });
+        })() : null;
+      const boundarySurface = buildingMaterialsQuestion?.surface || mercyWishWriting?.surface || negativeTemporalBoundaryProjection?.surface || dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
       const surface = supported ? sharedIntervenerProjection?.surface || wishAdverbialProjection?.surface
         || boundarySurface || composedSentenceSurface : "";
       const sunlightFormula = documentarySunlight
@@ -3451,7 +3503,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       const mercyWishFormula = mercyWishWriting
         ? [...mercyWishWriting.exactTemporalGroup.conjuncts.map(node => node.envelope.formulaRealization), mercyWishWriting.principalFormula].join(" + ")
         : "";
-      const projectedFormula = mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
+      const projectedFormula = buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
         adjoinedSource: realizedAdjoinedSource,
@@ -3459,7 +3511,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         profile,
         surface,
         sharedIntervenerProjection,
-        conjunctionFormula: mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
+        conjunctionFormula: buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
       });
       const result = targetObject.attachGrammarAstContract({
         ...composed,
@@ -3480,7 +3532,8 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         },
         relationalNumeralCoCContract,
         ruleProfile: dawnTemporalUse ? Object.freeze({...profile, dawnTemporalUse})
-          : clauseReferentPurposeUse ? Object.freeze({...profile, clauseReferentPurposeUse}) : profile,
+          : clauseReferentPurposeUse ? Object.freeze({...profile, clauseReferentPurposeUse})
+          : buildingMaterialsQuestion ? Object.freeze({...profile, interrogativeForceRetained: true}) : profile,
         ...(profile.intensityUse ? {
           quantitativePredicateParent: request.principalClause,
           intensityAdverbParent: request.adjoinedUnit,
@@ -3501,6 +3554,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         documentaryMannerProjection,
         governingBackWriting,
         mercyWishWriting,
+        buildingMaterialsQuestion,
         publicAppearanceWriting,
         alternativeConditionBoundary,
         causalDemonstrativeExhortationWriting,
@@ -3517,7 +3571,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           ? sharedIntervenerProjection ? sharedSurface
             : wishAdverbialProjection
               ? wishAdverbialProjection.embeddedSurface
-              : mercyWishWriting?.embeddedSurface || negativeTemporalBoundaryProjection?.embeddedSurface || quailTemporalWriting?.embeddedSurface || publicAppearanceWriting?.embeddedSurface || documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (documentarySunlight ? composedSentenceSurface.slice(0, -1)
+              : buildingMaterialsQuestion?.embeddedSurface || mercyWishWriting?.embeddedSurface || negativeTemporalBoundaryProjection?.embeddedSurface || quailTemporalWriting?.embeddedSurface || publicAppearanceWriting?.embeddedSurface || documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (documentarySunlight ? composedSentenceSurface.slice(0, -1)
                 : boundarySurface ? boundarySurface.replace(/[.?!]+$/u, "") : composed.surface)
           : "",
         changesCanonicalSurfaceForms: false,
