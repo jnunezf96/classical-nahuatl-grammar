@@ -84,6 +84,14 @@ function run(ctx = {}) {
         ctx.getClassicalFormulaDerivedAnnotations(formula, typed, { classId: "B", aspect: "imperfective" })
             .filter((annotation) => annotation.role === "predicate-stem")
             .every((annotation) => annotation.label === "Class A imperfective verbstem morph"));
+    const stemShapes = (stem) => {
+        const result = ctx.buildClassicalNahuatlVerbstemClassRuleFrame(stem, { verbClass: "A" });
+        return [result.subclass, result.perfectiveStem, result.perfectiveStemVariants];
+    };
+    s.eq("Class A-2 exposes both attested perfective shapes", stemShapes("ehcō"),
+        ["A-2", "ehcō", ["ehcō", "ehco"]]);
+    s.eq("Class A-1 retains a single perfective shape", stemShapes("chōca"),
+        ["A-1", "chōca", ["chōca"]]);
     return s;
 }
 

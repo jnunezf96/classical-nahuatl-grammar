@@ -3773,6 +3773,11 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
       const classGuidelineAuthorityRecord = classProfile.classGuidelineAuthorityRecord;
       const classActions = [...classBPerfectiveCarrierFrame.classActions, ...(traditionalSpellingWarningRecord ? [CLASSICAL_NAHUATL_LESSON7_CLASS_ACTIONS.APPLY_TRADITIONAL_SPELLING_WARNING, CLASSICAL_NAHUATL_LESSON7_CLASS_ACTIONS.BLOCK_TRADITIONAL_SPELLING_CLASS_C_MISREAD, CLASSICAL_NAHUATL_LESSON7_CLASS_ACTIONS.PRESERVE_HIDDEN_W_Y_CLASS_B_CHANGE] : []), ...(classGuidelineAuthorityRecord ? [CLASSICAL_NAHUATL_LESSON7_CLASS_ACTIONS.APPLY_GUIDELINE_WITNESS] : []), ...((classProfile.classGuidelineClassOptions || []).length > 1 ? [CLASSICAL_NAHUATL_LESSON7_CLASS_ACTIONS.PRESERVE_GUIDELINE_CLASS_OPTIONS] : []), ...(classProfile.classGuidelineSemanticCondition ? [CLASSICAL_NAHUATL_LESSON7_CLASS_ACTIONS.PRESERVE_GUIDELINE_SEMANTIC_CONDITION] : []), ...(classProfile.classGuidelineContradictionBlocked ? [CLASSICAL_NAHUATL_LESSON7_CLASS_ACTIONS.BLOCK_CONTRADICTORY_GUIDELINE_CLASS] : [])];
       const ruleRefs = [...getClassicalNahuatlClassRules(), ...getClassicalNahuatlVariableClassRules(), ...getClassicalNahuatlGuidelineRules(), ...(classProfile.classId === "B" ? getClassicalNahuatlClassBChangeRules() : []), ...(classBPerfectiveCarrierFrame.classBSilentCausativeCarrierPresent ? getClassicalNahuatlTypeOneCausativeRules() : []), ...(hasOptionalIrregularPerfective ? getClassicalNahuatlOptionalIrregularPerfectiveRules() : [])];
+      const perfectiveStem = classBPerfectiveCarrierFrame.classBUnderlyingPerfectiveStem || perfective.perfectiveStem;
+      const perfectiveStemVariants = perfectiveStem ? [perfectiveStem] : [];
+      if (classProfile.subclass === "A-2" && /[īō]$/u.test(perfectiveStem)) {
+        perfectiveStemVariants.push(shortenClassicalNahuatlLesson7FinalLongVowel(perfectiveStem));
+      }
       return {
         kind: "classical-nahuatl-verbstem-verbstem-class-rule-frame",
         lesson: "Andrews Lesson 7",
@@ -3785,7 +3790,8 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         classProfile,
         stem: classProfile.stem,
         imperfectiveStem: perfective.imperfectiveStem,
-        perfectiveStem: classBPerfectiveCarrierFrame.classBUnderlyingPerfectiveStem || perfective.perfectiveStem,
+        perfectiveStem,
+        perfectiveStemVariants: Object.freeze(perfectiveStemVariants),
         analyzedPerfectiveStem: classBPerfectiveCarrierFrame.classBAnalyzedPerfectiveStem || perfective.perfectiveStem,
         classId: classProfile.classId,
         subclass: classProfile.subclass,
