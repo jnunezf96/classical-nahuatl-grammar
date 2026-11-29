@@ -11,12 +11,14 @@ const conjunction={relation:'conjunction',coordinationRelation:'unmarked',coordi
 const supplement={relation:'supplementation',supplementationReferenceMode:'shared',supplementationHeadRole:'subject',supplementationContactRole:'subject',supplementationOrder:'principal-first'};
 const controller=(a,b)=>{const c=r.createClassicalClauseRelationController();c.captureCurrentResult('principal',a);c.captureCurrentResult('adjoined',b);return c;};
 const neutralSequence = (left, right) => {
- const conjuncts = [left, right].map((result, index) =>
-  r.isClassicalNahuatlClauseConjunctionResultFrame(result) ? result
-   : r.buildClassicalNahuatlClauseCompositionSourceFrame(result, {referenceId: `sequence-${index}`}));
- const request = {operationKind: 'sentence-sequence', conjuncts, options: {boundaryPunctuation: 'comma'}};
- const sequence = r.evaluateClassicalNahuatlClauseConjunction(request);
- assert.equal(sequence.authorizationStatus, 'authorized', sequence.blockReason);
+ const draft = controller(left, right);
+ const choices = {relation: 'sentence-sequence', boundaryPunctuation: 'comma'};
+ const preview = draft.buildDecisionContract(choices);
+ assert.equal(preview.authorizationStatus, 'authorized', preview.blockReason);
+ assert.equal(preview.currentChoiceFrame.outcome.readyToMake, true);
+ const made = draft.compose(choices);
+ assert.equal(made.authorizationStatus, 'authorized', made.blockReason);
+ const sequence = made.canonicalResult;
  assert.equal(sequence.kind, 'classical-nahuatl-sentence-sequence-result-frame');
  assert.equal(r.isClassicalNahuatlClauseConjunctionResultFrame(sequence), true);
  assert.equal(r.isClassicalNahuatlClauseConjunctionResultFrame({...sequence}), false);
@@ -25,7 +27,7 @@ const neutralSequence = (left, right) => {
  const source = node => node.envelope ? r.getClassicalNahuatlSupplementationClauseSourceFrame(node.envelope) : node;
  assert.equal(source(sequence.conjuncts[0]), left);
  assert.equal(source(sequence.conjuncts[1]), right);
- assert.notEqual(r.evaluateClassicalNahuatlClauseConjunction({...request, options: {}}).authorizationStatus, 'authorized');
+ assert.notEqual(draft.compose({relation: 'sentence-sequence'}).authorizationStatus, 'authorized');
  return sequence.surfaceRealization;
 };
 test('57.6 conjunction offers optional later first-person silence while retaining its first-person source',()=>{

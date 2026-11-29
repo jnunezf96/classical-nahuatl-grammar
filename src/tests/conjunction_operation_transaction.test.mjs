@@ -11,7 +11,8 @@ const cases=[
  {relation:'conjunction',coordinationRelation:'unmarked',coordinationType:'additive',clauseLevel:'principal',polarity:'positive',leftContext:'present',rightwardModifier:'none',modifierAdjunctor:'none',sharedModifierScope:'none',sharedModifier:'none',adjoinedFunction:'none',boundaryPunctuation:'none'},
  {relation:'correlative-conjunction',correlationType:'standard',correlativePattern:'ahzo-ahzo'},
  {relation:'lexical-conjunction',lexicalType:'lord-and-master',adjunctorDistribution:'none',stateRealization:'conjoined-stems'},
- {relation:'parallel-structure',parallelType:'rephrasive',rephraseAxis:'none',appositiveType:'none',boundaryPunctuation:'none'}];
+ {relation:'parallel-structure',parallelType:'rephrasive',rephraseAxis:'none',appositiveType:'none',boundaryPunctuation:'none'},
+ {relation:'sentence-sequence',boundaryPunctuation:'semicolon'}];
 for(const selections of cases)test(`${selections.relation} exact owner inputs and explicit session Make`,()=>{
  const c=r.createClassicalClauseRelationController();c.captureCurrentResult('principal',left);c.captureCurrentResult('adjoined',right);
  let s=a.issueClauseOperationSnapshot(c,selections,left);assert.ok(s);assert.equal(s.contract.authorizationStatus,'authorized',s.contract.blockReason);assert.equal(s.kind,'conjunction-operation-contract');

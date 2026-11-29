@@ -34845,6 +34845,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         "correlative-conjunction": "Correlative conjunction",
         "lexical-conjunction": "Lexical conjunction",
         "parallel-structure": "Parallel structure",
+        "sentence-sequence": "Sentence sequence",
         comparison: "Similarity / comparison",
         "oyotl-nehnemi": "Compared-manner walking (neh-nemi)",
         "cihuatl-tlahtoa": "Compared-manner speaking (tla-ht-o-ā)",
@@ -35553,7 +35554,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
       if (select?.dataset?.classicalClauseRelationDecision === "relation") {
         if (["supplementation", "parallel-structure", "comparison", "contextual-first-person-realization", "negative-ac-plural"].includes(value)) return "Reference and order";
         if (["vocative", "rumored-report", "deleted-principal", "exclamatory-utterance", "such-that-adjunction"].includes(value)) return "Speech and address";
-        if (value.includes("complement") || value.includes("conjunction") || value === "adjectival-modification") return "Clause links";
+        if (value.includes("complement") || value.includes("conjunction") || ["adjectival-modification", "sentence-sequence"].includes(value)) return "Clause links";
         return "Circumstances";
       }
       if (select?.id === "classical-capability-navigator-operation") {

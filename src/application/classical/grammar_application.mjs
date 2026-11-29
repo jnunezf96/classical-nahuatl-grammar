@@ -2693,6 +2693,7 @@ const CANONICAL_RESULT_CONTRACTS = Object.freeze({
   "clause:composition": defineCanonicalResultContract(
     "classical-nahuatl-clause-complementation-result-frame",
     "classical-nahuatl-clause-conjunction-result-frame",
+    "classical-nahuatl-sentence-sequence-result-frame",
   ),
   "clause:comparison": defineCanonicalResultContract(
     "classical-nahuatl-comparison-result-frame",
@@ -4834,7 +4835,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       }
     }
     if (operationId === "clause:composition"
-      && ["conjunction", "parallel-structure", "correlative-conjunction", "lexical-conjunction"]
+      && ["conjunction", "parallel-structure", "correlative-conjunction", "lexical-conjunction", "sentence-sequence"]
         .includes(args[0]?.operationKind)
       && isClassicalGrammarApplicationResult(outerApplicationResult)
       && outerApplicationResult.authorizationStatus === "authorized") {

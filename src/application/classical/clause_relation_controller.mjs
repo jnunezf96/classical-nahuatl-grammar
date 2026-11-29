@@ -41,6 +41,7 @@ const CONJUNCTION_OPERATION_KINDS = Object.freeze([
   "correlative-conjunction",
   "lexical-conjunction",
   "parallel-structure",
+  "sentence-sequence",
 ]);
 const COMPARISON_RELATION = "comparison";
 const SUPPLEMENTATION_RELATIONS = Object.freeze([
@@ -1316,8 +1317,8 @@ export function createClassicalClauseRelationControllerGlobals(
     }
 
     function transitionConjunctionChoice({selections={},expectedFrame=null,intent={}}={}) {
-      const current=["conjunction","correlative-conjunction","lexical-conjunction","parallel-structure"].includes(selections.relation);
-      if(!current && !["conjunction","correlative-conjunction","lexical-conjunction","parallel-structure"].includes(expectedFrame?.familyId)) return Object.freeze({handled:false});
+      const current=CONJUNCTION_OPERATION_KINDS.includes(selections.relation);
+      if(!current && !CONJUNCTION_OPERATION_KINDS.includes(expectedFrame?.familyId)) return Object.freeze({handled:false});
       const blocked=reason=>Object.freeze({handled:true,authorizationStatus:"blocked",blockReason:reason,selections,contract:buildDecisionContract(selections)});
       if(!current || !isCurrentChoiceFrame(expectedFrame,selections)) return blocked("conjunction-choice-stale-frame");
       const next={...selections};
@@ -2307,6 +2308,9 @@ export function createClassicalClauseRelationControllerGlobals(
           }
         }
         Object.assign(operationSelections,{correlationType:selected.correlationType,pattern:selected.correlativePattern || ""});
+      } else if (relation === "sentence-sequence") {
+        requireCapturedSource("principal", diagnostics, {diagnosticPrefix:"classical-conjunction"});
+        requireCapturedSource("adjoined", diagnostics, {diagnosticPrefix:"classical-conjunction"});
       } else {
         requireCapturedSource("principal", diagnostics, {diagnosticPrefix:"classical-conjunction"});
         requireCapturedSource("adjoined", diagnostics, {diagnosticPrefix:"classical-conjunction"});
@@ -2324,9 +2328,10 @@ export function createClassicalClauseRelationControllerGlobals(
         }
         if(relation === "parallel-structure" && !operationSelections.rephraseAxis) operationSelections.rephraseAxis="";
       }
-      if (relation === "conjunction") {
-        const punctuationValues=["none","comma","semicolon"];
-        const boundaryPunctuation=normalizeToken(selectionObject.boundaryPunctuation || "none");
+      if (relation === "conjunction" || relation === "sentence-sequence") {
+        const sequence = relation === "sentence-sequence";
+        const punctuationValues = sequence ? ["comma", "semicolon"] : ["none", "comma", "semicolon"];
+        const boundaryPunctuation = normalizeToken(selectionObject.boundaryPunctuation || (sequence ? "" : "none"));
         decisions.push(buildDecision({id:"boundary-punctuation",values:punctuationValues,selectedValue:boundaryPunctuation,reason:"Writing punctuation between the captured clauses"}));
         if(!punctuationValues.includes(boundaryPunctuation)) diagnostics.push("recognized-boundary-punctuation-required");
         operationSelections.boundaryPunctuation=boundaryPunctuation;
@@ -3479,6 +3484,7 @@ export function createClassicalClauseRelationControllerGlobals(
         "correlative-conjunction",
         "lexical-conjunction",
         "parallel-structure",
+        "sentence-sequence",
         "supplementation",
         "rumored-report",
       ].includes(relation)) {
@@ -4519,7 +4525,7 @@ export function createClassicalClauseRelationControllerGlobals(
           });
         }
       }
-      if (["conjunction","correlative-conjunction","lexical-conjunction","parallel-structure"].includes(contract.relation) && contract.authorizationStatus === "authorized") {
+      if (CONJUNCTION_OPERATION_KINDS.includes(contract.relation) && contract.authorizationStatus === "authorized") {
         const key = `${contract.relation}:${captureRevision}:${JSON.stringify(contract.operationSelections)}`;
         let failure = "classical-conjunction-preflight-capability-required";
         try {
@@ -4592,7 +4598,7 @@ export function createClassicalClauseRelationControllerGlobals(
           contract = Object.freeze({...contract, currentChoiceFrame});
         }
       }
-      if(["conjunction","correlative-conjunction","lexical-conjunction","parallel-structure"].includes(contract.relation)) {
+      if(CONJUNCTION_OPERATION_KINDS.includes(contract.relation)) {
         const correlative=contract.relation === "correlative-conjunction";
         const currentChoiceFrame=buildCurrentChoiceFrame({familyId:contract.relation,routeId:contract.relation,
           captureRevision,stagedRevision:choiceRevision,decisions:contract.decisions.filter(d=>d.id !== "relation"),
@@ -4600,7 +4606,7 @@ export function createClassicalClauseRelationControllerGlobals(
             applicability:(contract.relation !== "conjunction" && ["supplement","marker"].includes(role)) || (contract.operationSelections.leftContextAbsent && ["adjoined","dependent"].includes(role))?"inactive":"relevant",
             required:role === "principal" || role === "adjoined" && !contract.operationSelections.leftContextAbsent})),
           facts:{...contract.derived,...(correlative ? Object.fromEntries((contract.derived.ownerFacts || []).map(fact=>[fact.key,fact.value])) : {})},outcome:{readyToMake:contract.authorizationStatus === "authorized",reasons:contract.diagnostics},
-          provenance:{owner:"conjunction",sourceReferences:[({"conjunction":"Andrews §§52.1–52.4","correlative-conjunction":"Andrews §52.5","lexical-conjunction":"Andrews §52.6","parallel-structure":"Andrews §52.7"})[contract.relation]]}});
+          provenance:{owner:"conjunction",sourceReferences:[({"conjunction":"Andrews §§52.1–52.4","correlative-conjunction":"Andrews §52.5","lexical-conjunction":"Andrews §52.6","parallel-structure":"Andrews §52.7","sentence-sequence":"Andrews §57.6"})[contract.relation]]}});
         issuedChoiceFrames.set(currentChoiceFrame,{captureRevision,choiceRevision,signature:choiceSignature(selections)});
         contract=Object.freeze({...contract,currentChoiceFrame});
       }
@@ -4670,7 +4676,7 @@ export function createClassicalClauseRelationControllerGlobals(
           role,
           sharedReference || `conjunct-${index + 1}`,
         ));
-      const sharedSupplement = getValidatedCapture("supplement")
+      const sharedSupplement = contract.relation !== "sentence-sequence" && getValidatedCapture("supplement")
         ? getCapturedCompositionNode(
             "supplement",
             sharedReference || "shared-supplement",
@@ -6019,7 +6025,7 @@ export function createClassicalClauseRelationControllerGlobals(
       isCurrentChoiceFrame,
       preview(selections = {}) {
         const previewChoiceRevision = choiceRevision;
-        const migrated = isRetainedRelation(selections.relation) || ["conjunction","correlative-conjunction","lexical-conjunction","parallel-structure"].includes(selections.relation) || selections.relation === "comparison" && isCurrentComparisonRoute(selections.comparisonRoute);
+        const migrated = isRetainedRelation(selections.relation) || CONJUNCTION_OPERATION_KINDS.includes(selections.relation) || selections.relation === "comparison" && isCurrentComparisonRoute(selections.comparisonRoute);
         const parents = CAPTURE_ROLES.map(role => [role, getValidatedCapture(role)?.canonicalResult || null]);
         const leases = [], result = compose(selections, true, leases);
         if (result?.authorizationStatus !== "authorized" || !leases.length) return null;
