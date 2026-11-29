@@ -230,3 +230,34 @@ test('reverential Share retains the exact honorific parent across current and ol
   forged.nodes[0].request.formulaRealization = result.formulaRealization;
   assert.equal(replayClassicalResultReloadRecipe(legacyReader, forged), null);
 });
+
+test('legacy pejorative numbers keep both readings of the same written form', async () => {
+  const {encodeClassicalConstructionNumber: encode} = await import('../application/classical/construction_number_codec.mjs');
+  const {translateClassicalConstructionLink} = await import('../application/classical/construction_link_reload.mjs');
+  const runtime = await bootPortableRuntime();
+  const addresses = new Set();
+  const node = (operationId, input, choices) => ({
+    nodeKind: 'application', operationId, inputRefs: [input], slots: [],
+    choices: Object.entries(choices).map(([choiceId, value]) => ({choiceId, value})),
+  });
+  for (const target of ['subject', 'object']) {
+    const blueprint = {kind: 'classical-construction-blueprint', version: 1, root: 2, nodes: [
+      {nodeKind: 'source', constructorId: 'vnc:whole-stem', arguments: ['chīhua', 'B', 'specific-projective']},
+      node('vnc:application', 0, {'source-stem': 'chīhua', 'verb-class': 'B',
+        'source-valence': 'specific-projective', 'object-kind': 'specific-projective',
+        subject: '1sg', mood: 'indicative', tense: 'present', 'introductory-particle': '', 'object-person': '3sg'}),
+      node('vnc:derivational-operation', 1, {'disparaged-participant': target}),
+    ]};
+    const address = encode(blueprint);
+    assert.match(address, /^43\//u);
+    addresses.add(address);
+    const recipe = translateClassicalConstructionLink(runtime, address);
+    assert.ok(recipe);
+    const restored = replayClassicalResultReloadRecipe(runtime, recipe)?.result;
+    assert.equal(restored?.surfaceRealization, 'nicchīuhpōloa');
+    assert.equal(restored.operationFrame.operationFacts.disparagedParticipant, target);
+    blueprint.nodes[2].choices[0].value = 'unknown';
+    assert.equal(translateClassicalConstructionLink(runtime, encode(blueprint)), null);
+  }
+  assert.equal(addresses.size, 2);
+});
