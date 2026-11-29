@@ -27,3 +27,112 @@ test('reload reissues an ordinary frequentative from its underlying Source and v
   forged.nodes[0].recipe.steps[1].request.targetStem='stored-answer';
   assert.equal(replayClassicalResultReloadRecipe(fresh,forged),null);
 });
+
+const bootPortableRuntime = async () => (await createRuntimeInstance({
+  portableMakeEnabled: true,
+  documentObject: {getElementById: () => null, addEventListener() {}},
+})).runtimeObject;
+
+function makePortable(owner, operationId, args) {
+  const result = owner.make({operationId, args});
+  assert.equal(result?.authorizationStatus, 'authorized', result?.blockReason || operationId);
+  return result.canonicalResult;
+}
+
+test('construction replay retains the exact reflexive parent and reduplication target', async () => {
+  const original = await bootPortableRuntime();
+  const owner = original.classicalPortableMake;
+  const make = (operationId, args) => makePortable(owner, operationId, args);
+  const fresh = await bootPortableRuntime();
+  for (const [selection, target] of [['real', 'lexical-stem'], ['supportive', 'mainline-reflexive']]) {
+    const request = {sourceStem: 'ilpi-ā', verbClass: 'C', sourceValence: 'mainline-reflexive',
+      objectKind: 'reflexive', sourceInitialISelection: selection, subject: '3pl', mood: 'indicative', tense: 'present'};
+    const parent = make('vnc:application', [request]);
+    const derived = make('vnc:derivational-operation', [{...request, sourceApplicationFrame: parent,
+      lateOperation: 'frequentative', lateVariant: 'ordinary-short-glottal', frequentativeTarget: target}]);
+    const capture = owner.requestFor(derived);
+    assert.equal(capture.dependencies[0], parent);
+    const number = owner.addressFor(derived);
+    assert.ok(number);
+    const restored = fresh.classicalPortableMake.open(number).canonicalResult;
+    assert.equal(restored.baseApplicationFrame.normalizedRequest.sourceInitialISelection, selection);
+    assert.equal(restored.operationFrame.operationFacts.reduplicationTarget, target);
+    assert.equal(restored.formulaRealization, derived.formulaRealization);
+  }
+});
+
+test('construction replay reissues the honorific causative from the exact neutral parent', async () => {
+  const original = await bootPortableRuntime();
+  const owner = original.classicalPortableMake;
+  const make = (operationId, args) => makePortable(owner, operationId, args);
+
+  const parent = make('vnc:application', [{sourceStem: 'calaqui', verbClass: 'B',
+    sourceValence: 'intransitive', subject: '3sg', tense: 'present', mood: 'indicative'}]);
+  const operationId = 'vnc:derivational-operation';
+  const numbers = new Set();
+  const fresh = await bootPortableRuntime();
+  for (const [formation, surface, tense] of [
+    ['causative:type-one:addition:cal-aqui:cal-aqui-ā', 'mocalaquia', 'present'],
+    ['causative:type-two:o-hua:cal-ac-o-hua', 'mocalactia', 'present'],
+    ['causative:type-one:addition:cal-aqui:cal-aqui-ā', 'mocalaquih', 'preterit'],
+    ['causative:type-one:addition:cal-aqui:cal-aqui-ā', 'mocalaquīz', 'future'],
+  ]) {
+    const binding = original.issueClassicalNahuatlVncContinuationBindingFrame(operationId, parent, {
+      lateOperation: 'honorific', lateVariant: 'causative', honoredParticipant: 'subject',
+      honorificDerivationOptionId: formation, tense,
+    });
+    assert.equal(binding.bindingStatus, 'ready');
+    const honorific = make(operationId, binding.executionArgs);
+    assert.equal(honorific.surfaceRealization, surface);
+    const capture = owner.requestFor(honorific);
+    assert.ok(capture);
+    assert.equal(capture.dependencies[0], parent);
+    const number = owner.addressFor(honorific);
+    numbers.add(number);
+    const restored = fresh.classicalPortableMake.open(number);
+    assert.ok(restored);
+    const result = restored.canonicalResult;
+    assert.equal(result.formulaRealization, honorific.formulaRealization);
+    assert.equal(result.normalizedRequest.tense, tense);
+    const [replayedParent] = fresh.classicalPortableMake.requestFor(result).dependencies;
+    assert.equal(replayedParent.normalizedRequest.tense, 'present');
+    assert.equal(fresh.classicalPortableMake.requestFor(replayedParent).serialized,
+      owner.requestFor(parent).serialized);
+    assert.ok(fresh.classicalPortableMake.requestFor(result).serialized.includes(formation));
+    assert.equal(result.operationFrame.operation, 'honorific');
+    assert.equal(result.operationFrame.variant, 'causative');
+    assert.equal(result.operationFrame.operationFacts.reflexiveCoreference, 'result-subject');
+  }
+  assert.equal(numbers.size, 4);
+});
+
+test('construction replay preserves either target of the same pejorative form', async () => {
+  const original = await bootPortableRuntime();
+  const owner = original.classicalPortableMake;
+  const make = (operationId, args) => makePortable(owner, operationId, args);
+  const parent = make('vnc:application', [{sourceStem: 'chīhua', verbClass: 'B',
+    sourceValence: 'specific-projective', objectKind: 'specific-projective', objectPerson: '3sg',
+    subject: '1sg', tense: 'present', mood: 'indicative'}]);
+  const fresh = await bootPortableRuntime();
+  const numbers = new Set();
+  for (const target of ['subject', 'object']) {
+    const operationId = 'vnc:derivational-operation';
+    const binding = original.issueClassicalNahuatlVncContinuationBindingFrame(operationId, parent, {
+      lateOperation: 'pejorative', lateVariant: 'preterit-embed', honoredParticipant: target,
+    });
+    assert.equal(binding.bindingStatus, 'ready');
+    const result = make(operationId, binding.executionArgs);
+    assert.equal(result.surfaceRealization, 'nicchīuhpōloa');
+    assert.equal(result.operationFrame.operationFacts.disparagedParticipant, target);
+    const capture = owner.requestFor(result);
+    assert.ok(capture);
+    assert.equal(capture.dependencies[0], parent);
+    const number = owner.addressFor(result);
+    numbers.add(number);
+    const restored = fresh.classicalPortableMake.open(number);
+    assert.ok(restored);
+    assert.equal(restored.canonicalResult.formulaRealization, result.formulaRealization);
+    assert.equal(restored.canonicalResult.operationFrame.operationFacts.disparagedParticipant, target);
+  }
+  assert.equal(numbers.size, 2);
+});
