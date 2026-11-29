@@ -313,7 +313,7 @@ export function exportNncContextReloadNode(r, value, visit) {
     const issuedLocative = r.isClassicalNahuatlPronominalNncSourceFrame?.(locativeModifier) === true
       && locativeModifier.familyId === "locative-modifier";
     const upstreamOperation = source.upstreamSourceCarrier?.ownerOperationId;
-    if (issuedLocative || ["ordinary-specific-location", "patientive-specific-location", "possessed-specific-location"].includes(upstreamOperation)) {
+    if (issuedLocative || ["ordinary-specific-location", "ordinary-connective-tlan", "patientive-specific-location", "possessed-specific-location"].includes(upstreamOperation)) {
       delete nounstem.sourceEmbedStem;
     }
     if (upstreamOperation === "patientive-specific-location") {

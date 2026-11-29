@@ -2027,6 +2027,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ),
           surfaceForms: [surfaceRealization, extra.governingInstrumentsPair?.inlineSourceSurface,
             extra.nearFutureCalendar?.inlineSourceSurface, extra.mealLexicalPair?.inlineSourceSurface,
+            extra.secretContainerLexicalPair?.inlineSourceSurface, extra.mysteriousWeatherLexicalPair?.inlineSourceSurface,
             extra.lieLexicalPair?.inlineSourceSurface, extra.afflictionLexicalPair?.inlineSourceSurface, extra.battleEdgeLexicalPair?.inlineSourceSurface,
             extra.handFootLexicalPair?.inlineSourceSurface, extra.discourseLexicalPair?.inlineSourceSurface,
             extra.prudenceLexicalPair?.inlineSourceSurface, extra.administratorLexicalUnit?.inlineSourceSurface,
@@ -3987,6 +3988,38 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             contextualReadings: Object.freeze(["in a/the marsh"]),
           });
         })();
+        const placeLexicalPair = (() => {
+          if (conjuncts.length !== 2 || lexicalType !== "lord-and-master"
+            || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none") return null;
+          const weather = conjunctParentResults[0]?.sourceFrame?.stemId === "tlan-bottom";
+          const stems = weather ? ["mix", "āyauh"] : ["top", "petlacal"];
+          const stemId = weather ? "tlan-bottom" : "co-c-specific-location";
+          const exactMembers = conjunctParentResults.map((exactLocation, index) => {
+            const stem = stems[index];
+            const exactNoun = exactLocation?.sourceFrame?.upstreamSourceCarrier?.exactOrdinaryNncResult;
+            const expectedFormula = weather ? `#Ø-Ø(${stem}-ti-tlan)Ø-Ø#` : `#Ø-Ø(${stem}-co)⎕-Ø#`;
+            if (targetObject.isClassicalNahuatlRelationalResult?.(exactLocation) !== true
+              || exactLocation.sourceFrame?.stemId !== stemId
+              || exactLocation.sourceFrame.state !== "absolutive" || exactLocation.sourceFrame.possessorId
+              || exactLocation.sourceFrame.subjectMode !== "adverbialized" || conjuncts[index].envelope.possessor
+              || exactLocation.formula !== expectedFormula
+              || targetObject.isClassicalNahuatlOrdinaryNncResult?.(exactNoun) !== true
+              || exactNoun.sourceFrame?.stem !== stem || exactNoun.sourceFrame.sourceClass !== "tli-1"
+              || exactNoun.operationFrame?.state !== "absolutive") return null;
+            return Object.freeze({exactLocation, exactNoun});
+          });
+          if (!exactMembers.every(Boolean)) return null;
+          return Object.freeze({
+            sourceSection: "52.6.1", exactMembers: Object.freeze(exactMembers),
+            sharedPlaceReferenceId: conjuncts[0].subject.referenceId,
+            inlineSourceSurface: exactMembers.map(member => member.exactLocation.surface).join(" "),
+            literalReading: weather ? "Among clouds and among mists." : "In a sheathlike case and in a wickerwork chest.",
+            contextualReadings: Object.freeze(weather ? ["mysteriously"] : ["undercover", "secretly"]),
+          });
+        })();
+        const mysteriousWeatherLexicalPair = conjunctParentResults[0]?.sourceFrame?.stemId === "tlan-bottom"
+          ? placeLexicalPair : null;
+        const secretContainerLexicalPair = mysteriousWeatherLexicalPair ? null : placeLexicalPair;
         const lieLexicalPair = (() => {
           if (conjuncts.length !== 2 || lexicalType !== "bread-and-butter"
             || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
@@ -4460,6 +4493,8 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             ? "andrews-52.6.1-governing-instruments"
             : nearYouLexicalPair ? "andrews-52.6.1-paired-proximity"
             : marshLexicalPair ? "andrews-52.6.1-paired-marsh"
+            : mysteriousWeatherLexicalPair ? "andrews-52.6.1-cloud-and-mist"
+            : secretContainerLexicalPair ? "andrews-52.6.1-secret-containers"
             : lieLexicalPair ? "andrews-52.6.2-saliva-and-slobber"
             : afflictionLexicalPair ? "andrews-52.6.2-sad-and-painful"
             : battleEdgeLexicalPair ? "andrews-52.6.2-battle-edge-locatives"
@@ -4476,7 +4511,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             : honorificTownLexicalPair ? "andrews-52.6.2-honorific-water-and-hill"
             : diggingStickTumplineLexicalPair ? "andrews-52.6.2-digging-stick-and-tumpline"
             : mealLexicalPair ? "andrews-52.6.2-supper-and-breakfast" : "user-selected-contextual-reading",
-          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair || lieLexicalPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedPossessedPair || associatedOwnerhoodUnit || ambassadorLexicalPair || goodBreedingLexicalPair || carriedCommonerPair || bodyPartFellowBeingLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair || mealLexicalPair || nearYouLexicalPair || marshLexicalPair),
+          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair || placeLexicalPair || lieLexicalPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedPossessedPair || associatedOwnerhoodUnit || ambassadorLexicalPair || goodBreedingLexicalPair || carriedCommonerPair || bodyPartFellowBeingLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair || mealLexicalPair || nearYouLexicalPair || marshLexicalPair),
           sameSubjectReferent: true,
           stateRealization,
           adjunctorDistribution,
@@ -4498,6 +4533,8 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           lexicalUnit: true,
           ...(nearYouLexicalPair ? {nearYouLexicalPair} : {}),
           ...(marshLexicalPair ? {marshLexicalPair} : {}),
+          ...(mysteriousWeatherLexicalPair ? {mysteriousWeatherLexicalPair} : {}),
+          ...(secretContainerLexicalPair ? {secretContainerLexicalPair} : {}),
           ...(lieLexicalPair ? {lieLexicalPair} : {}),
           ...(afflictionLexicalPair ? {afflictionLexicalPair} : {}),
           ...(battleEdgeLexicalPair ? {battleEdgeLexicalPair, markerFrames: battleEdgeLexicalPair.exactMarkers} : {}),
@@ -4517,7 +4554,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(honorificTownLexicalPair ? {honorificTownLexicalPair} : {}),
           ...(diggingStickTumplineLexicalPair ? {diggingStickTumplineLexicalPair} : {}),
           ...(mealLexicalPair ? {mealLexicalPair} : {}),
-          ...(nearYouLexicalPair || mealLexicalPair || marshLexicalPair || lieLexicalPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedPossessedPair || associatedOwnerhoodUnit || ambassadorLexicalPair || goodBreedingLexicalPair || carriedCommonerPair || bodyPartFellowBeingLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair ? {conjunctParentResults: Object.freeze(conjunctParentResults)} : {}),
+          ...(nearYouLexicalPair || mealLexicalPair || marshLexicalPair || placeLexicalPair || lieLexicalPair || afflictionLexicalPair || battleEdgeLexicalPair || associatedPossessedPair || associatedOwnerhoodUnit || ambassadorLexicalPair || goodBreedingLexicalPair || carriedCommonerPair || bodyPartFellowBeingLexicalPair || associatedOrdinaryUnit || honorificTownLexicalPair || diggingStickTumplineLexicalPair ? {conjunctParentResults: Object.freeze(conjunctParentResults)} : {}),
           ...(governingInstrumentsPair ? {governingInstrumentsPair} : {}),
         }, formulaSequence);
       }

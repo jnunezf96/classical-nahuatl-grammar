@@ -1354,6 +1354,11 @@ function buildRelationalPredicate(targetObject, sourceFrame) {
     operationTrace.push("embed-relational-stem-in-affective", "validate-adverbiality-with-final-co");
   }
 
+  if (stem.stemId === "co-c-specific-location" && sourceStem === "top"
+    && sourceFrame.upstreamSourceCarrier?.exactOrdinaryNncResult) {
+    predicateSegments = predicateSegments.map(segment => segment.morpheme === "top"
+      ? {...segment, writtenCarrier: "tōp"} : segment);
+  }
   const firstOccasion = stem.stemId === "pa-frequency" && option === OPTION.TWO
     && sourceFrame.sourceKind === "quantitive" && sourceStem === "ach-to"
     && sourceFrame.subjectMode === "adverbialized" && sourceFrame.state === STATE.ABSOLUTIVE
@@ -1616,6 +1621,42 @@ function resolveOwnerIssuedDerivedSourceCarrier(
   issuedUpstreamSourceCarriers,
   selectedImperfectPredicateSources,
 ) {
+  const containerLocative = normalized.stemId === "co-c-specific-location"
+    && normalized.option === OPTION.TWO && normalized.formationId === "ordinary-specific-location"
+    && normalized.sourceMatrixStem === "co";
+  const weatherLocative = normalized.stemId === "tlan-bottom"
+    && normalized.option === OPTION.THREE && normalized.formationId === "plain-nounstem"
+    && normalized.sourceMatrixStem === "tlan";
+  if ((containerLocative || weatherLocative) && normalized.upstreamResult) {
+    const exact = normalized.upstreamResult;
+    const source = exact.sourceFrame;
+    const operation = exact.operationFrame;
+    const stems = containerLocative ? ["top", "petlacal"] : ["mix", "āyauh"];
+    if (targetObject.isClassicalNahuatlOrdinaryNncResult?.(exact) !== true
+      || !stems.includes(source?.stem) || source.sourceClass !== "tli-1"
+      || operation?.state !== STATE.ABSOLUTIVE || operation.predicateFormation !== "source-stem"
+      || normalized.constructionKind !== "relational-nnc"
+      || normalized.sourceKind !== "nounstem" || normalized.sourceMode !== "embed-matrix"
+      || normalized.sourceStem || normalized.sourceEmbedStem
+      || normalized.state !== STATE.ABSOLUTIVE || normalized.possessorId
+      || normalized.subjectMode !== "adverbialized" || normalized.affective !== "none") {
+      return {diagnostics: ["exact-lexical-pair-location-source-required"], carrier: null, normalized};
+    }
+    const sourceStem = source.stem;
+    const carrier = freeze({
+      kind: "classical-nahuatl-relational-derived-source-carrier", version: 1,
+      authorizationStatus: "authorized", ownerOperationId: containerLocative
+        ? "ordinary-specific-location" : "ordinary-connective-tlan",
+      ownerResult: exact, ownerSource: source, exactOrdinaryNncResult: exact,
+      exactOrdinaryNncSourceFrame: source, exactOrdinaryNncOperationFrame: operation,
+      sourceKind: "nounstem", sourceFormation: normalized.formationId,
+      sourceVoice: "not-applicable", sourceStem,
+      typedSourceAuthority: true, callerSuppliedAuthorityAccepted: false,
+    });
+    issuedUpstreamSourceCarriers.add(carrier);
+    return {diagnostics: [], carrier, normalized: {...normalized,
+      sourceStem, sourceEmbedStem: sourceStem, sourceVoice: "not-applicable"}};
+  }
   if (normalized.formationId === "ordinary-specific-location") {
     const exact = normalized.upstreamResult;
     const facts = exact?.sourceAuthorizationFrame?.lexicalFacts;
@@ -2810,7 +2851,8 @@ function buildSourceFrame(
       adverbializationDegree: constructionKind === "relational-nnc"
         && normalized.subjectMode === "adverbialized"
           ? state === STATE.POSSESSIVE ? "first"
-            : battleEdgeLocative ? "second" : stem.absolutiveAdverbialDegree || ""
+            : battleEdgeLocative || (stem.stemId === "co-c-specific-location"
+              && upstreamSourceCarrier?.exactOrdinaryNncResult) ? "second" : stem.absolutiveAdverbialDegree || ""
           : "",
       subjectId: normalized.subjectId,
       requestedSubjectId: normalized.requestedSubjectId || normalized.subjectId,
