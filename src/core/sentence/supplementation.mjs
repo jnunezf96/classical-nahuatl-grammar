@@ -2113,6 +2113,30 @@ export function createClassicalNahuatlSupplementationApi(
       });
     }
     if (targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(sourceFrame) === true
+      && sourceFrame.operationKind === "adverbial-complement"
+      && sourceFrame.relationFrame?.semanticCategory === "beginning"
+      && sourceFrame.relationFrame.referenceIdentityUnified === true) {
+      const principal = sourceFrame.principalClause.envelope;
+      const subject = sourceFrame.principalClause.subject;
+      const contact = sourceFrame.complementClause.subject;
+      if (subject?.category === contact?.category && subject?.participantFrame?.hasReferent === true) {
+        const projection = {...principal,
+          referenceId: normalizeReferenceId(referenceId || principal.referenceId),
+          subject: {...principal.subject,
+            referenceId: normalizeReferenceId(subjectReferenceId || referenceId || principal.subject.referenceId)},
+          exactComplementedSubject: subject,
+          formulaRealization: sourceFrame.formulaRealization,
+          surface: embedSentenceSurface(sourceFrame.surfaceRealization),
+          sourceFrameKind: sourceFrame.kind,
+        };
+        delete projection.canonicalSignature;
+        const issued = issueFrame(issuedClauseEnvelopes, {...projection,
+          canonicalSignature: signValue(projection, "supplementation-clause")});
+        clauseEnvelopeSources.set(issued, sourceFrame);
+        return issued;
+      }
+    }
+    if (targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(sourceFrame) === true
       && sourceFrame.operationKind === "object-complement"
       && ["state", "designation"].includes(sourceFrame.relationFrame?.semanticCategory)
       && sourceFrame.relationFrame.referenceIdentityUnified) {

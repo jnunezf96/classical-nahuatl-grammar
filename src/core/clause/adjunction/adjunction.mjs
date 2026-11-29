@@ -2888,8 +2888,36 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         && /^mochipa tlaōcoxtinemi in centetl\.?$/iu.test(principalSource.surface);
       const quailTemporalUse = profile.relation === "time" && profile.degree === "nonadverbialized"
         ? getQuailTemporalUse(principalSource.issuedResult, adjoinedSource.issuedResult, markerSource.issuedResult) : null;
+      const occasionalBeginning = profile.relation === "time" && profile.degree === "nonadverbialized"
+        && profile.marking === "in" && markerSource.issuedResult?.particleId === "l3-in"
+        ? (() => {
+          const host = principalSource.issuedResult;
+          const already = adjoinedSource.issuedResult;
+          const singers = already?.canonicalInputFrame;
+          const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+          const beginning = sourceOf?.(singers?.principalClause);
+          const singer = sourceOf?.(singers?.supplementClause);
+          const first = host?.sourceContract?.adjoined?.issuedResult;
+          const offering = host?.sourceContract?.principal?.issuedResult;
+          if (!isAdverbialAdjunctionResult(host) || host.ruleProfile?.relation !== "time"
+            || targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(already) !== true
+            || already.particleResultFrame?.particleId !== "l3-ye"
+            || targetObject.isClassicalNahuatlSupplementationFrame?.(singers) !== true
+            || singers.referenceFrame?.headRole !== "subject" || !singers.principalClause.exactComplementedSubject
+            || beginning?.relationFrame?.semanticCategory !== "beginning"
+            || beginning.complementClause?.tense !== "future"
+            || singer?.sourceFrame?.sourceStem !== "cuīca"
+            || first?.sourceFrame?.stemId !== "pa-frequency" || first.surface !== "achtopa"
+            || offering?.vncApplicationFrame?.normalizedRequest?.sourceStem !== "tla-man-a"
+            || offering.vncApplicationFrame.normalizedRequest.tense !== "imperfect") return null;
+          const embedded = text => text.replace(/[.!?]+$/u, "").replace(/^./u, initial => initial.toLocaleLowerCase());
+          const clause = `in ${embedded(already.sentenceSurfaceDisplay)}, ${embedded(host.surface)}`;
+          return Object.freeze({surface: `${clause.replace(/^i/u, "I")}.`, embeddedSurface: clause,
+            formula: [markerSource.issuedResult.formula, already.sentenceFormulaDisplay,
+              first.formula, offering.consumedNuclearFormula].join(" + ")});
+        })() : null;
       const temporalBoundary = profile.relation === "time" && profile.degree === "nonadverbialized"
-        && (quailTemporalUse || simultaneousDeathBoundary || getFuturePerfectBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult)
+        && (occasionalBeginning || quailTemporalUse || simultaneousDeathBoundary || getFuturePerfectBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult)
           || getKnownShoutingBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult));
       const conjunctionWriting = profile.relation === "time" && profile.degree === "second"
         && profile.order === "modifier-head" && !request.markerUnit
@@ -3517,7 +3545,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           return Object.freeze({ embeddedSurface,
             surface: `${embeddedSurface.replace(/^./u, initial => initial.toLocaleUpperCase())}.` });
         })() : null;
-      const boundarySurface = toltecPurposeRephrase?.surface || deerFurSimilarityWriting?.surface || buildingMaterialsQuestion?.surface || mercyWishWriting?.surface || negativeTemporalBoundaryProjection?.surface || dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
+      const boundarySurface = occasionalBeginning?.surface || toltecPurposeRephrase?.surface || deerFurSimilarityWriting?.surface || buildingMaterialsQuestion?.surface || mercyWishWriting?.surface || negativeTemporalBoundaryProjection?.surface || dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
       const surface = supported ? sharedIntervenerProjection?.surface || wishAdverbialProjection?.surface
         || boundarySurface || composedSentenceSurface : "";
       const sunlightFormula = documentarySunlight
@@ -3599,7 +3627,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           }
           return null;
         })() : null;
-      const projectedFormula = toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
+      const projectedFormula = occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
         adjoinedSource: realizedAdjoinedSource,
@@ -3607,7 +3635,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         profile,
         surface,
         sharedIntervenerProjection,
-        conjunctionFormula: toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
+        conjunctionFormula: occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
       });
       const result = targetObject.attachGrammarAstContract({
         ...composed,
@@ -3669,7 +3697,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           ? sharedIntervenerProjection ? sharedSurface
             : wishAdverbialProjection
               ? wishAdverbialProjection.embeddedSurface
-              : toltecPurposeRephrase?.embeddedSurface || deerFurSimilarityWriting?.embeddedSurface || buildingMaterialsQuestion?.embeddedSurface || mercyWishWriting?.embeddedSurface || negativeTemporalBoundaryProjection?.embeddedSurface || quailTemporalWriting?.embeddedSurface || publicAppearanceWriting?.embeddedSurface || documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (documentarySunlight ? composedSentenceSurface.slice(0, -1)
+              : occasionalBeginning?.embeddedSurface || toltecPurposeRephrase?.embeddedSurface || deerFurSimilarityWriting?.embeddedSurface || buildingMaterialsQuestion?.embeddedSurface || mercyWishWriting?.embeddedSurface || negativeTemporalBoundaryProjection?.embeddedSurface || quailTemporalWriting?.embeddedSurface || publicAppearanceWriting?.embeddedSurface || documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (documentarySunlight ? composedSentenceSurface.slice(0, -1)
                 : boundarySurface ? boundarySurface.replace(/[.?!]+$/u, "") : composed.surface)
           : "",
         changesCanonicalSurfaceForms: false,
