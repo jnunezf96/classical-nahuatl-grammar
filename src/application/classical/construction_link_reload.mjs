@@ -600,12 +600,17 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
   const finiteMarkers = new Map([["directional-prefix", "directionalPrefix"],
     ["admonitive-plural-ending", "admonitivePluralEnding"]]);
   const values = choicesFor(finite, [...required,
-    ...finite.choices.map(choice => choice.choiceId).filter(id => optional.has(id) || finiteMarkers.has(id) || ["finite-impersonal", "finite-passive", "causative"].includes(id))]);
+    ...finite.choices.map(choice => choice.choiceId).filter(id => optional.has(id) || finiteMarkers.has(id) || ["finite-impersonal", "finite-passive", "causative", "subject-animacy", "subject-humanness"].includes(id))]);
   if (!values || !Object.entries(values).every(([id, value]) => ["finite-passive", "causative"].includes(id) || typeof value === "string")
     || !["", "mā", "tlā"].includes(values["introductory-particle"])
     || (Object.hasOwn(values, "directional-prefix") && !["on", "huāl"].includes(values["directional-prefix"]))
     || (Object.hasOwn(values, "admonitive-plural-ending") && values["admonitive-plural-ending"] !== "ih")
     || !source.arguments.every((value, index) => value === values[required[index]])) return null;
+  const animacy = values["subject-animacy"];
+  const humanness = values["subject-humanness"];
+  const commonSubject = animacy === "nonanimate" && humanness === "nonhuman"
+    && values.subject === "3common" && values["source-valence"] === "intransitive";
+  if ((animacy !== undefined || humanness !== undefined) && !commonSubject) return null;
   const impersonal = values["finite-impersonal"];
   if (impersonal !== undefined && (impersonal !== "tla-impersonal"
     || values["source-valence"] !== "intransitive")) return null;
@@ -651,6 +656,8 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
   if (!engine) return null;
   const application = engine.make({operationId: "vnc:application", args: [{
     sourceStem, verbClass, sourceValence, objectKind: values["object-kind"], subject, mood, tense,
+    ...(commonSubject ? {sourceSubject: "3common", sourceSubjectAnimacy: animacy,
+      sourceSubjectHumanness: humanness, sourceSubjectNumber: "common"} : {}),
     ...(impersonal ? {requestedVoice: "impersonal", nonactiveOptionId: impersonal} : {}),
     ...(passive ? {requestedVoice: "passive", sourceSubject: passive[0], nonactiveOptionId: passive[1]} : {}),
     ...(causative ? {requestedDerivation: "causative", sourceSubject: causative[0],
@@ -662,6 +669,9 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
   const normalized = application?.normalizedRequest;
   if (!normalized || normalized.derivationType !== (causative ? "causative" : "direct")
     || normalized.voice !== (impersonal ? "impersonal" : passive ? "passive" : "active")
+    || (commonSubject && (normalized.sourceSubjectFrame?.category !== "3common"
+      || normalized.sourceSubjectFrame.animacy !== animacy || normalized.sourceSubjectFrame.humanness !== humanness
+      || normalized.sourceSubjectFrame.number !== "common"))
     || (impersonal && (normalized.nonactiveOptionId !== impersonal
       || application.resultFrame?.selectedVoiceOperation !== impersonal))
     || (passive && (normalized.sourceVoice !== "active" || normalized.sourceObjectRequests?.length !== 1

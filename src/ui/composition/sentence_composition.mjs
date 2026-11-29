@@ -246,7 +246,7 @@ async function initializeCompositionWorkbench() {
       let contract=exact && supplyAvailabilityCache.get(exact);
       if (needed && exact && exact!==selection.result && !supplyAvailabilityCache.has(exact)) {
         contract=win.issueClassicalClauseRelationBindingFrame?.('sentence:supplementation',exact,['adjoined'])||null;
-        supplyAvailabilityCache.set(exact,contract);
+        if (contract?.authorizationStatus === 'authorized') supplyAvailabilityCache.set(exact,contract);
       }
       if (needed && exact && exact!==selection.result && contract?.bindingIds?.includes(needed)) {
         const scope=candidate.querySelector('.classical-result-continuation-card__scope');
@@ -283,7 +283,8 @@ async function initializeCompositionWorkbench() {
       let availability = target && availabilityCache.get(target);
       if (target && !availabilityCache.has(target)) {
         availability = win.issueClassicalClauseRelationBindingFrame?.('sentence:supplementation', target,['principal','dependent']) || null;
-        availabilityCache.set(target, availability);
+        // A Result card can render before the Owner publishes its continuation binding.
+        if (availability?.authorizationStatus === 'authorized') availabilityCache.set(target, availability);
       }
       const issued = availability?.exactResultIdentityPreserved === true;
       const permits = id => issued && availability?.bindingIds?.includes(id);
