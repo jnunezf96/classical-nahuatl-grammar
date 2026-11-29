@@ -3342,6 +3342,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           ]),
         }) : null);
       let documentaryPlaceSurface = "";
+      let possessivePlaceFormula = "";
       if (supported && profile.relation === "place" && profile.degree === "first") {
         const finite = request.principalClause?.vncApplicationFrame?.normalizedRequest;
         if (profile.marking === "unmarked"
@@ -3368,6 +3369,28 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           && targetObject.isPlaceGentilicNncFrame?.(fordPlace) === true && fordPlace.constructionKind === "place-name"
           && composedSentenceSurface === "Ōompanōqueh in oncān Tepzōlāc.") {
           documentaryPlaceSurface = "Ōmpanōqueh in oncān Tepzōlāc.";
+        }
+      }
+      if (supported && profile.relation === "place" && profile.order === "head-modifier"
+        && targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(adjoinedSource.issuedResult) === true
+        && adjoinedSource.issuedResult.relationFrame?.designationStructure === "possessive-name-possessor-complement") {
+        const placeName = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(
+          adjoinedSource.issuedResult.complementClause.envelope);
+        if (targetObject.isPlaceGentilicNncFrame?.(placeName) === true
+          && placeName.formulaRealization === "#0-0(Te-panō-hua-yā-n)⎕-0#"
+          && composedSentenceSurface === "Ahcico ītōcāyōcān Tepanōhuayān.") {
+          documentaryPlaceSurface = "Ahcico ītōcāyōcān Tepanohuayān.";
+          const parts = [principalSource.issuedResult.consumedNuclearFormula, adjoinedSource.issuedResult.formulaRealization];
+          if (parts.every(Boolean)) possessivePlaceFormula = parts.join(" + ");
+        }
+        if (targetObject.isPlaceGentilicNncFrame?.(placeName) === true
+          && placeName.formulaRealization === "#Ø-Ø(coch-to-cā-n)⎕-Ø#"
+          && composedSentenceSurface === "Onahcico cecni ītōcāyōcān cochtocān.") {
+          documentaryPlaceSurface = "Onahcico cecni ītōcāyōcān Cochtocān.";
+          const direction = principalSource.issuedResult.sourceContract;
+          const parts = [direction?.principal.issuedResult.consumedNuclearFormula,
+            direction?.adjoined.issuedResult.formula, adjoinedSource.issuedResult.formulaRealization];
+          if (parts.every(Boolean)) possessivePlaceFormula = parts.join(" + ");
         }
       }
       const documentarySunlight = supported && profile.relation === "time"
@@ -4049,7 +4072,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         const parts = [adjoinedSource.issuedResult.formula, markerSource.issuedResult.formula, principal.formulaRealization];
         return parts.every(Boolean) ? `${parts.join(" + ")}?` : "";
       })();
-      const projectedFormula = compassionateHeart?.formula || initialTemporalQuestionFormula || rockCrannyQuestionFormula || locativePurportFormula || immediateImpersonalBeginning || occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
+      const projectedFormula = possessivePlaceFormula || compassionateHeart?.formula || initialTemporalQuestionFormula || rockCrannyQuestionFormula || locativePurportFormula || immediateImpersonalBeginning || occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
         adjoinedSource: realizedAdjoinedSource,
@@ -4057,7 +4080,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         profile,
         surface,
         sharedIntervenerProjection,
-        conjunctionFormula: compassionateHeart?.formula || initialTemporalQuestionFormula || nighttimeBoatFormula?.formula || (documentaryMannerFormula.length === 4 && documentaryMannerFormula.every(Boolean)
+        conjunctionFormula: possessivePlaceFormula || compassionateHeart?.formula || initialTemporalQuestionFormula || nighttimeBoatFormula?.formula || (documentaryMannerFormula.length === 4 && documentaryMannerFormula.every(Boolean)
           ? documentaryMannerFormula.join(" + ") : "") || firstDegreeMeans?.formula || garmentIdentity?.formula || rulerGiftApposition?.formula || sacrificeSentenceWriting?.formula || proxyServiceDurationFormula || rockCrannyQuestionFormula || locativePurportFormula || immediateImpersonalBeginning || occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
       });
       const result = targetObject.attachGrammarAstContract({

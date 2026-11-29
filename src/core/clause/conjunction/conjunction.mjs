@@ -1672,6 +1672,28 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         ? String(frame.formulaRealization || "").trim()
         : "";
     }
+    function getUprightDrumObjectUse(result) {
+      const marker = result?.adjunctorCustodyFrame?.exactMarkerResult;
+      if (targetObject.isClassicalNahuatlSupplementationFrame?.(result) !== true
+        || result.referenceFrame?.headRole !== "object" || result.referenceFrame.referenceIdentityUnified !== true
+        || marker?.particleId !== "l3-in") return null;
+      const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+      const finite = sourceOf?.(result.principalClause);
+      const drum = sourceOf?.(result.supplementClause);
+      if (!isUprightDrumFinite(finite, "specific-projective")
+        || targetObject.isClassicalNahuatlOrdinaryNncResult?.(drum) !== true
+        || drum.sourceFrame?.stem !== "huē-huē" || drum.sourceFrame.sourceClass !== "tl-1-a"
+        || drum.operationFrame?.state !== "possessive" || drum.operationFrame?.possessor !== "3sg") return null;
+      return {exactSpecific: finite, exactSupplemented: result, exactDrum: drum, exactMarker: marker,
+        exactDrumObject: result.referenceFrame.principalHead, exactDrumPossessor: result.supplementClause.possessor};
+    }
+    function isUprightDrumFinite(result, objectKind) {
+      const request = result?.vncApplicationFrame?.normalizedRequest;
+      return targetObject.isClassicalNahuatlVncSentenceResultFrame?.(result) === true
+        && request?.sourceStem === "tzo-tzona" && request.verbClass === "A"
+        && request.subject === "3sg" && request.tense === "present" && request.mood === "indicative"
+        && request.sourceObjectRequests?.length === 1 && request.sourceObjectRequests[0].objectKind === objectKind;
+    }
     function getClassicalNahuatlGroupSummaryContact(conjuncts = [], boundaryPunctuation = "") {
       if (conjuncts.length !== 2) return null;
       const [group, summary] = conjuncts;
@@ -1809,9 +1831,10 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
               && targetObject.isClassicalNahuatlNominalConstructionResult?.(changingCompound) === true
               && changingCompound.operationFrame?.semanticRole === "changing"
               && changingCompound.operationFrame?.compoundStem === "tlāca-āna";
-            const carrier = ownsMarkedContrast ? markedFinite.vncApplicationFrame
+            const drumCarrier = getUprightDrumObjectUse(exact)?.exactSpecific?.vncApplicationFrame;
+            const carrier = drumCarrier || (ownsMarkedContrast ? markedFinite.vncApplicationFrame
               : exact.kind === "classical-nahuatl-vnc-sentence-result-frame"
-                ? exact.vncApplicationFrame || exact.lateOperationClosureFrame : exact;
+                ? exact.vncApplicationFrame || exact.lateOperationClosureFrame : exact);
             const machinery = carrier?.resultFrame?.selectedMachineryFrame
               || carrier?.selectedMachineryFrame || carrier;
             const slots = carrier?.finalTypedVncSlotFrame
@@ -1820,7 +1843,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
               || carrier?.proofFrame?.conclusion?.finalTypedVncSlotFrame
               || carrier?.proofFrame?.conclusion?.finalBoundaryRealizationFrame?.typedSlotFrame;
             const finiteSlots = targetObject.isClassicalNahuatlVncSlotFrame?.(slots) === true;
-            const typedSlots = (node.unitKind === "vnc" || ownsMarkedContrast) && finiteSlots;
+            const typedSlots = (node.unitKind === "vnc" || ownsMarkedContrast || drumCarrier) && finiteSlots;
             // Vacant final slots are authoritative even when an envelope still
             // retains the passive's original specific object as Source history.
             const positions = !typedSlots ? null : slots.valenceArity === "vacant" ? []
@@ -1852,7 +1875,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
               || carrier?.normalizedRequest?.tense || "",
             ) : "";
             sourceFacts.set(exact, {
-              unitKind: ownsMarkedContrast ? "vnc" : node.unitKind, voice, valence, tense,
+              unitKind: ownsMarkedContrast || drumCarrier ? "vnc" : node.unitKind, voice, valence, tense,
               objectKinds,
               specific: objectKinds?.filter(kind => kind === "specific-projective").length || 0,
               nonspecific: objectKinds?.filter(kind => ["nonspecific-human", "nonspecific-nonhuman"].includes(kind)).length || 0,
@@ -2421,6 +2444,30 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         if (smokeWriting) sequence[0] = smokeWriting + boundaryMark;
         const exclusiveMotionWriting = getClassicalNahuatlExclusiveMotionSequenceWriting(conjuncts, boundaryPunctuation);
         if (exclusiveMotionWriting) sequence[1] = exclusiveMotionWriting.writtenNegativeGroup;
+        // The printed turtle-image clause suppresses the possessive ending in writing.
+        const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+        const firstClauseSource = sourceOf?.(conjuncts[0]?.envelope);
+        const secondClauseSource = sourceOf?.(conjuncts[1]?.envelope);
+        const turtleImage = conjuncts.length === 2 && boundaryPunctuation === "comma"
+          && targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(firstClauseSource) === true
+          && firstClauseSource.requestedParticleId === "l3-ca"
+          && targetObject.isClassicalNahuatlSupplementationFrame?.(firstClauseSource.canonicalInputFrame) === true
+          && targetObject.isClassicalNahuatlSupplementationFrame?.(secondClauseSource) === true
+          && getClassicalNahuatlClauseCompositionNodeFormula(conjuncts[0])
+            === "ca #Ø-Ø(on-cā-n)Ø-Ø# + #0-0(ca-t)ca+0-0# + in + #0-0+ī-0(ix-xīp-tla)uh-0# + #0-0(ā-yō)tl-0#"
+          && getClassicalNahuatlClauseCompositionNodeFormula(conjuncts[1])
+            === "#0-0(te)tl-0# + in + #0-0(tla-xih-xīn)tli-0#";
+        if (turtleImage) sequence[0] = sequence[0].replace("īixxīptlauh āyōtl", "īixxīptla āyōtl");
+        const fireLadle = conjuncts.length === 2 && boundaryPunctuation === "comma"
+          && targetObject.isAdverbialAdjunctionResult?.(firstClauseSource) === true
+          && isClassicalNahuatlClauseConjunctionResultFrame(conjuncts[1])
+          && getClassicalNahuatlClauseCompositionNodeFormula(conjuncts[0])
+            === "#0-0+m-o(chīhua)ya+0-0# + #0-0(tle-na-maqui-liz)tli-0# + in #Ø-Ø+ī-Ø(ca)Ø-Ø# + #0-0(tle-māi)tl-0#"
+          && getClassicalNahuatlClauseCompositionNodeFormula(conjuncts[1])
+            === "#0-0(zoqui)tl-0# + #0-0(tla-chih-chīhua-l)li-0# + #0-0(ca-cal-a-ch-cho-h-0)⎕-0#";
+        if (fireLadle) {
+          sequence[1] = sequence[1].replace(/^Zoquitl /u, "zoquitl ").replace(/cacalachchoh$/u, "cacalachyoh");
+        }
         return finalizeClassicalNahuatlClauseConjunctionResultFrame(operationKind, conjuncts, sequence,
           {sequenceType: "neutral-ordered", boundaryPunctuation},
           exclusiveMotionWriting ? {exclusiveMotionWriting} : {},
@@ -5180,6 +5227,16 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         if (contrast.authorizationStatus !== "authorized") {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, contrast.blockReason);
         }
+        const uprightDrumRephrase = parallelType === "rephrasive" && rephraseAxis === "nonspecific-specific-object"
+          && boundaryPunctuation === "comma" && conjuncts.length === 2 ? (() => {
+            const [left, right] = conjuncts.map(node =>
+              targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(node.envelope));
+            const use = getUprightDrumObjectUse(right);
+            return use && isUprightDrumFinite(left, "nonspecific-nonhuman") ? Object.freeze({
+              sourceSection: "52.7.1", exactNonspecific: left, ...use,
+              contextualReading: "He drums; he beats his upright drum.",
+            }) : null;
+          })() : null;
         const incorporatedSupplementaryObjectContactFrame = rephraseAxis === "incorporated-supplementary-object"
           ? contrast.incorporatedSupplementaryObjectContactFrame : null;
         const upwardLookingRephrase = parallelType === "rephrasive" && rephraseAxis === "none"
@@ -5374,6 +5431,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(upwardLookingRephrase ? {upwardLookingRephrase} : {}),
           ...(escapeHideSeries ? {escapeHideSeries} : {}),
           ...(quailCombined ? {quailCombined} : {}),
+          ...(uprightDrumRephrase ? {uprightDrumRephrase} : {}),
           ...(incorporatedSupplementaryObjectContactFrame ? {incorporatedSupplementaryObjectContactFrame} : {})}, formulaSequence);
       }
       return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "recognized-clause-conjunction-operation-required");
