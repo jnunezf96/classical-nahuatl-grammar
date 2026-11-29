@@ -1206,14 +1206,14 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           && targetObject.isClassicalNahuatlSupplementationClauseEnvelope?.(node.envelope) === true
         ));
       const parentKinds = commonScope ? conjuncts.map(node => node.envelope.sentenceKind) : [];
-      const sentenceKind = parentKinds.length && parentKinds.every(kind => kind === "question")
+      const sentenceKind = extra.quinExclamation && commonScope ? "exclamation" : parentKinds.length && parentKinds.every(kind => kind === "question")
         ? "question" : parentKinds.length && parentKinds.every(kind => kind === "assertion")
           ? "assertion" : "unclaimed";
       return freezeClassicalNahuatlClauseConjunction({
         kind: "classical-nahuatl-conjunction-terminal-force-frame",
         status: sentenceKind === "unclaimed" ? "unclaimed" : "common-authenticated-parent-force",
         sentenceKind, parentKinds, immediateWholeParentScope: commonScope,
-        terminalPunctuation: sentenceKind === "question" ? "?" : ".",
+        terminalPunctuation: sentenceKind === "exclamation" ? "!" : sentenceKind === "question" ? "?" : ".",
         callerPunctuationAuthority: false, surfaceSuffixAuthority: false,
       });
     }
@@ -1250,7 +1250,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
       const capitalized = initial < 0
         ? text
         : `${text.slice(0, initial)}${text[initial].toLocaleUpperCase("nah")}${text.slice(initial + 1)}`;
-      return `${capitalized}${terminalForceFrame?.sentenceKind === "question" ? "?" : "."}`;
+      return `${capitalized}${terminalForceFrame?.terminalPunctuation || "."}`;
     }
     function buildClassicalNahuatlClauseConjunctionSelectedLcmProjection({
       operationKind = "",
@@ -2026,7 +2026,8 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             })
           ),
           surfaceForms: [surfaceRealization, extra.governingInstrumentsPair?.inlineSourceSurface,
-            extra.nearFutureCalendar?.inlineSourceSurface].filter(Boolean),
+            extra.nearFutureCalendar?.inlineSourceSurface, extra.mealLexicalPair?.inlineSourceSurface,
+            extra.nearYouLexicalPair?.inlineSourceSurface, extra.marshLexicalPair?.inlineSourceSurface].filter(Boolean),
           source: sentenceSequence ? "typed-sentence-sequence-boundary-realization" : "typed-conjunction-boundary-realization",
         });
       const projection = {
@@ -3618,6 +3619,50 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             baseContextualReading: "tomorrow or the day after, soon",
           });
         })();
+        const quinExclamation = (() => {
+          if (relation !== "marked" || coordinationType !== "additive" || level !== "principal"
+            || conjuncts.length !== 2 || boundaryPunctuation !== "comma" || leftContextAbsent
+            || sharedModifier !== "none" || rightwardModifier || sharedSupplement) return null;
+          const quin = sourceOf?.(first.envelope);
+          const ye = sourceOf?.(second.envelope);
+          if (![quin, ye].every(parent =>
+            targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(parent) === true)
+            || quin.particleResultFrame?.particleId !== "l3-quin"
+            || ye.particleResultFrame?.particleId !== "l3-ye") return null;
+          const rising = quin.canonicalInputFrame;
+          const quick = ye.canonicalInputFrame;
+          const leaving = quick?.sourceContract?.principal?.issuedResult;
+          const soon = quick?.sourceContract?.adjoined?.issuedResult;
+          if (![rising, leaving].every(parent =>
+            targetObject.isClassicalNahuatlVncSentenceResultFrame?.(parent) === true)
+            || rising.vncApplicationFrame?.normalizedRequest?.sourceStem !== "ē-hua"
+            || rising.vncApplicationFrame.normalizedRequest.subject !== "2sg"
+            || rising.vncApplicationFrame.normalizedRequest.tense !== "preterit"
+            || !rising.vncApplicationFrame.normalizedRequest.derivationOptionId?.includes(":ē-hua:ē-hu-a")
+            || rising.sentenceSurfaceDisplay !== "Ōtimēuh."
+            || targetObject.isAdverbialAdjunctionResult?.(quick) !== true
+            || quick.ruleProfile?.relation !== "time"
+            || soon?.lexicalEntryId !== "44.5-cuel"
+            || leaving.vncApplicationFrame?.normalizedRequest?.sourceStem !== "quīza"
+            || leaving.vncApplicationFrame.normalizedRequest.subject !== "2sg"
+            || leaving.vncApplicationFrame.normalizedRequest.tense !== "present"
+            || leaving.sentenceSurfaceDisplay !== "Tonquīza") return null;
+          return Object.freeze({
+            sourceSection: "52.3.1", exactQuin: quin, exactYe: ye, exactRising: rising,
+            exactTemporalAdjunction: quick, exactLeaving: leaving,
+            exactSecondPersonSubjects: Object.freeze([first.subject, second.subject]),
+            canonicalLeaving: "tonquīza", writtenLeaving: "tonquīza",
+            contextualReading: "You just now got up, and you are leaving already so soon!",
+          });
+        })();
+        if (quinExclamation) {
+          const {exactYe, exactTemporalAdjunction, exactLeaving} = quinExclamation;
+          const adverb = exactTemporalAdjunction.sourceContract.adjoined.issuedResult;
+          formulaSequence[2] = [
+            `${exactYe.particleResultFrame.formula} ${adverb.formulaRealization.replaceAll("Ø", "0")}`,
+            exactLeaving.sentenceFormulaDisplay.replace(/[.?!]+$/u, ""),
+          ].join(" + ");
+        }
         const trailingSupplement = ihuanProxyPrincipal || negativeAdditiveLiaison
           || drinkingQuestionAlternative || alternativeConditionGroup || summoningCompanyModifier ? null : sharedSupplement;
         if (trailingSupplement) {
@@ -3673,6 +3718,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(ropeSnakeSize ? {ropeSnakeSize} : {}),
           ...(crabHawkSize ? {crabHawkSize} : {}),
           ...(fishingAlternative ? {fishingAlternative} : {}),
+          ...(quinExclamation ? {quinExclamation} : {}),
           ...(nearFutureCalendar ? {nearFutureCalendar} : {}),
           ...(inverseBirdSize ? {inverseBirdSize} : {}),
           ...(eatingUtensilsSummary ? {eatingUtensilsSummary} : {}),
@@ -3884,6 +3930,88 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             || (adjunctorDistribution === "in-before-left-only" && index === 0);
           return [inRequired ? "in" : "", surface].filter(Boolean);
         });
+        const conjunctParentResults = conjuncts.map(node =>
+          targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(node.envelope));
+        const nearYouLexicalPair = (() => {
+          if (conjuncts.length !== 2 || lexicalType !== "lord-and-master"
+            || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none") return null;
+          const [exactBeside, exactNear] = conjunctParentResults;
+          const carrier = exactNear?.sourceFrame?.upstreamSourceCarrier;
+          const exactNahua = carrier?.ownerResult;
+          const possessors = conjuncts.map(node => node.envelope.possessor);
+          if (!conjunctParentResults.every(parent =>
+              targetObject.isClassicalNahuatlRelationalResult?.(parent) === true
+              && parent.sourceFrame?.state === "possessive" && parent.sourceFrame.possessorId === "2sg")
+            || exactBeside.sourceFrame?.stemId !== "tloc-proximity"
+            || exactNear.sourceFrame?.stemId !== "co-c-specific-location"
+            || exactNear.nncSlotFrame?.slots?.predicate?.stem !== "nāhua-c"
+            || targetObject.isClassicalNahuatlOrdinaryNncResult?.(exactNahua) !== true
+            || exactNahua.sourceFrame?.stem !== "nāhua" || exactNahua.sourceFrame.sourceClass !== "tl-1-b"
+            || exactNahua.operationFrame?.state !== "possessive" || exactNahua.operationFrame.possessor !== "2sg"
+            || !possessors[0]?.referenceId || !possessors.every(possessor =>
+              possessor?.category === "2sg" && possessor.referenceId === possessors[0].referenceId)
+            || !conjuncts.every(node => node.subject.category === "3common")) return null;
+          return Object.freeze({
+            sourceSection: "52.6.1", exactBeside, exactNear, exactNahua,
+            exactPossessors: Object.freeze(possessors),
+            sharedPlaceReferenceId: conjuncts[0].subject.referenceId,
+            sharedPossessorReferenceId: possessors[0].referenceId,
+            inlineSourceSurface: `${exactBeside.surface} ${exactNear.surface}`,
+            literalReading: "Beside you and near you.", contextualReading: "Near you.",
+          });
+        })();
+        const marshLexicalPair = (() => {
+          if (conjuncts.length !== 2 || lexicalType !== "lord-and-master"
+            || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none") return null;
+          const stems = ["tōl", "āca"];
+          if (!conjunctParentResults.every((location, index) => {
+            const source = location?.sourceFrame;
+            return targetObject.isClassicalNahuatlRelationalResult?.(location) === true
+              && source?.stemId === "tzalan-between" && source.option === "option-two"
+              && source.state === "absolutive" && source.subjectMode === "adverbialized"
+              && source.sourceKind === "nounstem" && source.formationId === "plain-nounstem"
+              && source.affective === "none" && !source.possessorId && !conjuncts[index].envelope.possessor
+              && source.predicateStemFrame?.internalAnalysis?.embed === stems[index];
+          })) return null;
+          return Object.freeze({
+            sourceSection: "52.6.1", exactMembers: Object.freeze([...conjunctParentResults]),
+            sharedPlaceReferenceId: conjuncts[0].subject.referenceId,
+            inlineSourceSurface: conjunctParentResults.map(location => location.surface).join(" "),
+            literalReading: "Amid rushes and amid reeds.",
+            contextualReadings: Object.freeze(["in a/the marsh"]),
+          });
+        })();
+        const mealLexicalPair = (() => {
+          if (conjuncts.length !== 2 || lexicalType !== "bread-and-butter"
+            || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
+            || affectiveCoverage !== "none" || conjuncts.some(node =>
+              node.subject.category !== "3common" || node.envelope.possessor)) return null;
+          const stems = ["coch-cā-yō", "ne-ē-uh-cā-yō"];
+          const verbs = ["cochi", "ē-hu-a"];
+          const patterns = ["none", "reflexive"];
+          if (!conjunctParentResults.every((member, index) => {
+            const source = member?.sourceFrame;
+            const vnc = targetObject.getClassicalNahuatlVncContinuationSourceConstituents?.(source?.canonicalVncResult);
+            return targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(member) === true
+              && member.operationFrame?.nominalizationKind === "active-action"
+              && member.operationFrame.targetStems?.restrictedUse === stems[index]
+              && member.canonicalResult?.state === "absolutive"
+              && source.sourceStage === "distant-past-predicate" && source.verbClass === "B"
+              && source.sourceObjectPattern === patterns[index] && vnc?.sourceStem === verbs[index]
+              && (index === 0 || source.canonicalVncResult.selectedMachineryFrame
+                ?.derivationOperationFrame?.derivationType === "causative");
+          })) return null;
+          return Object.freeze({
+            sourceSection: "52.6.2", exactMembers: Object.freeze([...conjunctParentResults]),
+            exactVerbalSources: Object.freeze(conjunctParentResults.map(member => member.sourceFrame.canonicalVncResult)),
+            sharedSubjectReferenceId: conjuncts[0].subject.referenceId,
+            inlineSourceSurface: sequence.join(" "),
+            conventionalSecondMemberWriting: "neuhcayotl",
+            literalReading: "It is what is characteristic of going to sleep and what is characteristic of getting up.",
+            intermediateReading: "Supper and breakfast.",
+            contextualReadings: Object.freeze(["sustenance"]),
+          });
+        })();
         const formulaSequence = conjuncts.flatMap((node, index) => {
           const inRequired = adjunctorDistribution === "in-before-each"
             || (
@@ -3892,7 +4020,11 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             );
           return [
             inRequired ? "in" : "",
-            getClassicalNahuatlClauseCompositionNodeFormula(node)
+            nearYouLexicalPair
+              ? getClassicalNahuatlClauseCompositionNodeFormula(node).replaceAll("Ø", "0").replace("+mo-0(", "+m-o(")
+              : marshLexicalPair
+                ? getClassicalNahuatlClauseCompositionNodeFormula(node).replaceAll("Ø", "0")
+                : getClassicalNahuatlClauseCompositionNodeFormula(node)
           ].filter(Boolean);
         });
         return finalizeClassicalNahuatlClauseConjunctionResultFrame(operationKind, conjuncts, sequence, {
@@ -3904,8 +4036,11 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           // The selected contextual reading does not establish an independent
           // lexical fact or license a compound/incorporation/derivation result.
           lexicalInterpretationSource: governingInstrumentsPair
-            ? "andrews-52.6.1-governing-instruments" : "user-selected-contextual-reading",
-          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair),
+            ? "andrews-52.6.1-governing-instruments"
+            : nearYouLexicalPair ? "andrews-52.6.1-paired-proximity"
+            : marshLexicalPair ? "andrews-52.6.1-paired-marsh"
+            : mealLexicalPair ? "andrews-52.6.2-supper-and-breakfast" : "user-selected-contextual-reading",
+          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair || mealLexicalPair || nearYouLexicalPair || marshLexicalPair),
           sameSubjectReferent: true,
           stateRealization,
           adjunctorDistribution,
@@ -3925,6 +4060,10 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           }
         }, {
           lexicalUnit: true,
+          ...(nearYouLexicalPair ? {nearYouLexicalPair} : {}),
+          ...(marshLexicalPair ? {marshLexicalPair} : {}),
+          ...(mealLexicalPair ? {mealLexicalPair} : {}),
+          ...(nearYouLexicalPair || mealLexicalPair || marshLexicalPair ? {conjunctParentResults: Object.freeze(conjunctParentResults)} : {}),
           ...(governingInstrumentsPair ? {governingInstrumentsPair} : {}),
         }, formulaSequence);
       }
