@@ -78,6 +78,45 @@ test('legacy portable verbal links reissue the exact six-node Owner graph', asyn
   assert.deepEqual(r.classicalPortableMake.requestFor(imported.results[index]).dependencies,
    [imported.results[index - 1]]);
  }
+ const {importClassicalPortableHistory} = await import('../application/classical/grammar_workspace_history.mjs');
+ assert.equal(importClassicalPortableHistory(r, imported.results), true);
+ const history = r.getClassicalGrammarWorkspaceHistorySnapshot();
+ assert.equal(history.nodes.length, 6);
+ for (const [index, entry] of history.nodes.entries()) {
+  assert.equal(r.recoverClassicalGrammarWorkspaceResult(entry.nodeId).canonicalResult, imported.results[index]);
+  assert.equal(entry.recordRole, index === 5 ? 'temporal-step' : 'semantic-dependency');
+  assert.deepEqual(entry.dependencyNodeIds, index ? [history.nodes[index - 1].nodeId] : []);
+ }
+ assert.deepEqual(history.branches[0].nodeIds, [history.nodes[5].nodeId]);
+ assert.equal(history.canUndo, false);
+ assert.equal(r.continueClassicalGrammarWorkspaceFrom(history.nodes[3].nodeId).canonicalResult, imported.results[3]);
+ assert.equal(r.getClassicalGrammarWorkspaceHistorySnapshot().currentNodeId, history.currentNodeId);
+ assert.equal(r.forkClassicalGrammarWorkspaceHistory(history.nodes[3].nodeId), null);
+ const advanced = record(r, numeral(r, 2), 'New Make');
+ assert.equal(advanced.parentNodeId, history.currentNodeId);
+ const saved = structuredClone(save(r));
+ assert.equal(saved.status, 'supported');
+ const {runtimeObject: fresh} = await createRuntimeInstance({
+  portableMakeEnabled: true,
+  documentObject: {getElementById: () => null, addEventListener() {}},
+ });
+ const invalid = structuredClone(saved);
+ invalid.nodes[2].dependencyNodeIds = [invalid.nodes[0].nodeId];
+ assert.equal(restore(fresh, invalid), false);
+ const forgedBranch = structuredClone(saved);
+ forgedBranch.branches.push({branchId: 'branch-2', anchorNodeId: saved.nodes[0].nodeId, label: 'Forged', nodeIds: []});
+ forgedBranch.currentNodeId = saved.nodes[0].nodeId;
+ forgedBranch.currentBranchId = 'branch-2';
+ assert.equal(restore(fresh, forgedBranch), false);
+ assert.equal(restore(fresh, saved), true);
+ const reopened = fresh.getClassicalGrammarWorkspaceHistorySnapshot();
+ assert.equal(reopened.nodes.length, 7);
+ assert.equal(reopened.currentNodeId, advanced.nodeId);
+ const read = id => fresh.recoverClassicalGrammarWorkspaceResult(id).canonicalResult;
+ for (const entry of reopened.nodes.slice(0, 6)) {
+  assert.deepEqual(fresh.classicalPortableMake.requestFor(read(entry.nodeId)).dependencies,
+   entry.dependencyNodeIds.map(read));
+ }
  const [version, payload, format, suffix] = link.split('/');
  const {blueprint} = decodeClassicalConstructionNumber(version + '/' + payload);
  const conflicting = structuredClone(blueprint);

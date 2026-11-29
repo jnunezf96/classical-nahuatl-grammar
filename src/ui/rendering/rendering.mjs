@@ -64,7 +64,7 @@ import { replayLegacyPortableVncLink, translateClassicalConstructionLink } from 
 import { isCompactResultAddress, writeCompactResultAddress, COMPACT_RESULT_DATA_FRAGMENT } from "../../application/classical/compact_result_link.mjs";
 import { exportClassicalResultReloadRecipe, inspectClassicalResultLink, encodeVerifiedClassicalResultLink, replayClassicalResultReloadRecipe, reissueClassicalAcceptedBuildBinding, matchesAcceptedVncContinuationBuild, matchesAcceptedNominalCompoundBuild, matchesAcceptedDeverbalBuild, supportsFutureObjectResultReload, supportsNominalCompoundResultReload }
   from "../../application/classical/result_reload.mjs?deverbalReload=20261024-8&stemReload=20261024-2&innerParticle=20261024-1&remainingReload=20261024-1&conjunctReload=20261023-1&v=20261007-reader-40-2-175&acceptedBuild=20261023-1&nominalReload=20261024-4&complexReload=20261027-1&placeReload=20261027-2&ownerDecision=20261031-2";
-import { exportClassicalGrammarWorkspaceHistoryReloadState,
+import { exportClassicalGrammarWorkspaceHistoryReloadState, importClassicalPortableHistory,
   restoreClassicalGrammarWorkspaceHistoryReloadState }
   from "../../application/classical/grammar_workspace_history.mjs?placeReload=20261027-2&innerParticle=20261024-1&remainingReload=20261024-1&conjunctReload=20261023-1&v=20261006-history-reload-1&nominalReload=20261024-4&complexReload=20261027-1&acceptanceRecovery=20261028-1&ownerDecision=20261031-2";
 // Canonical modern ESM module.
@@ -50140,7 +50140,9 @@ export function createUiRenderingApi(targetObject = globalThis) {
         if (recipe && restoreClassicalMixedReloadSession({ recipe }, retainValidatedLegacyAddress)) return true;
         if (!address.hash && address.searchParams.getAll("r").length === 1) {
           const linked = replayLegacyPortableVncLink(targetObject, address.searchParams.get("r"));
-          if (linked && restoreClassicalMixedReloadSession({}, undefined, {result: linked.result})) return true;
+          if (linked && restoreClassicalMixedReloadSession({}, () => {
+            if (importClassicalPortableHistory(targetObject, linked.results)) scheduleClassicalVncReloadSave();
+          }, {result: linked.result})) return true;
         }
         setClassicalWholeCanvasActionStatus("This construction link could not be reopened.");
         return false;
@@ -51779,7 +51781,8 @@ export function createUiRenderingApi(targetObject = globalThis) {
         ? getClassicalOwnerIssuedResultProjection(capture.canonicalResult)
         : null;
       const operation = formatClassicalCapabilityOperationLabel(node?.operationId || "");
-      const branch = String(node?.branchId || "").replace(/^branch-/, "Branch ");
+      const branch = node?.recordRole === "semantic-dependency" ? "Imported prerequisite"
+        : String(node?.branchId || "").replace(/^branch-/, "Branch ");
       const label = `${node?.sequence || ""}. ${projection?.surface
         ? `${projection.surface} · ` : ""}${operation}${branch ? ` · ${branch}` : ""}`;
       return { label, name: projection?.surface || operation || "Selected build" };
@@ -51938,7 +51941,8 @@ export function createUiRenderingApi(targetObject = globalThis) {
       const undoTarget=nodes.find(node=>node.nodeId===value?.currentNodeId)?.parentNodeId;
       if (undo) undo.disabled = value?.canUndo !== true || unavailableWritingCapture(
         undoTarget?targetObject.recoverClassicalGrammarWorkspaceResult?.(undoTarget):null);
-      if (fork) fork.disabled = !selectedId;
+      if (fork) fork.disabled = !selectedId
+        || nodes.find(node => node.nodeId === selectedId)?.recordRole === "semantic-dependency";
       updateContinueAction(selectedId);
       if (supply) supply.disabled = !selectedId
         || !ActiveClassicalGrammarResultBinding
@@ -51965,7 +51969,8 @@ export function createUiRenderingApi(targetObject = globalThis) {
         root.dataset.classicalGrammarWorkspaceHistoryBound = "true";
         const updateActionState = () => {
           const chosen = String(nodeSelect.value || "");
-          if (fork) fork.disabled = !chosen;
+          if (fork) fork.disabled = !chosen
+            || nodes.find(node => node.nodeId === chosen)?.recordRole === "semantic-dependency";
           updateContinueAction(chosen);
           if (supply) supply.disabled = !chosen
             || !ActiveClassicalGrammarResultBinding
