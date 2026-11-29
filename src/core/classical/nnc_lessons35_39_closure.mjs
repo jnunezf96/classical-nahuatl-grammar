@@ -16504,6 +16504,17 @@ function captureOwnerhoodReceiptRequest(request) {
     Object.defineProperty(authored,key,{value:Object.getOwnPropertyDescriptor(request,key).value,enumerable:true});
   return authored;
 }
+const IL_HUIA_ACTION_QUANTITY_AUTHORITY = Object.freeze({
+  kind: "classical-nahuatl-quantity-authority-block",
+  version: 1,
+  authorityId: "cn-q-37-3",
+  derivedStem: "il-huiā",
+  futureCore: "l-huī",
+  actionSuffix: "liz",
+  disposition: "retains the Class C future core ī before liz",
+  andrewsSections: Object.freeze(["26.9.1", "37.3"]),
+});
+
 function evaluateGrammar(request = {}, target = globalThis, internalContext = null) {
   const analysisDescriptor=Object.getOwnPropertyDescriptor(request,"ownerhoodSourceAnalysisFrame");
   if(analysisDescriptor&&!Object.hasOwn(analysisDescriptor,"value"))return buildBlockedFrame("current-issued-ownerhood-source-analysis-required",{});
@@ -16673,11 +16684,17 @@ function evaluateGrammar(request = {}, target = globalThis, internalContext = nu
     canonicalResult,
     outputScope: "single",
   });
+  const action = operationFrame.deverbalActionFrame;
+  const retainsIlHuiaFutureCore = authorized && constructionKind === "deverbal-action"
+    && operationFrame.actionKind === "active-action" && operationFrame.actionSuffix === "liz"
+    && action?.lexicalSourceStem === "iht-o-ā" && action.verbClass === "C"
+    && action.futureVncCore === "l-huī";
   const result = freezeDeverbalDecision({
     kind: "classical-nahuatl-deverbal-nnc-grammar-frame",
     version: VERSION,
     constructionKind,
     authorizationStatus: authorized ? "authorized" : "blocked",
+    ...(retainsIlHuiaFutureCore ? { quantityAuthorityBlock: IL_HUIA_ACTION_QUANTITY_AUTHORITY } : {}),
     blockReason: authorized
       ? ""
       : canonicalResult?.blockReason || operationFrame.blockReason || "canonical-target-projection-blocked",
