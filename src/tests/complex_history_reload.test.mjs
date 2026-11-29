@@ -56,3 +56,33 @@ test('History graph budget cannot evict supported accepted work', async () => {
  assert.equal(result.mixedHistoryRoots, undefined);
  assert.deepEqual(Object.keys(result.mixedRecipe.roots), ['result']);
 });
+
+
+test('legacy portable verbal links reissue the exact six-node Owner graph', async () => {
+ const link = '19/3enuqcjbp2c3t080gfcdnm6q64lcmn8q9ddhks90as10rbldhq6is3cckmmuojaclhn810oorfcdkc9apdehks90as18srgclhmipj9ccmn0sjfd9im6t39epig8corfcdk6i8a81vp1j3dthmgq9418srgclhmipj9ccmn0sjfd9im6t39epio8cbjcu1dkmsp39cdgn8qbmcm11o74pbjcln78a911jedjo12cdgnasr1ehkncp9qehsn0p9dehrmuej8elgjkorfcdkc9apdd1qm30a76s35cdkmcqb35lo74rraclhn8qbmcko0n07vm4333dthmhh5b5lq6jh41bg53je1im6qb6d5hiqs3idtl6aorkd5r6b0a76s35cdkmcqb35lo74rraclhn8qbmcm232sr7gbd5n68qb3c5q6itj5g8e1p6asr5dpq2236sr7ki0eb1e1o6oqb3c5q6itj579q7is355lq7erpqcpkmsobc5lkm2ej3dthmhh5b5lq6jh4179hmuor8oiliqt395lm6jh41g53je1im6qb6d5hiqs3idtl6aorkd5r6b11jedjj01e0fvo87m6rr3d32ambbkd4mmoqe4g5e0gdlqmot39e1m6abbfc9l6aorkg43delm78qbgdhiiqrr2d9im6t4465pmf0mqbechkm6obkd5r6b0gs3iclpmarjk446dpmf940vm2s3gdhkm6obkd5r6aejkf5o6abbketnjkpj9dpgmobb9c4t66rr3d32ambbkd4mmoqe4g4t66rr3d32ambbkd4mmoq9ddhks90c14rjfdppn0pb3d5j6iopdd1qmqobeic0/p1/W251bGwsbnVsbCxudWxsLFsie1wib3BlcmF0aW9uSWRcIjpcInZuYzphcHBsaWNhdGlvblwiLFwiYXJnc1wiOlt7XCJzb3VyY2VTdGVtXCI6XCJjb2NoaVwiLFwidmVyYkNsYXNzXCI6XCJCXCIsXCJzb3VyY2VWYWxlbmNlXCI6XCJpbnRyYW5zaXRpdmVcIixcInNvdXJjZVN1YmplY3RcIjpcIjNzZ1wiLFwic3ViamVjdFwiOlwiMXNnXCIsXCJtb29kXCI6XCJpbmRpY2F0aXZlXCIsXCJ0ZW5zZVwiOlwicHJlc2VudFwiLFwiZGVyaXZhdGlvblR5cGVcIjpcImNhdXNhdGl2ZVwiLFwiY2F1c2F0aXZlT2JqZWN0S2luZFwiOlwic3BlY2lmaWMtcHJvamVjdGl2ZVwiLFwiZGVyaXZhdGlvbk9wdGlvbklkXCI6XCJjYXVzYXRpdmU6dHlwZS10d286aHVhOmNvY2jEqy1odWFcIn1dfSIsW11dLFsie1wib3BlcmF0aW9uSWRcIjpcInZuYzpzZW50ZW5jZS1yZXN1bHRcIixcImFyZ3NcIjpbe1wiJGRlcGVuZGVuY3lcIjowfV19IixbM11dLFsie1wib3BlcmF0aW9uSWRcIjpcInZuYzphcHBsaWNhdGlvblwiLFwiYXJnc1wiOlt7XCIkZGVwZW5kZW5jeVwiOjB9LHtcInN1YmplY3RcIjpcIjFzZ1wiLFwibW9vZFwiOlwiaW5kaWNhdGl2ZVwiLFwidGVuc2VcIjpcInByZXNlbnRcIixcInJlcXVlc3RlZERlcml2YXRpb25cIjpcImFwcGxpY2F0aXZlXCIsXCJyZXF1ZXN0ZWRWb2ljZVwiOlwiYWN0aXZlXCIsXCJhcHBsaWNhdGl2ZU9iamVjdEtpbmRcIjpcInNwZWNpZmljLXByb2plY3RpdmVcIixcImFwcGxpY2F0aXZlT2JqZWN0UGVyc29uXCI6XCIzc2dcIn0se31dLFwiaW5wdXRJc3N1ZXJcIjpcInZuYy1jb250aW51YXRpb25cIn0iLFs0XV0sWyJ7XCJvcGVyYXRpb25JZFwiOlwidm5jOnNlbnRlbmNlLXJlc3VsdFwiLFwiYXJnc1wiOlt7XCIkZGVwZW5kZW5jeVwiOjB9XX0iLFs1XV0sWyJ7XCJvcGVyYXRpb25JZFwiOlwidm5jOmFwcGxpY2F0aW9uXCIsXCJhcmdzXCI6W3tcIiRkZXBlbmRlbmN5XCI6MH0se1wic3ViamVjdFwiOlwiMXNnXCIsXCJtb29kXCI6XCJpbmRpY2F0aXZlXCIsXCJ0ZW5zZVwiOlwicHJlc2VudFwiLFwicmVxdWVzdGVkRGVyaXZhdGlvblwiOlwiYXBwbGljYXRpdmVcIixcInJlcXVlc3RlZFZvaWNlXCI6XCJhY3RpdmVcIixcImFwcGxpY2F0aXZlT2JqZWN0S2luZFwiOlwibm9uc3BlY2lmaWMtaHVtYW5cIixcImFwcGxpY2F0aXZlT2JqZWN0UGVyc29uXCI6XCJcIn0se31dLFwiaW5wdXRJc3N1ZXJcIjpcInZuYy1jb250aW51YXRpb25cIn0iLFs2XV0sWyJ7XCJvcGVyYXRpb25JZFwiOlwidm5jOnNlbnRlbmNlLXJlc3VsdFwiLFwiYXJnc1wiOlt7XCIkZGVwZW5kZW5jeVwiOjB9XX0iLFs3XV1d';
+ const {replayLegacyPortableVncLink} = await import('../application/classical/construction_link_reload.mjs');
+ const {decodeClassicalConstructionNumber, encodeClassicalConstructionNumber} =
+  await import('../application/classical/construction_number_codec.mjs');
+ const {runtimeObject: r} = await createRuntimeInstance({
+  portableMakeEnabled: true,
+  documentObject: {getElementById: () => null, addEventListener() {}},
+ });
+ const imported = replayLegacyPortableVncLink(r, link);
+ assert.ok(imported);
+ assert.equal(imported.result.sentenceSurfaceDisplay, 'Nictēcochītililia');
+ assert.equal(imported.results.length, 6);
+ assert.equal(imported.results.at(-1), imported.result);
+ assert.deepEqual(imported.results.filter(result => result.vncApplicationFrame)
+  .map(result => result.sentenceSurfaceDisplay), ['Niccochītia', 'Niccochītilia', 'Nictēcochītililia']);
+ for (let index = 1; index < imported.results.length; index++) {
+  assert.deepEqual(r.classicalPortableMake.requestFor(imported.results[index]).dependencies,
+   [imported.results[index - 1]]);
+ }
+ const [version, payload, format, suffix] = link.split('/');
+ const {blueprint} = decodeClassicalConstructionNumber(version + '/' + payload);
+ const conflicting = structuredClone(blueprint);
+ conflicting.nodes[3].choices.find(choice => choice.choiceId === 'subject').value = '2sg';
+ const alteredNumber = encodeClassicalConstructionNumber(conflicting);
+ assert.ok(alteredNumber);
+ assert.equal(replayLegacyPortableVncLink(r, alteredNumber + '/' + format + '/' + suffix), null);
+});

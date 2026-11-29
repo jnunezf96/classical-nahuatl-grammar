@@ -1,4 +1,6 @@
 import { decodeClassicalConstructionNumber } from "./construction_number_codec.mjs";
+import { decodeBuildRequestSuffix } from "./portable_build_request.mjs";
+import { encodePortableRequestGraph } from "./portable_request_graph.mjs";
 import { exportClassicalResultReloadRecipe } from "./result_reload.mjs";
 
 function choicesFor(node, expected) {
@@ -66,4 +68,97 @@ export function translateClassicalConstructionLink(runtime, address) {
       headRole: objectContact ? "object" : "subject", ...(objectContact ? { principalObjectId: endpoint } : {}) },
   });
   return result ? exportClassicalResultReloadRecipe(runtime, { result }) : null;
+}
+
+// Earlier portable links carried both a construction number and an exact
+// request graph. Accept this verbal family only when the two agree.
+export function replayLegacyPortableVncLink(runtime, address) {
+  if (typeof address !== "string" || address.length > 16000) return null;
+  const [version, payload, format, suffix, ...extra] = address.split("/");
+  if (format !== "p1" || extra.length) return null;
+  const decoded = decodeClassicalConstructionNumber(version + "/" + payload);
+  const requests = decodeBuildRequestSuffix(suffix);
+  const engine = runtime.classicalPortableMake;
+  if (decoded.status !== "decoded" || !requests || !engine) return null;
+  const {nodes, root} = decoded.blueprint;
+  if (requests.length !== nodes.length || root !== nodes.length - 1
+    || nodes[root].operationId !== "vnc:sentence-result") return null;
+
+  const applicationRefs = new Map();
+  const entries = [];
+  for (const [ref, node] of nodes.entries()) {
+    const request = requests[ref];
+    if (node.nodeKind === "source") {
+      if (request !== null || node.constructorId !== "vnc:whole-stem"
+        || node.arguments.length !== 3) return null;
+      continue;
+    }
+    if (!["vnc:application", "vnc:sentence-result"].includes(node.operationId)
+      || !Array.isArray(request) || request.length !== 2 || typeof request[0] !== "string"
+      || !Array.isArray(request[1])) return null;
+    try {
+      if (JSON.parse(request[0])?.operationId !== node.operationId) return null;
+    } catch {
+      return null;
+    }
+    const dependencies = [...node.inputRefs, ...node.slots.map(slot => slot.nodeRef)]
+      .filter(parent => nodes[parent].nodeKind === "application");
+    if (dependencies.length !== request[1].length
+      || !dependencies.every((parent, index) => parent === request[1][index])) return null;
+    applicationRefs.set(ref, entries.length);
+    entries.push([request[0], dependencies.map(parent => applicationRefs.get(parent))]);
+  }
+  const portableAddress = encodePortableRequestGraph(entries);
+  const result = portableAddress && engine.open(portableAddress)?.canonicalResult;
+  if (!result) return null;
+
+  const exactResults = new Map([[root, result]]);
+  for (let ref = nodes.length - 1; ref >= 0; ref--) {
+    const node = nodes[ref];
+    if (node.nodeKind === "source") continue;
+    const exact = exactResults.get(ref);
+    const request = engine.requestFor(exact);
+    if (request?.serialized !== requests[ref][0] || !matchesLegacyVerbalNode(nodes, node, exact, request.dependencies)) return null;
+    for (const [index, parent] of requests[ref][1].entries()) {
+      const dependency = request.dependencies[index];
+      if (!dependency || (exactResults.has(parent) && exactResults.get(parent) !== dependency)) return null;
+      exactResults.set(parent, dependency);
+    }
+  }
+  return {result, results: [...applicationRefs.keys()].map(ref => exactResults.get(ref))};
+}
+
+function matchesLegacyVerbalNode(nodes, node, result, dependencies) {
+  if (node.operationId === "vnc:sentence-result") {
+    return node.inputRefs.length === 1 && node.slots.length === 0 && node.choices.length === 0
+      && result?.vncApplicationFrame === dependencies[0];
+  }
+  const source = nodes[node.inputRefs[0]];
+  const normalized = result?.normalizedRequest;
+  const derivation = result?.resultFrame?.derivationOperationFrame;
+  if (node.inputRefs.length !== 1 || source?.nodeKind !== "source" || !normalized || !derivation
+    || node.slots.length > 1 || node.slots.some(slot => slot.roleId !== "parent")
+    || !source.arguments.every((value, index) =>
+      value === [normalized.sourceStem, normalized.verbClass, normalized.sourceValence][index])) return false;
+  const values = {
+    "source-stem": normalized.sourceStem,
+    "verb-class": normalized.verbClass,
+    "source-valence": normalized.sourceValence,
+    "object-kind": normalized.objectKind,
+    subject: normalized.subject,
+    mood: normalized.mood,
+    tense: normalized.tense,
+    "introductory-particle": normalized.sentenceOptions.introductoryParticle,
+  };
+  if (derivation.derivationType === "causative") {
+    values.causative = [normalized.sourceSubject, derivation.selectedOptionId, normalized.causativeObjectKind];
+  } else if (derivation.derivationType === "applicative") {
+    values.applicative = [derivation.selectedOptionId, normalized.applicativeObjectKind, normalized.applicativeObjectPerson];
+  } else {
+    return false;
+  }
+  if (normalized.objectPerson) values["object-person"] = normalized.objectPerson;
+  const choices = choicesFor(node, Object.keys(values));
+  return Boolean(choices && Object.entries(values).every(([key, value]) =>
+    JSON.stringify(choices[key]) === JSON.stringify(value)));
 }
