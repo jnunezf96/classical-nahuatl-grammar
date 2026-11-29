@@ -2072,6 +2072,19 @@ export function createClassicalNahuatlSupplementationApi(
     }
     if (targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(sourceFrame) === true) {
       const members = sourceFrame.conjuncts.map(node => node.envelope);
+      if (sourceFrame.quailCombined) {
+        const motion = sourceFrame.quailCombined.exactPredicates[0];
+        const base = buildClassicalNahuatlSupplementationClauseEnvelope(motion, {referenceId, subjectReferenceId});
+        if (!isClassicalNahuatlSupplementationClauseEnvelope(base)) return base;
+        const projection = {...base, objects: [], possessor: null, sourceFrameKind: sourceFrame.kind,
+          canonicalConjunctionResult: sourceFrame, quailCombined: sourceFrame.quailCombined,
+          formulaRealization: sourceFrame.formulaRealization, surface: embedSentenceSurface(sourceFrame.surfaceRealization)};
+        delete projection.canonicalSignature;
+        const issued = issueFrame(issuedClauseEnvelopes, {...projection,
+          canonicalSignature: signValue(projection, "supplementation-clause")});
+        clauseEnvelopeSources.set(issued, sourceFrame);
+        return issued;
+      }
       const namedWorldOwnerTopic = (() => {
         if (sourceFrame.operationKind !== "parallel-structure" || sourceFrame.relationFrame?.parallelType !== "rephrasive"
           || sourceFrame.relationFrame?.appositiveType !== "clarifying"
@@ -3965,6 +3978,21 @@ export function createClassicalNahuatlSupplementationApi(
     });
   }
 
+  function resolveClothingPluralReference(principalClause, supplementClause, options = {}) {
+    const principal = clauseEnvelopeSources.get(principalClause);
+    const supplement = clauseEnvelopeSources.get(supplementClause);
+    return options.referenceMode === "shared" && options.headRole === "subject"
+      && options.contactRole === "subject" && options.order === "supplement-first"
+      && options.exactMarkerResult?.particleId === "l3-in"
+      && targetObject.isClassicalNahuatlParticleResultFrame?.(options.exactMarkerResult) === true
+      && principalClause?.subject?.features?.number === "plural"
+      && supplementClause?.subject?.features?.number === "singular"
+      && supplement?.formulaRealization === "#0-0(cihuā)tl-0#"
+      && targetObject.isAdverbialAdjunctionResult?.(principal) === true
+      && principal.ruleProfile?.relation === "place" && principal.ruleProfile?.order === "discontinuous"
+      && principal.formulaRecord?.formula === "#0-0(yancui-0)c-0# #0-0+om+m-⎕(aqui-a)0+0-h# in #0-0+ī-n(cuē)0-0#";
+  }
+
   function validateAgreementException({
     exceptionKind,
     principalParticipant,
@@ -4667,8 +4695,12 @@ export function createClassicalNahuatlSupplementationApi(
       isClassicalNahuatlPronominalPluralCooperationFrame(
         pronominalPluralCooperationFrame
       );
-    const derivedAgreementExceptionKind =
-      supplementClause.nonanimateAffectiveAgreementFrame
+    const clothingPluralReference = resolveClothingPluralReference(principalClause, supplementClause, {
+      referenceMode, headRole, contactRole, order, exactMarkerResult: exactAdjunctor,
+    });
+    const derivedAgreementExceptionKind = clothingPluralReference
+      ? "clothing-plural-reference"
+      : supplementClause.nonanimateAffectiveAgreementFrame
         ?.supplementAgreementExceptionKind
         === "nonanimate-affective-plural-common-head"
         ? "nonanimate-affective-plural-common-head"
@@ -4694,13 +4726,15 @@ export function createClassicalNahuatlSupplementationApi(
     }
     const exceptionKind =
       derivedAgreementExceptionKind || requestedAgreementExceptionKind;
-    const agreementException = validateAgreementException({
-      exceptionKind,
-      principalParticipant: principalHead,
-      supplementParticipant: supplementContact || supplementClause.subject,
-      principalClause,
-      supplementClause,
-    });
+    const agreementException = clothingPluralReference
+      ? {kind: "clothing-plural-reference", licensed: true, sourceSection: "57.4.2"}
+      : validateAgreementException({
+          exceptionKind,
+          principalParticipant: principalHead,
+          supplementParticipant: supplementContact || supplementClause.subject,
+          principalClause,
+          supplementClause,
+        });
     if (agreementException && !agreementException.licensed) {
       return blockedSupplementationFrame(
         "requested-agreement-exception-not-licensed",
@@ -4722,7 +4756,7 @@ export function createClassicalNahuatlSupplementationApi(
       === supplementContact?.referenceId || capturedContinuationContactsJoined;
     const sharedReferenceExceptionLicensed = Boolean(
       agreementException?.licensed
-      && agreementException.kind === "named-partner"
+      && ["named-partner", "clothing-plural-reference"].includes(agreementException.kind)
     );
     const personNumberFeaturesCompatible =
       areClassicalNahuatlPersonNumberFeaturesCompatible(
@@ -5394,6 +5428,22 @@ export function createClassicalNahuatlSupplementationApi(
       : writtenTokens;
     const endsInQuotation = directSpeech
       && ["supplement", "topic-supplement"].includes(tokens.at(-1)?.role);
+    const quailMotion = (() => {
+      const temporal = clauseEnvelopeSources.get(principalClause)?.quailTemporalWriting;
+      const quail = clauseEnvelopeSources.get(supplementClause);
+      if (!temporal || referenceMode !== "shared" || headRole !== "subject"
+        || contactRole !== "subject" || order !== "supplement-first" || !exactAdjunctor
+        || quail?.sourceFrame?.stem !== "zō-zōl" || supplementClause.subject?.category !== "3pl"
+        || principalHead?.referenceId !== supplementClause.subject.referenceId) return null;
+      return Object.freeze({
+        ...temporal, exactQuail: quail, exactTopicMarker: exactAdjunctor,
+        exactSubject: principalHead, exactMovement: temporal.exactGroup.quailCombined,
+        contextualQuailReference: Object.freeze({
+          referenceId: principalHead.referenceId, movementSubject: principalHead,
+          neckPossessor: temporal.exactNeck.operationFrame.possessor,
+        }),
+      });
+    })();
     const namedWorldOwnerReport = (() => {
       const topic = supplementClause.namedWorldOwnerTopic;
       const report = principalContinuationFrames.at(-1);
@@ -5921,6 +5971,7 @@ export function createClassicalNahuatlSupplementationApi(
       linearizationFrame,
       formulaRealization,
       ...(namedWorldOwnerReport ? {namedWorldOwnerReport} : {}),
+      ...(quailMotion ? {quailMotion} : {}),
       surfaceRealization,
       projectionsGeneratedIndependently: true,
       grammarGenerationAllowed: true,

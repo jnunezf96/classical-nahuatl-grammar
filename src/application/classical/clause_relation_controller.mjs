@@ -4507,7 +4507,9 @@ export function createClassicalClauseRelationControllerGlobals(
       const exactMarker = markerCapture?.canonicalResult;
       const futurePerfect = temporalBoundary && getFuturePerfectBoundary(targetObject, exactPrincipal, exactAdjoined, exactMarker);
       const knownShouting = temporalBoundary && getKnownShoutingBoundary(targetObject, exactPrincipal, exactAdjoined, exactMarker);
-      const temporal = futurePerfect || knownShouting;
+      const quailTemporal = temporalBoundary && adjunctionAvailabilityVerified
+        && adjunctionAvailability.quailTemporalUse;
+      const temporal = futurePerfect || knownShouting || quailTemporal;
       const conjunctionWriting = relation === "time" && degree === "second"
         && order === "modifier-head" && !exactMarker
         && getTemporalConjunctionWriting(targetObject, exactPrincipal, exactAdjoined);
@@ -4520,7 +4522,8 @@ export function createClassicalClauseRelationControllerGlobals(
         reason: "writing punctuation for the captured clauses",
       }));
       if (temporal && (order !== "modifier-head" || relationProfile !== "implicit" || boundaryPunctuation !== "comma")) {
-        diagnostics.push(futurePerfect ? "classical-future-perfect-example-comma-required" : "classical-known-shouting-example-comma-required");
+        diagnostics.push(quailTemporal ? "quail-passive-temporal-antecedent-requires-in-and-comma"
+          : futurePerfect ? "classical-future-perfect-example-comma-required" : "classical-known-shouting-example-comma-required");
       } else if (!punctuationValues.includes(boundaryPunctuation)) diagnostics.push("adverbial-adjunction-boundary-punctuation-not-licensed");
 
       const unresolvedDecisionIds = decisions

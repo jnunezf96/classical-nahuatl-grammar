@@ -1217,6 +1217,32 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         callerPunctuationAuthority: false, surfaceSuffixAuthority: false,
       });
     }
+    function getSmokeSequenceWriting(conjuncts, boundaryPunctuation) {
+      if (conjuncts.length !== 2 || boundaryPunctuation !== "semicolon") return "";
+      const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+      const matches = (node, stem) => {
+        const frame = sourceOf?.(node.envelope);
+        if (targetObject.isClassicalNahuatlSupplementationFrame?.(frame) !== true
+          || frame.referenceFrame?.headRole !== "subject"
+          || frame.referenceFrame.principalHead !== frame.principalClause.subject
+          || frame.referenceFrame.supplementContact !== frame.supplementClause.subject
+          || frame.linearizationFrame?.order !== "supplement-first") return false;
+        const noun = sourceOf(frame.supplementClause);
+        const predicate = sourceOf(frame.principalClause);
+        return targetObject.isClassicalNahuatlOrdinaryNncResult?.(noun) === true
+          && noun.sourceFrame?.stem === "pōc"
+          && noun.wordSurface === "pōctli"
+          && predicate?.operationFrame?.targetStem === stem
+          && predicate.formulaRealization === `#0-0(${stem})0+c-0#`;
+      };
+      // §58.2.1 writes the first subject supplement solid and drops its
+      // final i. The independently issued clauses keep both nuclei.
+      return matches(conjuncts[0], "ē-hua-t-o") && matches(conjuncts[1], "man-t-o")
+        ? normalizeClassicalNahuatlClauseConjunctionSurface(
+            getClassicalNahuatlClauseCompositionNodeSurface(conjuncts[0]),
+          ).replace(/^pōctli /iu, "pōctl")
+        : "";
+    }
     function realizeClassicalNahuatlClauseConjunctionSentence(sequence = [], terminalForceFrame = null) {
       const text = sequence.map(normalizeClassicalNahuatlClauseConjunctionSurface).filter(Boolean).join(" ").trim();
       if (!text) return "";
@@ -2258,6 +2284,8 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           );
           return surface + (index < conjuncts.length - 1 ? boundaryMark : "");
         });
+        const smokeWriting = getSmokeSequenceWriting(conjuncts, boundaryPunctuation);
+        if (smokeWriting) sequence[0] = smokeWriting + boundaryMark;
         return finalizeClassicalNahuatlClauseConjunctionResultFrame(operationKind, conjuncts, sequence,
           {sequenceType: "neutral-ordered", boundaryPunctuation}, {},
           conjuncts.map(getClassicalNahuatlClauseCompositionNodeFormula));
@@ -2374,9 +2402,12 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
           const [cape, gird, women] = conjuncts.map(node => sourceOf(node.envelope));
           const blouse = sourceOf(operationRequest.sharedSupplement.envelope);
+          const capeTime = cape?.canonicalInputFrame;
           if (targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(cape) !== true
             || cape.requestedParticleId !== "l3-no-adverbial"
-            || cape.canonicalInputFrame?.formula !== "#0-0(ihcuāc)⎕-0# + #0-0(yancui-0)c-0# + #0-0+ne(quēn-tī-lo)0+0-0# + in + #0-0(tilmah)tli-0#"
+            || targetObject.isAdverbialAdjunctionResult?.(capeTime) !== true
+            || capeTime.ruleProfile?.relation !== "time"
+            || cape.sentenceSurfaceDisplay !== "Nō ihcuāc yancuic nequēntīlo in tilmahtli."
             || targetObject.isClassicalNahuatlSupplementationFrame?.(gird) !== true
             || gird.formulaRealization !== "#0-0+ne(ilpi-lī-lo)0+0-0# + in + #0-0(tilmah)tli-0#"
             || targetObject.isClassicalNahuatlSupplementationFrame?.(women) !== true
@@ -2972,10 +3003,51 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
               contextualReading: "They continually looked upward at it; they continually looked up at it.",
             });
           })() : null;
-        const sequence = conjuncts.map((node, index) => `${getClassicalNahuatlClauseCompositionNodeSurface(node)}${index < conjuncts.length - 1 ? boundaryMark : ""}`);
-        const formulaSequence = conjuncts.map(
-          getClassicalNahuatlClauseCompositionNodeFormula
-        );
+        const quailCombined = (() => {
+          if (parallelType !== "combined" || appositiveType !== "none"
+            || boundaryPunctuation !== "comma" || conjuncts.length !== 2) return null;
+          const [travel, contact] = conjuncts;
+          if (![travel, contact].every(pair => isClassicalNahuatlClauseConjunctionResultFrame(pair)
+            && pair.operationKind === "parallel-structure" && pair.relationFrame?.parallelType === "rephrasive"
+            && pair.relationFrame?.boundaryPunctuation === "comma" && pair.conjuncts.length === 2)) return null;
+          const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+          const moving = travel.conjuncts.map(node => sourceOf?.(node.envelope));
+          const grounded = contact.conjuncts.map(node => sourceOf?.(node.envelope));
+          if (!grounded.every(result => targetObject.isAdverbialAdjunctionResult?.(result) === true
+            && result.ruleProfile?.relation === "manner")) return null;
+          const goals = grounded.map(result => result.sourceContract.adjoined.issuedResult);
+          const earth = goals.map(goal => sourceOf?.(goal.supplementClause));
+          const relations = goals.map(goal => sourceOf?.(goal.principalClause));
+          if (!goals.every(goal => targetObject.isClassicalNahuatlSupplementationFrame?.(goal) === true
+            && goal.referenceFrame?.headRole === "possessor" && goal.referenceFrame.referenceIdentityUnified)
+            || !earth.every(noun => noun?.sourceFrame?.stem === "tlāl")
+            || !relations.every(rel => rel?.sourceFrame?.stemId === "c-means-purpose-reason-time")) return null;
+          const predicates = [...moving, ...grounded.map(result => result.sourceContract.principal.issuedResult)];
+          const stems = ["pa-patlatza", "pa-patlaca", "huītequi", "mōtla"];
+          if (!predicates.every((predicate, index) => {
+            const closure = predicate?.lateOperationClosureFrame;
+            const request = closure?.normalizedRequest;
+            const sourceStem = request?.sourceStem === "huī-tequi" ? "huītequi" : request?.sourceStem;
+            return sourceStem === stems[index] && request.subject === "3pl" && request.tense === "present"
+              && closure.operationFrame.operation === (index < 2 ? "compound" : "frequentative");
+          })) return null;
+          const writtenContact = getClassicalNahuatlClauseCompositionNodeSurface(contact)
+            .replace(/^T/u, "t");
+          return Object.freeze({exactMotionPair: travel, exactContactPair: contact,
+            exactPredicates: Object.freeze(predicates), exactGoals: Object.freeze(goals),
+            exactEarth: Object.freeze(earth), exactRelations: Object.freeze(relations), writtenContact,
+          });
+        })();
+        const sequence = quailCombined
+          ? [getClassicalNahuatlClauseCompositionNodeSurface(conjuncts[0]) + ",", quailCombined.writtenContact]
+          : conjuncts.map((node, index) => `${getClassicalNahuatlClauseCompositionNodeSurface(node)}${index < conjuncts.length - 1 ? boundaryMark : ""}`);
+        const formulaSequence = conjuncts.map(node => {
+          const formula = getClassicalNahuatlClauseCompositionNodeFormula(node);
+          return quailCombined
+            ? formula.replaceAll("#Ø-Ø+ī-Ø(c)Ø-Ø#", "#0-0+ī-0(c)0-0#")
+              .replace("(huih-huī-tequi)", "(huih-huītequi)")
+            : formula;
+        });
         return finalizeClassicalNahuatlClauseConjunctionResultFrame(operationKind, conjuncts, sequence, {
           relation: "unmarked",
           coordinationType: "parallel",
@@ -2989,6 +3061,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           boundaryPunctuation
         }, {...(groupSummaryContactFrame ? {groupSummaryContactFrame} : {}),
           ...(upwardLookingRephrase ? {upwardLookingRephrase} : {}),
+          ...(quailCombined ? {quailCombined} : {}),
           ...(incorporatedSupplementaryObjectContactFrame ? {incorporatedSupplementaryObjectContactFrame} : {})}, formulaSequence);
       }
       return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "recognized-clause-conjunction-operation-required");

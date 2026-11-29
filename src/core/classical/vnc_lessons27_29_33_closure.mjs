@@ -2685,8 +2685,19 @@ export function createClassicalNahuatlVncClosureApi(targetObject = globalThis) {
           : shape === 'short' ? 'fused-tla-reduplication-requires-glottal-or-long-shape' : '';
         const targetReasons = {'lexical-stem':'', 'mainline-reflexive':reflexiveTargetReason,
           'fused-tla':fusedTargetReason, 'fused-tla-and-lexical-stem':fusedTargetReason};
-        choose('frequentativeTarget', FREQUENTATIVE_TARGETS.filter(value => !targetReasons[value]),
-          {selectedValue:requestedTarget, applicable:ordinaryVariant || Boolean(targetReasons[requestedTarget])});
+        const availableTargets = FREQUENTATIVE_TARGETS.filter(value => !targetReasons[value]);
+        const tlaLabel = baseIsTlaImpersonal ? "impersonal tla" : "fused object tla";
+        const targetLabels = {
+          "lexical-stem": "lexical stem",
+          "mainline-reflexive": "mainline reflexive",
+          "fused-tla": tlaLabel,
+          "fused-tla-and-lexical-stem": tlaLabel + " and lexical stem",
+        };
+        choose('frequentativeTarget', availableTargets, {
+          selectedValue: requestedTarget,
+          applicable: ordinaryVariant || Boolean(targetReasons[requestedTarget]),
+          options: availableTargets.map(optionId => ({optionId, label: targetLabels[optionId]})),
+        });
         if (targetReasons[requestedTarget]) return rejectOperation(request, targetReasons[requestedTarget],
           requestedTarget === 'mainline-reflexive' ? 'frequentative-reflexive' : 'frequentative-tla');
         if (requestedTarget === 'mainline-reflexive') {

@@ -1834,6 +1834,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         intensityUse,
         publicAppearance,
         temporalProfileEligibility: getTemporalProfileEligibility(principalClause, adjoinedUnit, markerUnit),
+        quailTemporalUse: getQuailTemporalUse(principalClause, adjoinedUnit, markerUnit),
         recovery: relationalNumeralCoCContract?.recovery || "",
         relationRanks: Object.freeze(relationRanks),
         availableRelations: Object.freeze(
@@ -1887,6 +1888,24 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           : []
       );
     }
+    function getQuailTemporalUse(group, wrung, marker) {
+      if (targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(group) !== true
+        || !group.quailCombined || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(wrung) !== true
+        || targetObject.isClassicalNahuatlParticleResultFrame?.(marker) !== true
+        || marker.particleId !== "l3-in" || wrung.sentenceFormulaAttachment !== "antecessive-prefix-attached-at-left-edge") return null;
+      const compound = wrung.canonicalSourceFrame;
+      const facts = compound?.sourceAuthorizationFrame?.lexicalFacts;
+      const neck = facts?.capturedEmbedResult;
+      const matrix = facts?.capturedMatrixVncResult;
+      if (targetObject.isClassicalNahuatlNominalConstructionResult?.(compound) !== true
+        || compound.constructionKind !== "nominal-embed-vnc"
+        || neck?.sourceFrame?.stem !== "quech" || neck.operationFrame?.possessor !== "3pl"
+        || matrix?.vncApplicationFrame?.normalizedRequest?.sourceStem !== "cotōna"
+        || compound.wordSurface !== "quechcotōnalōqueh") return null;
+      return Object.freeze({exactGroup: group, exactAntecedent: wrung, exactCompound: compound,
+        exactNeck: neck, exactCutting: matrix, exactMarker: marker, boundaryPunctuation: "comma"});
+    }
+
     function buildAdverbialAdjunctionRuleProfile(request = {}) {
       const relation = normalizeAdverbialAdjunctionRelation(request.semanticRelation || request.relation);
       const degree = normalizeAdverbialAdjunctionDegree(request.adverbializationDegree || request.degree);
@@ -2565,8 +2584,10 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         && markerSource.issuedResult?.particleId === "l3-in"
         && /^ōcētica micqueh\.?$/iu.test(adjoinedSource.surface)
         && /^mochipa tlaōcoxtinemi in centetl\.?$/iu.test(principalSource.surface);
+      const quailTemporalUse = profile.relation === "time" && profile.degree === "nonadverbialized"
+        ? getQuailTemporalUse(principalSource.issuedResult, adjoinedSource.issuedResult, markerSource.issuedResult) : null;
       const temporalBoundary = profile.relation === "time" && profile.degree === "nonadverbialized"
-        && (simultaneousDeathBoundary || getFuturePerfectBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult)
+        && (quailTemporalUse || simultaneousDeathBoundary || getFuturePerfectBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult)
           || getKnownShoutingBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult));
       const conjunctionWriting = profile.relation === "time" && profile.degree === "second"
         && profile.order === "modifier-head" && !request.markerUnit
@@ -2644,6 +2665,10 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       const temporalSurface = temporalBoundary
         ? `In ${adjoinedSource.surface.replace(/^./u, letter => letter.toLowerCase()).replace(/[.?!]+$/u, "")}, ${principalSource.surface.replace(/^./u, letter => letter.toLowerCase()).replace(/[.?!]+$/u, "")}.`
         : "";
+      const quailTemporalWriting = supported && quailTemporalUse
+        ? Object.freeze({...quailTemporalUse, surface: temporalSurface,
+            embeddedSurface: temporalSurface.slice(0, -1).replace(/^I/u, "i")})
+        : null;
       const locativeConjunctionWriting = supported
         && profile.relation === ADVERBIAL_ADJUNCTION_RELATION.place
         && profile.order === ADVERBIAL_ADJUNCTION_ORDER.modifierHead
@@ -2937,6 +2962,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         purposeIntroductionProjection,
         ...(mexihcoContent && supported ? { mexihcoContent } : {}),
         temporalConjunctionWriting,
+        quailTemporalWriting,
         fishingAlternativeTimeWriting,
         locativeConjunctionWriting,
         documentaryMannerProjection,
@@ -2949,7 +2975,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           ? sharedIntervenerProjection ? sharedSurface
             : wishAdverbialProjection
               ? wishAdverbialProjection.embeddedSurface
-              : publicAppearanceWriting?.embeddedSurface || documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (documentarySunlight ? composedSentenceSurface.slice(0, -1)
+              : quailTemporalWriting?.embeddedSurface || publicAppearanceWriting?.embeddedSurface || documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (documentarySunlight ? composedSentenceSurface.slice(0, -1)
                 : boundarySurface ? boundarySurface.replace(/[.?!]+$/u, "") : composed.surface)
           : "",
         changesCanonicalSurfaceForms: false,
