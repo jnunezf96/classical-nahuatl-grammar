@@ -164,6 +164,8 @@ const capturedParent = (r, slot) => {
     ? capture.applicationResult.canonicalResult
     : null;
   if (parent && slotOf(r,parent) === slot) return parent;
+  const deverbal = r.getClassicalNahuatlDeverbalNncReloadParent?.(slot);
+  if (deverbal && slotOf(r,deverbal) === slot) return deverbal;
   return isReloadableNncSlot(r,slot) ? slot : null;
 };
 const slotOf = (r, parent) =>
@@ -172,7 +174,8 @@ const slotOf = (r, parent) =>
   r.isClassicalNahuatlPronominalNncResult?.(parent) ||
   r.isClassicalNahuatlRelationalResult?.(parent)
     ? parent.typedSlotFrame
-    : r.isClassicalNahuatlNominalConstructionResult?.(parent)
+    : (r.isClassicalNahuatlNominalConstructionResult?.(parent)
+      || r.isClassicalNahuatlDeverbalNncGrammarFrame?.(parent))
       ? parent.canonicalResult?.nncSlotFrame
       : null;
 function require(condition, message) {

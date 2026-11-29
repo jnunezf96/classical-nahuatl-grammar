@@ -1912,6 +1912,25 @@ export function createClassicalNahuatlSupplementationApi(
   }
 
   const attestedExternalEnvelopeSources = new WeakMap();
+  function resolveContextualSummonedObjectDescription(principal, supplement, options = {}) {
+    if (!isClassicalNahuatlSupplementationClauseEnvelope(principal)
+      || !isClassicalNahuatlSupplementationClauseEnvelope(supplement)
+      || options.referenceMode !== "shared" || options.headRole !== "object"
+      || options.contactRole !== "subject" || options.order !== "principal-first"
+      || options.adjunctor !== "none" || !supplement.contextualSummonedDescription) return null;
+    const exactSummoningResult = clauseEnvelopeSources.get(principal);
+    const [exactObjectContact] = principal.objects;
+    if (targetObject.isClassicalNahuatlVncSentenceResultFrame?.(exactSummoningResult) !== true
+      || exactSummoningResult.vncApplicationFrame?.normalizedRequest?.sourceStem !== "nōtza"
+      || principal.subject.category !== "3sg" || principal.objects.length !== 1
+      || exactObjectContact.category !== "3pl"
+      || exactObjectContact.objectKind !== "specific-projective") return null;
+    return freezeDeep({
+      ...supplement.contextualSummonedDescription, exactSummoningResult, exactObjectContact,
+      exactContextualContact: supplement.subject,
+    });
+  }
+
   function resolveFirstPluralDemonstrativeContact(principal, supplement, options = {}) {
     if (!isClassicalNahuatlSupplementationClauseEnvelope(principal)
       || !isClassicalNahuatlSupplementationClauseEnvelope(supplement)
@@ -2413,6 +2432,89 @@ export function createClassicalNahuatlSupplementationApi(
           return issued;
         }
       }
+      const pluralHumanAlternative = sourceFrame.operationKind === "conjunction"
+        && relation.relation === "unmarked" && relation.coordinationType === "alternative"
+        && relation.level === "adjoined" && relation.adjoinedFunction === "supplementary-subject"
+        && relation.sharedModifier === "none" && !relation.rightwardModifier
+        && !sourceFrame.sharedSupplement && members.length > 1
+        && members.every(member => isClassicalNahuatlSupplementationClauseEnvelope(member)
+          && member.unitKind === "nnc" && member.subject?.category === "3pl"
+          && member.subject.participantFrame?.humanness === "human"
+          && !member.objects.length && !member.possessor);
+      if (pluralHumanAlternative) {
+        const sharedReferenceId = normalizeReferenceId(subjectReferenceId || referenceId);
+        const participant = buildClassicalNahuatlParticipantFrame({
+          role: "subject", agreement: "3pl", animacy: "animate", humanness: "human",
+          specificity: "specific", referenceId: sharedReferenceId,
+        });
+        const alternativeSubjectDomain = freezeDeep({
+          kind: "classical-nahuatl-alternative-human-subject-domain",
+          exactGroup: sourceFrame, exactMembers: members,
+          exactMemberSources: members.map(member => clauseEnvelopeSources.get(member)),
+          targetParticipantFrame: participant, alternativesRemainDistinct: true,
+        });
+        const projection = {
+          kind: "classical-nahuatl-supplementation-clause-envelope", version: CONTRACT_VERSION,
+          authorizationStatus: "authorized", blockReason: "", unitKind: "nnc",
+          referenceId: normalizeReferenceId(referenceId || sharedReferenceId),
+          subject: {id: "subject", category: "3pl", referenceId: sharedReferenceId,
+            features: {...parsePersonNumber("3pl"), specificity: "specific"}, participantFrame: participant},
+          objects: [], possessor: null, contextRecords: [], sourceFrameKind: sourceFrame.kind,
+          canonicalConjunctionResult: sourceFrame, alternativeSubjectDomain,
+          formulaRealization: sourceFrame.formulaRealization,
+          surface: embedSentenceSurface(sourceFrame.surfaceRealization),
+          typedFrameAuthority: true, formulaStringAuthority: false, surfaceStringAuthority: false,
+          callerSuppliedSurfaceAccepted: false,
+        };
+        const issued = issueFrame(issuedClauseEnvelopes, {...projection,
+          canonicalSignature: signValue(projection, "supplementation-clause")});
+        clauseEnvelopeSources.set(issued, sourceFrame);
+        return issued;
+      }
+      const markedDescriptions = members.map(member => clauseEnvelopeSources.get(member));
+      const [leaderDescription, rulerDescription] = markedDescriptions.map(marked =>
+        marked?.canonicalInputFrame);
+      const leaderClauses = leaderDescription?.selectedClauses;
+      if (isSerialObjectList(sourceFrame) && members.length === 2
+        && members.every(member => isClassicalNahuatlSupplementationClauseEnvelope(member)
+          && member.unitKind === "nnc" && member.subject?.category === "3sg")
+        && markedDescriptions.every(marked =>
+          targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(marked) === true
+          && marked.particleResultFrame?.particleId === "l3-in")
+        && targetObject.isClassicalNahuatlResultFrame?.(leaderDescription) === true
+        && leaderDescription.operationKind === "adjectival-modification"
+        && leaderClauses?.length === 2
+        && leaderClauses[0].predicateStem === "yeh-huā"
+        && leaderClauses[1].predicateStem === "tē-yacān-cā"
+        && isClassicalNahuatlSupplementationFrame(rulerDescription)
+        && clauseEnvelopeSources.get(rulerDescription.principalClause)?.typedSlotFrame?.slots?.predicate?.stem === "tlahtocā"
+        && rulerDescription.referenceFrame?.headRole === "possessor"
+        && rulerDescription.referenceFrame?.referenceIdentityUnified
+        && rulerDescription.principalClause.possessor?.category === "3pl") {
+        const nucleus = members[0];
+        const participant = buildClassicalNahuatlParticipantFrame({
+          role: "subject", agreement: "3sg", animacy: "animate", humanness: "human",
+          specificity: "specific", referenceId: "contextual-summoned-leader-ruler",
+        });
+        const projection = {
+          ...nucleus,
+          subject: {...nucleus.subject, referenceId: participant.referenceId, participantFrame: participant},
+          possessor: null,
+          canonicalConjunctionResult: sourceFrame,
+          contextualSummonedDescription: {
+            exactGroup: sourceFrame, exactMembers: members,
+            exactLeaderDescription: leaderDescription, exactRulerDescription: rulerDescription,
+            contextualParticipant: participant,
+          },
+          formulaRealization: sourceFrame.formulaRealization,
+          surface: embedSentenceSurface(sourceFrame.surfaceRealization),
+        };
+        delete projection.canonicalSignature;
+        const issued = issueFrame(issuedClauseEnvelopes, {...projection,
+          canonicalSignature: signValue(projection, "supplementation-clause")});
+        clauseEnvelopeSources.set(issued, sourceFrame);
+        return issued;
+      }
       const sharedCommonNominal = sourceFrame.operationKind === "conjunction"
         && ["additive", "alternative"].includes(sourceFrame.relationFrame?.coordinationType)
         && nominalMembers.length > 1
@@ -2662,9 +2764,18 @@ export function createClassicalNahuatlSupplementationApi(
       const adjoinedPossessor = sourceFrame.ruleProfile.relation === "place" && sourceFrame.ruleProfile.degree === "first"
         && targetObject.isClassicalNahuatlRelationalResult?.(exactAdjoined) === true
         && exactAdjoined.sourceFrame?.stemId === "pan-surface-time" && adjoined.possessor;
+      const aboutnessPossessor = sourceFrame.ruleProfile.relation === "manner"
+        && sourceFrame.ruleProfile.degree === "first" && order === "modifier-head"
+        && targetObject.isClassicalNahuatlRelationalResult?.(exactAdjoined) === true
+        && exactAdjoined.sourceFrame?.stemId === "pa-direction"
+        && exactAdjoined.sourceFrame.possessorId === "3pl"
+        && exactAdjoined.surface === "īntechpa"
+        && sourceFrame.sourceContract.principal.issuedResult?.vncApplicationFrame?.normalizedRequest?.sourceStem === "tla-ht-o-ā"
+        && adjoined.possessor;
       const projection = {
         ...nucleus,
         sourceFrameKind: sourceFrame.kind,
+        ...(aboutnessPossessor ? {possessor: aboutnessPossessor, aboutnessPossessor} : {}),
         ...(adjoinedPossessor ? {compositeContacts: Object.freeze([Object.freeze({
           contactId: "adjoined:possessor", role: "possessor", exactParent: exactAdjoined,
           exactSourceFrame: exactAdjoined.sourceFrame, category: adjoined.possessor.category,
@@ -4793,6 +4904,7 @@ export function createClassicalNahuatlSupplementationApi(
       || principalClause.unitKind === "vnc"
         && headRole === "possessor"
         && !principalClause.canonicalIncludedPossessorFrame
+        && principalClause.aboutnessPossessor !== principalHead
     ) {
       return blockedSupplementationFrame(
         "principal-clause-kind-does-not-license-requested-head-role",
@@ -4844,6 +4956,12 @@ export function createClassicalNahuatlSupplementationApi(
     });
     const firstPluralDemonstrativeContact = resolveFirstPluralDemonstrativeContact(
       principalClause, supplementClause, {referenceMode, headRole, contactRole, order});
+    const contextualSummonedObjectDescription = resolveContextualSummonedObjectDescription(
+      principalClause, supplementClause, {referenceMode, headRole, contactRole, order, adjunctor});
+    if (supplementClause.contextualSummonedDescription && !contextualSummonedObjectDescription) {
+      return blockedSupplementationFrame("contextual-summoned-description-requires-exact-plural-object-contact",
+        {principalClause, supplementClause});
+    }
     const seenQuestionScope = resolveSeenQuestionScope(principalClause, supplementClause, {
       referenceMode, headRole, contactRole, order, exactMarkerResult: exactAdjunctor,
     });
@@ -4904,7 +5022,8 @@ export function createClassicalNahuatlSupplementationApi(
       ].every(([frames, clause]) => Array.isArray(frames)
         && frames.length > 0
         && frames.every(frame => isClassicalNahuatlSupplementationFrame(frame)
-          && frame.principalClause === clause));
+          && frame.principalClause.canonicalSignature === clause.canonicalSignature
+          && clauseEnvelopeSources.get(frame.principalClause) === clauseEnvelopeSources.get(clause)));
     const alternativeSinnersContact = (() => {
       const wrapper = clauseEnvelopeSources.get(principalClause);
       const resemblance = wrapper?.canonicalInputFrame;
@@ -5025,6 +5144,7 @@ export function createClassicalNahuatlSupplementationApi(
       referenceMode === "shared"
       && !specificityDomainRestrictionFrame
       && !designatingLocativeSupplementFrame
+      && !contextualSummonedObjectDescription
       && (
         (!sharedReferencesMatch && !sharedReferenceExceptionLicensed)
         || (
@@ -5674,6 +5794,7 @@ export function createClassicalNahuatlSupplementationApi(
             features: parsePersonNumber("3sg"),
           },
       principalReferenceId: principalHead.referenceId,
+      ...(principalClause.aboutnessPossessor === principalHead ? {principalContactId: "adjoined:possessor"} : {}),
       supplementReferenceId: ["shared", "reduced-copula"].includes(referenceMode)
         ? supplementContact.referenceId
         : supplementClause.referenceId,
@@ -5681,11 +5802,13 @@ export function createClassicalNahuatlSupplementationApi(
       ...(alternativeSinnersContact ? {alternativeSinnersContact} : {}),
       specificityDomainRestrictionFrame,
       ...(seenQuestionScope ? {seenQuestionScope} : {}),
+      ...(contextualSummonedObjectDescription ? {contextualSummonedObjectDescription} : {}),
       ...(firstPluralDemonstrativeContact ? {firstPluralDemonstrativeContact} : {}),
       ...(designatingLocativeSupplementFrame ? {designatingLocativeSupplementFrame} : {}),
       ...(reducedCopulaPredicationFrame ? {reducedCopulaPredicationFrame} : {}),
       referenceIdentityUnified: referenceMode === "shared"
-        ? !specificityDomainRestrictionFrame && !designatingLocativeSupplementFrame && sharedReferencesMatch
+        ? !specificityDomainRestrictionFrame && !designatingLocativeSupplementFrame
+          && !contextualSummonedObjectDescription && sharedReferencesMatch
         : false,
       referenceRelationship: reducedCopulaPredicationFrame
         ? reducedCopulaPredicationFrame.relationship

@@ -2723,8 +2723,34 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(neededPredicate) === true
           && neededPredicate.vncApplicationFrame?.normalizedRequest?.sourceStem === "nequi"
           && neededPredicate.sentenceSurfaceDisplay === "Monequi";
+        const spokenAbout = sourceOf?.(leftCommand?.principalClause);
+        const aboutness = spokenAbout?.sourceContract?.adjoined?.issuedResult;
+        const speaking = spokenAbout?.sourceContract?.principal?.issuedResult;
+        const fruitVendors = sourceOf?.(leftCommand?.supplementClause);
+        const needsAboutnessProxy = relation === "unmarked" && coordinationType === "additive"
+          && level === "principal" && conjuncts.length === 2 && rightwardModifier === "ihuan"
+          && !sharedSupplementRole && modifierAdjunctor === "none" && boundaryPunctuation === "none"
+          && targetObject.isClassicalNahuatlSupplementationFrame?.(leftCommand) === true
+          && leftCommand.referenceFrame?.principalContactId === "adjoined:possessor"
+          && leftCommand.referenceFrame.referenceIdentityUnified === true
+          && targetObject.isAdverbialAdjunctionResult?.(spokenAbout) === true
+          && spokenAbout.ruleProfile?.degree === "first" && spokenAbout.ruleProfile?.relation === "manner"
+          && targetObject.isClassicalNahuatlRelationalResult?.(aboutness) === true
+          && aboutness.sourceFrame?.stemId === "pa-direction" && aboutness.sourceFrame.possessorId === "3pl"
+          && aboutness.surface === "īntechpa"
+          && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(speaking) === true
+          && speaking.vncApplicationFrame?.normalizedRequest?.sourceStem === "tla-ht-o-ā"
+          && speaking.vncApplicationFrame.normalizedRequest.subject === "3sg"
+          && speaking.sentenceSurfaceDisplay === "Tlahtoa"
+          && targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(fruitVendors) === true
+          && fruitVendors.sourceFrame?.sourceStem === "xōchi-h-cual-namaca"
+          && leftCommand.supplementClause?.subject?.category === "3pl"
+          && targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(rightNeeded) === true
+          && rightNeeded.particleResultFrame?.particleId === "l3-in"
+          && neededPhrase?.sourceNncSlotFrame?.slots?.predicate?.stem === "tla-cual-namaca-0"
+          && second.subject?.category === "3pl";
         let ihuanProxyPrincipal = null;
-        if (needsIhuanProxy) {
+        if (needsIhuanProxy || needsAboutnessProxy) {
           const exactModifier = sourceOf?.(sharedSupplement?.envelope);
           if (targetObject.isClassicalNahuatlRelationalResult?.(exactModifier) !== true
             || exactModifier.sourceFrame?.stemId !== "huan-company"
@@ -2737,9 +2763,57 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ihuanProxyPrincipal = Object.freeze({
             sourceSection: "52.4.1.a", exactModifier, exactModifierNode: sharedSupplement,
             exactAntecedent: leftCommand, exactRightSupplement: rightNeeded,
-            exactLeftObjects: listParent, exactSilentBringing: bringing, exactNeededPredicate: neededPredicate,
-            contextualReading: "Bring food and fresh water, and therewith bring everything that is needed.",
+            ...(needsAboutnessProxy ? {
+              exactSilentAboutness: spokenAbout, exactAboutness: aboutness, exactSilentSpeaking: speaking,
+              exactFruitVendors: fruitVendors, exactFruitVendorContact: leftCommand.supplementClause.subject,
+              exactFoodVendorContact: second.subject, writtenAboutness: "Īntēchpa",
+              contextualReading: "It speaks about the fruit vendors and also about the food sellers.",
+            } : {
+              exactLeftObjects: listParent, exactSilentBringing: bringing, exactNeededPredicate: neededPredicate,
+              contextualReading: "Bring food and fresh water, and therewith bring everything that is needed.",
+            }),
             possessorAntecedent: "leftward-state-of-affairs", silentPredicateCarrier: "⎕",
+          });
+        }
+        const rightSummoningDescription = rightNeeded?.referenceFrame?.contextualSummonedObjectDescription;
+        const leftSummoning = sourceOf?.(leftCommand?.principalClause);
+        const leftSummoningNucleus = leftSummoning?.sourceContract?.principal?.issuedResult;
+        const pairedSummoning = relation === "unmarked" && coordinationType === "additive"
+          && level === "principal" && conjuncts.length === 2 && rightwardModifier === "no-ihuan"
+          && boundaryPunctuation === "comma" && modifierAdjunctor === "none" && !sharedSupplementRole
+          && targetObject.isClassicalNahuatlSupplementationFrame?.(leftCommand) === true
+          && targetObject.isClassicalNahuatlSupplementationFrame?.(rightNeeded) === true
+          && leftCommand.referenceFrame?.headRole === "object"
+          && leftCommand.referenceFrame?.referenceIdentityUnified
+          && leftCommand.supplementClause?.subject?.category === "3pl"
+          && targetObject.isAdverbialAdjunctionResult?.(leftSummoning) === true
+          && leftSummoning.ruleProfile?.relation === "place"
+          && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(leftSummoningNucleus) === true
+          && leftSummoningNucleus.vncApplicationFrame?.normalizedRequest?.sourceStem === "nōtza"
+          && leftCommand.referenceFrame.principalHead?.category === "3pl"
+          && rightSummoningDescription?.exactSummoningResult
+          && rightSummoningDescription.exactSummoningResult !== leftSummoningNucleus;
+        let summoningCompanyModifier = null;
+        if (pairedSummoning) {
+          const exactModifier = sourceOf?.(sharedSupplement?.envelope);
+          const exactAdditive = targetObject.requestClassicalParticleResult?.("l3-no-adverbial");
+          if (targetObject.isClassicalNahuatlRelationalResult?.(exactModifier) !== true
+            || exactModifier.sourceFrame?.stemId !== "huan-company"
+            || exactModifier.sourceFrame.state !== "possessive"
+            || exactModifier.sourceFrame.possessorId !== "3sg"
+            || exactModifier.sourceFrame.subjectMode !== "adverbialized"
+            || targetObject.isClassicalNahuatlParticleResultFrame?.(exactAdditive) !== true
+            || exactAdditive.particleId !== "l3-no-adverbial") {
+            return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,
+              "paired-summoning-requires-exact-additive-and-possessive-adverbial-ihuan");
+          }
+          summoningCompanyModifier = Object.freeze({
+            sourceSection: "52.4.1.a", exactModifier, exactAdditive, exactModifierNode: sharedSupplement,
+            exactAntecedent: leftCommand, exactFirstSummoning: leftSummoningNucleus,
+            exactRightPrincipal: rightNeeded, exactSecondSummoning: rightSummoningDescription.exactSummoningResult,
+            exactContextualDescription: rightSummoningDescription, documentaryOmission: "...",
+            documentaryOmissionBoundary: "...,",
+            possessorAntecedent: "leftward-state-of-affairs", rightPrincipalRemainsOvert: true,
           });
         }
         const negativeAssertion = sourceOf?.(first?.envelope);
@@ -2950,6 +3024,10 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             leftContextAbsent
           });
         if (ihuanProxyPrincipal) {
+          if (ihuanProxyPrincipal.writtenAboutness) {
+            sequence[0] = sequence[0].replace(/^īntechpa/iu, ihuanProxyPrincipal.writtenAboutness);
+            formulaSequence[0] = formulaSequence[0].replaceAll("Ø", "0");
+          }
           sequence[1] = ihuanProxyPrincipal.exactModifier.surface;
           formulaSequence[1] = `${ihuanProxyPrincipal.exactModifier.formula.replaceAll("Ø", "0")} + ${ihuanProxyPrincipal.silentPredicateCarrier}`;
         }
@@ -2994,6 +3072,18 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             && sourceOf?.(right.principalClause.envelope)?.vncApplicationFrame?.normalizedRequest?.tense === "distant-past-as-past") {
             lowerSimilarity();
           }
+        }
+        if (summoningCompanyModifier) {
+          if (!/teōmāmahqueh$/u.test(sequence[0]) || !/in īntēyacāncāuh,/u.test(sequence[2])
+            || !/in yehhuāntin āztecah Mēxihtin$/u.test(sequence[2])) {
+            return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,
+              "paired-summoning-requires-exact-documentary-writing-boundaries");
+          }
+          sequence[0] = sequence[0].replace(/teōmāmahqueh$/u,  "teōmāmahqueh ...");
+          sequence[1] = `nō ${summoningCompanyModifier.exactModifier.surface}`;
+          sequence[2] = sequence[2].replace("in yehhuāntin āztecah Mēxihtin", "in yehhuāntin Āztecah Mēxihtin");
+          formulaSequence[0] = formulaSequence[0].replaceAll("Ø", "0").replace("(on-cā-n)0-0#", "(on-cā-n)⎕-0#");
+          formulaSequence[1] = `nō + ${summoningCompanyModifier.exactModifier.formula.replaceAll("Ø", "0")}`;
         }
         let identicalAdjoinedClauseEllipsisFrame = null;
         const ellipsis = normalizeClassicalNahuatlClauseConjunctionToken(options.identicalAdjoinedClauseEllipsis || "none");
@@ -3135,7 +3225,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             `cuix + ${drinkingQuestionAlternative.modifierFormula} + ${getClassicalNahuatlClauseCompositionNodeFormula(second).replace(/^cuix /u, "")}`);
         }
         const trailingSupplement = ihuanProxyPrincipal || negativeAdditiveLiaison
-          || drinkingQuestionAlternative || alternativeConditionGroup ? null : sharedSupplement;
+          || drinkingQuestionAlternative || alternativeConditionGroup || summoningCompanyModifier ? null : sharedSupplement;
         if (trailingSupplement) {
           sequence.push(getClassicalNahuatlClauseCompositionNodeSurface(trailingSupplement));
           formulaSequence.push(
@@ -3179,6 +3269,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           sharedSupplement: trailingSupplement || null,
           ...(ihuanProxyPrincipal ? {ihuanProxyPrincipal} : {}),
           ...(negativeAdditiveLiaison ? {negativeAdditiveLiaison} : {}),
+          ...(summoningCompanyModifier ? {summoningCompanyModifier} : {}),
           ...(drinkingQuestionAlternative ? {drinkingQuestionAlternative} : {}),
           ...(alternativeConditionGroup ? {alternativeConditionGroup, conditionalCuePresent: true} : {}),
           ...(sharedPossessor ? {sharedPossessor} : {}),

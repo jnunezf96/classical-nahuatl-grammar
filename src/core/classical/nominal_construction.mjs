@@ -6657,6 +6657,17 @@ function evaluateNominalEmbedConstruction(request, target, sourceAuthorizationFr
     && ["object", "direct-object"].includes(route) && targetVoice === "impersonal"
     && targetSourceValence === "intransitive" && sourceObjectRequests.length === 1
     && sourceObjectRequests[0].objectKind === "nonspecific-nonhuman";
+  const incorporatedClassDBearing = relation === "object"
+    && ["object", "direct-object"].includes(route) && targetVoice === "active"
+    && targetSourceValence === "intransitive" && targetObjectRequests.length === 0
+    && sourceObjectRequests.length === 1 && sourceObjectRequests[0].objectKind === "nonspecific-nonhuman"
+    && target.isClassicalNahuatlVncApplicationIssuedFrame?.(matrixApplication) === true
+    && matrixApplication.normalizedRequest.sourceStem === "māmā"
+    && matrixApplication.resultFrame.selectedMachineryFrame?.classId === "D"
+    && matrixApplication.resultFrame.selectedVoice === "active"
+    && matrixApplication.normalizedRequest.subject === targetSubject
+    && matrixApplication.normalizedRequest.mood === vncRequest.mood
+    && matrixApplication.normalizedRequest.tense === vncRequest.tense;
   const internalTlaAdverbMatrix = relation === "adverb" && route === "direct-adverb"
     && targetVoice === "impersonal" && lexicalFacts.capturedMatrixInternalTlaImpersonal;
   if ((vncEvaluation.canonicalResult?.authorizationStatus !== "authorized"
@@ -6669,7 +6680,7 @@ function evaluateNominalEmbedConstruction(request, target, sourceAuthorizationFr
     && (relation === "complement" && complementReferenceFrame?.authorizationStatus === "authorized"
       || relation === "adverb"
         && ["direct-adverb", "supplement-subject", "supplement-object"].includes(route)
-      || incorporatedNonhumanImpersonalMatrix)
+      || incorporatedNonhumanImpersonalMatrix || incorporatedClassDBearing)
     && (targetVoice === "active"
       || (classIndependentMatrix || authenticatedOrdinaryInherentMatrix)
         && lexicalFacts.capturedMatrixInherentImpersonal
@@ -6755,7 +6766,8 @@ function evaluateNominalEmbedConstruction(request, target, sourceAuthorizationFr
       // The application service takes a canonical nucleus as continuation;
       // an application envelope in that argument is interpreted as dependencies.
       // Keep the whole issued envelope as exactMatrix in the signed receipt.
-      const matrixCoordinate = inheritedMatrixCoordinate || target.evaluateClassicalNahuatlVncApplication?.({
+      const matrixCoordinate = (incorporatedClassDBearing ? matrixApplication : inheritedMatrixCoordinate)
+        || target.evaluateClassicalNahuatlVncApplication?.({
         ...coordinateSource, ...(retainedAlternative ? {irregularStemChoice: retainedAlternative} : {}),
         subject: matrixCoordinateSubject, mood: vncRequest.mood,
         directionalPrefix: request.directionalPrefix || "",

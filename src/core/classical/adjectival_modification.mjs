@@ -584,6 +584,25 @@ function getSelectedCanonicalClause(
     });
   }
 
+  if (role === "modifier"
+    && targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(canonicalInput) === true
+    && canonicalInput.operationKind === "object-complement"
+    && canonicalInput.relationFrame?.semanticCategory === "designation"
+    && canonicalInput.relationFrame?.designationStructure === "ordinary-object-complement") {
+    const principalSource = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(
+      canonicalInput.principalClause?.envelope);
+    const principal = getSelectedCanonicalClause(targetObject, principalSource, role);
+    if (principal?.unitKind !== "vnc"
+      || principal.subjectId !== "3pl" || principal.predicateStem !== "tēn-ē-hu-a") return null;
+    return issueSelectedClause(targetObject, {
+      ...principal,
+      sourceResult: canonicalInput,
+      formula: canonicalInput.formulaRealization,
+      unitSurface: stripSentenceBoundary(canonicalInput.embeddedSurface),
+      isComposition: true,
+    });
+  }
+
   if (targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(canonicalInput) === true) {
     const nucleus = getSelectedCanonicalClause(targetObject,
       canonicalInput.canonicalInputFrame, role);
