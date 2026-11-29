@@ -9,22 +9,83 @@ function choicesFor(node, expected) {
   return expected.every(key => Object.hasOwn(choices, key)) ? choices : null;
 }
 
+function legacyConstructedNominalRecipe(request) {
+  return {
+    kind: "classical-grammar-result-reload-recipe", version: 1,
+    nodes: [{type: "nominal:constructed", request}],
+    roots: {result: 0},
+  };
+}
+
+function translateAffectiveNominalLink(nodes, root) {
+  if (root !== 1 || nodes.length !== 2) return null;
+  const [source, nominal] = nodes;
+  if (source.constructorId !== "nnc:affective-embed" || source.arguments.length !== 2
+    || nominal.inputRefs.join() !== "0" || nominal.slots.length) return null;
+  const [embedStem, embedClass] = source.arguments;
+  if (![embedStem, embedClass].every(value => typeof value === "string" && value)) return null;
+  const common = {constructionKind: "affective-nnc", source: {embedStem, embedClass},
+    affectRoute: "compound", state: "absolutive"};
+  const noble = choicesFor(nominal, ["construction-kind", "affective-profile"]);
+  if (noble?.["construction-kind"] === common.constructionKind
+    && noble["affective-profile"] === "pil-noble-plural" && embedStem === "pil" && embedClass === "tli") {
+    return legacyConstructedNominalRecipe({...common, affectiveMatrix: "tzin",
+      semanticReading: "pil-noble", subject: "3pl", animacy: "animate"});
+  }
+  const ordinary = choicesFor(nominal, ["construction-kind", "subject", "animacy", "affective-matrix"]);
+  if (ordinary?.["construction-kind"] !== common.constructionKind || embedStem !== "tōtō"
+    || !["pil", "pōl", "tzin"].includes(ordinary["affective-matrix"])
+    || !["3sg", "3common"].includes(ordinary.subject) || !["animate", "nonanimate"].includes(ordinary.animacy)) return null;
+  return legacyConstructedNominalRecipe({...common, affectiveMatrix: ordinary["affective-matrix"],
+    semanticReading: "ordinary-affective", subject: ordinary.subject, animacy: ordinary.animacy});
+}
+
+function translateCardinalNominalLink(nodes, root) {
+  if (root !== 1 || nodes.length !== 2) return null;
+  const [source, nominal] = nodes;
+  if (source.constructorId !== "nnc:cardinal-value" || source.arguments.length !== 1
+    || nominal.inputRefs.join() !== "0" || nominal.slots.length) return null;
+  const [value] = source.arguments;
+  const fields = ["construction-kind", "subject", "animacy"];
+  const choices = choicesFor(nominal, [...fields,
+    ...nominal.choices.map(choice => choice.choiceId).filter(id => ["classifier", "count-kind"].includes(id))]);
+  if (!choices || choices["construction-kind"] !== "cardinal-numeral-nnc"
+    || !Number.isSafeInteger(value) || value < 1) return null;
+  const {subject, animacy} = choices;
+  const classifier = choices.classifier ?? "basic";
+  const countKind = choices["count-kind"] ?? "ordinary";
+  if ((Object.hasOwn(choices, "classifier") && classifier !== "rock")
+    || (Object.hasOwn(choices, "count-kind") && countKind !== "gross")
+    || !["animate", "nonanimate"].includes(animacy)
+    || (countKind === "gross"
+      ? classifier !== "basic" || animacy !== "animate" || subject !== "3pl"
+      : subject !== (animacy === "animate" ? "3sg" : "3common"))) return null;
+  return legacyConstructedNominalRecipe({
+    constructionKind: "cardinal-numeral-nnc", value, classifier, countKind, subject, animacy,
+    state: "absolutive",
+  });
+}
+
 function translateOrdinaryNominalLink(nodes, root) {
   const sentence = nodes[root].operationId === "nnc:sentence-surface";
   if (root !== (sentence ? 2 : 1) || nodes.length !== root + 1) return null;
   const [source, ordinary, sentenceNode] = nodes;
-  if (source.constructorId !== "nnc:whole-stem" || source.arguments.length !== 2
+  const embedded = source.constructorId === "nnc:ordinary-embed-matrix";
+  if ((!embedded && source.constructorId !== "nnc:whole-stem")
+    || source.arguments.length !== (embedded ? 4 : 2)
     || ordinary.operationId !== "nnc:ordinary" || ordinary.inputRefs.join() !== "0"
     || ordinary.slots.length) return null;
   const fields = ["stem", "source-class", "subject", "state"];
   const optional = new Map([["plural-connector", "pluralConnector"], ["possessor", "possessor"]]);
   const choices = choicesFor(ordinary, [...fields,
     ...ordinary.choices.map(choice => choice.choiceId).filter(id => optional.has(id))]);
-  const [stem, sourceClass] = source.arguments;
+  const [stem, sourceClass, embedStem, matrixStem] = source.arguments;
+  if (embedded && ![stem, sourceClass, embedStem, matrixStem]
+    .every(value => typeof value === "string" && value)) return null;
   if (!choices || !Object.values(choices).every(value => typeof value === "string")
     || choices.stem !== stem || choices["source-class"] !== sourceClass) return null;
   const recipeNodes = [{
-    type: "nnc:ordinary", source: {stem, sourceClass},
+    type: "nnc:ordinary", source: {stem, sourceClass, ...(embedded ? {embedStem, matrixStem} : {})},
     choices: {subject: choices.subject, state: choices.state,
       ...Object.fromEntries([...optional].filter(([id]) => Object.hasOwn(choices, id))
         .map(([id, key]) => [key, choices[id]]))},
@@ -237,6 +298,12 @@ export function translateClassicalConstructionLink(runtime, address) {
   const resultNode = nodes[root];
   if (["nnc:ordinary", "nnc:sentence-surface"].includes(resultNode.operationId)) {
     return translateOrdinaryNominalLink(nodes, root);
+  }
+  if (resultNode.operationId === "grammar:nominal-construction" && nodes[0].constructorId === "nnc:affective-embed") {
+    return translateAffectiveNominalLink(nodes, root);
+  }
+  if (resultNode.operationId === "grammar:nominal-construction" && nodes[0].constructorId === "nnc:cardinal-value") {
+    return translateCardinalNominalLink(nodes, root);
   }
   if (resultNode.operationId === "particle:result") {
     const particleId = choicesFor(resultNode, ["particle-id"])?.["particle-id"];
