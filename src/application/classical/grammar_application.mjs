@@ -589,6 +589,24 @@ function buildClassicalLesson2OwnedWriting(
     return buildClassicalLesson2WritingFromParts(writingCandidate.writingProjection.parts,
       "typed-attested-principal-collocation-elision", expectedSurface, targetObject);
   }
+  const documentaryPossessor = writingCandidate?.canonicalResult?.documentaryPossessorProjection;
+  const documentarySlots = writingCandidate?.canonicalResult?.nncSlotFrame?.slots;
+  if (targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(writingCandidate) === true
+    && documentaryPossessor?.sourceSection === "51.4.7"
+    && documentaryPossessor.exactStateFrame === documentarySlots?.state
+    && documentaryPossessor.exactIncorporatedRelationalPair === writingCandidate.operationFrame
+      ?.activeActionFormulaStemProjection?.exactIncorporatedRelationalPair) {
+    const sentence = expectedOutput.role === "sentence";
+    return buildClassicalLesson2WritingFromParts([
+      {role: "documentary-possessor", value: sentence
+        ? capitalizeClassicalNahuatlNncSentenceInitial(documentaryPossessor.carrier)
+        : documentaryPossessor.carrier},
+      ...documentarySlots.predicate.stem.split("-").map(value => ({
+        role: "action-nounstem-morpheme", value,
+      })),
+      ...(sentence ? [{role: "sentence-punctuation", value: "."}] : []),
+    ], "typed-nnc-slots", expectedSurface, targetObject);
+  }
   const innerNominalCompound = writingCandidate?.canonicalResult;
   const calendarDate = writingCandidate?.operationFrame?.calendarDateFrame;
   if (targetObject.isClassicalNahuatlNominalConstructionResult?.(writingCandidate) === true
