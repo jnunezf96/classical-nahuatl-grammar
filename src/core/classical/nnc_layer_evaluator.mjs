@@ -7665,7 +7665,7 @@ export function createClassicalNahuatlNncLayerEvaluatorApi(targetObject = global
       } else if (subtype === "locative-modifier") {
         semanticKind = "deictic-locative-modifier";
         subtypeDetail = "pronominal-can-modifier";
-        sourceStem = sourceIdentityStem = "on";
+        sourceStem = sourceIdentityStem = options.locativeDeixis === "proximal" ? "ni" : "on";
         if (subject !== "3sg") blockReason = "pronominal-can-modifier-source-requires-third-singular-form";
       } else if (subtype === "relative") {
         blockReason = "canvas-has-no-relative-pronominal-nnc-subtype";

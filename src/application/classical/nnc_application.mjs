@@ -861,6 +861,7 @@ function definePronominalNncLexeme(
 
 const PRONOMINAL_NNC_LEXICON = Object.freeze({
   on: definePronominalNncLexeme("locative-modifier"),
+  ni: definePronominalNncLexeme("locative-modifier"),
   eh: definePronominalNncLexeme("personal-simple"),
   yeh: definePronominalNncLexeme("personal-simple"),
   "eh-huā": definePronominalNncLexeme("personal-compound", {
@@ -3739,7 +3740,7 @@ export function createClassicalNahuatlNncApplicationModule(
       "chī": "chī",
     }[normalizeChoice(matrixFamily)] || normalizeStem(matrixFamily);
     const familyOptions = {
-      "locative-modifier": {subtype: "locative-modifier"},
+      "locative-modifier": {subtype: "locative-modifier", locativeDeixis: normalizedStem === "ni" ? "proximal" : "distal"},
       "personal-simple": {
         subtype: "personal-simple",
         thirdCommonVariant: normalizedStem === "eh" ? "eh" : "yeh",

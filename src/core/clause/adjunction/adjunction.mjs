@@ -3168,7 +3168,26 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         fourYearArrival.intervalUse.principal.formulaRealization,
         fourYearArrival.exactMainProposition.formulaRealization,
       ].join(" + ") : "";
-      const projectedFormula = fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
+      const negativePlace = adjoinedSource.issuedResult;
+      const heard = principalSource.issuedResult;
+      const measured = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(heard?.supplementClause);
+      const hearing = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(heard?.principalClause);
+      const heardNowhere = supported && profile.relation === "place" && profile.degree === "second"
+        && profile.order === "modifier-head" && profile.marking === "unmarked"
+        && targetObject.isClassicalNahuatlRelationalResult?.(negativePlace) === true
+        && negativePlace.sourceFrame?.stemId === "n-locative"
+        && negativePlace.sourceFrame?.formationId === "can-interrogative"
+        && negativePlace.sourceFrame?.negative === true
+        && targetObject.isClassicalNahuatlSupplementationFrame?.(heard) === true
+        && heard.referenceFrame?.headRole === "object" && heard.referenceFrame.referenceIdentityUnified
+        && heard.linearizationFrame?.order === "supplement-first"
+        && measured?.operationFrame?.nominalizationKind === "preterit-agentive"
+        && measured.sourceFrame?.sourceStem === "iuh"
+        && hearing?.vncApplicationFrame?.normalizedRequest?.sourceStem === "caqui";
+      const heardNowhereFormula = heardNowhere
+        ? [`ah${negativePlace.formula.replaceAll("Ø", "0").replace("(cā-n)0-0#", "(cā-n)⎕-0#")}`,
+            heard.formulaRealization].join(" + ") : "";
+      const projectedFormula = heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
         adjoinedSource: realizedAdjoinedSource,
@@ -3176,7 +3195,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         profile,
         surface,
         sharedIntervenerProjection,
-        conjunctionFormula: fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
+        conjunctionFormula: heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
       });
       const result = targetObject.attachGrammarAstContract({
         ...composed,

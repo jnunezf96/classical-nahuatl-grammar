@@ -1785,7 +1785,7 @@ function resolveOwnerIssuedDerivedSourceCarrier(
   if (normalized.formationId === "can-modified" && normalized.upstreamResult) {
     const exact = normalized.upstreamResult;
     if (targetObject?.isClassicalNahuatlPronominalNncSourceFrame?.(exact) === true
-      && exact.familyId === "locative-modifier" && exact.stem === "on"
+      && exact.familyId === "locative-modifier" && ["on", "ni"].includes(exact.stem)
       && normalized.stemId === "n-locative" && normalized.option === OPTION.TWO
       && normalized.constructionKind === "relational-nnc" && normalized.sourceKind === "interrogative-modifier"
       && normalized.state === STATE.ABSOLUTIVE && normalized.subjectMode === "adverbialized"

@@ -306,6 +306,10 @@ export function exportNncContextReloadNode(r, value, visit) {
     // Flat relational spelling is derived from its source constituents.
     // Other nominal operations retain an independently entered source stem.
     if (source.constructionKind === "relational-nnc") delete nounstem.sourceStem;
+    const locativeModifier = source.upstreamSourceCarrier?.canonicalSourceFrame;
+    const issuedLocative = r.isClassicalNahuatlPronominalNncSourceFrame?.(locativeModifier) === true
+      && locativeModifier.familyId === "locative-modifier";
+    if (issuedLocative) delete nounstem.sourceEmbedStem;
     const sourceTree = (node) =>
       node.embed && node.matrix
         ? { embed: sourceTree(node.embed), matrix: sourceTree(node.matrix) }
@@ -324,6 +328,7 @@ export function exportNncContextReloadNode(r, value, visit) {
         : {}),
       ...(source.selectedImperfectPredicateSource
         ? { selected: visit(source.selectedImperfectPredicateSource) }
+        : issuedLocative ? {locativeModifier: locativeModifier.stem}
         : source.upstreamSourceCarrier
           ? { upstream: visit(source.upstreamSourceCarrier.ownerResult) }
           : {}),
@@ -625,6 +630,7 @@ export function replayNncContextReloadNode(r, node, prior) {
           "clause",
           "composition",
           "upstream",
+          "locativeModifier",
           "selected",
           "typedSource",
         ]) ||
@@ -646,6 +652,11 @@ export function replayNncContextReloadNode(r, node, prior) {
         )
           return null;
         nounstem.selectedImperfectPredicateSource = prior(node.selected);
+      }
+      if (node.locativeModifier !== undefined) {
+        if (!["on", "ni"].includes(node.locativeModifier)
+          || node.upstream !== undefined || node.selected !== undefined) return null;
+        nounstem.upstreamResult = r.buildClassicalNahuatlPronominalNncSourceFrame({stem: node.locativeModifier});
       }
       if (node.upstream !== undefined) {
         if (!prior(node.upstream)) return null;

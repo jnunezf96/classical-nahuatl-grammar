@@ -1426,6 +1426,11 @@ export function createComparisonApi(targetObject = globalThis, installationConte
           diagnostics.push(`comparison-${slotId}-typed-source-required`);
         }
       });
+      const sizeStandard = routeId === "size-ixquich" ? sourceCanonicalResults.get(slots.standard) : null;
+      const clausalSizeStandard = targetObject.isClassicalNahuatlSupplementationFrame?.(sizeStandard) === true
+        && sizeStandard.referenceFrame?.headRole === "subject"
+        && sizeStandard.linearizationFrame?.order === "principal-first"
+        && sizeStandard.principalClause?.unitKind === "vnc";
       Object.entries(slots).forEach(([slotId, frame]) => {
         if (!Object.hasOwn(slotContracts, slotId)) {
           diagnostics.push(`comparison-${slotId}-slot-not-licensed-for-route`);
@@ -1433,7 +1438,8 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         }
         if (!isClassicalComparisonSourceUnit(frame) || frame.authorizationStatus !== "authorized") {
           diagnostics.push(`comparison-${slotId}-typed-source-invalid`);
-        } else if (!slotContracts[slotId].includes(frame.baseUnitKind)) {
+        } else if (!slotContracts[slotId].includes(frame.baseUnitKind)
+          && !(slotId === "standard" && clausalSizeStandard)) {
           diagnostics.push(
             `comparison-${slotId}-source-kind-not-licensed-for-route`
           );
@@ -1817,7 +1823,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         }
       }
       let ownedEquality = null;
-      if (["equality-iuhqui", "equality-ihuan"].includes(routeId) && choices.icRelation) {
+      if (["equality-iuhqui", "equality-ihuan"].includes(routeId) && slots.comparand && slots.standard) {
         const comparand = sourceCanonicalResults.get(slots.comparand);
         const standard = sourceCanonicalResults.get(slots.standard);
         const dimension = sourceCanonicalResults.get(slots.dimension);
@@ -1835,7 +1841,21 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         const bullContext = routeId === "equality-iuhqui" && !dimension
           && getComparisonNncSlotFrame(standard)?.slots?.predicate?.stem === "huē-i"
           && getBullComparisonContext(comparand);
-        if (strengthEquality || terrorEquality || bullContext) {
+        const supplementedNominal = !choices.icRelation
+          && targetObject.isClassicalNahuatlSupplementationFrame?.(comparand) === true
+          && comparand.referenceFrame?.headRole === "subject"
+          && comparand.principalClause?.unitKind === "nnc" && slots.standard.baseUnitKind === "nnc";
+        if (supplementedNominal) {
+          const principal = routeId === "equality-iuhqui" ? issueIuhquiPrincipal()
+            : issueEqualityRelationalNnc("huan-company", "huān");
+          const marker = targetObject.requestClassicalParticleResult?.("l3-in");
+          if (principal?.authorizationStatus === "authorized"
+            && targetObject.isClassicalNahuatlParticleResultFrame?.(marker) === true) {
+            ownedEquality = freeze({comparand, standard, principal: principal.canonicalResult, marker});
+          } else {
+            diagnostics.push("comparison-equality-parents-required");
+          }
+        } else if (choices.icRelation && (strengthEquality || terrorEquality || bullContext)) {
           const principal = routeId === "equality-iuhqui" ? issueIuhquiPrincipal()
             : issueEqualityRelationalNnc("huan-company", "huān");
           const relation = issueEqualityRelationalNnc("c-means-purpose-reason-time", "c", "means");
@@ -1887,6 +1907,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         const standard = sourceCanonicalResults.get(slots.standard);
         const comparand = slots.comparand && sourceCanonicalResults.get(slots.comparand);
         if ((standard?.sourceFrame?.familyId === "demonstrative-this" && !choices.adjunctorIn)
+          || (clausalSizeStandard && choices.adjunctorIn)
           || (comparand && slots.comparand.baseUnitKind === "nnc"
             && slots.standard.baseUnitKind === "nnc" && choices.adjunctorIn)) {
           const source = targetObject.buildClassicalNahuatlPronominalNncSourceFrame?.({
@@ -2789,7 +2810,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
             : routeId === "equality-iuhqui" ? "#0-0(iuh-Ø-qui)0-0#" : "#0-ī(huān)0-0#",
           "in",
           slotFormula(operationFrame, "standard"),
-          choices.icRelation ? equality?.dimensionRelation.formula.replaceAll("Ø", "0") || "īc" : "",
+          choices.icRelation ? equality?.dimensionRelation?.formula.replaceAll("Ø", "0") || "īc" : "",
           choices.icRelation ? slotFormula(operationFrame, "dimension") : ""
         );
       } else if (routeId === "size-ixquich") {
@@ -3009,7 +3030,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
             routeId === "equality-iuhqui"
               ? comma(join("in", dimension), join("in", slotSurface(operationFrame, "standard")))
               : join("in", dimension, "in", slotSurface(operationFrame, "standard")))
-          : equality
+          : equality?.dimensionRelation
             ? join(slotSurface(operationFrame, "comparand").replace(/^in c/iu, "in C"), marker, "in", slotSurface(operationFrame, "standard"), dimension)
             : comma(slotSurface(operationFrame, "comparand"), join(marker, "in", slotSurface(operationFrame, "standard"), dimension));
         formulaSlots = ["COMPARAND", marker, "in", "STANDARD", choices.icRelation ? "īc" : "", choices.icRelation && slots.dimension ? "DIMENSION" : ""].filter(Boolean);

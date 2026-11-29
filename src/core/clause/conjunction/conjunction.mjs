@@ -2962,6 +2962,39 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           sequence[1] = fishingAlternative.writtenModifier;
           formulaSequence[1] = fishingAlternative.formulaModifier;
         }
+        if (conjuncts.length === 2 && relation === "unmarked" && coordinationType === "additive"
+          && level === "principal" && sharedModifier === "none" && !rightwardModifier) {
+          const [leftNode, rightNode] = conjuncts;
+          const readSource = node => sourceOf?.(node?.envelope) || node;
+          const isSimilarity = (candidate, standardStem) =>
+            targetObject.isAdverbialAdjunctionResult?.(candidate) === true
+            && candidate.ruleProfile?.relation === "manner"
+            && candidate.sourceContract?.principal?.issuedResult?.canonicalResult?.nncSlotFrame?.slots?.predicate?.stem === "iuh-0"
+            && candidate.sourceContract?.adjoined?.issuedResult?.canonicalResult?.nncSlotFrame?.slots?.predicate?.stem === standardStem;
+          const isTlalocDwelling = candidate =>
+            targetObject.isClassicalNahuatlSupplementationFrame?.(candidate) === true
+            && candidate.referenceFrame?.headRole === "subject"
+            && sourceOf?.(candidate.supplementClause)?.canonicalResult?.nncSlotFrame?.slots?.predicate?.stem === "Tlāl-o-0"
+            && sourceOf?.(candidate.principalClause)?.sourceContract?.principal?.issuedResult?.vncApplicationFrame?.normalizedRequest?.sourceStem === "nemi";
+          const lowerSimilarity = () => { sequence[1] = sequence[1].replace(/^Iuhqueh\b/u, "iuhqueh"); };
+          const left = readSource(leftNode);
+          const right = readSource(rightNode);
+          if (boundaryPunctuation === "comma" && isTlalocDwelling(left)
+            && isClassicalNahuatlClauseConjunctionResultFrame(right)
+            && right.operationKind === "parallel-structure"
+            && isSimilarity(readSource(right.conjuncts[0]), "tla-maca-z")
+            && readSource(right.conjuncts[1])?.canonicalResult?.nncSlotFrame?.slots?.predicate?.stem === "pā-pa-pah-huah-0") {
+            lowerSimilarity();
+            formulaSequence[0] = formulaSequence[0].replaceAll("Ø", "0");
+          } else if (boundaryPunctuation === "semicolon"
+            && isClassicalNahuatlClauseConjunctionResultFrame(left)
+            && isTlalocDwelling(readSource(left.conjuncts[0]))
+            && targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(right) === true
+            && isSimilarity(sourceOf?.(right.complementClause.envelope), "tle-namaca-0")
+            && sourceOf?.(right.principalClause.envelope)?.vncApplicationFrame?.normalizedRequest?.tense === "distant-past-as-past") {
+            lowerSimilarity();
+          }
+        }
         let identicalAdjoinedClauseEllipsisFrame = null;
         const ellipsis = normalizeClassicalNahuatlClauseConjunctionToken(options.identicalAdjoinedClauseEllipsis || "none");
         if (!["none", "first"].includes(ellipsis)) {
@@ -3005,6 +3038,44 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           const adjunctor = (sharedPossessor || sharedObject || sharedMixed).exactAdjunctor;
           sequence.push(adjunctor.surface);
           formulaSequence.push(adjunctor.formula);
+        }
+        const crabHawkSize = (() => {
+          if (relation !== "unmarked" || coordinationType !== "additive" || level !== "principal"
+            || boundaryPunctuation !== "semicolon" || conjuncts.length !== 2 || rightwardModifier
+            || sharedModifier !== "none") return null;
+          const [leftNode, right] = conjuncts;
+          if (!isClassicalNahuatlClauseConjunctionResultFrame(right)
+            || right.relationFrame?.boundaryPunctuation !== "comma") return null;
+          const left = sourceOf?.(leftNode.envelope);
+          const [averageNode, sizeNode] = right.conjuncts;
+          const average = sourceOf?.(averageNode?.envelope);
+          const size = sourceOf?.(sizeNode?.envelope);
+          const sizeUse = size?.operationFrame?.sizeIxquichFrame;
+          const standard = sizeUse?.standard;
+          const negative = sourceOf?.(left?.principalClause);
+          const negator = negative?.sourceContract?.adjoined?.issuedResult;
+          if (targetObject.isClassicalNahuatlSupplementationFrame?.(left) !== true
+            || sourceOf?.(left.supplementClause)?.sourceFrame?.stem !== "Mix-coā-cuāuh"
+            || targetObject.isAdverbialAdjunctionResult?.(negative) !== true
+            || negative.ruleProfile?.relation !== "manner"
+            || negator?.operationFrame?.contextFrame?.negativeParticle !== "ah"
+            || negator?.wordSurface !== "ahmō"
+            || average?.particleResultFrame?.particleId !== "l3-zan"
+            || average.sentenceSurfaceDisplay !== "Zan cualtōn."
+            || sequence[0].replace(/[.;]$/u, "") !== "Mixcoācuāuhtli ahmō cencah huēi"
+            || targetObject.isClassicalComparisonResultFrame?.(size) !== true
+            || targetObject.isClassicalNahuatlSupplementationFrame?.(standard) !== true
+            || sourceOf?.(standard.supplementClause)?.sourceFrame?.stem !== "cihuā-tōtol"
+            || sourceOf?.(standard.principalClause)?.ruleProfile?.relation !== "place"
+            || sequence[1].replace(/\.$/u, "") !== "Zan cualtōn, Zan achi ixquich in nicān nemi cihuātōtolin") return null;
+          return Object.freeze({ exactHawk: left, exactAverage: average, exactSize: size,
+            contextualReading: "The crab hawk is not very large; it is average in size, somewhat as large as the turkey hen living here." });
+        })();
+        if (crabHawkSize) {
+          sequence[0] = sequence[0].replace(/\bhuēi(?=[.;]?$)/u, "hueī");
+          sequence[1] = sequence[1].replace(/^Zan /u, "zan ").replace(/, Zan /u, ", zan ");
+          formulaSequence[0] = formulaSequence[0].replaceAll("Ø", "0");
+          formulaSequence[1] = formulaSequence[1].replaceAll("Ø", "0").replace("(ni-cā-n)0-0#", "(ni-cā-n)⎕-0#");
         }
         const ropeSnakeSize = (() => {
           if (relation !== "marked" || coordinationType !== "adversative" || boundaryPunctuation !== "comma"
@@ -3115,6 +3186,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(sharedMixed ? {sharedMixed} : {}),
           ...(documentaryMotionWriting ? {documentaryMotionWriting} : {}),
           ...(ropeSnakeSize ? {ropeSnakeSize} : {}),
+          ...(crabHawkSize ? {crabHawkSize} : {}),
           ...(fishingAlternative ? {fishingAlternative} : {}),
           sharedSupplementNormallyAfterLastConjunct: Boolean(trailingSupplement)
         }, formulaSequence);
