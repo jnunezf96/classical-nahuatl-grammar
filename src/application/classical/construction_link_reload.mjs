@@ -52,14 +52,60 @@ function translateDirectionalLocation(runtime, { root, nodes }) {
   return exportClassicalResultReloadRecipe(runtime, { result });
 }
 
+function translateInternalPreterit(runtime, { root, nodes }, ordinary) {
+  if (root !== 1 || nodes.length !== 2) return null;
+  const [source, nominal] = nodes;
+  if (source.constructorId !== "vnc:whole-stem" || source.arguments.length !== 3
+    || nominal.operationId !== "nnc:deverbal-construction"
+    || nominal.inputRefs.join() !== "0" || nominal.slots.length) return null;
+  const profileKey = ordinary ? "internal-ordinary-preterit" : "internal-obsolete-root";
+  const choices = choicesFor(nominal, ["nominalization-kind", "number-connector", "subject",
+    "state", "animacy", "humanness", "matrix-verb-class", profileKey,
+    ...(!ordinary ? ["obsolete-root-spelling"] : [])]);
+  const profile = choices?.[profileKey];
+  const [sourceStem, verbClass, sourceValence] = source.arguments;
+  const spelling = choices?.["obsolete-root-spelling"];
+  if (choices?.["nominalization-kind"] !== "preterit-agentive"
+    || !Array.isArray(profile) || profile.length !== (ordinary ? 3 : 2)
+    || !profile.every(value => typeof value === "string") || !profile[0]
+    || (ordinary && profile[2] !== verbClass)
+    || (sourceValence !== "intransitive" && !(ordinary && sourceValence === "projective-human"))
+    || (!ordinary && (!["productive", "retained-lexical"].includes(spelling)
+      || choices.state !== "absolutive"))) return null;
+
+  const engine = runtime.classicalPortableMake;
+  const finite = engine?.make({ operationId: "vnc:application", args: [{
+    sourceStem, verbClass, sourceValence, subject: profile[0], sourceInitialISelection: profile[1],
+    ...(sourceValence === "projective-human" ? { objectKind: "nonspecific-human" } : {}),
+    tense: "preterit", mood: "indicative", requestedVoice: "active",
+  }] })?.canonicalResult;
+  if (!finite?.resultFrame) return null;
+  const result = engine.make({ operationId: "nnc:deverbal-construction", args: [{
+    constructionKind: "predicate-nominalization", nominalizationKind: "preterit-agentive",
+    canonicalVncResult: finite.resultFrame, subject: choices.subject, state: choices.state,
+    animacy: choices.animacy, humanness: choices.humanness, numberConnector: choices["number-connector"],
+    preteritSourceAnalysis: ordinary ? "ordinary" : "obsolete-root",
+    ...(!ordinary ? { nominalSpelling: spelling } : {}),
+  }] })?.canonicalResult;
+  const capture = result?.sourceFrame?.preteritVncCaptureFrame;
+  if (!capture || Boolean(capture.obsoleteRootPreteritAnalysis) === ordinary
+    || (!ordinary && result.operationFrame.nominalSpelling !== spelling)) return null;
+  return exportClassicalResultReloadRecipe(runtime, { result });
+}
+
 // The published runtime can reissue this construction with its existing owners.
 // Other blueprint families need their own compatibility adapters.
 export function translateClassicalConstructionLink(runtime, address) {
   if (typeof address !== "string" || address.length > 4096) return null;
   const decoded = decodeClassicalConstructionNumber(address);
   if (decoded.status !== "decoded") return null;
-  if (address.startsWith("58/")) return translateDirectionalLocation(runtime, decoded.blueprint);
   const { root, nodes } = decoded.blueprint;
+  if (root === 1 && nodes.length === 2) {
+    if (/^4[56]\//u.test(address)) {
+      return translateInternalPreterit(runtime, decoded.blueprint, address.startsWith("46/"));
+    }
+    if (address.startsWith("58/")) return translateDirectionalLocation(runtime, decoded.blueprint);
+  }
   if (root !== 4 || nodes.length !== 5) return null;
   const [source, finite, sentence, pronoun, whole] = nodes;
   if (source.constructorId !== "vnc:whole-stem"

@@ -115,3 +115,39 @@ test('ordinary and obsolete-root preterit adjectives replay from the exact finit
     }), null);
   }
 });
+
+test('legacy internal preterit addresses reconstruct their issued source analysis', async () => {
+  const {encodeClassicalConstructionNumber} = await import('../application/classical/construction_number_codec.mjs');
+  const {translateClassicalConstructionLink} = await import('../application/classical/construction_link_reload.mjs');
+  const {replayClassicalResultReloadRecipe} = await import('../application/classical/result_reload.mjs');
+  const runtime = (await createRuntimeInstance({
+    portableMakeEnabled: true,
+    documentObject: {getElementById: () => null, addEventListener() {}},
+  })).runtimeObject;
+  for (const [stem, verbClass, expected, obsolete] of [
+    ['al-a-c-ti-ya', 'B', 'alactic', true], ['al-ā-hua', 'A', 'alāhuac', false],
+  ]) {
+    const choices = {
+      'nominalization-kind': 'preterit-agentive', 'number-connector': '', subject: '3common',
+      state: 'absolutive', animacy: 'nonanimate', humanness: 'nonhuman', 'matrix-verb-class': '',
+      ...(obsolete ? {'obsolete-root-spelling': 'productive', 'internal-obsolete-root': ['3sg', '']}
+        : {'internal-ordinary-preterit': ['3sg', '', verbClass]}),
+    };
+    const blueprint = {kind: 'classical-construction-blueprint', version: 1, root: 1, nodes: [
+      {nodeKind: 'source', constructorId: 'vnc:whole-stem', arguments: [stem, verbClass, 'intransitive']},
+      {nodeKind: 'application', operationId: 'nnc:deverbal-construction', inputRefs: [0], slots: [],
+        choices: Object.entries(choices).map(([choiceId, value]) => ({choiceId, value}))},
+    ]};
+    const address = encodeClassicalConstructionNumber(blueprint);
+    assert.ok(address?.startsWith(obsolete ? '45/' : '46/'));
+    const recipe = translateClassicalConstructionLink(runtime, address);
+    assert.ok(recipe, stem);
+    const result = replayClassicalResultReloadRecipe(runtime, recipe)?.result;
+    assert.equal(result?.wordSurface, expected);
+    const analysis = result.sourceFrame.preteritVncCaptureFrame.obsoleteRootPreteritAnalysis;
+    assert.equal(analysis?.originalSourceStem ?? null, obsolete ? stem : null);
+    const profile = blueprint.nodes[1].choices.find(choice => choice.choiceId.startsWith('internal-'));
+    profile.value[0] = '';
+    assert.equal(translateClassicalConstructionLink(runtime, encodeClassicalConstructionNumber(blueprint)), null);
+  }
+});
