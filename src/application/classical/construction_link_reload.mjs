@@ -585,6 +585,78 @@ function replayLegacyNumeralDayLink(runtime, {nodes, root}) {
     ? {result, results: [...results, result]} : null;
 }
 
+export function replayLegacyDirectVerbalLink(runtime, address) {
+  if (typeof address !== "string" || address.length > 4096) return null;
+  const decoded = decodeClassicalConstructionNumber(address);
+  if (decoded.status !== "decoded") return null;
+  const {nodes, root} = decoded.blueprint;
+  if (![1, 2].includes(root) || nodes.length !== root + 1) return null;
+  const [source, finite, sentence] = nodes;
+  if (source.constructorId !== "vnc:whole-stem" || source.arguments.length !== 3
+    || finite.operationId !== "vnc:application" || finite.inputRefs.join() !== "0" || finite.slots.length) return null;
+  const required = ["source-stem", "verb-class", "source-valence", "object-kind",
+    "subject", "mood", "tense", "introductory-particle"];
+  const optional = new Map([["object-person", "objectPerson"], ["source-initial-i", "sourceInitialISelection"]]);
+  const values = choicesFor(finite, [...required,
+    ...finite.choices.map(choice => choice.choiceId).filter(id => optional.has(id))]);
+  if (!values || !Object.values(values).every(value => typeof value === "string")
+    || !["", "mā", "tlā"].includes(values["introductory-particle"])
+    || !source.arguments.every((value, index) => value === values[required[index]])) return null;
+  let sentenceOptions;
+  if (sentence) {
+    if (sentence.operationId !== "vnc:sentence-result" || sentence.inputRefs.join() !== "1" || sentence.slots.length) return null;
+    if (sentence.choices.length) {
+      const markers = ["antecessive", "negative", "introductory-particle", "explicit-command"];
+      const coordinates = choicesFor(sentence, ["punctuation-mode",
+        ...sentence.choices.map(choice => choice.choiceId).filter(id => markers.includes(id))]);
+      const punctuationMode = coordinates?.["punctuation-mode"];
+      const particle = coordinates?.["introductory-particle"];
+      const command = coordinates?.["explicit-command"];
+      if (!["statement", "question"].includes(punctuationMode)
+        || (particle !== undefined && (!["mā", "tlā"].includes(particle)
+          || coordinates.negative || coordinates.antecessive || punctuationMode !== "statement"))
+        || (command !== undefined && (command !== true || coordinates.negative || punctuationMode !== "statement"))
+        || (Object.hasOwn(coordinates, "negative") && (coordinates.negative !== true || punctuationMode === "question"))
+        || (Object.hasOwn(coordinates, "antecessive") && coordinates.antecessive !== true)) return null;
+      sentenceOptions = {punctuationMode,
+        ...(coordinates.antecessive ? {antecessive: true} : {}),
+        ...(coordinates.negative ? {negative: true, sentenceType: "negative-assertion"} : {}),
+        ...(punctuationMode === "question" ? {sentenceType: "question"} : {}),
+        ...(particle ? {introductoryParticle: particle} : {}),
+        ...(command ? {sentenceType: "command-sentence"} : {})};
+    }
+  }
+  const [sourceStem, verbClass, sourceValence] = source.arguments;
+  const {subject, mood, tense} = values;
+  const engine = runtime.classicalPortableMake;
+  if (!engine) return null;
+  const application = engine.make({operationId: "vnc:application", args: [{
+    sourceStem, verbClass, sourceValence, objectKind: values["object-kind"], subject, mood, tense,
+    ...(values["introductory-particle"] ? {sentenceOptions: {introductoryParticle: values["introductory-particle"]}} : {}),
+    ...Object.fromEntries([...optional].filter(([id]) => Object.hasOwn(values, id))
+      .map(([id, property]) => [property, values[id]])),
+  }]})?.canonicalResult;
+  const normalized = application?.normalizedRequest;
+  if (!normalized || (normalized.sentenceOptions?.introductoryParticle || "") !== values["introductory-particle"]
+    || ![["sourceStem", sourceStem], ["verbClass", verbClass], ["sourceValence", sourceValence],
+    ["objectKind", values["object-kind"]], ["subject", subject], ["mood", mood], ["tense", tense],
+    ...[...optional].filter(([id]) => Object.hasOwn(values, id)).map(([id, property]) => [property, values[id]]),
+  ].every(([key, value]) => normalized[key] === value)) return null;
+  if (!sentence) return {result: application, results: [application]};
+  const result = engine.make({operationId: "vnc:sentence-result",
+    args: sentenceOptions ? [application, sentenceOptions] : [application]})?.canonicalResult;
+  if (result?.vncApplicationFrame !== application) return null;
+  if (sentenceOptions) {
+    const surface = result.sentenceSurfaceFrame;
+    const stack = (sentenceOptions.negative ? "ah#" : "") + (sentenceOptions.antecessive ? "ō#" : "");
+    if (surface?.punctuationMode !== sentenceOptions.punctuationMode
+      || surface.sentencePrefixalStack?.join("") !== stack
+      || (surface.sentenceType === "command-sentence") !== (sentenceOptions.sentenceType === "command-sentence")
+      || (sentenceOptions.introductoryParticle && surface.introductoryParticle !== sentenceOptions.introductoryParticle)) return null;
+  }
+  return {result, results: [application, result]};
+}
+
 export function replayLegacyDenominalLink(runtime, address) {
   if (typeof address !== "string" || address.length > 4096) return null;
   const decoded = decodeClassicalConstructionNumber(address);
