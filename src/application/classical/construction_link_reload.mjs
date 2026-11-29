@@ -93,21 +93,33 @@ function translateInternalPreterit(runtime, { root, nodes }, ordinary) {
   return exportClassicalResultReloadRecipe(runtime, { result });
 }
 
-function translateLegacyAffective(runtime, { nodes }, pejorative) {
-  const [source, finite, affective] = nodes;
+const frequentativeChoiceKeys = {
+  variant: "lateVariant",
+  target: "frequentativeTarget",
+  repetitions: "frequentativeRepetitions",
+  scope: "frequentativeScope",
+  "initial-i-treatment": "frequentativeInitialITreatment",
+};
+
+function translateLegacyDerivation(runtime, { nodes }, family) {
+  const pejorative = family === "pejorative";
+  const frequentative = family === "frequentative";
+  const [source, finite, derivation] = nodes;
   if (source.constructorId !== "vnc:whole-stem" || source.arguments.length !== 3
     || finite.operationId !== "vnc:application" || finite.inputRefs.join() !== "0" || finite.slots.length
-    || affective.operationId !== "vnc:derivational-operation"
-    || affective.inputRefs.join() !== "1" || affective.slots.length) return null;
+    || derivation.operationId !== "vnc:derivational-operation"
+    || derivation.inputRefs.join() !== "1" || derivation.slots.length) return null;
   const optional = ["object-person", "source-initial-i"].filter(key =>
     finite.choices.some(choice => choice.choiceId === key));
   const choices = choicesFor(finite, ["source-stem", "verb-class", "source-valence",
     "object-kind", "subject", "mood", "tense", "introductory-particle", ...optional]);
-  const hasTense = affective.choices.some(choice => choice.choiceId === "honorific-tense");
-  const variant = choicesFor(affective, pejorative ? ["disparaged-participant"]
+  const hasTense = derivation.choices.some(choice => choice.choiceId === "honorific-tense");
+  const frequentativeKeys = Object.keys(frequentativeChoiceKeys)
+    .filter(key => derivation.choices.some(choice => choice.choiceId === key));
+  const variant = choicesFor(derivation, frequentative ? frequentativeKeys : pejorative ? ["disparaged-participant"]
     : ["honorific-participant", "honorific-formation", ...(hasTense ? ["honorific-tense"] : [])]);
   const target = variant?.["disparaged-participant"];
-  if (!choices || !variant || (pejorative ? !["subject", "object"].includes(target)
+  if (!choices || !variant || (frequentative ? !variant.variant || !variant.target : pejorative ? !["subject", "object"].includes(target)
     : !variant["honorific-participant"] || !variant["honorific-formation"]
       || (hasTense && !variant["honorific-tense"])) || choices["introductory-particle"] !== ""
     || !["source-stem", "verb-class", "source-valence"].every((key, index) =>
@@ -121,7 +133,10 @@ function translateLegacyAffective(runtime, { nodes }, pejorative) {
   }] })?.canonicalResult;
   if (!parent) return null;
   const operationId = "vnc:derivational-operation";
-  const binding = runtime.issueClassicalNahuatlVncContinuationBindingFrame(operationId, parent, pejorative ? {
+  const binding = runtime.issueClassicalNahuatlVncContinuationBindingFrame(operationId, parent, frequentative ? {
+    lateOperation: "frequentative",
+    ...Object.fromEntries(frequentativeKeys.map(key => [frequentativeChoiceKeys[key], variant[key]])),
+  } : pejorative ? {
     lateOperation: "pejorative", lateVariant: "preterit-embed", honoredParticipant: target,
   } : {
     lateOperation: "honorific", lateVariant: "causative",
@@ -132,6 +147,13 @@ function translateLegacyAffective(runtime, { nodes }, pejorative) {
   if (binding?.bindingStatus !== "ready") return null;
   const result = engine.make({ operationId, args: binding.executionArgs })?.canonicalResult;
   if (!result) return null;
+  if (frequentative) {
+    if (result.baseApplicationFrame !== parent
+      || result.operationFrame.operation !== "frequentative"
+      || result.operationFrame.variant !== variant.variant
+      || result.operationFrame.operationFacts.reduplicationTarget !== variant.target) return null;
+    return exportClassicalResultReloadRecipe(runtime, { result });
+  }
   if (pejorative) {
     if (result.operationFrame.operationFacts.disparagedParticipant !== target) return null;
     return exportClassicalResultReloadRecipe(runtime, { result });
@@ -150,8 +172,10 @@ export function translateClassicalConstructionLink(runtime, address) {
   const decoded = decodeClassicalConstructionNumber(address);
   if (decoded.status !== "decoded") return null;
   const { root, nodes } = decoded.blueprint;
-  if (root === 2 && nodes.length === 3 && /^4[123]\//u.test(address)) {
-    return translateLegacyAffective(runtime, decoded.blueprint, address.startsWith("43/"));
+  if (root === 2 && nodes.length === 3 && /^(?:16|4[123])\//u.test(address)) {
+    const family = address.startsWith("16/") ? "frequentative"
+      : address.startsWith("43/") ? "pejorative" : "honorific";
+    return translateLegacyDerivation(runtime, decoded.blueprint, family);
   }
   if (root === 1 && nodes.length === 2) {
     if (/^4[56]\//u.test(address)) {

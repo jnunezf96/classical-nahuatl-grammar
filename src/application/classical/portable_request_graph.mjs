@@ -95,6 +95,13 @@ export function materializePortableRequest(owner, serialized, dependencies, proj
     });
   if (!plan) return null;
   const {operationId, inputIssuer, args} = plan;
+  const construction = args[0];
+  // A cleared subject in a saved direct-adverb construction must not silently
+  // fall back to another finite subject during Make or replay.
+  if (operationId === 'grammar:nominal-construction'
+      && construction?.constructionKind === 'nominal-embed-vnc'
+      && construction.route === 'direct-adverb'
+      && construction.subject === '') return null;
   if (['typed-source-binding', 'typed-issued-source-binding', 'prepared-typed-source-binding'].includes(inputIssuer)) {
     if (args.length !== 2 || (inputIssuer === 'typed-source-binding'
       && (dependencies.length !== 1 || dependencies[0] !== args[0]))) return null;

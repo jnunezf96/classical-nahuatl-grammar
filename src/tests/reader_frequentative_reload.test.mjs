@@ -55,6 +55,9 @@ test('construction replay retains the exact reflexive parent and reduplication t
     const number = owner.addressFor(derived);
     assert.ok(number);
     const restored = fresh.classicalPortableMake.open(number).canonicalResult;
+    const replay = fresh.classicalPortableMake.requestFor(restored);
+    assert.equal(replay.serialized, capture.serialized);
+    assert.ok(restored.baseApplicationFrame === replay.dependencies[0]);
     assert.equal(restored.baseApplicationFrame.normalizedRequest.sourceInitialISelection, selection);
     assert.equal(restored.operationFrame.operationFacts.reduplicationTarget, target);
     assert.equal(restored.formulaRealization, derived.formulaRealization);
@@ -135,10 +138,43 @@ test('construction replay preserves either target of the same pejorative form', 
     numbers.add(number);
     const restored = fresh.classicalPortableMake.open(number);
     assert.ok(restored);
+    const replay = fresh.classicalPortableMake.requestFor(restored.canonicalResult);
+    assert.equal(replay.serialized, capture.serialized);
+    assert.ok(restored.canonicalResult.baseApplicationFrame === replay.dependencies[0]);
     assert.equal(restored.canonicalResult.formulaRealization, result.formulaRealization);
     assert.equal(restored.canonicalResult.operationFrame.operationFacts.disparagedParticipant, target);
   }
   assert.equal(numbers.size, 2);
+});
+
+test('v16 frequentative links restore the original initial i and reduplication target', async () => {
+  const {encodeClassicalConstructionNumber: encode} = await import('../application/classical/construction_number_codec.mjs');
+  const {translateClassicalConstructionLink} = await import('../application/classical/construction_link_reload.mjs');
+  const runtime = await bootPortableRuntime();
+  const node = (operationId, input, choices) => ({
+    nodeKind: 'application', operationId, inputRefs: [input], slots: [],
+    choices: Object.entries(choices).map(([choiceId, value]) => ({choiceId, value})),
+  });
+  for (const [initialI, target] of [['real', 'lexical-stem'], ['supportive', 'mainline-reflexive']]) {
+    const stem = 'ilpi-ā', verbClass = 'C', valence = 'mainline-reflexive';
+    const blueprint = {kind: 'classical-construction-blueprint', version: 1, root: 2, nodes: [
+      {nodeKind: 'source', constructorId: 'vnc:whole-stem', arguments: [stem, verbClass, valence]},
+      node('vnc:application', 0, {'source-stem': stem, 'verb-class': verbClass,
+        'source-valence': valence, 'object-kind': 'reflexive', subject: '3pl',
+        mood: 'indicative', tense: 'present', 'introductory-particle': '', 'source-initial-i': initialI}),
+      node('vnc:derivational-operation', 1, {variant: 'ordinary-short-glottal', target}),
+    ]};
+    const address = encode(blueprint);
+    assert.match(address, /^16\//u);
+    const recipe = translateClassicalConstructionLink(runtime, address);
+    assert.ok(recipe);
+    const restored = replayClassicalResultReloadRecipe(runtime, recipe, {recordPortableRequests: true})?.result;
+    assert.equal(restored?.operationFrame.operationFacts.reduplicationTarget, target);
+    assert.equal(restored.baseApplicationFrame.normalizedRequest.sourceInitialISelection, initialI);
+    assert.ok(restored.baseApplicationFrame === runtime.classicalPortableMake.requestFor(restored).dependencies[0]);
+    blueprint.nodes[2].choices[1].value = 'unlicensed-target';
+    assert.equal(translateClassicalConstructionLink(runtime, encode(blueprint)), null);
+  }
 });
 
 test('legacy honorific construction numbers retain their formation and optional tense', async () => {
