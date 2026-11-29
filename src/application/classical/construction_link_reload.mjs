@@ -593,6 +593,43 @@ function replayLegacyNumeralDayLink(runtime, {nodes, root}) {
     ? {result, results: [...results, result]} : null;
 }
 
+function orderedSourceObjects(request) {
+  if (request?.sourceValence !== "multiple-object" || request.derivationType !== "direct"
+      || request.voice !== "active" || ![2, 3].includes(request.sourceObjectRequests?.length)) return null;
+  return request.sourceObjectRequests.map(object => {
+    const participant = object.participantFrame;
+    return [object.objectId, object.objectKind, object.objectPerson, object.governor, object.derivationalLevel,
+      participant ? [participant.person, participant.animacy, participant.humanness,
+        participant.number, participant.referenceId] : [],
+      object.silentSpecificObject === true, object.shuntlineReflexivePosition || "",
+      object.shuntlineReflexiveBoundaryVariant || "", object.mainlineLinearPriority === true];
+  });
+}
+
+function readOrderedSourceObjects(rows) {
+  if (!Array.isArray(rows) || ![2, 3].includes(rows.length)) return null;
+  const objects = [];
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length !== 10) return null;
+    const [objectId, objectKind, objectPerson, governor, derivationalLevel, participant,
+      silentSpecificObject, shuntlineReflexivePosition, shuntlineReflexiveBoundaryVariant, mainlineLinearPriority] = row;
+    if (![objectId, objectKind, objectPerson, governor, shuntlineReflexivePosition,
+      shuntlineReflexiveBoundaryVariant].every(value => typeof value === "string")
+      || !Number.isSafeInteger(derivationalLevel) || derivationalLevel < 1
+      || typeof silentSpecificObject !== "boolean" || typeof mainlineLinearPriority !== "boolean"
+      || !Array.isArray(participant) || ![0, 5].includes(participant.length)
+      || !participant.every(value => typeof value === "string")) return null;
+    const [person, animacy, humanness, number, referenceId] = participant;
+    objects.push({objectId, objectKind, objectPerson, governor, derivationalLevel,
+      ...(participant.length ? {person, animacy, humanness, number, referenceId} : {}),
+      ...(silentSpecificObject ? {silentSpecificObject} : {}),
+      ...(shuntlineReflexivePosition ? {shuntlineReflexivePosition} : {}),
+      ...(shuntlineReflexiveBoundaryVariant ? {shuntlineReflexiveBoundaryVariant} : {}),
+      ...(mainlineLinearPriority ? {mainlineLinearPriority} : {})});
+  }
+  return objects;
+}
+
 export function replayLegacyDirectVerbalLink(runtime, address) {
   if (typeof address !== "string" || address.length > 4096) return null;
   const decoded = decodeClassicalConstructionNumber(address);
@@ -605,16 +642,18 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
   const required = ["source-stem", "verb-class", "source-valence", "object-kind",
     "subject", "mood", "tense", "introductory-particle"];
   const optional = new Map([["object-person", "objectPerson"], ["source-initial-i", "sourceInitialISelection"],
-    ["object-interpretation", "objectInterpretation"]]);
+    ["object-interpretation", "objectInterpretation"], ["source-lexeme", "sourceLexemeId"]]);
   const finiteMarkers = new Map([["directional-prefix", "directionalPrefix"],
     ["admonitive-plural-ending", "admonitivePluralEnding"]]);
   const values = choicesFor(finite, [...required,
-    ...finite.choices.map(choice => choice.choiceId).filter(id => optional.has(id) || finiteMarkers.has(id) || ["finite-impersonal", "finite-passive", "causative", "subject-animacy", "subject-humanness"].includes(id))]);
-  if (!values || !Object.entries(values).every(([id, value]) => ["finite-passive", "causative"].includes(id) || typeof value === "string")
+    ...finite.choices.map(choice => choice.choiceId).filter(id => optional.has(id) || finiteMarkers.has(id) || ["finite-impersonal", "finite-passive", "causative", "subject-animacy", "subject-humanness", "ordered-source-objects"].includes(id))]);
+  if (!values || !Object.entries(values).every(([id, value]) => ["finite-passive", "causative", "ordered-source-objects"].includes(id) || typeof value === "string")
     || !["", "mā", "tlā"].includes(values["introductory-particle"])
     || (Object.hasOwn(values, "directional-prefix") && !["on", "huāl"].includes(values["directional-prefix"]))
     || (Object.hasOwn(values, "admonitive-plural-ending") && values["admonitive-plural-ending"] !== "ih")
     || (Object.hasOwn(values, "object-interpretation") && values["object-interpretation"] !== "reciprocal")
+    || (Object.hasOwn(values, "source-lexeme") && (values["source-stem"] !== "pach-i-hui"
+      || !["cn-vnc-pachihui-satiated", "cn-vnc-pachihui-pressed-down"].includes(values["source-lexeme"])))
     || !source.arguments.every((value, index) => value === values[required[index]])) return null;
   const animacy = values["subject-animacy"];
   const humanness = values["subject-humanness"];
@@ -635,6 +674,9 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
     || !Array.isArray(causative) || causative.length !== 3
     || !causative.every(value => typeof value === "string" && value)
     || !["specific-projective", "reflexive"].includes(causative[2]))) return null;
+  const objectRows = values["ordered-source-objects"];
+  const sourceObjects = readOrderedSourceObjects(objectRows);
+  if (values["source-valence"] === "multiple-object" ? !sourceObjects : objectRows !== undefined) return null;
   let sentenceOptions;
   if (sentence) {
     if (sentence.operationId !== "vnc:sentence-result" || sentence.inputRefs.join() !== "1" || sentence.slots.length) return null;
@@ -667,6 +709,7 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
   if (!engine) return null;
   const application = classIndependent ? makeLegacyImperfective(runtime, source, finite) : engine.make({operationId: "vnc:application", args: [{
     sourceStem, verbClass, sourceValence, objectKind: values["object-kind"], subject, mood, tense,
+    ...(sourceObjects ? {sourceObjectRequests: sourceObjects} : {}),
     ...(commonSubject ? {sourceSubject: "3common", sourceSubjectAnimacy: animacy,
       sourceSubjectHumanness: humanness, sourceSubjectNumber: "common"} : {}),
     ...(impersonal ? {requestedVoice: "impersonal", nonactiveOptionId: impersonal} : {}),
@@ -695,6 +738,7 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
         || normalized.sourceObjectRequests?.length !== 1
         || normalized.sourceObjectRequests[0].objectId !== "source-object-1"
         || normalized.sourceObjectRequests[0].objectPerson !== normalized.objectPerson))))
+    || (sourceObjects && JSON.stringify(orderedSourceObjects(normalized)) !== JSON.stringify(objectRows))
     || (normalized.sentenceOptions?.introductoryParticle || "") !== values["introductory-particle"]
     || !Object.entries(finiteSentenceOptions).every(([key, value]) => normalized.sentenceOptions?.[key] === value)
     || ![["sourceStem", sourceStem], ["verbClass", verbClass], ["sourceValence", sourceValence],
