@@ -3626,6 +3626,26 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             baseContextualReading: "tomorrow or the day after, soon",
           });
         })();
+        const townSites = (() => {
+          if (relation !== "unmarked" || coordinationType !== "additive" || level !== "adjoined"
+            || adjoinedFunction !== "adverbial-adjunct" || polarity !== "positive" || conjuncts.length !== 2
+            || boundaryMark || rightwardModifier || sharedModifier !== "none" || sharedSupplement) return null;
+          const sites = conjuncts.map((node, index) => {
+            const exactSite = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(node.envelope);
+            const carrier = exactSite?.sourceFrame?.upstreamSourceCarrier;
+            const capability = carrier?.ownerhoodRelicLocativeCapability;
+            const stem = ["ā", "tepē"][index];
+            if (targetObject.isClassicalNahuatlRelationalResult?.(exactSite) !== true
+              || capability?.absolutiveTownSite !== true || capability.exactOwnerhoodParent !== carrier.ownerResult
+              || capability.exactSourceNncResult?.sourceFrame?.stem !== stem
+              || exactSite.formula !== `#Ø-Ø(${stem}-huah-cā-n)⎕-Ø#`) return null;
+            return Object.freeze({exactSite, exactOwnerhood: capability.exactOwnerhoodParent,
+              exactNoun: capability.exactSourceNncResult, exactCapability: capability});
+          });
+          if (!sites.every(Boolean)) return null;
+          return Object.freeze({sourceSection: "52.6", exactSites: Object.freeze(sites),
+            contextualReading: "in town/city sites"});
+        })();
         const townGuarding = (() => {
           if (relation !== "unmarked" || coordinationType !== "additive" || level !== "principal"
             || polarity !== "positive" || conjuncts.length !== 2 || boundaryMark
@@ -3791,6 +3811,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(ropeSnakeSize ? {ropeSnakeSize} : {}),
           ...(crabHawkSize ? {crabHawkSize} : {}),
           ...(fishingAlternative ? {fishingAlternative} : {}),
+          ...(townSites ? {townSites} : {}),
           ...(townGuarding ? {townGuarding} : {}),
           ...(townLordsVocative ? {townLordsVocative} : {}),
           ...(quinExclamation ? {quinExclamation} : {}),

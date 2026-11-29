@@ -3503,7 +3503,31 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       const mercyWishFormula = mercyWishWriting
         ? [...mercyWishWriting.exactTemporalGroup.conjuncts.map(node => node.envelope.formulaRealization), mercyWishWriting.principalFormula].join(" + ")
         : "";
-      const projectedFormula = buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
+      const distributedTownSites = supported && profile.relation === "place"
+        && profile.degree === "second" && profile.order === "modifier-head" && !markerSource.issuedResult
+        ? (() => {
+          const host = principalSource.issuedResult;
+          const adjunct = adjoinedSource.issuedResult;
+          const sites = adjunct?.townSites;
+          const application = host?.vncApplicationFrame;
+          if (sites && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(host) === true
+            && application?.normalizedRequest?.sourceStem === "miqui"
+            && application.normalizedRequest.voice === "impersonal"
+            && application.resultFrame?.participantProjection?.targetSubject?.hasReferent === false) {
+            return Object.freeze({exactSites: adjunct, exactPredicate: host,
+              formula: [adjunct.formulaRealization, host.consumedNuclearFormula].join(" + ")});
+          }
+          const local = host?.distributedTownSites;
+          const particle = adjunct?.sourceFrame?.selectedImperfectPredicateSource?.exactIncorporatedParticleResult;
+          if (isAdverbialAdjunctionResult(host) && local && !local.exactUniversal
+            && targetObject.isClassicalNahuatlRelationalResult?.(adjunct) === true
+            && particle?.particleId === "l3-no-adverbial" && adjunct.surface === "nōhuiyān") {
+            return Object.freeze({...local, exactUniversal: adjunct,
+              formula: [adjunct.formula, local.formula].join(" + ")});
+          }
+          return null;
+        })() : null;
+      const projectedFormula = distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
         adjoinedSource: realizedAdjoinedSource,
@@ -3511,7 +3535,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         profile,
         surface,
         sharedIntervenerProjection,
-        conjunctionFormula: buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
+        conjunctionFormula: distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
       });
       const result = targetObject.attachGrammarAstContract({
         ...composed,
@@ -3551,6 +3575,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         quailTemporalWriting,
         fishingAlternativeTimeWriting,
         locativeConjunctionWriting,
+        distributedTownSites,
         documentaryMannerProjection,
         governingBackWriting,
         mercyWishWriting,

@@ -268,6 +268,7 @@ export function exportNncContextReloadNode(r, value, visit) {
   )
     return {
       type: "nnc:selected-imperfect-source",
+      ...(value.exactIncorporatedParticleResult ? {particle: visit(value.exactIncorporatedParticleResult)} : {}),
       input: {
         ...pick(value, [
           "sourceKind",
@@ -313,7 +314,7 @@ export function exportNncContextReloadNode(r, value, visit) {
     const issuedLocative = r.isClassicalNahuatlPronominalNncSourceFrame?.(locativeModifier) === true
       && locativeModifier.familyId === "locative-modifier";
     const upstreamOperation = source.upstreamSourceCarrier?.ownerOperationId;
-    if (issuedLocative || ["ordinary-specific-location", "ordinary-connective-tlan", "patientive-specific-location", "possessed-specific-location"].includes(upstreamOperation)) {
+    if (issuedLocative || ["ordinary-specific-location", "ordinary-connective-tlan", "ownerhood-town-site", "patientive-specific-location", "possessed-specific-location"].includes(upstreamOperation)) {
       delete nounstem.sourceEmbedStem;
     }
     if (upstreamOperation === "patientive-specific-location") {
@@ -559,7 +560,7 @@ export function replayNncContextReloadNode(r, node, prior) {
         : null;
     if (node.type === "nnc:selected-imperfect-source") {
       if (
-        !exact(node, ["type", "input", "documentedEntry"]) ||
+        !exact(node, ["type", "input", "documentedEntry", "particle"]) ||
         !exact(node.input, [
           "sourceKind",
           "sourceFormation",
@@ -572,11 +573,13 @@ export function replayNncContextReloadNode(r, node, prior) {
         !scalar(node.input.incorporatedEmbed, ["kind", "stem"])
       )
         return null;
+      if (node.particle !== undefined && (!prior(node.particle) || !node.documentedEntry)) return null;
       if (node.documentedEntry !== undefined) {
         if (typeof node.documentedEntry !== "string") return null;
         const source =
           r.resolveClassicalNahuatlSelectedImperfectPredicateSourceFrame({
             enteredStem: node.documentedEntry,
+            ...(node.particle !== undefined ? {canonicalParticleResult: prior(node.particle)} : {}),
             sourceKind: node.input.sourceKind,
             sourceFormation: node.input.sourceFormation,
           });

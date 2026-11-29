@@ -1621,6 +1621,43 @@ function resolveOwnerIssuedDerivedSourceCarrier(
   issuedUpstreamSourceCarriers,
   selectedImperfectPredicateSources,
 ) {
+  const townOwner = normalized.upstreamResult;
+  if (normalized.stemId === "n-locative"
+    && targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(townOwner) === true
+    && townOwner.constructionKind === "ownerhood") {
+    const operation = townOwner.operationFrame;
+    const exactNoun = operation?.ownerhoodSourceCaptureFrame?.canonicalNncResult;
+    const stem = exactNoun?.sourceFrame?.stem;
+    if (operation?.ownerhoodMatrix !== "huā"
+      || targetObject.isClassicalNahuatlOrdinaryNncResult?.(exactNoun) !== true
+      || !["ā", "tepē"].includes(stem) || exactNoun.sourceFrame.sourceClass !== "tl-1-a"
+      || operation.targetStems?.restrictedUse !== `${stem}-huah-0`
+      || normalized.option !== OPTION.TWO || normalized.constructionKind !== "relational-nnc"
+      || normalized.state !== STATE.ABSOLUTIVE || !normalized.stateSupplied || normalized.possessorId
+      || normalized.subjectMode !== "adverbialized" || normalized.subjectId !== "3common"
+      || normalized.sourceStem || normalized.sourceEmbedStem || normalized.affective !== "none") {
+      return {diagnostics: ["exact-town-site-ownerhood-source-required"], carrier: null, normalized};
+    }
+    const sourceStem = `${stem}-huah-cā`;
+    const capability = freeze({
+      kind: "classical-nahuatl-ownerhood-relic-n-locative-capability",
+      authorizationStatus: "authorized", sourceSection: "52.6", absolutiveTownSite: true,
+      exactOwnerhoodParent: townOwner, exactSourceNncResult: exactNoun,
+      exactPossessiveStateFrame: null, possessorId: "", generalUsePredicateStem: sourceStem,
+    });
+    const carrier = freeze({
+      kind: "classical-nahuatl-relational-derived-source-carrier", version: 1,
+      authorizationStatus: "authorized", ownerOperationId: "ownerhood-town-site",
+      ownerResult: townOwner, ownerhoodRelicLocativeCapability: capability,
+      sourceKind: "nounstem", sourceFormation: "plain-nounstem",
+      sourceVoice: "not-applicable", sourceStem,
+      typedSourceAuthority: true, callerSuppliedAuthorityAccepted: false,
+    });
+    issuedUpstreamSourceCarriers.add(carrier);
+    return {diagnostics: [], carrier, normalized: {...normalized,
+      sourceKind: "nounstem", formationId: "plain-nounstem", sourceVoice: "not-applicable",
+      sourceStem, sourceEmbedStem: sourceStem}};
+  }
   const containerLocative = normalized.stemId === "co-c-specific-location"
     && normalized.option === OPTION.TWO && normalized.formationId === "ordinary-specific-location"
     && normalized.sourceMatrixStem === "co";
@@ -2851,7 +2888,9 @@ function buildSourceFrame(
       adverbializationDegree: constructionKind === "relational-nnc"
         && normalized.subjectMode === "adverbialized"
           ? state === STATE.POSSESSIVE ? "first"
-            : battleEdgeLocative || (stem.stemId === "co-c-specific-location"
+            : battleEdgeLocative || upstreamSourceCarrier?.ownerhoodRelicLocativeCapability?.absolutiveTownSite
+              || normalized.selectedImperfectPredicateSource?.exactIncorporatedParticleResult?.particleId === "l3-no-adverbial"
+              || (stem.stemId === "co-c-specific-location"
               && upstreamSourceCarrier?.exactOrdinaryNncResult) ? "second" : stem.absolutiveAdverbialDegree || ""
           : "",
       subjectId: normalized.subjectId,
@@ -3161,6 +3200,8 @@ export function createClassicalNahuatlNncClosureApi(targetObject = globalThis) {
       sourceFormation: request.sourceFormation, sourceVoice: request.sourceVoice,
       incorporatedEmbed, predicateStem, tenseCarrier: "yā", initialI: request.initialI,
       predicateParts, sourceStem, documentedSourceAnalysis,
+      ...(documentedSourceAnalysis?.canonicalEmbed?.particleId
+        ? {exactIncorporatedParticleResult: documentedSourceAnalysis.canonicalEmbed} : {}),
       sourceUseScope: "n-locative-option-two-absolutive-adverbialized",
       selectedState: STATE.ABSOLUTIVE, selectedSubjectMode: "adverbialized",
       perfectiveClassClaimed: false, finiteActorClaimed: false, ordinaryVncResultClaimed: false,
@@ -3200,7 +3241,9 @@ export function createClassicalNahuatlNncClosureApi(targetObject = globalThis) {
         ? particle || targetObject.isClassicalNahuatlOrdinaryNncResult?.(noun) !== true
           || noun.sourceFrame?.sourceClass !== analysis.nounClass
           || noun.sourceFrame?.stem !== analysis.declaration.incorporatedEmbed.stem
-        : particle || noun)) return null;
+        : noun || particle && (analysis.declaration.incorporatedEmbed.stem !== "nō"
+          || targetObject.isClassicalNahuatlParticleResultFrame?.(particle) !== true
+          || particle.particleId !== "l3-no-adverbial"))) return null;
     const source = issueSelectedImperfectPredicateSource(analysis.declaration,
       particle || noun ? freeze({...analysis, canonicalEmbed: particle || noun}) : analysis);
     if (source?.authorizationStatus === "authorized") {
