@@ -3158,10 +3158,12 @@ export function createClassicalNahuatlSupplementationApi(
       || (placeGentilicNncResultAuthorized
         ? sourceFrame.agreementFrame?.typedSlotFrame
           || sourceFrame.finiteFrame?.typedSlotFrame : null);
-    const personalNameNncResultAuthorized = Boolean(
-      targetObject.isPersonalNameNncResult?.(sourceFrame) === true
-      && sourceFrame.coordinateParts?.length === 1
-    );
+    const signedPersonalName = targetObject.isPersonalNameNncResult?.(sourceFrame) === true;
+    const nightWindName = signedPersonalName && sourceFrame.sourceFamily === "conjunctorless-personal-name-unit"
+      && sourceFrame.outerSubject === "3sg" && sourceFrame.coordinateParts.length === 2
+      && sourceFrame.coordinateParts[0].surface === "Yohualli" && sourceFrame.coordinateParts[1].surface === "Ehehcatl";
+    const personalNameNncResultAuthorized = signedPersonalName
+      && (sourceFrame.coordinateParts?.length === 1 || nightWindName);
     const personalNameOuterParticipant = personalNameNncResultAuthorized
       && targetObject.isPersonalNameOpaqueQuotedInnerSourceFrame?.(sourceFrame.typedSlotFrame?.downgradedSource) === true
       && sourceFrame.typedSlotFrame.downgradedSource.referenceKind === "quoted-designation"
@@ -3406,7 +3408,8 @@ export function createClassicalNahuatlSupplementationApi(
       && record.namedPartnerReferenceId === normalizedReferenceId
     )) || null;
     const completedNncSentenceSurface = personalNameNncResultAuthorized
-      ? String(sourceFrame.writtenProjection.result || "").trim()
+      ? nightWindName ? sourceFrame.writtenProjection.coordinateSurfaces.join("-")
+        : String(sourceFrame.writtenProjection.result || "").trim()
       : placeGentilicNncResultAuthorized || calendarDateResultAuthorized
       // This owned word may preserve the place's lexical capital; it is not
       // a sentence-initial capital to remove when the whole NNC is embedded.

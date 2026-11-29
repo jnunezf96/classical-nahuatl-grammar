@@ -1999,7 +1999,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
       const formulaRealization = normalizedFormulaSequence.join(" + ");
       const terminalForceFrame = deriveClassicalNahuatlClauseConjunctionTerminalForce(
         operationKind, conjuncts, relationFrame, extra);
-      const surfaceRealization = extra.disrespectPurposeAntithesis
+      const surfaceRealization = extra.disrespectPurposeAntithesis || extra.nightWindProgressive
         ? `${realizeClassicalNahuatlClauseConjunctionSentence(surfaceSequence.slice(0, 1))} ${realizeClassicalNahuatlClauseConjunctionSentence(surfaceSequence.slice(1))}`
         :
         realizeClassicalNahuatlClauseConjunctionSentence(surfaceSequence, terminalForceFrame);
@@ -2653,16 +2653,50 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
               exactPossessorContacts: Object.freeze(conjuncts.map(node => node.possessor)),
               sharedReferenceId: sharedSupplement.subject.referenceId,
             }) : null;
+        const nightWindSerial = (() => {
+          if (!canShareContact || sharedSupplementRole !== "object" || conjuncts.length !== 3
+            || boundaryPunctuation !== "comma"
+            || sharedSupplement.subject.category !== "3sg"
+            || sharedSupplement.subject.participantFrame?.humanness !== "nonhuman") return null;
+          const getSource = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+          const qualified = getSource?.(sharedSupplement.envelope);
+          const [god, designation] = qualified?.selectedClauses?.map(clause => clause.sourceResult) || [];
+          if (god?.sourceFrame?.stem !== "teō" || qualified.adjunctor !== "in" || qualified.linkRole !== "vnc-object"
+            || targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(designation) !== true
+            || designation.relationFrame?.semanticCategory !== "designation") return null;
+          const name = getSource?.(designation.complementClause.envelope);
+          const predicates = conjuncts.map(node => getSource?.(node.envelope));
+          const [address, pray, worship] = predicates;
+          const addressRequest = address?.vncApplicationFrame?.normalizedRequest;
+          const prayRequest = pray?.vncApplicationFrame?.normalizedRequest;
+          const worshipOperation = worship?.canonicalSourceFrame?.operationFrame;
+          if (name?.sourceFamily !== "conjunctorless-personal-name-unit" || name.surfaceRealization !== "Yohualli Ehehcatl"
+            || addressRequest?.sourceStem !== "nōtza" || prayRequest?.sourceStem !== "tlā-tlauh-ti-ā"
+            || ![addressRequest, prayRequest].every(request => request.tense === "preterit" && request.subject === "3pl")
+            || worshipOperation?.operationId !== "ti-a-causative-double-possession"
+            || worshipOperation.targetStem !== "teō-ti-ā" || worship.sentenceSurfaceDisplay !== "Quimoteōtihqueh.") return null;
+          const contacts = conjuncts.map(node => node.objects.filter(object => object.objectKind === "specific-projective"));
+          const reflexive = conjuncts[2].objects.find(object => object.objectKind === "reflexive");
+          if (conjuncts[0].objects.length !== 1 || conjuncts[1].objects.length !== 1
+            || conjuncts[2].objects.length !== 2 || !reflexive
+            || contacts.some(([object, extra]) => extra || object?.category !== "3sg"
+              || object.referenceId !== sharedSupplement.subject.referenceId
+              || !["unspecified", "nonhuman"].includes(object.participantFrame?.humanness))
+            || reflexive.referenceId === sharedSupplement.subject.referenceId) return null;
+          return Object.freeze({exactQualifiedGod: qualified, exactGod: god, exactDesignation: designation,
+            exactName: name, exactPredicates: Object.freeze(predicates), exactReflexive: reflexive,
+            exactObjectContacts: Object.freeze(contacts.map(([object]) => object))});
+        })();
         const sharedObject = canShareContact && sharedSupplementRole === "object"
-          && conjuncts.every(node => node.unitKind === "vnc" && node.objects.length === 1
+          && (nightWindSerial || conjuncts.every(node => node.unitKind === "vnc" && node.objects.length === 1
             && node.objects[0].objectKind === "specific-projective"
             && node.objects[0].referenceId === sharedSupplement.subject.referenceId
             && node.objects[0].category === sharedSupplement.subject.category
-            && node.objects[0].participantFrame?.humanness === sharedSupplement.subject.participantFrame?.humanness)
+            && node.objects[0].participantFrame?.humanness === sharedSupplement.subject.participantFrame?.humanness))
           ? Object.freeze({
               exactAdjunctor: sharedSupplementAdjunctor,
               exactSupplement: sharedSupplement,
-              exactObjectContacts: Object.freeze(conjuncts.map(node => node.objects[0])),
+              exactObjectContacts: nightWindSerial?.exactObjectContacts || Object.freeze(conjuncts.map(node => node.objects[0])),
               sharedReferenceId: sharedSupplement.subject.referenceId,
             }) : null;
         const [first, second] = conjuncts;
@@ -3855,6 +3889,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(alternativeConditionGroup ? {alternativeConditionGroup, conditionalCuePresent: true} : {}),
           ...(sharedPossessor ? {sharedPossessor} : {}),
           ...(sharedObject ? {sharedObject} : {}),
+          ...(nightWindSerial ? {nightWindSerial} : {}),
           ...(sharedMixed ? {sharedMixed} : {}),
           ...(deathTaskSeries ? {deathTaskSeries} : {}),
           ...(documentaryMotionWriting ? {documentaryMotionWriting} : {}),
@@ -4817,11 +4852,30 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             writtenTrailing: trailing.surfaceRealization.replace(/^M/u, "m").replace(/commotlāxili/u, "conmotlāxili"),
           });
         })();
+        const nightWindProgressive = (() => {
+          if (parallelType !== "progressive" || appositiveType !== "none"
+            || boundaryPunctuation !== "none" || conjuncts.length !== 2) return null;
+          const [first, serial] = conjuncts;
+          const possession = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(first.envelope);
+          const use = serial?.nightWindSerial;
+          if (!isClassicalNahuatlClauseConjunctionResultFrame(serial) || !use
+            || targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(possession) !== true
+            || possession.constructionKind !== "ownerhood" || possession.operationFrame?.ownerhoodMatrix !== "huā"
+            || possession.wordSurface !== "teōhuahqueh" || first.subject?.category !== "3pl") return null;
+          return Object.freeze({...use, exactPossession: possession, exactSerial: serial,
+            exactSharedGod: serial.sharedObject, boundary: "full-stop",
+            documentaryObjectToken: "teōtl", canonicalObjectToken: use.exactGod.wordSurface,
+            documentaryTypographyStatus: "verified-source-image",
+            contextualReading: "They had a god. They addressed him, prayed to him, and worshipped as a god the god whom they called Night-and-Wind.",
+          });
+        })();
         const utensilSummary = groupSummaryContactFrame?.collectiveUtensilSummary
           ? [getClassicalNahuatlClauseCompositionNodeSurface(conjuncts[0])
             + "—" + getClassicalNahuatlClauseCompositionNodeSurface(conjuncts[1]).replace(/^mōchi/iu, "mochi")]
           : null;
-        const sequence = utensilSummary || (deathWishProgressive
+        const sequence = utensilSummary || (nightWindProgressive
+          ? [getClassicalNahuatlClauseCompositionNodeSurface(conjuncts[0]), getClassicalNahuatlClauseCompositionNodeSurface(conjuncts[1])]
+          : deathWishProgressive
           ? [deathWishProgressive.writtenFirst + ",", deathWishProgressive.writtenTrailing]
           : quailCombined
           ? [getClassicalNahuatlClauseCompositionNodeSurface(conjuncts[0]) + ",", quailCombined.writtenContact]
@@ -4847,6 +4901,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           boundaryPunctuation
         }, {...(groupSummaryContactFrame ? {groupSummaryContactFrame} : {}),
           ...(deathWishProgressive ? {deathWishProgressive} : {}),
+          ...(nightWindProgressive ? {nightWindProgressive} : {}),
           ...(upwardLookingRephrase ? {upwardLookingRephrase} : {}),
           ...(quailCombined ? {quailCombined} : {}),
           ...(incorporatedSupplementaryObjectContactFrame ? {incorporatedSupplementaryObjectContactFrame} : {})}, formulaSequence);

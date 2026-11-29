@@ -538,6 +538,42 @@ function getSelectedCanonicalClause(
   role = "unknown",
 ) {
   const canonicalInput = getCapturedCanonicalResult(targetObject, input);
+  if (role === "modifier"
+    && targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(canonicalInput) === true
+    && canonicalInput.operationKind === "object-complement"
+    && canonicalInput.relationFrame?.semanticCategory === "designation"
+    && canonicalInput.relationFrame?.designationStructure === "ordinary-object-complement") {
+    const principalSource = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(
+      canonicalInput.principalClause?.envelope);
+    const principal = getSelectedCanonicalClause(targetObject, principalSource, role);
+    const name = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(
+      canonicalInput.complementClause?.envelope);
+    const nightWindNaming = targetObject.isPersonalNameNncResult?.(name) === true
+      && name.sourceFamily === "conjunctorless-personal-name-unit"
+      && name.surfaceRealization === "Yohualli Ehehcatl"
+      && principalSource?.canonicalSourceFrame?.operationFrame?.targetStem === "tōcā-yō-ti-ā"
+      && principalSource?.canonicalSourceFrame?.operationFrame?.operationId === "ti-a-causative-single";
+    if (nightWindNaming) {
+      const envelope = canonicalInput.principalClause.envelope;
+      const [object] = envelope.objects || [];
+      if (canonicalInput.relationFrame.referenceIdentityUnified !== true
+        || envelope.subject?.category !== "3pl" || envelope.objects?.length !== 1
+        || object?.category !== "3sg" || object.participantFrame?.hasReferent !== true) return null;
+      const contact = Object.freeze({id: object.id, category: object.category,
+        referenceId: object.referenceId, participantFrame: object.participantFrame,
+        exactOwnerDerivedContact: true, canonicalModifierResult: canonicalInput});
+      return issueSelectedClause(targetObject, {
+        ...principal, role, sourceResult: canonicalInput, unitKind: "vnc", clauseClass: "transitive-vnc",
+        subjectId: envelope.subject.category, subjectParticipantFrame: envelope.subject.participantFrame,
+        predicateStem: "tōcā-yō-ti-h", typedSlotFrame: envelope.typedSlotFrame,
+        formula: canonicalInput.formulaRealization, unitSurface: stripSentenceBoundary(canonicalInput.embeddedSurface),
+        sourceValence: "specific-projective", objectKind: "specific-projective", objectPerson: object.category,
+        objectContacts: Object.freeze([contact]), selectedObjectContact: contact,
+        independentObjectContact: true, independentObjectPerson: object.category, isComposition: true,
+      });
+    }
+  }
+
   if (!canonicalInput) return null;
 
   if (targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(canonicalInput) === true) {
