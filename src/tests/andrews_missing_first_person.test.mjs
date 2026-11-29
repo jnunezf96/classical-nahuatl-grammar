@@ -147,3 +147,32 @@ test('57.6 contest retains silent first plural and forms its independent questio
  assert.equal(capture.canonicalResult, question);
  assert.equal(r.createClassicalClauseRelationController().captureCurrentResult('adjoined',{...later}).authorizationStatus,'blocked');
 });
+
+test('57.6 arrested priests are the first-plural speakers and ca retains overt second singular',()=>{
+ const arrest=v('ahci','1pl',{verbClass:'A',sourceValence:'specific-projective',
+  objectKind:'specific-projective',objectPerson:'2sg',tense:'preterit',antecessive:true});
+ const future=v('maca','1pl',{sourceValence:'projective-nonhuman',objectKind:'nonspecific-nonhuman',tense:'future'});
+ const make=(operationId,...args)=>{
+  const x=r.executeClassicalGrammarApplicationRequest({operationId,args});assert.equal(x.authorizationStatus,'authorized',x.blockReason);return x.canonicalResult;
+ };
+ const priest=make('nnc:deverbal-construction',{constructionKind:'predicate-nominalization',nominalizationKind:'future-agentive',
+  canonicalVncResult:future,subject:'1pl',state:'absolutive',humanness:'human',animacy:'animate',numberConnector:'qui'});
+ const c=controller(arrest,priest);
+ const selections={...supplement,contextualSilentFirstPerson:'present'};
+ const preview=c.buildDecisionContract(selections);
+ assert.equal(preview.authorizationStatus,'authorized',preview.blockReason);
+ const left=c.compose(selections);
+ assert.equal(left.authorizationStatus,'authorized',left.blockReason);
+ assert.equal(left.presentation.surface,'Ōtimitzahciqueh tlamacazqueh.');
+ assert.equal(left.canonicalResult.supplementClause.subject.features.person,'1');
+ assert.equal(left.canonicalResult.referenceFrame.referenceIdentityUnified,true);
+ const projection=left.canonicalResult.operationFrames.find(x=>x.kind==='classical-nahuatl-contextual-silent-first-person-frame').contextualProjection;
+ assert.equal(projection.sourceTypedSlotFrame.slots.subject.pers1,'ti');
+ assert.equal(projection.contextualTypedSlotFrame.slots.subject.pers1,'0');
+ assert.equal(c.compose({...selections,contextualSilentFirstPerson:'absent'}).presentation.surface,'Ōtimitzahciqueh titlamacazqueh.');
+ const upset=v('mimil-oa','2sg',{verbClass:'C',sourceValence:'projective-nonhuman',objectKind:'nonspecific-nonhuman',tense:'preterit',antecessive:true});
+ assert.equal(upset.resultFrame.formulaRealization,'#ti-0+tla(mimil-oh)0+⎕-0#');
+ const ca=make('sentence:particle-adjunction',{particleResultFrame:r.requestClassicalParticleResult('l3-ca'),
+  nuclearResultFrame:r.requestClassicalVncSentenceResultFrame(upset)});
+ assert.match(ca.sentenceSurfaceDisplay, /ca ōtitlamimiloh/iu);
+});
