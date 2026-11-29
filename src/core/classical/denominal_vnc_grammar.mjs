@@ -997,6 +997,10 @@ function getIncludedPossessorFiniteBlockReason(sourceFrame) {
 }
 function isOperationApplicable(spec, sourceFrame) {
   if (operationInapplicabilityReason(spec, sourceFrame)) return false;
+  if (!sourceFrame.priorOperationFrame && sourceFrame.canonicalNncSourceProjection?.nncType === "anger-patientive"
+    && spec.id !== "possession-ti") return false;
+  if (sourceFrame.priorOperationFrame?.sourceFrame?.canonicalNncSourceProjection?.nncType === "anger-patientive"
+    && spec.id !== "ti-a-causative-single") return false;
   const bound = sourceFrame.canonicalBoundNominalSourceFrame;
   if (bound && !sourceFrame.priorOperationFrame
     && !bound.lexicalAnalysis.initialOperationIds.includes(spec.id)) return false;
@@ -1711,6 +1715,29 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
       compoundContinuationProjections.set(result, projection);
       return projection;
     }
+    const acquired = result?.operationFrame?.perfectivePatientiveFrame;
+    const acquiredSlots = result?.canonicalResult?.nncSlotFrame;
+    if (acquired?.selectedAnalogy === "impersonal"
+      && acquired.exactActivePreteritResultIdentityPreserved
+      && acquired.lexicalSourceStem === "cuāl-ā-ni"
+      && acquired.perfectivePredicateStem === "cuāl-ā-n"
+      && acquiredSlots?.slots?.predicate?.stem === acquired.perfectivePredicateStem
+      && result.canonicalResult.state === "absolutive"
+      && targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(result) === true) {
+      const previous = compoundContinuationProjections.get(result);
+      if (previous) return previous;
+      const projection = deepFreeze({
+        nncType: "anger-patientive", canonicalResultFrame: result,
+        canonicalSourceFrame: result.sourceFrame, canonicalOperationFrame: result.operationFrame,
+        typedSlotFrame: acquiredSlots, predicateStem: acquired.perfectivePredicateStem,
+        subjectParticipantFrame: acquiredSlots.slots.subject.participantFrame,
+        sourceKind: "nounstem", sourceNounClass: "tli", state: "absolutive",
+        exactAngerPatientiveFrame: acquired, sourceQuantityStatus: "long-source-confirmed-from-print",
+        projectionRole: "read-only-source-constituents", continuationMode: "licensed-operation-only",
+      });
+      compoundContinuationProjections.set(result, projection);
+      return projection;
+    }
     const carrier = result?.sourceFrame?.upstreamSourceCarrier;
     const embed = carrier?.ownerResult;
     const stem = result?.typedSlotFrame?.slots?.predicate?.stem;
@@ -1866,7 +1893,9 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
       || projection.canonicalSourceFrame !== canonicalNncResult?.sourceFrame
       || projection.canonicalOperationFrame !== canonicalNncResult?.operationFrame
       || projection.typedSlotFrame !== (projection.nncType === "temporal-segment-compound"
-        ? canonicalNncResult.operationFrame.exactDayResult.typedSlotFrame : canonicalNncResult?.typedSlotFrame)
+        ? canonicalNncResult.operationFrame.exactDayResult.typedSlotFrame
+        : projection.nncType === "anger-patientive" ? canonicalNncResult.canonicalResult?.nncSlotFrame
+          : canonicalNncResult?.typedSlotFrame)
       || projection.projectionRole !== "read-only-source-constituents"
       || projection.continuationMode !== "licensed-operation-only"
     ) {
@@ -1876,7 +1905,7 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
       });
     }
     const temporal = projection.nncType === "temporal-segment-compound";
-    if (projection.nncType !== "ordinary" && !temporal && !projection.relationalVerbalizationProfile) {
+    if (!["ordinary", "anger-patientive"].includes(projection.nncType) && !temporal && !projection.relationalVerbalizationProfile) {
       return deepFreeze({
         authorizationStatus: "blocked",
         blockReason: "denominal-exact-nnc-source-rank-not-supported",
@@ -2142,7 +2171,10 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
             : spec.id === "temporal-tia"
               ? TEMPORAL_COMPOUND_READINGS.get(sourceFrame.canonicalNncSourceProjection?.canonicalOperationFrame?.compoundFamily)
                 ?? spec.semanticReadings
-              : ordinaryReading ? [ordinaryReading] : spec.semanticReadings,
+              : spec.id === "ti-a-causative-single"
+                && sourceFrame.priorOperationFrame?.sourceFrame?.canonicalNncSourceProjection?.nncType === "anger-patientive"
+                ? ["cause someone to have anger; anger someone"]
+                : ordinaryReading ? [ordinaryReading] : spec.semanticReadings,
           limited: spec.limited,
           lexical: spec.lexical,
           attestation: spec.attestation,
