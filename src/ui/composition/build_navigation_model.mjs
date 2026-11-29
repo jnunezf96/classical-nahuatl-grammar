@@ -133,6 +133,7 @@ const references=new Map(Object.entries(access).map(([id,[family,...members]])=>
   menuOrder:menu.get(id).order,
 })]));
 export const getBuildOperationReference=id=>references.get(id)||null;
+export const getAuthoredBuildOperationIds=()=>Object.freeze([...references.keys()]);
 // One display location per inventory operation. Shared access relationships
 // remain references above; they never create duplicate menu options.
 export const getBuildOperationGroup=id=>references.get(id)?.menuGroup||'Other operations';

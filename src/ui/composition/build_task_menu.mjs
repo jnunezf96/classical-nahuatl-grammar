@@ -1,5 +1,5 @@
 import {getWritingSourcePresentation} from './choice_design.mjs?clickFeedback=20261023-1&coreStem=20261023-1&v=20261022-reset-eligibility-1&writingSource=20261022-1&fixedChoices=20261022-1';
-import {getBuildOperationGroup, getBuildOperationOrder, inventoryOptionReference} from './build_navigation_model.mjs?v=20261021-ending-reference-2&interfaceRelease=1.2.36&negativeAttachment=20261025-1';
+import {getAuthoredBuildOperationIds, getBuildOperationGroup, getBuildOperationOrder, inventoryOptionReference} from './build_navigation_model.mjs?v=20261021-ending-reference-2&interfaceRelease=1.2.36&negativeAttachment=20261025-1';
 
 const navigatorId = 'classical-capability-navigator-operation';
 const constructionId = 'classical-construction-operation';
@@ -23,6 +23,28 @@ const address = (control, option) => inventoryOptionReference(`id:${control.id}`
 const available = (control, option) => control && !control.disabled && option && !option.hidden && !option.disabled
   && !option.parentElement?.hidden && !option.parentElement?.disabled;
 const directId = construction => construction?.dataset?.classicalSourceUnit === 'nnc' ? 'nnc:ordinary' : 'vnc:application';
+
+const authoredConstructionRoutes = Object.freeze([
+  ['deverbal-nnc', 'nnc:deverbal-construction'], ['adverbial-nuclear', 'nnc:adverbial'],
+  ['nominal-embed-vnc', 'grammar:nominal-construction'], ['attitude-vnc', 'vnc:derivational-operation'],
+  ['compound-nnc', 'grammar:nominal-construction'], ['affective-nnc', 'grammar:nominal-construction'],
+  ['adjectival-nnc', 'grammar:nominal-construction'], ['cardinal-numeral-nnc', 'grammar:nominal-construction'],
+  ['calendar-date-nnc', 'grammar:nominal-construction'], ['personal-name-nnc', 'nnc:personal-name'],
+  ['place-gentilic-nnc', 'nnc:place-gentilic'], ['denominal-vnc', 'vnc:denominal'],
+].map(Object.freeze));
+
+// Stable census of authored public route addresses; it describes navigation only.
+export function getPublicBuildRouteInventory() {
+  const navigatorRoutes = getAuthoredBuildOperationIds().map(operationId => Object.freeze({
+    routeId: inventoryOptionReference(`id:${navigatorId}`, operationId), lane: 'navigator',
+    source: 'current Source', routeFamily: operationId, operationId, optionValue: operationId,
+  }));
+  const constructionRoutes = authoredConstructionRoutes.map(([optionValue, operationId]) => Object.freeze({
+    routeId: inventoryOptionReference(`id:${constructionId}`, optionValue), lane: 'construction',
+    source: 'Source editor', routeFamily: operationId, canonicalRouteId: operationId, operationId, optionValue,
+  }));
+  return Object.freeze([...navigatorRoutes, ...constructionRoutes]);
+}
 
 export function getBuildTaskRoutes(doc) {
   const navigator = doc.getElementById(navigatorId), construction = doc.getElementById(constructionId);
