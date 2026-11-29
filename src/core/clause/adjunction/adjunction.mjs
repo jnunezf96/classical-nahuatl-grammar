@@ -3445,7 +3445,79 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
             contextualReading: "From where would they get stones and wood as building materials?",
           });
         })() : null;
-      const boundarySurface = buildingMaterialsQuestion?.surface || mercyWishWriting?.surface || negativeTemporalBoundaryProjection?.surface || dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
+      const toltecPurposeRephrase = supported && profile.relation === "purpose"
+        && profile.order === "head-modifier" && profile.marking === "unmarked" ? (() => {
+          const go = principalSource.issuedResult;
+          const group = adjoinedSource.issuedResult;
+          const motion = go?.vncApplicationFrame?.normalizedRequest;
+          if (targetObject.isClassicalNahuatlVncSentenceResultFrame?.(go) !== true
+            || motion?.sourceStem !== "ya-uh" || motion.subject !== "3pl" || motion.tense !== "present"
+            || targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(group) !== true
+            || group.operationKind !== "parallel-structure" || group.relationFrame?.parallelType !== "rephrasive"
+            || group.relationFrame?.rephraseAxis !== "nonspecific-specific-object"
+            || group.relationFrame?.boundaryPunctuation !== "comma" || group.conjuncts.length !== 2) return null;
+          const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+          const markers = group.conjuncts.map(node => sourceOf?.(node.envelope));
+          if (!markers.every(layer => targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(layer) === true
+            && layer.requestedParticleId === "l3-in")) return null;
+          const [left, right] = markers.map(layer => layer.canonicalInputFrame);
+          if (![left, right].every(result => targetObject.isClassicalNahuatlSupplementationFrame?.(result) === true
+            && result.adjunctorCustodyFrame?.exactMarkerResult?.particleId === "l3-in"
+            && result.referenceFrame?.referenceIdentityUnified === true)
+            || left.referenceFrame.headRole !== "subject" || right.referenceFrame.headRole !== "object") return null;
+          const finite = [left, right].map(result => sourceOf?.(result.principalClause));
+          const toltecs = sourceOf?.(left.supplementClause);
+          const enemies = sourceOf?.(right.supplementClause);
+          if (!finite.every((sentence, index) => {
+            const request = sentence?.vncApplicationFrame?.normalizedRequest;
+            const compound = sentence?.canonicalSourceFrame;
+            const person = compound?.sourceAuthorizationFrame?.lexicalFacts?.capturedEmbedResult;
+            return targetObject.isClassicalNahuatlVncSentenceResultFrame?.(sentence) === true
+              && targetObject.isClassicalNahuatlNominalConstructionResult?.(compound) === true
+              && compound.operationFrame?.semanticRole === "changing"
+              && compound.operationFrame?.compoundStem === "tlāca-āna"
+              && targetObject.isClassicalNahuatlOrdinaryNncResult?.(person) === true && person.sourceFrame?.stem === "tlāca"
+              && request?.subject === "3pl" && request.tense === "future"
+              && request.sourceObjectRequests?.[0]?.objectKind === ["nonspecific-nonhuman", "specific-projective"][index];
+          }) || targetObject.isPlaceGentilicNncFrame?.(toltecs) !== true || toltecs.wordSurface !== "Tōltēcah"
+            || targetObject.isClassicalNahuatlOrdinaryNncResult?.(enemies) !== true
+            || enemies.sourceFrame?.stem !== "yāō" || enemies.operationFrame?.possessor !== "3pl"
+            || enemies.operationFrame?.state !== "possessive" || right.supplementClause.subject.category !== "3pl") return null;
+          const clause = result => result.surfaceRealization.replace(/[.!?]+$/u, "")
+            .replace(/^./u, initial => initial.toLocaleLowerCase()).replace(/tlācaāna/u, "tlācāana");
+          const embeddedSurface = `${go.embeddedSurface || go.sentenceSurfaceDisplay.replace(/[.!?]+$/u, "")} in ${clause(left)}, in ${clause(right)}`;
+          return Object.freeze({
+            formula: [go.consumedNuclearFormula, ...group.conjuncts.map(node => node.envelope.formulaRealization
+              .replace(/[.!?]+$/u, ""))].join(" + "),
+            sourceSection: "52.7.1", exactGoing: go, exactPurposeGroup: group, exactPurposeMarkers: Object.freeze(markers),
+            exactPurposes: Object.freeze([left, right]), exactFinite: Object.freeze(finite),
+            exactToltecs: toltecs, exactFoes: enemies, embeddedSurface,
+            surface: `${embeddedSurface.replace(/^./u, initial => initial.toLocaleUpperCase())}.`,
+            contextualReading: "The Toltecs go to enslave (people), to enslave their foes.",
+          });
+        })() : null;
+      const deerFurSimilarityWriting = supported
+        && profile.relation === ADVERBIAL_ADJUNCTION_RELATION.manner
+        && profile.order === ADVERBIAL_ADJUNCTION_ORDER.headModifier
+        && profile.marking === ADVERBIAL_ADJUNCTION_MARKING.in
+        ? (() => {
+          const similar = principalSource.issuedResult;
+          const standard = adjoinedSource.issuedResult;
+          if (similar?.canonicalResult?.nncSlotFrame?.slots?.predicate?.stem !== "iuh-0"
+            || targetObject.isClassicalNahuatlSupplementationFrame?.(standard) !== true
+            || standard.referenceFrame?.headRole !== "possessor"
+            || markerSource.issuedResult?.particleId !== "l3-in") return null;
+          const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+          const fur = sourceOf?.(standard.principalClause);
+          const deer = sourceOf?.(standard.supplementClause);
+          if (fur?.sourceFrame?.stem !== "tohmi-yo" || fur.operationFrame?.possessor !== "3sg"
+            || deer?.sourceFrame?.stem !== "mazā") return null;
+          // §53.1.7 prints the possessor of the comparison standard with short i.
+          const embeddedSurface = `${similar.wordSurface} ${markerSource.surface} ${standard.embeddedSurface.replace(/^ī/u, "i")}`;
+          return Object.freeze({ embeddedSurface,
+            surface: `${embeddedSurface.replace(/^./u, initial => initial.toLocaleUpperCase())}.` });
+        })() : null;
+      const boundarySurface = toltecPurposeRephrase?.surface || deerFurSimilarityWriting?.surface || buildingMaterialsQuestion?.surface || mercyWishWriting?.surface || negativeTemporalBoundaryProjection?.surface || dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
       const surface = supported ? sharedIntervenerProjection?.surface || wishAdverbialProjection?.surface
         || boundarySurface || composedSentenceSurface : "";
       const sunlightFormula = documentarySunlight
@@ -3527,7 +3599,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           }
           return null;
         })() : null;
-      const projectedFormula = distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
+      const projectedFormula = toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
         adjoinedSource: realizedAdjoinedSource,
@@ -3535,7 +3607,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         profile,
         surface,
         sharedIntervenerProjection,
-        conjunctionFormula: distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
+        conjunctionFormula: toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
       });
       const result = targetObject.attachGrammarAstContract({
         ...composed,
@@ -3576,6 +3648,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         fishingAlternativeTimeWriting,
         locativeConjunctionWriting,
         distributedTownSites,
+        toltecPurposeRephrase,
         documentaryMannerProjection,
         governingBackWriting,
         mercyWishWriting,
@@ -3596,7 +3669,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           ? sharedIntervenerProjection ? sharedSurface
             : wishAdverbialProjection
               ? wishAdverbialProjection.embeddedSurface
-              : buildingMaterialsQuestion?.embeddedSurface || mercyWishWriting?.embeddedSurface || negativeTemporalBoundaryProjection?.embeddedSurface || quailTemporalWriting?.embeddedSurface || publicAppearanceWriting?.embeddedSurface || documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (documentarySunlight ? composedSentenceSurface.slice(0, -1)
+              : toltecPurposeRephrase?.embeddedSurface || deerFurSimilarityWriting?.embeddedSurface || buildingMaterialsQuestion?.embeddedSurface || mercyWishWriting?.embeddedSurface || negativeTemporalBoundaryProjection?.embeddedSurface || quailTemporalWriting?.embeddedSurface || publicAppearanceWriting?.embeddedSurface || documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (documentarySunlight ? composedSentenceSurface.slice(0, -1)
                 : boundarySurface ? boundarySurface.replace(/[.?!]+$/u, "") : composed.surface)
           : "",
         changesCanonicalSurfaceForms: false,

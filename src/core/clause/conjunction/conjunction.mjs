@@ -1795,8 +1795,23 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             }
             // The validated whole sentence owns this carrier; it remains the
             // exact captured parent. This does not admit an inner Source.
-            const carrier = exact.kind === "classical-nahuatl-vnc-sentence-result-frame"
-              ? exact.vncApplicationFrame || exact.lateOperationClosureFrame : exact;
+            const markedSupplement = targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(exact) === true
+              && exact.requestedParticleId === "l3-in"
+              && targetObject.isClassicalNahuatlSupplementationFrame?.(exact.canonicalInputFrame) === true
+                ? exact.canonicalInputFrame : null;
+            const markedFinite = markedSupplement?.referenceFrame?.referenceMode === "shared"
+              && markedSupplement.adjunctorCustodyFrame?.exactMarkerResult?.particleId === "l3-in"
+              && ["subject", "object"].includes(markedSupplement.referenceFrame.headRole)
+                ? targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(markedSupplement.principalClause)
+                : null;
+            const changingCompound = markedFinite?.canonicalSourceFrame;
+            const ownsMarkedContrast = targetObject.isClassicalNahuatlVncSentenceResultFrame?.(markedFinite) === true
+              && targetObject.isClassicalNahuatlNominalConstructionResult?.(changingCompound) === true
+              && changingCompound.operationFrame?.semanticRole === "changing"
+              && changingCompound.operationFrame?.compoundStem === "tlāca-āna";
+            const carrier = ownsMarkedContrast ? markedFinite.vncApplicationFrame
+              : exact.kind === "classical-nahuatl-vnc-sentence-result-frame"
+                ? exact.vncApplicationFrame || exact.lateOperationClosureFrame : exact;
             const machinery = carrier?.resultFrame?.selectedMachineryFrame
               || carrier?.selectedMachineryFrame || carrier;
             const slots = carrier?.finalTypedVncSlotFrame
@@ -1805,7 +1820,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
               || carrier?.proofFrame?.conclusion?.finalTypedVncSlotFrame
               || carrier?.proofFrame?.conclusion?.finalBoundaryRealizationFrame?.typedSlotFrame;
             const finiteSlots = targetObject.isClassicalNahuatlVncSlotFrame?.(slots) === true;
-            const typedSlots = node.unitKind === "vnc" && finiteSlots;
+            const typedSlots = (node.unitKind === "vnc" || ownsMarkedContrast) && finiteSlots;
             // Vacant final slots are authoritative even when an envelope still
             // retains the passive's original specific object as Source history.
             const positions = !typedSlots ? null : slots.valenceArity === "vacant" ? []
@@ -1837,7 +1852,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
               || carrier?.normalizedRequest?.tense || "",
             ) : "";
             sourceFacts.set(exact, {
-              unitKind: node.unitKind, voice, valence, tense,
+              unitKind: ownsMarkedContrast ? "vnc" : node.unitKind, voice, valence, tense,
               objectKinds,
               specific: objectKinds?.filter(kind => kind === "specific-projective").length || 0,
               nonspecific: objectKinds?.filter(kind => ["nonspecific-human", "nonspecific-nonhuman"].includes(kind)).length || 0,
