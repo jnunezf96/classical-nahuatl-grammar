@@ -961,8 +961,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
     })]);
     const CLASSICAL_NAHUATL_FINAL_O_HUIA_EXACT_ROUTE_CHOICES = Object.freeze([Object.freeze({
       sourceStem: "temō",
-      route: "direct",
-      directFinalVowelQuantity: "short"
+      route: "direct"
     }), Object.freeze({
       sourceStem: "tlehcō",
       route: "replacive"
@@ -4625,10 +4624,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
       const huia = "huiā";
       const exactRouteChoice =
         getClassicalNahuatlFinalOHuiaExactRouteChoice(sourceDescriptor);
-      const shortDirectFinal = exactRouteChoice?.directFinalVowelQuantity === "short";
-      const directBase = shortDirectFinal
-        ? replaceClassicalNahuatlVncDerivationRightEdgeWithinBaseBeforeVowel(sourceDescriptor.sourceStem, 1, "o")
-        : sourceDescriptor.sourceStem;
+      const directBase = sourceDescriptor.sourceStem;
       const replaciveBase =
         replaceClassicalNahuatlVncDerivationRightEdgeWithinBaseBeforeVowel(
           sourceDescriptor.sourceStem,
@@ -4641,17 +4637,16 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
           directBase,
           huia,
         ),
-        operation: shortDirectFinal ? "shorten-final-o-and-append-huia" : "append-huia-to-final-o",
+        operation: "append-huia-to-final-o",
         causativeRuleId: "cn-l25-256-final-o-direct-huia",
         applicativeRuleId: "cn-l26-2610-final-o-direct-huia",
         targetConstruction: Object.freeze({
-          operation: shortDirectFinal ? "shorten-final-o-and-append-huia" : "append-huia-to-final-o",
+          operation: "append-huia-to-final-o",
           sharedFormationRuleId:
             "cn-vnc-final-o-huia-formation",
           sourceFinal: "ō",
-          preserveSourceFinalQuantity: !shortDirectFinal,
-          remove: shortDirectFinal ? "ō" : "",
-          ...(shortDirectFinal ? { replaceWith: "o", sourceQuantityPreserved: true } : {}),
+          preserveSourceFinalQuantity: true,
+          remove: "",
           add: huia,
         }),
       }, {
