@@ -9665,7 +9665,10 @@ function evaluateAffectiveNominalConstruction(request, target, sourceAuthorizati
   const targetResult = buildNncTarget({
     target,
     constructionFamily: "affective-nominal",
-    subjectSemanticContext:contextualFlawedSubjectSourceFrame ? null : subjectReference.reference,
+    subjectSemanticContext: contextualFlawedSubjectSourceFrame ? null
+      : pilLexemeReading === "child" && animacy === "animate"
+        ? {...subjectReference.reference, humanness: "human"}
+        : subjectReference.reference,
     contextualFlawedSubjectSourceFrame,
     sourceFrame,
     externalObjectParent: lexicalFacts.agentiveEmbed

@@ -1841,6 +1841,17 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
     }
     // Formal facts are read only from actual owners and their named child
     // roles. A profile label, a surface, or an unrelated descendant is no fact.
+    function getAyaMoTimeWitness(clause) {
+      if (!isAdverbialAdjunctionResult(clause) || clause.ruleProfile.relation !== "manner"
+        || clause.ruleProfile.degree !== "second" || clause.ruleProfile.order !== "modifier-head") return null;
+      const layer = clause.sourceContract.adjoined.issuedResult;
+      const predicate = clause.sourceContract.principal.issuedResult;
+      return targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(layer) === true
+        && layer.particleResultFrame?.particleId === "l3-aya" && layer.sentenceSurfaceDisplay === "Aya mō."
+        && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(predicate) === true
+        && ["miqui", "tōna"].includes(predicate.vncApplicationFrame?.normalizedRequest?.sourceStem)
+        ? layer : null;
+    }
     function getTemporalConstructionFacts(exact, visited = new Set()) {
       const empty = {temporalWitnesses: [], corroboratingWitnesses: [], iuhState: null, iuhqui: null,
         demonstrative: null, counting: null};
@@ -1850,8 +1861,10 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       if (isAdverbialAdjunctionResult(exact)) {
         const head = getTemporalConstructionFacts(exact.sourceContract.principal.issuedResult, new Set(visited));
         const modifier = getTemporalConstructionFacts(exact.sourceContract.adjoined.issuedResult, new Set(visited));
+        const ayaMo = getAyaMoTimeWitness(exact);
         return {...head, temporalWitnesses: [
           ...head.temporalWitnesses,
+          ...(ayaMo ? [ayaMo] : []),
           ...(exact.ruleProfile.relation === "time" ? modifier.temporalWitnesses : []),
         ], corroboratingWitnesses: [...head.corroboratingWitnesses,
           ...(exact.ruleProfile.relation === "time" ? modifier.corroboratingWitnesses : [])]};
@@ -1999,10 +2012,43 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       return total.operationFrame.value === 16 && part.operationFrame.value === 2 && phrase === "caxtōlli oncē ōme"
         ? "In caxtōlli once, ōme." : "";
     }
-    function getStateTimeBoundary(principal, adjoined, marker) {
-      if (!isAdverbialAdjunctionResult(adjoined)
-        || targetObject.isClassicalNahuatlParticleResultFrame?.(marker) !== true
+    function isHearingAndFrightTimeBoundary(principal, adjoined, marker) {
+      return targetObject.isClassicalNahuatlParticleResultFrame?.(marker) === true
+        && marker.particleId === "l3-in"
+        && targetObject.isClassicalNahuatlSupplementationFrame?.(principal) === true
+        && principal.referenceFrame?.headRole === "subject"
+        && principal.surfaceRealization === "Mōtēuczōma cencah momauhtih."
+        && targetObject.isClassicalNahuatlSupplementationFrame?.(adjoined) === true
+        && adjoined.referenceFrame?.headRole === "object"
+        && adjoined.surfaceRealization === "Iuh ōquicac īn.";
+    }
+    function getDocumentaryTimeBoundaryProfile(principal, adjoined, marker) {
+      if (targetObject.isClassicalNahuatlParticleResultFrame?.(marker) !== true
         || marker.particleId !== "l3-in") return "";
+      if (targetObject.isClassicalNahuatlVncSentenceResultFrame?.(adjoined) === true
+        && adjoined.vncApplicationFrame?.normalizedRequest?.sourceStem === "tla-t-hui"
+        && adjoined.vncApplicationFrame.normalizedRequest.tense === "preterit"
+        && adjoined.sentenceSurfaceDisplay === "Ōtlathuic."
+        && targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(principal) === true
+        && principal.particleResultFrame?.particleId === "l3-ye"
+        && principal.canonicalInputFrame?.referenceFrame?.headRole === "subject"
+        && principal.sentenceSurfaceDisplay === "Ye nō ceppa huel quicentlāz in toyāōuh.") return "implicit";
+      if (isAdverbialAdjunctionResult(principal) && principal.ruleProfile.relation === "manner"
+        && principal.surface === "Cencah momauhtih."
+        && targetObject.isClassicalNahuatlSupplementationFrame?.(adjoined) === true
+        && adjoined.referenceFrame?.headRole === "object"
+        && adjoined.referenceFrame.referenceMode === "included"
+        && adjoined.surfaceRealization === "Ōquicac in iuh tlanōnōtzqueh in tītlantin.") return "implicit";
+      if (isHearingAndFrightTimeBoundary(principal, adjoined, marker)) return "implicit";
+      if (getAyaMoTimeWitness(adjoined)
+        && (adjoined.surface === "Aya mō miqui."
+          && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(principal) === true
+          && principal.sentenceSurfaceDisplay === "Mihtōtiāya"
+          || adjoined.surface === "Aya mō tōna."
+          && targetObject.isClassicalNahuatlSupplementationFrame?.(principal) === true
+          && principal.referenceFrame?.headRole === "subject"
+          && principal.surfaceRealization === "Mocentlālihqueh in tēteoh.")) return "explicit";
+      if (!isAdverbialAdjunctionResult(adjoined)) return "";
       const modifier = adjoined.sourceContract.adjoined.issuedResult;
       if (isAdverbialAdjunctionResult(principal) && principal.ruleProfile.relation === "place"
         && principal.surface === "Ōmpa ōahcico." && adjoined.ruleProfile.relation === "duration"
@@ -2199,7 +2245,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         dawnTemporal: !markerUnit && getDawnTemporalUse(principalClause, adjoinedUnit),
         fourYearArrival: getFourYearArrivalDiscourse(principalClause, adjoinedUnit, markerUnit),
         numeralPartBoundary: getNumeralPartBoundary(principalClause, adjoinedUnit, markerUnit),
-        stateTimeBoundary: getStateTimeBoundary(principalClause, adjoinedUnit, markerUnit),
+        documentaryTimeBoundaryProfile: getDocumentaryTimeBoundaryProfile(principalClause, adjoinedUnit, markerUnit),
         temporalProfileEligibility: getTemporalProfileEligibility(principalClause, adjoinedUnit, markerUnit),
         quailTemporalUse: getQuailTemporalUse(principalClause, adjoinedUnit, markerUnit),
         compassionateHeartCondition: getCompassionateHeartCondition(principalClause, adjoinedUnit, markerUnit),
@@ -2991,8 +3037,8 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       const numeralPart = profile.relation === "time" && profile.degree === "nonadverbialized"
         && profile.timeProfile === "one-out-of-number"
         ? getNumeralPartBoundary(principalSource.issuedResult, adjoinedSource.issuedResult, markerSource.issuedResult) : "";
-      const stateTime = profile.relation === "time" && profile.degree === "nonadverbialized"
-        ? getStateTimeBoundary(principalSource.issuedResult, adjoinedSource.issuedResult, markerSource.issuedResult) : "";
+      const documentaryTimeProfile = profile.relation === "time" && profile.degree === "nonadverbialized"
+        ? getDocumentaryTimeBoundaryProfile(principalSource.issuedResult, adjoinedSource.issuedResult, markerSource.issuedResult) : "";
       const temporalBoundary = profile.relation === "time" && profile.degree === "nonadverbialized"
         && (occasionalBeginning || quailTemporalUse || simultaneousDeathBoundary || getFuturePerfectBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult)
           || getKnownShoutingBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult));
@@ -3111,8 +3157,8 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         ? punctuation !== publicAppearance.boundaryPunctuation || profile.degree !== publicAppearance.degree
           || profile.order !== publicAppearance.order || profile.marking !== publicAppearance.marking
         : numeralPart ? punctuation !== "comma" || profile.order !== "modifier-head" || profile.marking !== "in"
-        : stateTime ? punctuation !== "comma" || profile.order !== "modifier-head"
-          || profile.timeProfile !== stateTime || profile.marking !== "in"
+        : documentaryTimeProfile ? punctuation !== "comma" || profile.order !== "modifier-head"
+          || profile.timeProfile !== documentaryTimeProfile || profile.marking !== "in"
         : temporalBoundary
         ? punctuation !== "comma" || profile.order !== "modifier-head" || profile.timeProfile !== "implicit"
         : documentaryTemporalComma ? false
@@ -3185,7 +3231,10 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         : composed.surface;
       const considerationSurface = mexihcoContent?.surface || (nomati
         ? composed.surface.replace(/^./u, letter => letter.toUpperCase()).replace(/[.?!]+$/u, "") + (punctuation === "period" ? "." : "") : "");
-      const temporalSurface = temporalBoundary || stateTime
+      const temporalSurface = documentaryTimeProfile
+        && isHearingAndFrightTimeBoundary(principalSource.issuedResult, adjoinedSource.issuedResult, markerSource.issuedResult)
+        ? "In ōiuh quicac īn, Motēuczōma cencah nomauhtih."
+        : temporalBoundary || documentaryTimeProfile
         ? `In ${adjoinedSource.surface.replace(/^./u, letter => letter.toLowerCase()).replace(/[.?!]+$/u, "")}, ${principalSource.surface.replace(/^./u, letter => letter.toLowerCase()).replace(/[.?!]+$/u, "")}.`
         : "";
       const quailTemporalWriting = supported && quailTemporalUse

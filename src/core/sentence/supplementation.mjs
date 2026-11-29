@@ -5166,6 +5166,22 @@ export function createClassicalNahuatlSupplementationApi(
       participantFrame: principalHead.participantFrame,
       referenceId: principalHead.referenceId,
     }) : getClauseParticipant(supplementClause, contactRole, options.supplementObjectId);
+    const objectParticipant = principalHead?.participantFrame;
+    const nominalParticipant = supplementContact?.participantFrame;
+    const impersonalObjectSupplement = referenceMode === "shared" && headRole === "object"
+      && contactRole === "subject" && supplementClause.unitKind === "nnc"
+      && principalClause.subject?.participantFrame?.impersonal === true
+      && principalClause.subject.participantFrame.hasReferent === false
+      && objectParticipant?.specificity === "nonspecific"
+      && nominalParticipant?.specificity === "specific" && nominalParticipant.hasReferent === true
+      && principalHead.referenceId && principalHead.referenceId === supplementContact.referenceId
+      ? Object.freeze({
+        sourceSection: "57.4.3b", exactPrincipalResult: principalSource,
+        exactSupplementResult: supplementSource, principalHead, supplementContact,
+        specificityMismatch: true,
+        humannessMismatch: objectParticipant.humanness === "nonhuman" && nominalParticipant.humanness === "human",
+        preservesObjectMarking: true,
+      }) : null;
     const clauseReferentPossessorFrame = clauseContact ? Object.freeze({
       kind: "classical-nahuatl-clause-referent-possessor-frame",
       exactPrincipalResult: principalSource,
@@ -6257,6 +6273,7 @@ export function createClassicalNahuatlSupplementationApi(
       ...(clauseReferentPossessorFrame ? {clauseReferentPossessorFrame} : {}),
       ...(alternativeSinnersContact ? {alternativeSinnersContact} : {}),
       specificityDomainRestrictionFrame,
+      ...(impersonalObjectSupplement ? {impersonalObjectSupplement} : {}),
       ...(seenQuestionScope ? {seenQuestionScope} : {}),
       ...(contextualSummonedObjectDescription ? {contextualSummonedObjectDescription} : {}),
       ...(firstPluralDemonstrativeContact ? {firstPluralDemonstrativeContact} : {}),
@@ -6264,7 +6281,7 @@ export function createClassicalNahuatlSupplementationApi(
       ...(reducedCopulaPredicationFrame ? {reducedCopulaPredicationFrame} : {}),
       referenceIdentityUnified: referenceMode === "shared"
         ? !specificityDomainRestrictionFrame && !designatingLocativeSupplementFrame
-          && !contextualSummonedObjectDescription && sharedReferencesMatch
+          && !contextualSummonedObjectDescription && !impersonalObjectSupplement && sharedReferencesMatch
         : false,
       referenceRelationship: reducedCopulaPredicationFrame
         ? reducedCopulaPredicationFrame.relationship
@@ -6272,6 +6289,7 @@ export function createClassicalNahuatlSupplementationApi(
         ? designatingLocativeSupplementFrame.relationship
         : specificityDomainRestrictionFrame
         ? specificityDomainRestrictionFrame.relationship
+        : impersonalObjectSupplement ? "nonspecific-object-cross-references-specific-supplement"
         : sharedReferenceExceptionLicensed
         ? "named-partner-is-member-of-principal-group"
         : sharedReferencesMatch
