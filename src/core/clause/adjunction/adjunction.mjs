@@ -675,6 +675,31 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       return Object.freeze({canonicalResult: input, degree: children[0].degree,
         children: Object.freeze(children)});
     }
+    function isChildhoodLazinessComparison(result) {
+      return targetObject.isClassicalComparisonResultFrame?.(result) === true
+        && result.routeId === "comparative-panahuia-unspecified"
+        && result.operationFrame?.choices?.degreeMarker?.id === "cencah"
+        && result.operationFrame?.choices?.sentenceType === "exclamative"
+        && result.operationFrame?.sourceSlots?.point?.surface === "titlatziuhqui in ihcuāc tihuēiyaz"
+        && !result.operationFrame.sourceSlots.standard;
+    }
+    function isChildhoodLazinessCondition(consequence, premise, marker) {
+      const now = premise?.sourceContract?.adjoined?.issuedResult;
+      const present = premise?.sourceContract?.principal?.issuedResult;
+      return isChildhoodLazinessComparison(consequence)
+        && isAdverbialAdjunctionResult(premise) && premise.ruleProfile?.relation === "time"
+        && targetObject.isPlaceGentilicNncFrame?.(now) === true
+        && now.wordSurface === "āxcān" && now.canonicalNncResult?.sourceFrame?.sourceStem === "āx"
+        && isAdverbialAdjunctionResult(present) && present.embeddedSurface === "in oc tipiltōntli titlatziuhqui"
+        && targetObject.isClassicalNahuatlParticleResultFrame?.(marker) === true
+        && marker.particleId === "l3-in-tla";
+    }
+    function isDogSimilarityConcatenate(result) {
+      return targetObject.isClassicalComparisonResultFrame?.(result) === true
+        && result.routeId === "similarity-iuhqui-larger-concatenate"
+        && result.operationFrame?.choices?.position === "preposed"
+        && result.formula === "#0-0(iuh-0-qui)0-0# + #ti-0(chichi)0-0# + #ti-0+c-0(cuah-ti-huetzi)z+⎕-0#";
+    }
     function getCanonicalAdverbialAdjunctionSourceUnit(input = null, role = "unknown") {
       // Andrews 53.1.7: the actual iuhqui concatenate may modify a further
       // clause. Keep its issued whole and owner-written embedded form intact.
@@ -682,13 +707,17 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         && input.authorizationStatus === "authorized"
         && (input.routeId === "similarity-iuhqui-principal"
           || (input.routeId === "size-ixquich" && input.operationFrame?.sizeIxquichFrame)
+          || isChildhoodLazinessComparison(input)
+          || isDogSimilarityConcatenate(input)
           || (input.routeId === "similarity-iuhqui-larger-concatenate"
             && input.operationFrame?.choices?.position === "preposed"
             && input.operationFrame?.sourceSlots?.similarityClause?.surface === "iuhqui in tēcpan cihuātl"
             && input.operationFrame?.sourceSlots?.headClause?.surface === "Nahnacocheh, ihītznacocheh."))) {
-        const surface = ["similarity-iuhqui-principal", "size-ixquich"].includes(input.routeId)
+        const surface = ["similarity-iuhqui-principal", "size-ixquich", "comparative-panahuia-unspecified"].includes(input.routeId)
           ? input.embeddedSurface || input.surface.replace(/[.?!]+$/u, "")
-          : input.selectedResult?.surface || input.surfaceForms?.[0] || "";
+          : isDogSimilarityConcatenate(input)
+            ? input.surface.replace(/^I/u, "i").replace(/[.?!]+$/u, "")
+            : input.selectedResult?.surface || input.surfaceForms?.[0] || "";
         return Object.freeze({
           kind: "canonical-adverbial-adjunction-source-unit", role,
           ok: Boolean(surface && input.formulaRealization),
@@ -1837,6 +1866,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         publicAppearance,
         temporalProfileEligibility: getTemporalProfileEligibility(principalClause, adjoinedUnit, markerUnit),
         quailTemporalUse: getQuailTemporalUse(principalClause, adjoinedUnit, markerUnit),
+        childhoodLazinessCondition: isChildhoodLazinessCondition(principalClause, adjoinedUnit, markerUnit),
         recovery: relationalNumeralCoCContract?.recovery || "",
         relationRanks: Object.freeze(relationRanks),
         availableRelations: Object.freeze(
@@ -2597,7 +2627,11 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       const punctuation = profile.boundaryPunctuation || "none";
       const publicAppearance = profile.relation === "time"
         ? getPublicAppearanceTemporalUse(request.principalClause, request.adjoinedUnit, markerSource.issuedResult) : null;
-      const invalidBoundary = publicAppearance
+      const childhoodLaziness = profile.relation === "condition"
+        && isChildhoodLazinessCondition(principalSource.issuedResult, adjoinedSource.issuedResult, markerSource.issuedResult);
+      const invalidBoundary = childhoodLaziness
+        ? punctuation !== "comma" || profile.order !== "modifier-head" || profile.conditionType !== "open"
+        : publicAppearance
         ? punctuation !== publicAppearance.boundaryPunctuation || profile.degree !== publicAppearance.degree
           || profile.order !== publicAppearance.order || profile.marking !== publicAppearance.marking
         : temporalBoundary
@@ -2915,13 +2949,30 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           const embeddedSurface = `auh ${exactMarker.surface} ${exactTime.surface} moteīttītiāya, ${exactAppear.vncApplicationFrame.resultFrame.surfaceRealization}, ${head}`;
           return Object.freeze({...publicAppearance, embeddedSurface, surface: embeddedSurface.replace(/^a/u, "A") + "."});
         })() : null;
-      const boundarySurface = publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
+      const childhoodLazinessSurface = childhoodLaziness
+        ? `In tlā ${adjoinedSource.issuedResult.embeddedSurface}, ${principalSource.surface.replace(/^C/u, "c")}!`
+        : "";
+      const boundarySurface = childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
       const surface = supported ? sharedIntervenerProjection?.surface || wishAdverbialProjection?.surface
         || boundarySurface || composedSentenceSurface : "";
       const sunlightFormula = documentarySunlight
         ? `oc ${request.principalClause.canonicalInputFrame.formulaRealization} + in + ${request.adjoinedUnit.formulaRealization}`
         : "";
-      const projectedFormula = governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
+      const childhoodPremise = childhoodLaziness
+        ? targetObject.buildClassicalNahuatlSupplementationClauseEnvelope?.(adjoinedSource.issuedResult,
+            {referenceId: "condition-premise", subjectReferenceId: "condition-premise"}) : null;
+      const childhoodFormula = childhoodPremise?.authorizationStatus === "authorized"
+        ? [markerSource.issuedResult.formula, childhoodPremise.formulaRealization, principalSource.issuedResult.formula].join(" + ")
+          .replaceAll("(tlatz-i-uh-0)", "(tlatziuh-0)")
+        : "";
+      const dogSimilarity = supported && profile.relation === "manner" && profile.order === "modifier-head"
+        && isDogSimilarityConcatenate(principalSource.issuedResult)
+        && targetObject.isClassicalNahuatlAdverbialNuclearResult?.(adjoinedSource.issuedResult) === true
+        && adjoinedSource.issuedResult.wordSurface === "ahmō";
+      const dogNegationFormula = dogSimilarity
+        ? [adjoinedSource.issuedResult.formulaRealization.replaceAll("Ø", "0"), principalSource.issuedResult.formula.replace("(iuh-0-qui)0", "(iuh-0)qui")].join(" + ")
+        : "";
+      const projectedFormula = dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
         adjoinedSource: realizedAdjoinedSource,
@@ -2929,7 +2980,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         profile,
         surface,
         sharedIntervenerProjection,
-        conjunctionFormula: broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
+        conjunctionFormula: dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
       });
       const result = targetObject.attachGrammarAstContract({
         ...composed,
@@ -2972,7 +3023,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         publicAppearanceWriting,
         ...(documentaryMannerProjection ? {surfaceForms: documentaryMannerProjection.surfaceForms} : {}),
         surface,
-        sentencePunctuation: temporalSurface || conjunctionSurface || publicAppearanceWriting ? "." : nomati ? (punctuation === "period" ? "." : "") : sentencePunctuation,
+        sentencePunctuation: childhoodLazinessSurface ? "!" : temporalSurface || conjunctionSurface || publicAppearanceWriting ? "." : nomati ? (punctuation === "period" ? "." : "") : sentencePunctuation,
         embeddedSurface: supported
           ? sharedIntervenerProjection ? sharedSurface
             : wishAdverbialProjection

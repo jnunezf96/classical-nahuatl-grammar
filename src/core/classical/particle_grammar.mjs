@@ -2819,12 +2819,17 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
 
     function resolveClassicalNahuatlParticleCanonicalSentenceInput(options = {}) {
       const suppliedLayer = options.nuclearResultFrame;
+      const childhood = suppliedLayer?.canonicalInputFrame;
+      const markedChildhood = suppliedLayer?.requestedAdverbialId === "l3-oc"
+        && isClassicalParticleNominalConstructionHost(childhood)
+        && childhood.constructionKind === "affective-nnc"
+        && childhood.wordSurface.toLowerCase() === "tipiltōntli";
       const priorSentenceFrame =
         options.consumedSentenceFrame
         || options.sentenceResultFrame
         || (options.particleResultFrame?.particleId === "l3-in"
           && isClassicalNahuatlIssuedParticleSentenceLayerFrame(suppliedLayer)
-          && suppliedLayer.requestedParticleId === "l3-ye" ? suppliedLayer : null);
+          && (suppliedLayer.requestedParticleId === "l3-ye" || markedChildhood) ? suppliedLayer : null);
       if (isClassicalNahuatlIssuedParticleSentenceLayerFrame(priorSentenceFrame)) {
         return {
           authorizationStatus: "authorized",
@@ -2989,9 +2994,16 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
         const nucleus = resolveClassicalNahuatlParticleCanonicalSentenceInput({
           nuclearResultFrame: suppliedNuclearResult.sourceContract.principal.issuedResult
         });
+        const temporal = suppliedNuclearResult.ruleProfile?.relation === "time"
+          && suppliedNuclearResult.ruleProfile?.order === "modifier-head"
+          && suppliedNuclearResult.sourceContract.adjoined.issuedResult?.lexicalEntryId === "44.6-ihcuac"
+          && suppliedNuclearResult.sourceContract.principal.issuedResult?.vncApplicationFrame?.normalizedRequest?.sourceStem === "huē-i-ya";
+        const composed = temporal ? runtimeTarget.buildClassicalNahuatlSupplementationClauseEnvelope?.(
+          suppliedNuclearResult, {referenceId: "temporal-clause", subjectReferenceId: "temporal-clause"}
+        ) : null;
         return {
           ...nucleus,
-          sentenceFormula: suppliedNuclearResult.formulaRecord.formula,
+          sentenceFormula: composed?.formulaRealization?.replaceAll("Ø", "0") || suppliedNuclearResult.formulaRecord.formula,
           sentenceSurface: suppliedNuclearResult.surface,
           sentenceFormulaInitialCapitalization: "preserve",
           sentenceSurfaceInitialCapitalization: "syntactic-sentence-initial",

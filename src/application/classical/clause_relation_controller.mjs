@@ -4519,8 +4519,10 @@ export function createClassicalClauseRelationControllerGlobals(
       const boundaryPunctuation = normalizeToken(selectionObject.boundaryPunctuation || "none");
       const publicAppearance = relation === "time" && adjunctionAvailabilityVerified
         ? adjunctionAvailability.publicAppearance : null;
-      const punctuationValues = mexico || temporal || publicAppearance ? ["comma"] : nomati ? ["none", "period"] : conjunctionWriting ? ["none", "comma"] : ["none"];
-      if (mexico || nomati || temporal || conjunctionWriting || publicAppearance) decisions.push(buildDecision({
+      const childhoodLaziness = relation === "condition" && adjunctionAvailabilityVerified
+        && adjunctionAvailability.childhoodLazinessCondition;
+      const punctuationValues = mexico || temporal || publicAppearance || childhoodLaziness ? ["comma"] : nomati ? ["none", "period"] : conjunctionWriting ? ["none", "comma"] : ["none"];
+      if (mexico || nomati || temporal || conjunctionWriting || publicAppearance || childhoodLaziness) decisions.push(buildDecision({
         id: "boundary-punctuation", values: punctuationValues, selectedValue: boundaryPunctuation,
         reason: "writing punctuation for the captured clauses",
       }));

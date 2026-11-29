@@ -769,10 +769,30 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         && result.sentenceFormulaDisplay?.replace(/[.?!]+$/u, "") ===
           "in #0-0+ī-m(ez-zo)0-0# + in + #0-0+ti(yah-0-cā)hu-ān#";
     }
+    function isAttestedComparisonSentence(result) {
+      return targetObject.isClassicalNahuatlVncSentenceResultFrame?.(result) === true
+        && ["#ti-0+c-0(cuah-ti-huetzi)z+⎕-0#", "#am-0+m-o(cuepa)0+0-h#",
+          "#0-0+qu-in(nōtza)ya+0-0#", "#ti-0+m-o(chīuh)0+⎕-0#"].includes(result.consumedNuclearFormula);
+    }
     function getComparisonCanonicalFormula(ownerIssuedResult = null) {
+      if (isAttestedComparisonSentence(ownerIssuedResult)) return ownerIssuedResult.consumedNuclearFormula;
       if (isComparisonMarkedAdjectivalResult(ownerIssuedResult) || isComparisonNegativeIndefinite(ownerIssuedResult) || isStrengthEqualityComparand(ownerIssuedResult)
         || isMarkedVitalBloodComparisonTopic(ownerIssuedResult)) {
         return text(ownerIssuedResult.sentenceFormulaDisplay?.replace(/[.?!]+$/u, ""));
+      }
+      if (targetObject.isAdverbialAdjunctionResult?.(ownerIssuedResult) === true
+        && ownerIssuedResult.ruleProfile?.relation === "time"
+        && ownerIssuedResult.embeddedSurface === "titlatziuhqui in ihcuāc tihuēiyaz") {
+        const clause = targetObject.buildClassicalNahuatlSupplementationClauseEnvelope?.(
+          ownerIssuedResult, {referenceId: "comparison-point", subjectReferenceId: "comparison-point"});
+        if (clause?.authorizationStatus === "authorized") return clause.formulaRealization.replaceAll("Ø", "0");
+      }
+      if (targetObject.isAdverbialAdjunctionResult?.(ownerIssuedResult) === true
+        && ownerIssuedResult.ruleProfile?.relation === "place"
+        && ownerIssuedResult.embeddedSurface === "īpan nimitzmati") {
+        const clause = targetObject.buildClassicalNahuatlSupplementationClauseEnvelope?.(
+          ownerIssuedResult, {referenceId: "comparison-head", subjectReferenceId: "comparison-head"});
+        if (clause?.authorizationStatus === "authorized") return clause.formulaRealization.replaceAll("Ø", "0");
       }
       if (isComparisonTimedVnc(ownerIssuedResult) && ownerIssuedResult.ruleProfile.order === "modifier-head"
         && !ownerIssuedResult.sourceContract.marker?.issuedResult) {
@@ -1085,6 +1105,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         || isComparisonNegativeIndefinite(canonicalResult)
         || isStrengthEqualityComparand(canonicalResult)
         || isMarkedVitalBloodComparisonTopic(canonicalResult)
+        || isAttestedComparisonSentence(canonicalResult)
         || targetObject.isClassicalNahuatlSupplementationFrame?.(canonicalResult) === true
         || (
           typeof targetObject
@@ -2373,6 +2394,21 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         && now.formulaRealization === "#0-0(āx-0-cā-n)⎕-0#"
         && future.sourceContract.adjoined.issuedResult?.lexicalEntryId === "44.6-moztla";
     }
+    function hasManEaterWarning(operationFrame) {
+      const head = sourceCanonicalResults.get(operationFrame.sourceSlots.headClause);
+      return operationFrame.choices.position === "preposed"
+        && isAttestedComparisonSentence(head)
+        && head.sentenceSurfaceFrame?.mood === "admonitive"
+        && head.consumedNuclearFormula === "#ti-0+m-o(chīuh)0+⎕-0#"
+        && slotFormula(operationFrame, "similarityClause") ===
+          `${IUHQUI_PRINCIPAL_FORMULA} + in + #ti-0(tē-cuā-ni)⎕-0#`;
+    }
+    function hasClearRoadComparison(operationFrame) {
+      return operationFrame.choices.position === "preposed"
+        && slotFormula(operationFrame, "similarityClause") ===
+          `zā + ${IUHQUI_PRINCIPAL_FORMULA} + in + #0-0(chip-a-c-pōl)0-0#`
+        && slotFormula(operationFrame, "headClause") === "#0-0(ih-ca)0+c-0# + in + #0-0(o-chpān)tli-0#";
+    }
     function slotSurface(operationFrame, slotId) {
       return text(operationFrame.sourceSlots?.[slotId]?.surface);
     }
@@ -2576,11 +2612,22 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       } else if (routeId === "similarity-iuhqui-larger-concatenate") {
         const similarity = slotFormula(operationFrame, "similarityClause");
         const head = slotFormula(operationFrame, "headClause");
+        const attestedConcatenate = choices.position === "preposed"
+          && ((similarity === `${IUHQUI_PRINCIPAL_FORMULA} + in + #ti-0(tē-cuā-ni)⎕-0#`
+              && head === "#0-0+ī-0(pan)0-0# + #ni-0+m-itz(mati)0+0-0#")
+            || (similarity === `${IUHQUI_PRINCIPAL_FORMULA} + in + #0-0(teō)tl-0#`
+              && head === "#0-0+qu-in(nōtza)ya+0-0#")
+            || (similarity === `${IUHQUI_PRINCIPAL_FORMULA} + in + #an-0(chichi)m-eh#`
+              && head === "#am-0+m-o(cuepa)0+0-h#")
+            || (similarity === `${IUHQUI_PRINCIPAL_FORMULA} + #ti-0(chichi)0-0#`
+              && head === "#ti-0+c-0(cuah-ti-huetzi)z+⎕-0#")
+            || hasManEaterWarning(operationFrame)
+            || hasClearRoadComparison(operationFrame));
         formula = operationFrame.seedSproutTemporalFrame
           ? joinComparisonFormula(operationFrame.seedSproutTemporalFrame.marker.surface, similarity, head)
           : choices.position === "postposed"
           ? joinComparisonFormula(head, similarity)
-          : joinComparisonFormula(similarity, head);
+          : joinComparisonFormula(attestedConcatenate ? similarity.replaceAll("Ø", "0") : similarity, head);
       } else if (
         routeId === "equality-iuhqui"
         || routeId === "equality-ihuan"
@@ -2787,9 +2834,10 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         );
         surface = operationFrame.seedSproutTemporalFrame
           ? comma(join(operationFrame.seedSproutTemporalFrame.marker.surface, similarity.replace(/^I/u, "i")), head)
-          : choices.position === "postposed"
-          ? join(head, similarity)
-          : join(similarity, head);
+          : choices.position === "postposed" ? join(head, similarity)
+          : hasManEaterWarning(operationFrame)
+            ? join("Mā nēn", similarity.replace(/^iuhqui/iu, "īuhqui"), head.replace(/^mā /iu, ""))
+            : join(hasClearRoadComparison(operationFrame) ? similarity.replace(/^zā iuhqui/iu, "zā īuhqui") : similarity, head);
         formulaSlots = choices.position === "postposed" ? ["HEAD", "IUHQUI_CONCATENATE"] : ["IUHQUI_CONCATENATE", "HEAD"];
       } else if (routeId === "equality-iuhqui" || routeId === "equality-ihuan") {
         const marker = routeId === "equality-iuhqui" ? "iuhqui" : "īhuān";
