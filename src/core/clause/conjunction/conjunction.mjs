@@ -2027,6 +2027,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ),
           surfaceForms: [surfaceRealization, extra.governingInstrumentsPair?.inlineSourceSurface,
             extra.nearFutureCalendar?.inlineSourceSurface, extra.mealLexicalPair?.inlineSourceSurface,
+            extra.tailWingsLexicalPair?.inlineSourceSurface, extra.honorificTownLexicalPair?.inlineSourceSurface, extra.diggingStickTumplineLexicalPair?.inlineSourceSurface,
             extra.nearYouLexicalPair?.inlineSourceSurface, extra.marshLexicalPair?.inlineSourceSurface].filter(Boolean),
           source: sentenceSequence ? "typed-sentence-sequence-boundary-realization" : "typed-conjunction-boundary-realization",
         });
@@ -3981,6 +3982,89 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             contextualReadings: Object.freeze(["in a/the marsh"]),
           });
         })();
+        const tailWingsLexicalPair = (() => {
+          if (conjuncts.length !== 2 || lexicalType !== "bread-and-butter"
+            || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
+            || affectiveCoverage !== "none") return null;
+          const stems = ["cuitlapil", "ah-tla-pa-l"];
+          if (!conjunctParentResults.every((member, index) =>
+            targetObject.isClassicalNahuatlOrdinaryNncResult?.(member) === true
+            && member.operationFrame?.state === "absolutive"
+            && member.sourceFrame?.stem === stems[index] && member.sourceFrame.sourceClass === "tli-1"
+            && !conjuncts[index].envelope.possessor
+            && conjuncts[index].subject.category === "3common"
+            && conjuncts[index].subject.participantFrame?.humanness === "nonhuman"
+          )) return null;
+          const sharedSubjectReferenceId = conjuncts[0].subject.referenceId;
+          return Object.freeze({
+            kind: "tail-and-wings",
+            sourceSection: "52.6.2", exactMembers: Object.freeze([...conjunctParentResults]),
+            sharedSubjectReferenceId,
+            contextualSubject: Object.freeze({ referenceId: sharedSubjectReferenceId, category: "3pl", humanness: "human" }),
+            inlineSourceSurface: sequence.join(" "),
+            literalReading: "They are a tail and they are wings.",
+            contextualReadings: Object.freeze(["commoners", "subjects", "vassals"]),
+          });
+        })();
+        const honorificTownLexicalPair = (() => {
+          if (conjuncts.length !== 2 || lexicalType !== "bread-and-butter"
+            || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
+            || affectiveCoverage !== "all-members" || conjuncts.some(node => node.subject.category !== "3common")) return null;
+          const possessors = conjuncts.map(node => node.envelope.possessor);
+          const sharedPossessorReferenceId = possessors[0]?.referenceId;
+          if (!sharedPossessorReferenceId || possessors.some(possessor =>
+            possessor?.category !== "2sg" || possessor.referenceId !== sharedPossessorReferenceId)) return null;
+          const stems = ["ā", "tepē"];
+          const exactBaseNouns = conjunctParentResults.map((member, index) => {
+            const noun = member.sourceAuthorizationFrame?.lexicalFacts?.capturedEmbedResult;
+            const matrix = member.operationFrame?.affectiveMatrixFrame;
+            return targetObject.isClassicalNahuatlNominalConstructionResult?.(member) === true
+              && member.constructionKind === "affective-nnc"
+              && matrix?.matrix === "tzin" && matrix.semanticContribution === "special-regard"
+              && targetObject.isClassicalNahuatlOrdinaryNncResult?.(noun) === true
+              && noun.sourceFrame?.stem === stems[index] && noun.sourceFrame.sourceClass === "tl-1-a" ? noun : null;
+          });
+          if (!exactBaseNouns.every(Boolean)) return null;
+          return Object.freeze({
+            sourceSection: "52.6.2", exactMembers: Object.freeze([...conjunctParentResults]),
+            exactBaseNouns: Object.freeze(exactBaseNouns), exactPossessors: Object.freeze(possessors),
+            sharedPossessorReferenceId, sharedSubjectReferenceId: conjuncts[0].subject.referenceId,
+            inlineSourceSurface: sequence.join(" "),
+            literalReading: "It is your (honorific) water and your (honorific) hill.",
+            contextualReadings: Object.freeze(["your (honorific) town", "your (honorific) city"]),
+          });
+        })();
+        const diggingStickTumplineLexicalPair = (() => {
+          if (conjuncts.length !== 2 || lexicalType !== "bread-and-butter"
+            || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
+            || affectiveCoverage !== "none" || conjuncts.some(node => node.subject.category !== "3sg")) return null;
+          const [stick, tumpline] = conjunctParentResults;
+          const possessors = conjuncts.map(node => node.envelope.possessor);
+          const sharedPossessorReferenceId = possessors[0]?.referenceId;
+          const sharedSubjectReferenceId = conjuncts[0].subject.referenceId;
+          const passive = stick.operationFrame?.passivePatientiveFoundationFrame?.canonicalPassiveVncResult;
+          const application = passive?.vncApplicationFrame?.normalizedRequest;
+          if (!sharedPossessorReferenceId || possessors.some(possessor =>
+            possessor?.category !== "3sg" || possessor.referenceId !== sharedPossessorReferenceId)
+            || targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(stick) !== true
+            || stick.constructionKind !== "patientive" || stick.operationFrame?.patientiveSourceFamily !== "passive-core"
+            || stick.operationFrame.targetStems?.restrictedUse !== "huīc"
+            || stick.canonicalResult?.state !== "possessive" || passive !== stick.sourceFrame?.canonicalVncResult
+            || application?.sourceStem !== "huīca" || application.verbClass !== "A"
+            || application.nonactiveOptionId !== "ō:huīc-ō"
+            || targetObject.isClassicalNahuatlOrdinaryNncResult?.(tumpline) !== true
+            || tumpline.sourceFrame?.stem !== "me-ca-pal" || tumpline.sourceFrame.sourceClass !== "tli-1"
+            || tumpline.operationFrame?.state !== "possessive") return null;
+          return Object.freeze({
+            sourceSection: "52.6.2", exactMembers: Object.freeze([stick, tumpline]),
+            exactPassiveVerbalSource: passive, exactPossessors: Object.freeze(possessors),
+            sharedPossessorReferenceId, sharedSubjectReferenceId,
+            contextualSubject: Object.freeze({ referenceId: sharedSubjectReferenceId, category: "3sg", humanness: "human" }),
+            inlineSourceSurface: sequence.join(" "),
+            literalReading: "He is his digging stick and he is his tumpline.",
+            contextualReadings: Object.freeze(["he is his slave"]),
+          });
+        })();
         const mealLexicalPair = (() => {
           if (conjuncts.length !== 2 || lexicalType !== "bread-and-butter"
             || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
@@ -4039,8 +4123,11 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             ? "andrews-52.6.1-governing-instruments"
             : nearYouLexicalPair ? "andrews-52.6.1-paired-proximity"
             : marshLexicalPair ? "andrews-52.6.1-paired-marsh"
+            : tailWingsLexicalPair ? "andrews-52.6.2-tail-and-wings"
+            : honorificTownLexicalPair ? "andrews-52.6.2-honorific-water-and-hill"
+            : diggingStickTumplineLexicalPair ? "andrews-52.6.2-digging-stick-and-tumpline"
             : mealLexicalPair ? "andrews-52.6.2-supper-and-breakfast" : "user-selected-contextual-reading",
-          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair || mealLexicalPair || nearYouLexicalPair || marshLexicalPair),
+          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair || tailWingsLexicalPair || honorificTownLexicalPair || diggingStickTumplineLexicalPair || mealLexicalPair || nearYouLexicalPair || marshLexicalPair),
           sameSubjectReferent: true,
           stateRealization,
           adjunctorDistribution,
@@ -4062,8 +4149,11 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           lexicalUnit: true,
           ...(nearYouLexicalPair ? {nearYouLexicalPair} : {}),
           ...(marshLexicalPair ? {marshLexicalPair} : {}),
+          ...(tailWingsLexicalPair ? {tailWingsLexicalPair} : {}),
+          ...(honorificTownLexicalPair ? {honorificTownLexicalPair} : {}),
+          ...(diggingStickTumplineLexicalPair ? {diggingStickTumplineLexicalPair} : {}),
           ...(mealLexicalPair ? {mealLexicalPair} : {}),
-          ...(nearYouLexicalPair || mealLexicalPair || marshLexicalPair ? {conjunctParentResults: Object.freeze(conjunctParentResults)} : {}),
+          ...(nearYouLexicalPair || mealLexicalPair || marshLexicalPair || tailWingsLexicalPair || honorificTownLexicalPair || diggingStickTumplineLexicalPair ? {conjunctParentResults: Object.freeze(conjunctParentResults)} : {}),
           ...(governingInstrumentsPair ? {governingInstrumentsPair} : {}),
         }, formulaSequence);
       }
