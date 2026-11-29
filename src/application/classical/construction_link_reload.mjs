@@ -597,10 +597,14 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
   const required = ["source-stem", "verb-class", "source-valence", "object-kind",
     "subject", "mood", "tense", "introductory-particle"];
   const optional = new Map([["object-person", "objectPerson"], ["source-initial-i", "sourceInitialISelection"]]);
+  const finiteMarkers = new Map([["directional-prefix", "directionalPrefix"],
+    ["admonitive-plural-ending", "admonitivePluralEnding"]]);
   const values = choicesFor(finite, [...required,
-    ...finite.choices.map(choice => choice.choiceId).filter(id => optional.has(id) || ["finite-impersonal", "finite-passive"].includes(id))]);
-  if (!values || !Object.entries(values).every(([id, value]) => id === "finite-passive" || typeof value === "string")
+    ...finite.choices.map(choice => choice.choiceId).filter(id => optional.has(id) || finiteMarkers.has(id) || ["finite-impersonal", "finite-passive", "causative"].includes(id))]);
+  if (!values || !Object.entries(values).every(([id, value]) => ["finite-passive", "causative"].includes(id) || typeof value === "string")
     || !["", "mā", "tlā"].includes(values["introductory-particle"])
+    || (Object.hasOwn(values, "directional-prefix") && !["on", "huāl"].includes(values["directional-prefix"]))
+    || (Object.hasOwn(values, "admonitive-plural-ending") && values["admonitive-plural-ending"] !== "ih")
     || !source.arguments.every((value, index) => value === values[required[index]])) return null;
   const impersonal = values["finite-impersonal"];
   if (impersonal !== undefined && (impersonal !== "tla-impersonal"
@@ -609,6 +613,12 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
   if (passive !== undefined && (impersonal || values["source-valence"] !== "specific-projective"
     || !Array.isArray(passive) || passive.length !== 2
     || !passive.every(value => typeof value === "string" && value))) return null;
+  const causative = values.causative;
+  if (causative !== undefined && (impersonal || passive
+    || !["intransitive", "specific-projective"].includes(values["source-valence"])
+    || !Array.isArray(causative) || causative.length !== 3
+    || !causative.every(value => typeof value === "string" && value)
+    || !["specific-projective", "reflexive"].includes(causative[2]))) return null;
   let sentenceOptions;
   if (sentence) {
     if (sentence.operationId !== "vnc:sentence-result" || sentence.inputRefs.join() !== "1" || sentence.slots.length) return null;
@@ -635,24 +645,36 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
   }
   const [sourceStem, verbClass, sourceValence] = source.arguments;
   const {subject, mood, tense} = values;
+  const finiteSentenceOptions = Object.fromEntries([...finiteMarkers, ["introductory-particle", "introductoryParticle"]]
+    .filter(([id]) => values[id]).map(([id, property]) => [property, values[id]]));
   const engine = runtime.classicalPortableMake;
   if (!engine) return null;
   const application = engine.make({operationId: "vnc:application", args: [{
     sourceStem, verbClass, sourceValence, objectKind: values["object-kind"], subject, mood, tense,
     ...(impersonal ? {requestedVoice: "impersonal", nonactiveOptionId: impersonal} : {}),
     ...(passive ? {requestedVoice: "passive", sourceSubject: passive[0], nonactiveOptionId: passive[1]} : {}),
-    ...(values["introductory-particle"] ? {sentenceOptions: {introductoryParticle: values["introductory-particle"]}} : {}),
+    ...(causative ? {requestedDerivation: "causative", sourceSubject: causative[0],
+      derivationOptionId: causative[1], causativeObjectKind: causative[2]} : {}),
+    ...(Object.keys(finiteSentenceOptions).length ? {sentenceOptions: finiteSentenceOptions} : {}),
     ...Object.fromEntries([...optional].filter(([id]) => Object.hasOwn(values, id))
       .map(([id, property]) => [property, values[id]])),
   }]})?.canonicalResult;
   const normalized = application?.normalizedRequest;
-  if (!normalized || normalized.derivationType !== "direct"
+  if (!normalized || normalized.derivationType !== (causative ? "causative" : "direct")
     || normalized.voice !== (impersonal ? "impersonal" : passive ? "passive" : "active")
     || (impersonal && (normalized.nonactiveOptionId !== impersonal
       || application.resultFrame?.selectedVoiceOperation !== impersonal))
     || (passive && (normalized.sourceVoice !== "active" || normalized.sourceObjectRequests?.length !== 1
       || normalized.sourceSubject !== passive[0] || normalized.nonactiveOptionId !== passive[1]))
+    || (causative && (normalized.sourceVoice !== "active" || normalized.sourceSubject !== causative[0]
+      || application.controlFrame?.selectedDerivationOptionId !== causative[1]
+      || application.controlFrame?.selectedCausativeObjectKind !== causative[2]
+      || (normalized.sourceValence === "specific-projective" && (normalized.objectKind !== "specific-projective"
+        || normalized.sourceObjectRequests?.length !== 1
+        || normalized.sourceObjectRequests[0].objectId !== "source-object-1"
+        || normalized.sourceObjectRequests[0].objectPerson !== normalized.objectPerson))))
     || (normalized.sentenceOptions?.introductoryParticle || "") !== values["introductory-particle"]
+    || !Object.entries(finiteSentenceOptions).every(([key, value]) => normalized.sentenceOptions?.[key] === value)
     || ![["sourceStem", sourceStem], ["verbClass", verbClass], ["sourceValence", sourceValence],
     ["objectKind", values["object-kind"]], ["subject", subject], ["mood", mood], ["tense", tense],
     ...[...optional].filter(([id]) => Object.hasOwn(values, id)).map(([id, property]) => [property, values[id]]),
