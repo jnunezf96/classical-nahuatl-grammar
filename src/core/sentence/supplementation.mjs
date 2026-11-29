@@ -2144,6 +2144,21 @@ export function createClassicalNahuatlSupplementationApi(
     }
     if (targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(sourceFrame) === true) {
       const members = sourceFrame.conjuncts.map(node => node.envelope);
+      const collectiveUtensils = sourceFrame.groupSummaryContactFrame;
+      if (collectiveUtensils?.collectiveUtensilSummary === true) {
+        const summary = buildClassicalNahuatlSupplementationClauseEnvelope(collectiveUtensils.summarySource, {
+          referenceId, subjectReferenceId,
+        });
+        if (!isClassicalNahuatlSupplementationClauseEnvelope(summary)) return summary;
+        const projection = {...summary, sourceFrameKind: sourceFrame.kind,
+          canonicalConjunctionResult: sourceFrame, collectiveUtensils,
+          formulaRealization: sourceFrame.formulaRealization, surface: embedSentenceSurface(sourceFrame.surfaceRealization)};
+        delete projection.canonicalSignature;
+        const issued = issueFrame(issuedClauseEnvelopes, {...projection,
+          canonicalSignature: signValue(projection, "supplementation-clause")});
+        clauseEnvelopeSources.set(issued, sourceFrame);
+        return issued;
+      }
       const flowerTimes = (() => {
         if (sourceFrame.operationKind !== "parallel-structure" || sourceFrame.relationFrame?.parallelType !== "rephrasive"
           || sourceFrame.relationFrame?.rephraseAxis !== "none" || sourceFrame.relationFrame?.boundaryPunctuation !== "comma"

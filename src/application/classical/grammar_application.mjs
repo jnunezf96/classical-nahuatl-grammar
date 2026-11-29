@@ -464,8 +464,8 @@ function buildClassicalLesson2TokenWriting(surface = "", targetObject = globalTh
   const escapedSpans = [...new Set(borrowedSpans)].sort((a,b)=>b.length-a.length)
     .map(value=>value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
   const tokenPattern = escapedSpans.length
-    ? new RegExp(`(?<!\\S)(?:${escapedSpans.join("|")})(?=$|[\\s,;:\"“.!?”])|[^\\s,;:\"“.!?”]+|[\"“.!?”]|[,;:]\\s*|\\s+`, "gu")
-    : /[^\s,;:"“.!?”]+|["“.!?”]|[,;:]\s*|\s+/gu;
+    ? new RegExp(`(?<!\\S)(?:${escapedSpans.join("|")})(?=$|[\\s,;:\"“.!?”—])|[^\\s,;:\"“.!?”—]+|[\"“.!?”—]|[,;:]\\s*|\\s+`, "gu")
+    : /[^\s,;:"“.!?”—]+|["“.!?”—]|[,;:]\s*|\s+/gu;
   const tokens = body.match(tokenPattern) || [];
   const parts = [];
   for (const token of tokens) {
@@ -485,7 +485,7 @@ function buildClassicalLesson2TokenWriting(surface = "", targetObject = globalTh
         || parts.length === 0 && targetObject.isClassicalNahuatlIssuedNncSentenceSurfaceFrame?.(frame.sentenceFrame) === true
           && capitalizeClassicalNahuatlNncSentenceInitial(frame.surfaceRealization) === token);
       parts.push({
-        role: /^["“”.!?]$/u.test(token) ? "sentence-punctuation" : "written-vocable",
+        role: /^["“”.!?—]$/u.test(token) ? "sentence-punctuation" : "written-vocable",
         value: token,
         ...(vocativeWriting
           ? {completedWrittenResultFrame: vocativeWriting} : {}),

@@ -129,7 +129,7 @@ export function createClassicalNahuatlLesson2WriterApi(targetObject = globalThis
         === temporalClause.surface;
     const sentencePunctuation = part => part.role === "sentence-punctuation"
       && specification.boundaryKind === "sentence-and-vocable-sequence"
-      && (/^["“”.!?]$/u.test(part.value) || riverParentheses && parentheses.includes(part)
+      && (/^["“”.!?—]$/u.test(part.value) || riverParentheses && parentheses.includes(part)
         || sunlightComma && part === trailingComma)
       && !part.supportiveI;
     const curlyQuotes = parts.filter(part => sentencePunctuation(part) && /^[“”]$/u.test(part.value));
