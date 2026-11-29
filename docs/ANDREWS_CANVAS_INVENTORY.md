@@ -11486,8 +11486,8 @@ The structural units above are containers. The records below count the individua
 | ACI-P212-L015-EEB906988F-13 | §25.3 | ALT | grammar-bearing | 212 | 15 | 8154–8156 | The reflexive object pronoun of tē+tlā-mach-tiā may have reciprocal value. |
 | ACI-P212-L015-EEB906988F-14 | §25.3 | EXA | evidence | 212 | 15 | 8154–8156 | Tictomachtiah in cuīcatl means ‘we are studying or learning the songs.’ |
 | ACI-P212-L015-EEB906988F-15 | §25.3 | EXA | evidence | 212 | 15 | 8154–8156 | Tictomachtiah in cuīcatl means ‘we are teaching one another the songs.’ |
-| ACI-P212-L015-EEB906988F-16 | §25.3 | EXA | evidence | 212 | 15 | 8154–8156 | Quimomachtitzqueh in cuīcatl means ‘they will study or learn the songs.’ |
-| ACI-P212-L015-EEB906988F-17 | §25.3 | EXA | evidence | 212 | 15 | 8154–8156 | Quimomachtitzqueh in cuīcatl means ‘they will teach one another the songs.’ |
+| ACI-P212-L015-EEB906988F-16 | §25.3 | EXA | evidence | 212 | 15 | 8154–8156 | Quimomachtīzqueh in cuīcatl means ‘they will study or learn the songs.’ |
+| ACI-P212-L015-EEB906988F-17 | §25.3 | EXA | evidence | 212 | 15 | 8154–8156 | Quimomachtīzqueh in cuīcatl means ‘they will teach one another the songs.’ |
 | ACI-P212-L015-EEB906988F-18 | §25.3 | ALT | grammar-bearing | 212 | 15 | 8154–8156 | A mach-tiā VNC with a specific projective causative object may be ambiguous. |
 | ACI-P212-L015-EEB906988F-19 | §25.3 | EXA | evidence | 212 | 15 | 8154–8156 | Tēchmachtia can mean ‘he causes us to be cognizant,’ hence ‘he teaches us,’ from intransitive mati. |
 | ACI-P212-L015-EEB906988F-20 | §25.3 | EXA | evidence | 212 | 15 | 8154–8156 | Tēchmachtia can mean ‘he causes us to know it,’ hence ‘he teaches it to us,’ from transitive tla-mati. |
