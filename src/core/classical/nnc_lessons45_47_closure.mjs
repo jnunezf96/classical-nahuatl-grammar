@@ -109,6 +109,7 @@ export const CLASSICAL_NAHUATL_LESSONS45_47_RELATIONAL_STEMS = freeze([
     fixedPossessorId: "3common",
     affective: true,
     functions: ["means", "purpose", "reason", "time", "ordinal", "adverbial", "degree", "measurement"],
+    initialInterrogativeFunctions: freeze(["time"]),
   },
   {
     stemId: "n-locative",
@@ -2888,7 +2889,9 @@ function buildOperationFrame(targetObject, sourceFrame) {
   // embedding. A modifier of that base (e.g. on) removes this reading.
   const embeddedMorphemes = String(sourceFrame.predicateStemFrame.sourceEmbedStem || "")
     .split("-").filter(Boolean);
-  const inherentInterrogative = sourceFrame.formationId === "can-interrogative"
+  const inherentInterrogative =
+    sourceFrame.stem.initialInterrogativeFunctions?.includes(sourceFrame.relationalFunction)
+    || sourceFrame.formationId === "can-interrogative"
     || sourceFrame.stemId === "pa-direction"
       && sourceFrame.sourceKind === "can-compound"
       && embeddedMorphemes.length === 2

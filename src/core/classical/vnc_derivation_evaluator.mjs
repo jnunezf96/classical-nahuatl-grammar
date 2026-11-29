@@ -7646,7 +7646,7 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         && hasClassicalNahuatlVncDerivationLexicalKey(selectedOption?.targetStem, "nēx-ti-liā")
         && sourceObjectRequests.length === 1
         && sourceObjectRequests[0].objectKind === "reflexive"
-        && ["", sourceDescriptor.sourceSubject].includes(sourceObjectRequests[0].objectPerson || "")
+        && ["", "nonfirst-common", sourceDescriptor.sourceSubject].includes(sourceObjectRequests[0].objectPerson || "")
         && addedObjectRequest?.objectKind === "nonspecific-human";
       const retainedReflexiveTransition = projectClassicalNahuatlRetainedReflexiveShuntline(
         sourceObjectRequests, { targetSubject,

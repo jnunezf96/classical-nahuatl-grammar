@@ -1002,6 +1002,8 @@ export function createComparisonApi(targetObject = globalThis, installationConte
           && isComparisonTimedVnc(canonicalResult.canonicalInputFrame))
         || (isClassicalComparisonResultFrame(canonicalResult)
           && canonicalResult.routeId === "similarity-iuhqui-principal")
+        || (canonicalResult.kind === "classical-nahuatl-adjectival-modification-result-frame"
+          && targetObject.isClassicalNahuatlResultFrame?.(canonicalResult) === true)
         || targetObject.isClassicalNahuatlSupplementationFrame?.(canonicalResult) === true
         || (
           typeof targetObject
@@ -2798,6 +2800,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         },
         diagnostics: result.diagnostics
       });
+      Object.freeze(output);
       issuedResultFrames.add(output);
       return output;
     }

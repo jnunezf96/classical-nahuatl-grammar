@@ -4505,8 +4505,10 @@ export function createClassicalClauseRelationControllerGlobals(
         && order === "modifier-head" && !exactMarker
         && getTemporalConjunctionWriting(targetObject, exactPrincipal, exactAdjoined);
       const boundaryPunctuation = normalizeToken(selectionObject.boundaryPunctuation || "none");
-      const punctuationValues = mexico || temporal ? ["comma"] : nomati ? ["none", "period"] : conjunctionWriting ? ["none", "comma"] : ["none"];
-      if (mexico || nomati || temporal || conjunctionWriting) decisions.push(buildDecision({
+      const publicAppearance = relation === "time" && adjunctionAvailabilityVerified
+        ? adjunctionAvailability.publicAppearance : null;
+      const punctuationValues = mexico || temporal || publicAppearance ? ["comma"] : nomati ? ["none", "period"] : conjunctionWriting ? ["none", "comma"] : ["none"];
+      if (mexico || nomati || temporal || conjunctionWriting || publicAppearance) decisions.push(buildDecision({
         id: "boundary-punctuation", values: punctuationValues, selectedValue: boundaryPunctuation,
         reason: "writing punctuation for the captured clauses",
       }));
