@@ -2061,8 +2061,9 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         && formationFrame?.derivedStem === "cal") {
         return "qui";
       }
-      if (["preterit-agentive-owner", "preterit-agentive-other"]
-        .includes(formationFrame?.formation)) {
+      const formation = formationFrame?.formation;
+      if ((formation === "nonlocative-absolutive" && formationFrame.derivedStem === "Yopih")
+        || ["preterit-agentive-owner", "preterit-agentive-other"].includes(formation)) {
         return "zero";
       }
       return "tl";
