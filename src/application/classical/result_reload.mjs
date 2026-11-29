@@ -448,6 +448,17 @@ export function replayClassicalResultReloadRecipe(runtime, recipe, {recordPortab
       if (result === undefined) result = replayClauseContextReloadNode(r,node,prior);
       if (result === undefined) result = replayConstructedReloadNode(r,node,prior);
       if (result !== undefined) { if (!result) return null; }
+      else if (node?.type === "vnc:source-build" && exact(node, ["type", "request"])) {
+        // Early recipes stored the original direct finite request as a node.
+        const fields = ["sourceStem", "verbClass", "sourceValence", "subject", "tense", "mood",
+          "objectKind", "objectPerson", "sourceInitialISelection"];
+        if (!plain(node.request, fields) || !fields.slice(0, 6).every(key =>
+          typeof node.request[key] === "string" && node.request[key])
+          || Object.values(node.request).some(value => typeof value !== "string")) return null;
+        result = r.executeClassicalGrammarApplicationRequest({
+          operationId: "vnc:application", args: [node.request],
+        })?.canonicalResult;
+      }
       else if (node?.type === "vnc:future-object" && exact(node,["type","source","step"])
         && prior(node.source) && node.step?.operationId === "vnc:derivational-operation"
         && node.step.request?.lateOperation === "compound" && node.step.request.lateVariant === "future-embed") {

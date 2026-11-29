@@ -175,3 +175,58 @@ test('legacy honorific construction numbers retain their formation and optional 
     assert.equal(translateClassicalConstructionLink(runtime, encode(blueprint)), null);
   }
 });
+
+test('reverential Share retains the exact honorific parent across current and older recipes', async () => {
+  const sender = await bootPortableRuntime();
+  const engine = sender.classicalPortableMake;
+  const request = {sourceStem: 'calaqui', verbClass: 'B', sourceValence: 'intransitive',
+    subject: '3sg', tense: 'present', mood: 'indicative'};
+  const parent = makePortable(engine, 'vnc:application', [request]);
+  const operation = 'vnc:derivational-operation';
+  const honorificSelections = {
+    lateOperation: 'honorific', lateVariant: 'causative', honoredParticipant: 'subject',
+    honorificDerivationOptionId: 'causative:type-one:addition:cal-aqui:cal-aqui-ā', tense: 'present',
+  };
+  const reverentialSelections = {lateOperation: 'reverential'};
+  const derive = (source, selections) => {
+    const binding = sender.issueClassicalNahuatlVncContinuationBindingFrame(operation, source, selections);
+    assert.equal(binding.bindingStatus, 'ready', binding.blockReason);
+    return makePortable(engine, operation, binding.executionArgs);
+  };
+  const honorific = derive(parent, honorificSelections);
+  const result = derive(honorific, reverentialSelections);
+  const original = engine.requestFor(result);
+  assert.ok(original.dependencies[0] === honorific);
+  const address = engine.addressFor(result);
+  assert.ok(address);
+
+  const receiver = (await bootPortableRuntime()).classicalPortableMake;
+  const reopened = receiver.open(address)?.canonicalResult;
+  assert.equal(reopened?.surfaceRealization, result.surfaceRealization);
+  assert.equal(reopened.formulaRealization, result.formulaRealization);
+  const replayed = receiver.requestFor(reopened);
+  assert.equal(replayed.serialized, original.serialized);
+  assert.equal(receiver.requestFor(replayed.dependencies[0]).serialized, engine.requestFor(honorific).serialized);
+  assert.ok(reopened.operationFrame.operationFacts.ownerIssuedHonorificSourceFrame === replayed.dependencies[0]);
+
+  const legacyReader = await bootPortableRuntime();
+  const legacyRecipe = {
+    kind: 'classical-grammar-result-reload-recipe', version: 1,
+    nodes: [
+      {type: 'vnc:source-build', request},
+      {type: 'vnc:late-continuation', source: 0, selections: honorificSelections, operands: {}},
+      {type: 'vnc:late-continuation', source: 1, selections: reverentialSelections, operands: {}},
+    ],
+    roots: {honorific: 1, result: 2},
+  };
+  const legacy = replayClassicalResultReloadRecipe(legacyReader, legacyRecipe, {recordPortableRequests: true});
+  assert.ok(legacy?.result);
+  const legacyEngine = legacyReader.classicalPortableMake;
+  const legacyRequest = legacyEngine.requestFor(legacy.result);
+  assert.equal(legacyRequest?.serialized, original.serialized);
+  assert.ok(legacyRequest.dependencies[0] === legacy.honorific);
+  assert.ok(legacyEngine.addressFor(legacy.result));
+  const forged = structuredClone(legacyRecipe);
+  forged.nodes[0].request.formulaRealization = result.formulaRealization;
+  assert.equal(replayClassicalResultReloadRecipe(legacyReader, forged), null);
+});
