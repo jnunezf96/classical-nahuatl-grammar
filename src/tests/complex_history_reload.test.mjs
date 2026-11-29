@@ -79,8 +79,20 @@ test('legacy portable verbal links reissue the exact six-node Owner graph', asyn
    [imported.results[index - 1]]);
  }
  const {importClassicalPortableHistory} = await import('../application/classical/grammar_workspace_history.mjs');
+ const emptyHistory = r.getClassicalGrammarWorkspaceHistorySnapshot();
+ for (const invalid of [
+  imported.results.slice(1),
+  [...imported.results.slice(0, -1), {...imported.result}],
+  [...imported.results, imported.result],
+  [...imported.results].reverse(),
+ ]) {
+  assert.equal(importClassicalPortableHistory(r, invalid), false);
+  assert.deepEqual(r.getClassicalGrammarWorkspaceHistorySnapshot(), emptyHistory);
+ }
  assert.equal(importClassicalPortableHistory(r, imported.results), true);
  const history = r.getClassicalGrammarWorkspaceHistorySnapshot();
+ assert.equal(importClassicalPortableHistory(r, imported.results), false);
+ assert.deepEqual(r.getClassicalGrammarWorkspaceHistorySnapshot(), history);
  assert.equal(history.nodes.length, 6);
  for (const [index, entry] of history.nodes.entries()) {
   assert.equal(r.recoverClassicalGrammarWorkspaceResult(entry.nodeId).canonicalResult, imported.results[index]);
