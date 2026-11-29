@@ -38,6 +38,17 @@ export function normalizeClassicalNahuatlIntroductoryModifier(value = "") {
   return "";
 }
 
+const TEMO_FINITE_QUANTITY_AUTHORITY = Object.freeze({
+  kind: "classical-nahuatl-quantity-authority-block",
+  version: 1,
+  authorityId: "cn-q-40-3",
+  sourceStem: "temō",
+  stemClass: "A-2",
+  selectedStem: "temo",
+  disposition: "retains short internal e and shortens only final ō",
+  andrewsSections: Object.freeze(["7.3", "7.7", "40.3"]),
+});
+
 export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = globalThis) {
     const CLASSICAL_NAHUATL_LESSON7_VERBSTEM_CLASSES_VERSION = 1;
     const CLASSICAL_NAHUATL_LESSON7_PROFILE_ID = "classical-nahuatl";
@@ -8236,6 +8247,10 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         structureRuleFrame,
         classRuleFrame,
         predicateFormationRuleFrame,
+        ...(normalizedStem === "temō" && classRuleFrame?.subclass === "A-2"
+          && predicateFormationRuleFrame?.stemVariant === "temo"
+          && predicateFormationRuleFrame.vowelLengthEnvironment === "indicative:present:singular"
+          ? { quantityAuthorityBlock: TEMO_FINITE_QUANTITY_AUTHORITY } : {}),
         analysisRuleFrame,
         objectRelationshipRuleFrame,
         tlaFusionRuleFrame,
