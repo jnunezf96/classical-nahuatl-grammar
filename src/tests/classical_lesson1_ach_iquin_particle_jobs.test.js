@@ -24,9 +24,14 @@ function run(ctx = {}) {
     const achResult = ctx.buildClassicalNahuatlParticleResultFrame(
         ctx.buildClassicalNahuatlParticleSourceFrame("l3-ach")
     );
-    const achiResult = ctx.buildClassicalNahuatlParticleResultFrame(
-        ctx.buildClassicalNahuatlParticleSourceFrame("cn-achi")
+    const achiSource = ctx.buildClassicalNahuatlPronominalNncSourceFrame({
+        stem: "a-chi", embedStem: "a", matrixStem: "chi",
+    });
+    const achiPronoun = ctx.requestClassicalPronominalNncResult(
+        achiSource,
+        ctx.buildClassicalNahuatlPronominalNncOperationFrame(achiSource, { subject: "3common" })
     );
+    const achiResult = ctx.requestClassicalAdverbialNncResult({ canonicalSourceResult: achiPronoun });
     const evaluate = (kind, choice) => {
         const source = ctx.buildClassicalParticleLexicalDistinctionSource({
             analysisDomain: "classical-particle-lexical-distinction",
