@@ -3308,7 +3308,31 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       const dawnTemporalSurface = supported && dawnTemporalUse
         ? `${principalSource.surface.replace(/[.?!]+$/u, "").replace(/^./u, initial => initial.toUpperCase())}, ${adjoinedSource.surface
           .replace(/[.?!]+$/u, "").replace(/^./u, initial => initial.toLowerCase())}.` : "";
-      const boundarySurface = dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
+      const negativeTime = adjoinedSource.issuedResult;
+      const pastHating = principalSource.issuedResult;
+      const hatingSentence = targetObject.isClassicalNahuatlVncSentenceResultFrame?.(pastHating) === true
+        && principalSource.features.antecessive === true;
+      const hatingApplication = hatingSentence ? pastHating.vncApplicationFrame
+        : targetObject.isClassicalNahuatlVncApplicationFrame?.(pastHating) === true ? pastHating : null;
+      const pastHatingRequest = hatingApplication?.normalizedRequest;
+      const hatingSurface = hatingSentence ? pastHating.embeddedSurface : hatingApplication?.resultFrame?.surfaceRealization;
+      const hatingFormula = hatingSentence ? pastHating.sentenceFormulaDisplay : hatingApplication?.resultFrame?.formulaRealization;
+      const negativeTemporalBoundaryProjection = supported && profile.relation === "time"
+        && profile.degree === "first" && profile.order === "modifier-head" && profile.marking === "unmarked"
+        && targetObject.isClassicalNahuatlRelationalResult?.(negativeTime) === true
+        && negativeTime.sourceFrame?.stemId === "c-means-purpose-reason-time"
+        && negativeTime.sourceFrame.negative === true && negativeTime.sourceFrame.possessorId === "3common"
+        && hatingSurface && hatingFormula && pastHatingRequest?.sourceStem === "co-coliā"
+        && pastHatingRequest.subject === "1sg" && pastHatingRequest.objectPerson === "2sg"
+        && pastHatingRequest.tense === "preterit"
+        ? Object.freeze({exactPrincipal: pastHating, exactAdverbial: negativeTime,
+          writingAction: hatingSentence ? "negative-ay-retains-long-i-before-antecessive-vnc"
+            : "negative-ay-retains-long-i-before-finite-vnc",
+          surface: `Aīc ${hatingSurface}.`,
+          embeddedSurface: `aīc ${hatingSurface}`,
+          formula: `ah${negativeTime.formula.replaceAll("Ø", "0")} + ${hatingFormula.replace(/[.?!]+$/u, "")}`})
+        : null;
+      const boundarySurface = negativeTemporalBoundaryProjection?.surface || dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
       const surface = supported ? sharedIntervenerProjection?.surface || wishAdverbialProjection?.surface
         || boundarySurface || composedSentenceSurface : "";
       const sunlightFormula = documentarySunlight
@@ -3363,7 +3387,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         dawnTemporalUse.exactCall.sentenceFormulaDisplay,
         dawnTemporalUse.exactGroup.formulaRealization,
       ].join(" + ").replaceAll("Ø", "0") : "";
-      const projectedFormula = dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
+      const projectedFormula = negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
         adjoinedSource: realizedAdjoinedSource,
@@ -3371,7 +3395,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         profile,
         surface,
         sharedIntervenerProjection,
-        conjunctionFormula: dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
+        conjunctionFormula: negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
       });
       const result = targetObject.attachGrammarAstContract({
         ...composed,
@@ -3418,6 +3442,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         rainProgressiveWriting,
         schoolDestinationUse,
         enrollmentBirthWriting,
+        negativeTemporalBoundaryProjection,
         markedCompositeTemporalDiscourseProjection: fourYearArrivalSurface
           ? Object.freeze({...fourYearArrival, exactUse: fourYearArrival, surface: fourYearArrivalSurface}) : null,
         ...(documentaryMannerProjection ? {surfaceForms: documentaryMannerProjection.surfaceForms} : {}),
@@ -3427,7 +3452,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           ? sharedIntervenerProjection ? sharedSurface
             : wishAdverbialProjection
               ? wishAdverbialProjection.embeddedSurface
-              : quailTemporalWriting?.embeddedSurface || publicAppearanceWriting?.embeddedSurface || documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (documentarySunlight ? composedSentenceSurface.slice(0, -1)
+              : negativeTemporalBoundaryProjection?.embeddedSurface || quailTemporalWriting?.embeddedSurface || publicAppearanceWriting?.embeddedSurface || documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (documentarySunlight ? composedSentenceSurface.slice(0, -1)
                 : boundarySurface ? boundarySurface.replace(/[.?!]+$/u, "") : composed.surface)
           : "",
         changesCanonicalSurfaceForms: false,

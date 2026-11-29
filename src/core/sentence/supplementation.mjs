@@ -2773,7 +2773,7 @@ export function createClassicalNahuatlSupplementationApi(
         : order === "principal-adverbial-head"
           ? [adjoined.formulaRealization, markerFormula, nucleus.formulaRealization]
           : [markedAdjoinedFormula, nucleus.formulaRealization];
-      const selectedFormula = sourceFrame.sharedIntervenerProjection?.formula
+      const selectedFormula = sourceFrame.negativeTemporalBoundaryProjection?.formula || sourceFrame.sharedIntervenerProjection?.formula
         || sourceFrame.temporalConjunctionWriting?.formula
         || sourceFrame.locativeConjunctionWriting?.formula
         || sourceFrame.wishAdverbialProjection?.formula

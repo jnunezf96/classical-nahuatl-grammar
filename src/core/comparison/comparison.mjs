@@ -1508,9 +1508,15 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         if (!["preposed", "postposed"].includes(position)) diagnostics.push("comparison-position-choice-not-recognized");
         choices.position = position;
       }
-      if (routeId === "similarity-downgraded-possessive-tla"
-        && (!text(slots.source?.stem) || !text(slots.source?.absolutiveSuffix))) {
-        diagnostics.push("comparison-possessive-nounstem-and-absolutive-required");
+      if (routeId === "similarity-downgraded-possessive-tla") {
+        const source = getClassicalComparisonCanonicalSourceResult(slots.source);
+        const state = getComparisonNncSlotFrame(source)?.slots?.state;
+        if (!text(slots.source?.stem) || !text(slots.source?.absolutiveSuffix)) {
+          diagnostics.push("comparison-possessive-nounstem-and-absolutive-required");
+        } else if (state?.arity !== "monadic" || state.slots[0]?.carrier !== "tla"
+          || state.slots[0]?.possessorRole !== "nonspecific-nonhuman") {
+          diagnostics.push("comparison-nonspecific-nonhuman-possessor-required");
+        }
       }
       if (routeId === "similarity-iuhqui-larger-concatenate") {
         const child = getClassicalComparisonCanonicalSourceResult(slots.similarityClause);

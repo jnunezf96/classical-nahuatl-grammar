@@ -3275,6 +3275,145 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           sequence[2] = disrespectPurposeAntithesis.writtenModifier;
           sequence[3] = sequence[3].replace(/ninopalēhuiz$/u, "ninopalēhuīz");
         }
+        const reciprocalHatredAntithesis = (() => {
+          const marked = relation === "marked" && rightwardModifier === "neh" && modifierAdjunctor === "in";
+          const unmarked = relation === "unmarked" && rightwardModifier === "yeh" && modifierAdjunctor === "none";
+          if ((!marked && !unmarked) || coordinationType !== "adversative" || level !== "principal"
+            || conjuncts.length !== 2 || polarity !== "positive" || leftContextAbsent || sharedSupplement
+            || sharedModifier !== "none" || boundaryPunctuation !== "comma") return null;
+          const clauses = [first, second].map(node => sourceOf?.(node.envelope));
+          const times = clauses.map(clause => sourceOf?.(clause?.principalClause));
+          const pronouns = clauses.map(clause => sourceOf?.(clause?.supplementClause));
+          const predicates = times.map(time => time?.sourceContract?.principal?.issuedResult);
+          const frequency = times[1]?.sourceContract?.adjoined?.issuedResult;
+          if (!clauses.every(clause => targetObject.isClassicalNahuatlSupplementationFrame?.(clause) === true
+            && clause.referenceFrame?.headRole === "subject" && clause.referenceFrame.referenceIdentityUnified === true)
+            || !times.every(time => targetObject.isAdverbialAdjunctionResult?.(time) === true
+              && time.ruleProfile?.relation === "time")
+            || times[0].negativeTemporalBoundaryProjection?.writingAction
+              !== "negative-ay-retains-long-i-before-antecessive-vnc"
+            || targetObject.isClassicalNahuatlRelationalResult?.(frequency) !== true
+            || frequency.sourceFrame?.stemId !== "pa-frequency"
+            || frequency.sourceFrame?.predicateStemFrame?.sourceEmbedStem !== "mo-chi"
+            || !pronouns.every((pronoun, index) =>
+              targetObject.isClassicalNahuatlPronominalNncResult?.(pronoun) === true
+              && pronoun.sourceFrame?.stem === "eh-huā"
+              && pronoun.operationFrame?.subject === ["1sg", "2sg"][index])
+            || !predicates.every((predicate, index) =>
+              targetObject.isClassicalNahuatlVncSentenceResultFrame?.(predicate) === true
+              && predicate.vncApplicationFrame?.normalizedRequest?.sourceStem === "co-coliā"
+              && predicate.sentenceSurfaceDisplay === ["Ōnimitzcocolih.", "Tinēchcocolia"][index])) return null;
+          const particle = targetObject.requestClassicalParticleResult?.(marked ? "l3-no-adverbial" : "l3-ye");
+          const adjunctor = marked ? targetObject.requestClassicalParticleResult?.("l3-in") : null;
+          const ehSource = targetObject.buildClassicalNahuatlPronominalNncSourceFrame?.({stem: "eh"});
+          const ehOperation = targetObject.buildClassicalNahuatlPronominalNncOperationFrame?.(ehSource, {subject: "3common"});
+          const eh = targetObject.requestClassicalPronominalNncResult?.(ehSource, ehOperation);
+          if (targetObject.isClassicalNahuatlParticleResultFrame?.(particle) !== true
+            || marked && targetObject.isClassicalNahuatlParticleResultFrame?.(adjunctor) !== true
+            || targetObject.isClassicalNahuatlPronominalNncResult?.(eh) !== true) return null;
+          return Object.freeze({
+            sourceSection: marked ? "52.4.3.b" : "52.4.3.a",
+            exactClauses: Object.freeze(clauses), exactPronouns: Object.freeze(pronouns),
+            exactPredicates: Object.freeze(predicates), exactEh: eh,
+            ...(marked ? {exactNo: particle, exactAdjunctor: adjunctor, writtenModifier: "in neh"}
+              : {exactYe: particle, writtenModifier: "yeh"}),
+            contextualReading: "I have never hated you, but on the other hand you always hate me.",
+          });
+        })();
+        if (reciprocalHatredAntithesis) {
+          const witness = reciprocalHatredAntithesis;
+          const particle = witness.exactNo || witness.exactYe;
+          formulaSequence[witness.exactAdjunctor ? 2 : 1] = [
+            witness.exactAdjunctor?.formula, particle.formula, witness.exactEh.formulaRealization,
+          ].filter(Boolean).join(" + ");
+          const rightIndex = witness.exactAdjunctor ? 3 : 2;
+          formulaSequence[rightIndex] = formulaSequence[rightIndex]
+            .replace(/#(?:Ø|0)-(?:Ø|0)\(mo-chi-pa\)(?:Ø|0|⎕)-(?:Ø|0)#/u, "#0-0(mo-chi-pa)⎕-0#");
+        }
+        const stoneHardnessAntithesis = (() => {
+          if (relation !== "unmarked" || coordinationType !== "adversative" || level !== "principal"
+            || conjuncts.length !== 2 || polarity !== "positive" || leftContextAbsent
+            || rightwardModifier !== "yeceh" || modifierAdjunctor !== "none" || sharedSupplement
+            || sharedModifier !== "none" || boundaryPunctuation !== "comma") return null;
+          const assertion = sourceOf?.(first.envelope);
+          const negation = sourceOf?.(second.envelope);
+          const degree = negation?.sourceContract?.principal?.issuedResult;
+          const stone = assertion?.sourceContract?.principal?.issuedResult;
+          const huel = assertion?.sourceContract?.adjoined?.issuedResult;
+          const ahmo = negation?.sourceContract?.adjoined?.issuedResult;
+          const cencah = degree?.sourceContract?.adjoined?.issuedResult;
+          const hard = degree?.sourceContract?.principal?.issuedResult;
+          if (![assertion, negation, degree].every(parent =>
+            targetObject.isAdverbialAdjunctionResult?.(parent) === true
+            && parent.ruleProfile?.relation === "manner"
+            && parent.ruleProfile?.order === "modifier-head"
+            && parent.ruleProfile?.marking === "unmarked")
+            || targetObject.isClassicalNahuatlOrdinaryNncResult?.(stone) !== true
+            || stone.sourceFrame?.stem !== "tē" || stone.formulaRealization !== "#0-0(tē)tl-0#"
+            || huel?.formulaRealization?.replaceAll("Ø", "0") !== "#0-0(huel)⎕-0#"
+            || ahmo?.formulaRealization?.replaceAll("Ø", "0") !== "ah#0-0(mō)⎕-0#"
+            || degree.ruleProfile.degree !== "first" || degree.ruleProfile.unitType !== "vnc"
+            || cencah?.formulaRealization !== "#0-0(cen-ca-h)0+⎕-0#"
+            || targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(hard) !== true
+            || hard.operationFrame?.nominalizationKind !== "preterit-agentive"
+            || hard.formulaRealization !== "#0-0(te-pītz-ti-0)c-0#") return null;
+          return Object.freeze({
+            sourceSection: "52.4.3.a", exactStone: stone, exactHuel: huel, exactAssertion: assertion,
+            exactHardness: hard, exactCencah: cencah, exactAhmo: ahmo, exactNegativeDegree: negation,
+            canonicalStone: "tētl", writtenStone: "tetl",
+            contextualReading: "It is really a rock, but even so it is not very hard.",
+          });
+        })();
+        if (stoneHardnessAntithesis) {
+          sequence[0] = sequence[0].replace(/tētl(?=,?$)/u, stoneHardnessAntithesis.writtenStone);
+          formulaSequence[0] = formulaSequence[0].replaceAll("Ø", "0");
+          formulaSequence[2] = formulaSequence[2].replaceAll("Ø", "0");
+        }
+        const hairColorAntithesis = (() => {
+          if (relation !== "unmarked" || coordinationType !== "adversative" || level !== "principal"
+            || conjuncts.length !== 2 || polarity !== "positive" || leftContextAbsent
+            || rightwardModifier !== "tel" || modifierAdjunctor !== "none" || sharedSupplement
+            || sharedModifier !== "none" || boundaryPunctuation !== "comma") return null;
+          const yellow = sourceOf?.(first.envelope);
+          const blackClause = sourceOf?.(second.envelope);
+          const black = sourceOf?.(blackClause?.principalClause);
+          const hair = sourceOf?.(blackClause?.supplementClause);
+          const subsetPossession = blackClause?.supplementContinuationFrames?.at(-1);
+          const subset = sourceOf?.(subsetPossession?.supplementClause);
+          const marker = blackClause?.adjunctorCustodyFrame?.exactMarkerResult;
+          const tel = targetObject.requestClassicalParticleResult?.("l3-tel");
+          if (![yellow, black].every(parent =>
+            targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(parent) === true
+            && parent.operationFrame?.nominalizationKind === "preterit-agentive")
+            || yellow.formulaRealization !== "#0-0(tzon-cōz-ti-0)qu-eh#"
+            || black.formulaRealization !== "#0-0(tlīl-ti-0)c-0#"
+            || ![blackClause, subsetPossession].every((parent, index) =>
+              targetObject.isClassicalNahuatlSupplementationFrame?.(parent) === true
+              && parent.referenceFrame?.headRole === ["subject", "possessor"][index]
+              && parent.referenceFrame?.supplementContactRole === "subject"
+              && parent.referenceFrame?.referenceIdentityUnified === true)
+            || sourceOf?.(subsetPossession.principalClause) !== hair
+            || targetObject.isClassicalNahuatlOrdinaryNncResult?.(hair) !== true
+            || hair.sourceFrame?.stem !== "tzon" || hair.formulaRealization !== "#0-0+ī-n(tzon)0-0#"
+            || targetObject.isClassicalNahuatlPronominalNncResult?.(subset) !== true
+            || subset.sourceFrame?.stem !== "ce-qui" || subset.operationFrame?.subject !== "3pl"
+            || !["#0-0(ce-qui-n)⎕-⎕#", "#0-0(ce-quī-n)⎕-⎕#"].includes(subset.formulaRealization)
+            || ![marker, tel].every(particle => targetObject.isClassicalNahuatlParticleResultFrame?.(particle) === true)
+            || marker.particleId !== "l3-in") return null;
+          return Object.freeze({
+            sourceSection: "52.4.3.a", exactYellow: yellow, exactBlack: black, exactBlackClause: blackClause,
+            exactHair: hair, exactSubsetPossession: subsetPossession, exactSubset: subset, exactMarker: marker,
+            exactTel: tel, writtenSubset: "cequīn",
+            contextualReading: "They have yellow hair, but nevertheless the hair of some is black.",
+          });
+        })();
+        if (hairColorAntithesis) {
+          const witness = hairColorAntithesis;
+          sequence[2] = [witness.writtenSubset, witness.exactBlack.wordSurface,
+            witness.exactMarker.surface, witness.exactHair.surfaceRealization].join(" ");
+          formulaSequence[2] = [witness.exactSubset.formulaRealization.replace("(ce-quī-n)", "(ce-qui-n)"), witness.exactBlack.formulaRealization,
+            witness.exactMarker.formula, witness.exactHair.formulaRealization].join(" + ");
+        }
         const trailingSupplement = ihuanProxyPrincipal || negativeAdditiveLiaison
           || drinkingQuestionAlternative || alternativeConditionGroup || summoningCompanyModifier ? null : sharedSupplement;
         if (trailingSupplement) {
@@ -3330,6 +3469,9 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(ropeSnakeSize ? {ropeSnakeSize} : {}),
           ...(crabHawkSize ? {crabHawkSize} : {}),
           ...(fishingAlternative ? {fishingAlternative} : {}),
+          ...(reciprocalHatredAntithesis ? {reciprocalHatredAntithesis} : {}),
+          ...(stoneHardnessAntithesis ? {stoneHardnessAntithesis} : {}),
+          ...(hairColorAntithesis ? {hairColorAntithesis} : {}),
           ...(disrespectPurposeAntithesis ? {disrespectPurposeAntithesis} : {}),
           sharedSupplementNormallyAfterLastConjunct: Boolean(trailingSupplement)
         }, formulaSequence);
