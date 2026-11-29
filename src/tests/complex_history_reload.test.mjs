@@ -63,9 +63,21 @@ test('legacy portable verbal links reissue the exact six-node Owner graph', asyn
  const {replayLegacyPortableVncLink} = await import('../application/classical/construction_link_reload.mjs');
  const {decodeClassicalConstructionNumber, encodeClassicalConstructionNumber} =
   await import('../application/classical/construction_number_codec.mjs');
+ const events = new EventTarget();
+ const notifications = [];
+ events.addEventListener('classical:grammar-workspace-history-updated', event => notifications.push(event.detail));
  const {runtimeObject: r} = await createRuntimeInstance({
   portableMakeEnabled: true,
-  documentObject: {getElementById: () => null, addEventListener() {}},
+  documentObject: {
+   getElementById: () => null,
+   addEventListener() {},
+   dispatchEvent(event) {
+    events.dispatchEvent(event);
+    if (event.type === 'classical:grammar-workspace-history-updated') {
+     throw new Error('simulated History notification failure');
+    }
+   },
+  },
  });
  const imported = replayLegacyPortableVncLink(r, link);
  assert.ok(imported);
@@ -79,6 +91,7 @@ test('legacy portable verbal links reissue the exact six-node Owner graph', asyn
    [imported.results[index - 1]]);
  }
  const {importClassicalPortableHistory} = await import('../application/classical/grammar_workspace_history.mjs');
+ notifications.length = 0;
  const emptyHistory = r.getClassicalGrammarWorkspaceHistorySnapshot();
  for (const invalid of [
   imported.results.slice(1),
@@ -93,6 +106,7 @@ test('legacy portable verbal links reissue the exact six-node Owner graph', asyn
  const history = r.getClassicalGrammarWorkspaceHistorySnapshot();
  assert.equal(importClassicalPortableHistory(r, imported.results), false);
  assert.deepEqual(r.getClassicalGrammarWorkspaceHistorySnapshot(), history);
+ assert.deepEqual(notifications, [history]);
  assert.equal(history.nodes.length, 6);
  for (const [index, entry] of history.nodes.entries()) {
   assert.equal(r.recoverClassicalGrammarWorkspaceResult(entry.nodeId).canonicalResult, imported.results[index]);
