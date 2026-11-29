@@ -68,3 +68,50 @@ test('the installed nominal owner and formation picker pin the original incorpor
   assert.equal(picker.authorizationStatus,'blocked');
  } finally {r.isClassicalNahuatlAdjectivalModificationIncorporationFrame=validate;}
 });
+
+test('ordinary and obsolete-root preterit adjectives replay from the exact finite Result', async () => {
+  const boot = async () => (await createRuntimeInstance({
+    portableMakeEnabled: true,
+    documentObject: { getElementById: () => null, addEventListener() {} },
+  })).runtimeObject.classicalPortableMake;
+  const sender = await boot();
+  const receiver = await boot();
+
+  for (const [sourceStem, verbClass, preteritSourceAnalysis, wordSurface, obsoleteSourceStem] of [
+    ['al-a-c-ti-ya', 'B', 'obsolete-root', 'alactic', 'al-a-c-ti-ya'],
+    ['al-ā-hua', 'A', 'ordinary', 'alāhuac', null],
+  ]) {
+    const finite = sender.make({
+      operationId: 'vnc:application',
+      args: [{ sourceStem, verbClass, sourceValence: 'intransitive',
+        subject: '3sg', tense: 'preterit', mood: 'indicative' }],
+    })?.canonicalResult;
+    assert.ok(finite);
+    const args = {
+      constructionKind: 'predicate-nominalization', nominalizationKind: 'preterit-agentive',
+      canonicalVncResult: finite.resultFrame, preteritSourceAnalysis,
+      subject: '3common', state: 'absolutive', animacy: 'nonanimate',
+    };
+    const adjective = sender.make({
+      operationId: 'nnc:deverbal-construction', args: [args],
+    })?.canonicalResult;
+    assert.equal(adjective?.wordSurface, wordSurface);
+    assert.deepEqual(sender.requestFor(adjective).dependencies, [finite]);
+    const address = sender.addressFor(adjective);
+    assert.ok(address);
+
+    const restored = receiver.open(address)?.canonicalResult;
+    assert.equal(restored?.wordSurface, wordSurface);
+    assert.equal(restored.formulaRealization, adjective.formulaRealization);
+    assert.equal(receiver.requestFor(restored).serialized, sender.requestFor(adjective).serialized);
+    const [restoredFinite] = receiver.requestFor(restored).dependencies;
+    assert.equal(receiver.requestFor(restoredFinite).serialized, sender.requestFor(finite).serialized);
+    const analysis = restored.sourceFrame.preteritVncCaptureFrame.obsoleteRootPreteritAnalysis;
+    assert.equal(analysis?.originalSourceStem ?? null, obsoleteSourceStem);
+
+    assert.equal(sender.make({
+      operationId: 'nnc:deverbal-construction',
+      args: [{ ...args, canonicalVncResult: { ...args.canonicalVncResult } }],
+    }), null);
+  }
+});
