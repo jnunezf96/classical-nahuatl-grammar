@@ -69,12 +69,14 @@ const spec = {
         },
         {
           field: "achiResult",
-          ownerId: "classical-particle-result",
-          validatorName: "isClassicalNahuatlParticleResultFrame",
+          ownerId: "classical-adverbial-nuclear-result",
+          validatorName: "isClassicalNahuatlAdverbialNuclearResult",
           pathEquals: [
             { path: ["authorizationStatus"], value: "authorized" },
-            { path: ["particleId"], value: "cn-achi" },
-            { path: ["lexicalFactFrame", "meanings"], value: ["somewhat", "a little"] },
+            { path: ["lexicalEntryId"], value: "44.6-achi" },
+            { path: ["exactSourceResultIdentityPreserved"], value: true },
+            { path: ["canonicalSourceResult", "kind"], value: "classical-nahuatl-pronominal-nnc-result-frame" },
+            { path: ["canonicalSourceResult", "sourceFrame", "stem"], value: "a-chi" },
           ],
         },
       ],
