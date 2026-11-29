@@ -3627,7 +3627,21 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           }
           return null;
         })() : null;
-      const projectedFormula = occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
+      const immediateImpersonalBeginning = supported && profile.relation === "time"
+        && profile.order === "modifier-head" && profile.degree === "second" && !markerSource.issuedResult
+        ? (() => {
+          const beginning = principalSource.issuedResult;
+          const immediately = adjoinedSource.issuedResult;
+          if (targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(beginning) !== true
+            || beginning.operationKind !== "adverbial-complement"
+            || beginning.relationFrame?.semanticCategory !== "beginning"
+            || targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(beginning.principalClause?.envelope)
+              ?.vncApplicationFrame?.normalizedRequest?.voice !== "impersonal"
+            || targetObject.isClassicalNahuatlAdverbialNuclearResult?.(immediately) !== true
+            || immediately.wordSurface !== "niman") return "";
+          return [immediately.formulaRealization, beginning.formulaRealization].join(" + ");
+        })() : "";
+      const projectedFormula = immediateImpersonalBeginning || occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
         adjoinedSource: realizedAdjoinedSource,
@@ -3635,7 +3649,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         profile,
         surface,
         sharedIntervenerProjection,
-        conjunctionFormula: occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
+        conjunctionFormula: immediateImpersonalBeginning || occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
       });
       const result = targetObject.attachGrammarAstContract({
         ...composed,
