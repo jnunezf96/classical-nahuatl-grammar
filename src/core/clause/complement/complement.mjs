@@ -1265,6 +1265,11 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
       }
       const nncSlotFrame = getClassicalNahuatlClauseCompositionNncSlotFrame(sourceFrame);
       const vncSlotFrame = getClassicalNahuatlClauseCompositionVncSlotFrame(sourceFrame);
+      const sentenceApplication = targetObject.isClassicalNahuatlVncSentenceResultFrame?.(sourceFrame) === true
+        ? sourceFrame.vncApplicationFrame : null;
+      const exactSentenceVoice = targetObject.isClassicalNahuatlVncApplicationFrame?.(sentenceApplication) === true
+        && sentenceApplication.authorizationStatus === "authorized"
+        ? sentenceApplication.resultFrame?.selectedVoice : "";
       const denominal = targetObject.isClassicalNahuatlVncSentenceResultFrame?.(sourceFrame) === true
         ? sourceFrame.canonicalSourceFrame : null;
       const denominalObjects = targetObject.isClassicalNahuatlDenominalVncResultFrame?.(denominal) === true
@@ -1380,7 +1385,8 @@ export function createComplementClauseGlobals(targetObject = globalThis, install
           || nncSlotFrame?.affectiveFormation === true
         ),
         voice: normalizeClassicalNahuatlClauseCompositionToken(
-          sourceFrame?.controlFrame?.selectedVoice
+          exactSentenceVoice
+          || sourceFrame?.controlFrame?.selectedVoice
           || sourceFrame?.voice
           || sourceFrame?.selectedOutputLogicFrame?.outputFillers?.voice
           || sourceFrame?.voiceTransformationFrame?.voice

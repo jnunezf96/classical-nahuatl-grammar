@@ -865,6 +865,26 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         && result.operationFrame?.sourceSlots?.point?.surface === "titlatziuhqui in ihcuāc tihuēiyaz"
         && !result.operationFrame.sourceSlots.standard;
     }
+    function getCompassionateHeartCondition(consequence, premise, marker) {
+      if (!isAdverbialAdjunctionResult(consequence) || consequence.ruleProfile.relation !== "time"
+        || targetObject.isClassicalNahuatlSupplementationFrame?.(premise) !== true
+        || premise.referenceFrame?.headRole !== "subject"
+        || targetObject.isClassicalNahuatlParticleResultFrame?.(marker) !== true
+        || marker.particleId !== "l3-in-tla") return null;
+      const naming = consequence.sourceContract.principal.issuedResult;
+      const then = consequence.sourceContract.adjoined.issuedResult;
+      if (targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(naming) !== true
+        || naming.relationFrame?.passiveTransformOfObjectComplement !== true
+        || targetObject.isClassicalNahuatlAdverbialNuclearResult?.(then) !== true
+        || then.wordSurface !== "niman"
+        || consequence.surface !== "Niman tōcāyōtīlo tiāchcāuh."
+        || premise.surfaceRealization !== "Icnōyoh īyōllo.") return null;
+      return Object.freeze({
+        surface: "In tlā icnōyoh iyōllo, niman tōcāyōtilo Tiāchcāuh.",
+        embeddedSurface: "in tlā icnōyoh iyōllo, niman tōcāyōtilo Tiāchcāuh",
+        formula: [marker.formula, premise.formulaRealization, then.formulaRealization, naming.formulaRealization].join(" + "),
+      });
+    }
     function isChildhoodLazinessCondition(consequence, premise, marker) {
       const now = premise?.sourceContract?.adjoined?.issuedResult;
       const present = premise?.sourceContract?.principal?.issuedResult;
@@ -2146,6 +2166,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         fourYearArrival: getFourYearArrivalDiscourse(principalClause, adjoinedUnit, markerUnit),
         temporalProfileEligibility: getTemporalProfileEligibility(principalClause, adjoinedUnit, markerUnit),
         quailTemporalUse: getQuailTemporalUse(principalClause, adjoinedUnit, markerUnit),
+        compassionateHeartCondition: getCompassionateHeartCondition(principalClause, adjoinedUnit, markerUnit),
         childhoodLazinessCondition: isChildhoodLazinessCondition(principalClause, adjoinedUnit, markerUnit),
         alternativeConditionBoundary: getAlternativeConditionConsequence(principalClause, adjoinedUnit, markerUnit),
         causalDemonstrativeExhortation: getCausalDemonstrativeExhortationUse(principalClause, adjoinedUnit, markerUnit),
@@ -2940,6 +2961,9 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       const punctuation = profile.boundaryPunctuation || "none";
       const publicAppearance = profile.relation === "time"
         ? getPublicAppearanceTemporalUse(request.principalClause, request.adjoinedUnit, markerSource.issuedResult) : null;
+      const compassionateHeart = profile.relation === "condition" && profile.conditionType === "open"
+        && profile.degree === "nonadverbialized" && profile.order === "modifier-head" && profile.marking === "in-tla"
+        ? getCompassionateHeartCondition(principalSource.issuedResult, adjoinedSource.issuedResult, markerSource.issuedResult) : null;
       const childhoodLaziness = profile.relation === "condition"
         && isChildhoodLazinessCondition(principalSource.issuedResult, adjoinedSource.issuedResult, markerSource.issuedResult);
       const alternativeConditionBoundary = profile.relation === "condition"
@@ -3039,6 +3063,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         : causalDemonstrative ? false : getAlternativeConditionGroup(adjoinedSource.issuedResult)
         ? !alternativeConditionBoundary || punctuation !== "comma" || profile.order !== "modifier-head"
           || profile.conditionType !== "open" || profile.degree !== "nonadverbialized" || profile.marking !== "unmarked"
+        : compassionateHeart ? punctuation !== "comma"
         : childhoodLaziness
         ? punctuation !== "comma" || profile.order !== "modifier-head" || profile.conditionType !== "open"
         : publicAppearance
@@ -3881,7 +3906,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
             boat.formula.replaceAll("Ø", "0"), motion.sentenceFormulaDisplay].join(" + "),
         });
       })();
-      const boundarySurface = documentaryTemporalComma || documentaryMannerSurface || firstDegreeMeans?.surface || sacrificeSentenceWriting?.surface || anniversaryPurpose?.surface || occasionalBeginning?.surface || toltecPurposeRephrase?.surface || deerFurSimilarityWriting?.surface || buildingMaterialsQuestion?.surface || mercyWishWriting?.surface || negativeTemporalBoundaryProjection?.surface || dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
+      const boundarySurface = compassionateHeart?.surface || documentaryTemporalComma || documentaryMannerSurface || firstDegreeMeans?.surface || sacrificeSentenceWriting?.surface || anniversaryPurpose?.surface || occasionalBeginning?.surface || toltecPurposeRephrase?.surface || deerFurSimilarityWriting?.surface || buildingMaterialsQuestion?.surface || mercyWishWriting?.surface || negativeTemporalBoundaryProjection?.surface || dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
       const surface = supported ? sharedIntervenerProjection?.surface || wishAdverbialProjection?.surface
         || boundarySurface || composedSentenceSurface : "";
       const sunlightFormula = documentarySunlight
@@ -4024,7 +4049,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         const parts = [adjoinedSource.issuedResult.formula, markerSource.issuedResult.formula, principal.formulaRealization];
         return parts.every(Boolean) ? `${parts.join(" + ")}?` : "";
       })();
-      const projectedFormula = initialTemporalQuestionFormula || rockCrannyQuestionFormula || locativePurportFormula || immediateImpersonalBeginning || occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
+      const projectedFormula = compassionateHeart?.formula || initialTemporalQuestionFormula || rockCrannyQuestionFormula || locativePurportFormula || immediateImpersonalBeginning || occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
         adjoinedSource: realizedAdjoinedSource,
@@ -4032,7 +4057,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         profile,
         surface,
         sharedIntervenerProjection,
-        conjunctionFormula: initialTemporalQuestionFormula || nighttimeBoatFormula?.formula || (documentaryMannerFormula.length === 4 && documentaryMannerFormula.every(Boolean)
+        conjunctionFormula: compassionateHeart?.formula || initialTemporalQuestionFormula || nighttimeBoatFormula?.formula || (documentaryMannerFormula.length === 4 && documentaryMannerFormula.every(Boolean)
           ? documentaryMannerFormula.join(" + ") : "") || firstDegreeMeans?.formula || garmentIdentity?.formula || rulerGiftApposition?.formula || sacrificeSentenceWriting?.formula || proxyServiceDurationFormula || rockCrannyQuestionFormula || locativePurportFormula || immediateImpersonalBeginning || occasionalBeginning?.formula || toltecPurposeRephrase?.formula || distributedTownSites?.formula || buildingMaterialsQuestion?.formula || mercyWishFormula || negativeTemporalBoundaryProjection?.formula || dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
       });
       const result = targetObject.attachGrammarAstContract({

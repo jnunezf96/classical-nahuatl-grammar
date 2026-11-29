@@ -4549,6 +4549,8 @@ export function createClassicalClauseRelationControllerGlobals(
       const boundaryPunctuation = normalizeToken(selectionObject.boundaryPunctuation || "none");
       const publicAppearance = relation === "time" && adjunctionAvailabilityVerified
         ? adjunctionAvailability.publicAppearance : null;
+      const compassionateHeart = relation === "condition" && adjunctionAvailabilityVerified
+        && adjunctionAvailability.compassionateHeartCondition;
       const childhoodLaziness = relation === "condition" && adjunctionAvailabilityVerified
         && adjunctionAvailability.childhoodLazinessCondition;
       const alternativeCondition = relation === "condition" && adjunctionAvailabilityVerified
@@ -4562,8 +4564,8 @@ export function createClassicalClauseRelationControllerGlobals(
       const dawnTemporal = relation === "time" && adjunctionAvailabilityVerified && adjunctionAvailability.dawnTemporal;
       const negativeAnswerPurpose = relation === "purpose" && adjunctionAvailabilityVerified
         && adjunctionAvailability.clauseReferentPurpose?.negativeAnswerClauseReferent === true;
-      const punctuationValues = mexico || temporal || publicAppearance || childhoodLaziness || alternativeCondition || causalDemonstrative || rainProgressive || fourYearArrival || enrollmentBirth || negativeAnswerPurpose || dawnTemporal ? ["comma"] : nomati ? ["none", "period"] : conjunctionWriting ? ["none", "comma"] : ["none"];
-      if (mexico || nomati || temporal || conjunctionWriting || publicAppearance || childhoodLaziness || alternativeCondition || causalDemonstrative || rainProgressive || fourYearArrival || enrollmentBirth || negativeAnswerPurpose || dawnTemporal) decisions.push(buildDecision({
+      const punctuationValues = mexico || temporal || publicAppearance || childhoodLaziness || compassionateHeart || alternativeCondition || causalDemonstrative || rainProgressive || fourYearArrival || enrollmentBirth || negativeAnswerPurpose || dawnTemporal ? ["comma"] : nomati ? ["none", "period"] : conjunctionWriting ? ["none", "comma"] : ["none"];
+      if (mexico || nomati || temporal || conjunctionWriting || publicAppearance || childhoodLaziness || compassionateHeart || alternativeCondition || causalDemonstrative || rainProgressive || fourYearArrival || enrollmentBirth || negativeAnswerPurpose || dawnTemporal) decisions.push(buildDecision({
         id: "boundary-punctuation", values: punctuationValues, selectedValue: boundaryPunctuation,
         reason: "writing punctuation for the captured clauses",
       }));

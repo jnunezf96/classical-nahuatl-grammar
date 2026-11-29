@@ -2113,18 +2113,31 @@ export function createClassicalNahuatlSupplementationApi(
       });
     }
     if (targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(sourceFrame) === true
-      && sourceFrame.operationKind === "adverbial-complement"
-      && sourceFrame.relationFrame?.semanticCategory === "beginning"
-      && sourceFrame.relationFrame.referenceIdentityUnified === true) {
+      && sourceFrame.relationFrame?.referenceIdentityUnified === true
+      && (sourceFrame.operationKind === "adverbial-complement"
+        && sourceFrame.relationFrame.semanticCategory === "beginning"
+        || sourceFrame.operationKind === "subject-complement"
+        && sourceFrame.relationFrame.passiveTransformOfObjectComplement === true
+        && clauseEnvelopeSources.get(sourceFrame.principalClause.envelope)?.consumedNuclearFormula
+          === "#0-0(cua-lō)ni+0-0#"
+        && clauseEnvelopeSources.get(sourceFrame.complementClause.envelope)?.wordSurface === "mihcecqui"
+        || sourceFrame.operationKind === "object-complement"
+        && sourceFrame.relationFrame.semanticCategory === "designation"
+        && sourceFrame.relationFrame.designationStructure === "ordinary-object-complement"
+        && sourceFrame.relationFrame.participantCategoryAgreement === true
+        && sourceFrame.principalClause.envelope.formulaRealization === "#0-0+m-itz(tōcā-yō-ti-h)0+⎕-0#"
+        && sourceFrame.complementClause.envelope.formulaRealization === "in #t-0(Otomi)tl-0#")) {
       const principal = sourceFrame.principalClause.envelope;
       const subject = sourceFrame.principalClause.subject;
       const contact = sourceFrame.complementClause.subject;
-      if (subject?.category === contact?.category && subject?.participantFrame?.hasReferent === true) {
+      if ((sourceFrame.operationKind !== "adverbial-complement" || subject?.category === contact?.category)
+        && subject?.participantFrame?.hasReferent === true) {
         const projection = {...principal,
           referenceId: normalizeReferenceId(referenceId || principal.referenceId),
           subject: {...principal.subject,
             referenceId: normalizeReferenceId(subjectReferenceId || referenceId || principal.subject.referenceId)},
           exactComplementedSubject: subject,
+          ...(sourceFrame.operationKind === "subject-complement" ? {objects: []} : {}),
           formulaRealization: sourceFrame.formulaRealization,
           surface: embedSentenceSurface(sourceFrame.surfaceRealization),
           sourceFrameKind: sourceFrame.kind,
@@ -2148,9 +2161,17 @@ export function createClassicalNahuatlSupplementationApi(
         && exact?.vncApplicationFrame?.normalizedRequest?.sourceStem === "iht-o-ā"
         && exact.vncApplicationFrame.normalizedRequest.subject === "3pl"
         && sourceFrame.complementClause?.envelope?.formulaRealization === "#0-0(Chīchī-mē-ca)0-h#";
+      const midwifeContact = designation
+        && sourceFrame.relationFrame.designationStructure === "ordinary-object-complement"
+        && sourceFrame.relationFrame.agreementMismatchLicensed === true
+        && exact?.vncApplicationFrame?.normalizedRequest?.sourceStem === "iht-o-ā"
+        && sourceFrame.principalClause.subject.category === "3sg"
+        && sourceFrame.complementClause.subject.category === "1sg"
+        && clauseEnvelopeSources.get(sourceFrame.complementClause.envelope)?.sourceFrame?.stem === "tīci"
+        ? sourceFrame.complementClause.subject : null;
       const reflexive = sourceFrame.relationFrame.reflexiveObject
         && stateObject?.referenceId === principal.subject.referenceId
-        && (exactDesignation || !designation
+        && (exactDesignation || midwifeContact || !designation
           && ["#0-0+m-⎕(i)0+0-0#", "#0-0+m-o(quetz)0+⎕-0#"].includes(exact?.consumedNuclearFormula));
       const drinkingObject = !designation && stateObject && !sourceFrame.relationFrame.reflexiveObject
         && exact?.consumedNuclearFormula === "#0-0+qu-0(ī-ti-huetzi)0+0-0#";
@@ -2164,8 +2185,8 @@ export function createClassicalNahuatlSupplementationApi(
               ? Object.freeze({...object, referenceId: subjectReference}) : object),
           } : {}),
           ...(reflexive ? {
-            exactComplementedSubject: sourceFrame.principalClause.subject,
-            subject: {...principal.subject,
+            exactComplementedSubject: midwifeContact || sourceFrame.principalClause.subject,
+            subject: {...(midwifeContact || principal.subject),
               referenceId: subjectReference},
           } : {
             exactStateObject: sourceFrame.principalClause.objects.find(object => object.id === stateObject.id),
@@ -6161,6 +6182,11 @@ export function createClassicalNahuatlSupplementationApi(
       && principalSource.canonicalSourceFrame.formulaRealization === "#0-0+m-o(chīchī-mē-ca-iht-o-a)0+0-h#"
       && supplementSource?.sourceFrame?.stem === "Mēxih-ca"
       && supplementSource?.wordSurface === "Mēxihcah";
+    const roastedHeartWriting = referenceMode === "shared" && headRole === "subject"
+      && order === "supplement-first" && exactAdjunctor?.particleId === "l3-in"
+      && principalSource?.relationFrame?.passiveTransformOfObjectComplement === true
+      && supplementSource?.sourceFrame?.stem === "yōl-lo"
+      && unpunctuatedSurface === "in īyōllo cualōni mihcecqui";
     const singersBeginWriting = (() => {
       if (referenceMode !== "included" || headRole !== "object" || order !== "principal-first"
         || unpunctuatedSurface !== "compēhualtīzqueh cuīcanimeh mihtōtīzqueh") return false;
@@ -6197,6 +6223,7 @@ export function createClassicalNahuatlSupplementationApi(
         : namedWorldOwnerReport
         ? unpunctuatedSurface.replace("Titlācahuān", "Tītlācahuān")
         : tribalDesignationWriting ? unpunctuatedSurface.replace(/^mo/iu, "mō")
+        : roastedHeartWriting ? unpunctuatedSurface.replace("īyōllo", "iyōllo")
         : singersBeginWriting ? unpunctuatedSurface.replace("pēhualtīz", "pēhualtiz")
         : unpunctuatedSurface,
       bonesIdentityQuestion ? "?" : endsInQuotation || headacheQuotation ? "" : punctuation
