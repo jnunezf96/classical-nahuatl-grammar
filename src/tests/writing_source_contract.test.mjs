@@ -207,3 +207,44 @@ test('genuine required n+p keeps original phonemes but ordinary whole Writing fo
  assert.equal(r.isClassicalNahuatlTranscriptionSourceFrame(source),true);assert.equal(r.isClassicalNahuatlTranscriptionFrame(result),true);assert.equal(execute(binding).canonicalResult.surface,baseline.surface);
  const excluded=r.executeClassicalGrammarApplicationRequest({operationId:'grammar:nominal-construction',args:[{...f.request,subject:'3pl',reduplication:'affinity'}]});assert.equal(excluded.authorizationStatus,'authorized',excluded.blockReason);const held=fromApplication(excluded,f.morphParts);assert.equal(held.blockReason,'writing-simple-compound-context-not-supported');
 });
+
+test('exact manner composition supplies the achi liaison writing choice',()=>{
+ const make=(operationId,...args)=>r.executeClassicalGrammarApplicationRequest({operationId,args});
+ const s=r.buildClassicalNahuatlPronominalNncSourceFrame({stem:'a-chi',embedStem:'a',matrixStem:'chi'});
+ const pronoun=make('nnc:pronominal',s,r.buildClassicalNahuatlPronominalNncOperationFrame(s,{subject:'3common'})).canonicalResult;
+ const modifier=make('nnc:adverbial',{canonicalSourceResult:pronoun}).canonicalResult;
+ const head=make('nnc:adverbial',{adverbialPotentialFrame:r.buildClassicalNahuatlLexicalAdverbialPotentialFrame({stem:'iuh'})}).canonicalResult;
+ const nominal=make('nnc:deverbal-construction',{
+  constructionKind:'predicate-nominalization',nominalizationKind:'preterit-agentive',
+  source:{sourceStem:'iuh',sourceStage:'preterit-predicate',sourceVoice:'active',
+    sourceValence:'intransitive',sourceObjectPattern:'none'},
+  subject:'3common',state:'absolutive',animacy:'nonanimate',
+ }).canonicalResult;
+ for (const exactHead of [head,nominal]) {
+  const c=r.createClassicalClauseRelationController();
+  c.captureCurrentResult('principal',exactHead);
+  c.captureCurrentResult('adjoined',modifier);
+  const q=c.buildDecisionContract({relation:'manner',degree:'second',order:'modifier-head',structureProfile:'modification'});
+  const d=q.derived;
+  const pair=make('clause:adverbial-adjunction',{principalClause:exactHead,adjoinedUnit:modifier,
+   semanticRelation:q.relation,adverbializationDegree:q.degree,structureKind:d.structureKind,
+   adjoinedUnitType:d.unitType,order:d.order,recursion:d.recursion,marking:d.marking,
+   reducedCopula:false,boundaryPunctuation:'none'});
+  assert.equal(pair.authorizationStatus,'authorized',pair.blockReason);
+  const source=fromApplication(pair,[]);
+  assert.equal(r.isClassicalNahuatlTranscriptionSourceFrame(source),true,source.blockReason);
+  assert.equal(source.writingContext.exactModifier,modifier);
+  assert.equal(source.writingContext.exactHead,exactHead);
+  assert.equal(r.isClassicalNahuatlTranscriptionSourceFrame(fromApplication({...pair},[])),false);
+  const ordinary=bind(source);
+  const elide=bind(source,selected(ordinary,'cn-l2-214-spelling-change-required'));
+  const made=execute(elide);
+  assert.equal(made.authorizationStatus,'authorized',made.blockReason);
+  assert.equal(made.canonicalResult.surface,'ach'+exactHead.wordSurface);
+  assert.equal(execute(ordinary).canonicalResult.surface,'achi '+exactHead.wordSurface);
+  assert.equal(execute(bind(source,'achi-liaison-spaced')).canonicalResult.surface,'ach '+exactHead.wordSurface);
+  const initialY=bind(source,'achi-liaison-y');
+  if (exactHead===nominal) assert.equal(execute(initialY).canonicalResult.surface,'achi yuhqui');
+  else assert.equal(initialY.authorizationStatus,'blocked');
+ }
+});

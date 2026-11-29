@@ -5445,8 +5445,36 @@ export function createClassicalNahuatlTranscriptionApi(targetObject = globalThis
       return Object.freeze({ruleId:mechanics.selectedRuleId,request,
         segmentIndex:embed.segmentEnd-1,canonicalPredicateStem:original.exactTypedSlotFrame.slots.predicate.stem});
     }
+    function getAchiLiaisonWritingParts(application) {
+      if (targetObject.isClassicalGrammarApplicationResult?.(application) !== true
+        || application.authorizationStatus !== "authorized"
+        || application.operationId !== "clause:adverbial-adjunction") return null;
+      const result = application.canonicalResult;
+      if (targetObject.isAdverbialAdjunctionResult?.(result) !== true
+        || result.ruleProfile?.relation !== "manner"
+        || result.ruleProfile.order !== "modifier-head") return null;
+      const modifier = result.sourceContract.adjoined.issuedResult;
+      const head = result.sourceContract.principal.issuedResult;
+      if (targetObject.isClassicalNahuatlAdverbialNuclearResult?.(modifier) !== true
+        || modifier.lexicalEntryId !== "44.6-achi"
+        || modifier.exactSourceResultIdentityPreserved !== true
+        || modifier.canonicalSourceResult?.sourceFrame?.stem !== "a-chi") return null;
+      const isIuh = targetObject.isClassicalNahuatlAdverbialNuclearResult?.(head) === true
+        && head.lexicalEntryId === "44.3-iuh" && head.wordSurface === "iuh";
+      const isIuhqui = targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(head) === true
+        && head.wordSurface === "iuhqui"
+        && head.operationFrame?.nominalizationKind === "preterit-agentive";
+      if (!isIuh && !isIuhqui) return null;
+      return {result, modifier, head, isIuhqui};
+    }
+
     function isCurrentWritingContext(context) {
       if (!issuedWritingContexts.has(context)) return false;
+      if (context.kind === "achi-liaison-writing-context") {
+        const current = getAchiLiaisonWritingParts(context.exactApplicationResult);
+        return current?.result === context.exactInputResult
+          && current.modifier === context.exactModifier && current.head === context.exactHead;
+      }
       if (context.kind === "compound-writing-context") {
         const current = getOriginalCompoundWritingParts(context.exactApplicationResult);
         return Boolean(current && current.exactInputResult === context.exactInputResult
@@ -5475,6 +5503,24 @@ export function createClassicalNahuatlTranscriptionApi(targetObject = globalThis
       return frame;
     }
     function issueClassicalNahuatlWritingSourceFromApplication(application, phonologicalParts = []) {
+      const liaison = getAchiLiaisonWritingParts(application);
+      if (liaison && Array.isArray(phonologicalParts) && !phonologicalParts.length) {
+        const source = buildClassicalNahuatlTranscriptionSourceFrame({constituents:[
+          {segments:["a","/č/","i"]},
+          {segments:liaison.isIuhqui ? ["i","/w/","/k/","i"] : ["i","/w/"]},
+        ]});
+        const context = Object.freeze({
+          kind:"achi-liaison-writing-context",
+          exactApplicationResult:application,
+          exactInputResult:liaison.result,
+          exactModifier:liaison.modifier,
+          exactHead:liaison.head,
+        });
+        issuedWritingContexts.add(context);
+        const writingSource = attachWritingContext(source, context);
+        recordPortableSource(writingSource, "orthography:application-writing-source", [application.canonicalResult, phonologicalParts]);
+        return writingSource;
+      }
       const original = getOriginalCompoundWritingParts(application);
       if(!original) {
         const genuine=targetObject.isClassicalGrammarApplicationResult?.(application)===true
@@ -5532,7 +5578,19 @@ export function createClassicalNahuatlTranscriptionApi(targetObject = globalThis
       const choices=[Object.freeze({value:"ordinary",label:"Ordinary writing",ruleId:"",dependencies:Object.freeze([])})];
       const context=source.writingContext;
       if (!context || !isCurrentWritingContext(context)) return choices;
-      if (context.kind==="set-stress-group-writing-context") {
+      if (context.kind==="achi-liaison-writing-context") {
+        const ruleId="cn-l2-214-spelling-change-required";
+        choices.push(Object.freeze({value:`${ruleId}@vocable:0:2`,ruleId,
+          label:"Elide vowel",elision:true,dependencies:Object.freeze([])}));
+        choices.push(Object.freeze({value:"achi-liaison-spaced",ruleId,
+          label:"Spaced liaison (dictionary spelling)",liaisonStyle:"spaced",
+          dependencies:Object.freeze([])}));
+        if (context.exactHead.wordSurface === "iuhqui") {
+          choices.push(Object.freeze({value:"achi-liaison-y",ruleId:"",
+            label:"Write iuhqui with initial y",liaisonStyle:"initial-y",
+            dependencies:Object.freeze([])}));
+        }
+      } else if (context.kind==="set-stress-group-writing-context") {
         const ruleId="cn-l2-214-short-vowel-stress-group-elision";
         choices.push(Object.freeze({value:`${ruleId}@vocable:1:0`,ruleId,
           label:"Elide vowel",elision:true,dependencies:Object.freeze([])}));
@@ -5685,7 +5743,12 @@ export function createClassicalNahuatlTranscriptionApi(targetObject = globalThis
         dependencies.push(required);
       }
       if(selected && selected.value!=="ordinary") {
-        if(selected.elision)dependencies.push(buildClassicalNahuatlVowelElisionFrame({sourceMorpheme:"oc",elisionSide:"initial",stressGroupCombination:true}));
+        if(selected.elision || selected.liaisonStyle === "spaced") {
+          const liaison = writingContext?.kind === "achi-liaison-writing-context";
+          dependencies.push(buildClassicalNahuatlVowelElisionFrame(liaison
+            ? {sourceMorpheme:"achi",elisionSide:"final",stressGroupCombination:true,indicatedInWriting:true}
+            : {sourceMorpheme:"oc",elisionSide:"initial",stressGroupCombination:true}));
+        }
         else {
           if(selected.delabialization)dependencies.push(buildClassicalNahuatlConsonantPhoneShiftFrame({sourceConsonant:"kw",position:"exposed",grammaticalConstruction:true}));
           if(selected.ruleId==="cn-l2-211-regressive-dissimilation-kk-hk")dependencies.push(buildClassicalNahuatlAssimilationFrame({
@@ -5694,11 +5757,20 @@ export function createClassicalNahuatlTranscriptionApi(targetObject = globalThis
       }
       const dependencyResults=Object.freeze(dependencies);
       const expectedRules=[...(writingContext?.requiredBoundary?[writingContext.requiredBoundary.ruleId]:[]),
-        ...(selected && selected.value!=="ordinary"?[...selected.dependencies,selected.ruleId]:[])];
+        ...(selected?.ruleId?[...selected.dependencies,selected.ruleId]:[])];
       if(dependencyResults.length!==expectedRules.length || dependencyResults.some((frame,index)=>!isClassicalNahuatlTranscriptionAnalysisFrame(frame)
         || frame.authorizationStatus!=="authorized" || frame.selectedRuleId!==expectedRules[index]))
         return buildBlockedClassicalNahuatlTranscriptionFrame(sourceFrame,"writing-phonological-prerequisite-refused");
-      if (writingContext?.kind==="set-stress-group-writing-context") {
+      if (writingContext?.kind==="achi-liaison-writing-context") {
+        const head = writingContext.exactHead.wordSurface;
+        if (selected?.elision || selected?.liaisonStyle === "spaced") {
+          const boundary = selected.liaisonStyle === "spaced" ? " " : "";
+          surface = dependencyResults[0].surface + boundary + head;
+        } else {
+          const writtenHead = selected?.liaisonStyle === "initial-y" ? "y" + head.slice(1) : head;
+          surface = writingContext.exactModifier.wordSurface + " " + writtenHead;
+        }
+      } else if (writingContext?.kind==="set-stress-group-writing-context") {
         if (selected?.elision) {
           const realized=buildClassicalNahuatlTranscriptionSourceFrame({constituents:[{segments:["/s/","ā","/k/"]}]});
           surface=projectClassicalNahuatlTranscriptionWritten(realized);
