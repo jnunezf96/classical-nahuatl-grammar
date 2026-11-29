@@ -169,7 +169,72 @@ const LIMITED_INCEPTIVE_A_STEMS = Object.freeze(["tlāhui", "oh-hui"]);
 // Lexical rank and formation facts, not a completed noun or a stored output.
 // §16.7 supplies bound ix- 'total'; §54.2.2 attests its hui formation and
 // contrasts direct causative tiā with the productive hui-ya → liā route.
+const WILLING_ROOT_YA_ANALYSIS = Object.freeze({
+  meaning: "willingness", sourceRank: "bound-nominal-stem",
+  sourceKind: "nounroot-or-stem-as-root",
+  initialIKind: "", initialOperationIds: Object.freeze(["inceptive-root-ya"]),
+  sourceAuthority: "Andrews §§7.4.2, 54.2.3a",
+  sourceAttestation: "unattested-reconstructed-root",
+  contextualReadings: Object.freeze(["to be willing"]),
+  yaLiaApplicativeReading: "to be willing with regard to something; to receive it",
+});
+
 const BOUND_NOMINAL_SOURCE_ANALYSES = Object.freeze({
+  ce: WILLING_ROOT_YA_ANALYSIS,
+  ci: Object.freeze({...WILLING_ROOT_YA_ANALYSIS, variantOf: "ce",
+    sourceAttestation: "bound-variant-of-reconstructed-root"}),
+  "huēl-i": Object.freeze({
+    meaning: "deliciousness", sourceRank: "bound-nominal-stem",
+    sourceKind: "nounroot-or-stem-as-root",
+    initialIKind: "", initialOperationIds: Object.freeze(["inceptive-root-ya"]),
+    sourceAuthority: "Andrews §54.2.3a",
+    sourceAttestation: "unattested-reconstructed-stock",
+    baseRoot: "huēl", stockFormative: "i", baseRootAttestation: "unattested",
+    contextualReadings: Object.freeze(["to be delicious", "to become delicious"]),
+  }),
+  "tzopēl-i": Object.freeze({
+    meaning: "sweetness", sourceRank: "bound-nominal-stem",
+    sourceKind: "nounroot-or-stem-as-root",
+    initialIKind: "", initialOperationIds: Object.freeze(["inceptive-root-ya"]),
+    sourceAuthority: "Andrews §54.2.3a",
+    sourceAttestation: "unattested-reconstructed-stock",
+    baseRoot: "tzopēl", stockFormative: "i", baseRootAttestation: "unattested",
+    contextualReadings: Object.freeze(["to be sweet", "to become sweet"]),
+  }),
+  "cel-i": Object.freeze({
+    meaning: "plant sprouting stock", sourceRank: "bound-nominal-stem",
+    sourceKind: "nounroot-or-stem-as-root",
+    initialIKind: "", initialOperationIds: Object.freeze(["inceptive-root-ya"]),
+    sourceAuthority: "Andrews §54.2.3a",
+    sourceAttestation: "unattested-reconstructed-stock",
+    baseRoot: "cel", stockFormative: "i",
+    contextualReadings: Object.freeze(["to sprout", "to take root", "to put forth shoots"]),
+  }),
+  coco: Object.freeze({
+    meaning: "sickness", sourceRank: "bound-nominal-stem",
+    sourceKind: "nounroot-or-stem-as-root",
+    initialIKind: "", initialOperationIds: Object.freeze(["inceptive-root-ya"]), initialTargetClass: "B",
+    sourceAuthority: "Andrews §§24.3.2b, 54.2.3a",
+    sourceAttestation: "unattested-reconstructed-root",
+    contextualReadings: Object.freeze(["to become sick"]),
+  }),
+  chichi: Object.freeze({
+    meaning: "bitter taste", sourceRank: "bound-nominal-stem",
+    sourceKind: "nounroot-or-stem-as-root",
+    initialIKind: "", initialOperationIds: Object.freeze(["inceptive-root-ya"]),
+    sourceAuthority: "Andrews §54.2.3a",
+    sourceAttestation: "unattested-reconstructed-root",
+    contextualReadings: Object.freeze(["to become bitter"]),
+  }),
+  poye: Object.freeze({
+    meaning: "salty taste", sourceRank: "bound-nominal-stem",
+    sourceKind: "nounroot-or-stem-as-root",
+    initialIKind: "", initialOperationIds: Object.freeze(["inceptive-root-ya"]),
+    sourceAuthority: "Andrews §54.2.3a",
+    sourceAttestation: "unattested-reconstructed-root",
+    contextualReadings: Object.freeze(["to become salty to the taste"]),
+    yaLiaContextualReading: "to add salt to something during food preparation",
+  }),
   ix: Object.freeze({meaning: "total", sourceRank: "bound-nominal-stem",
     initialIKind: "supportive", initialIAnalysisScope: "attested-denominal-hui-formation-and-its-continuations", initialOperationIds: Object.freeze(["inceptive-hui"]),
     directHuiCausative: "tiā", sourceAuthority: "Andrews §§16.7, 54.2.2; original printed p.570 italic i"}),
@@ -737,6 +802,9 @@ function sourceFrameForRequest(source, issuedOperationFrames, affectiveMatrixSou
 }
 
 function classesForSpec(spec, sourceFrame) {
+  const boundAnalysis = sourceFrame.canonicalBoundNominalSourceFrame?.lexicalAnalysis;
+  if (!sourceFrame.priorOperationFrame && boundAnalysis?.initialTargetClass
+    && boundAnalysis.initialOperationIds.includes(spec.id)) return [boundAnalysis.initialTargetClass];
   if (spec.classPolicy === "first-type-single-causative") {
     return sourceFrame.priorOperationId === "inceptive-hui" ? ["B"] : ["C"];
   }
@@ -1002,12 +1070,21 @@ function buildTargetStem(spec, sourceFrame, huiBoundaryFrame = null) {
   }
 }
 
+function hasBoundRootLiaObject(spec, sourceFrame) {
+  const prior = sourceFrame?.priorOperationFrame;
+  const root = prior?.sourceFrame?.canonicalBoundNominalSourceFrame?.stem;
+  return prior?.operationId === "inceptive-root-ya"
+    && (spec.id === "ya-lia-applicative" && root === "ce" && prior.targetStem === "ce-ya"
+      || spec.id === "ya-lia-causative" && root === "poye" && prior.targetStem === "poye-ya");
+}
+
 function getDenominalSingleObjectValues(spec,sourceFrame) {
   const nonspecific=spec.id === "applicative-huia-use" || spec.id === "ti-a-causative-single"
     && (sourceFrame?.priorOperationId === "inceptive-hui" && sourceFrame.priorTargetClass === "B"
       || sourceFrame?.priorOperationId === "possession-ti" || isPanTargetPossessor(sourceFrame?.priorOperationFrame?.sourceFrame));
   return ["1sg","2sg","3sg","1pl","2pl","3pl","3common","reflexive",
-    ...(nonspecific?["non-specific-human","non-specific-nonhuman"]:sourceFrame?.affectiveMatrixSourceFrame?.causativeObjectKinds||[])];
+    ...(nonspecific?["non-specific-human","non-specific-nonhuman"]:hasBoundRootLiaObject(spec, sourceFrame)
+      ? ["non-specific-nonhuman"] : sourceFrame?.affectiveMatrixSourceFrame?.causativeObjectKinds||[])];
 }
 function buildObjectRequests(spec, source, sourceFrame = null) {
   const people = source.objectPeople;
@@ -1209,7 +1286,7 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
     const frame = deepFreeze({kind: "classical-nahuatl-bound-nominal-source-frame", version: VERSION,
       authorizationStatus: "authorized", blockReason: "", stem, nounStem: stem,
       sourceRank: lexicalAnalysis.sourceRank, meaning: lexicalAnalysis.meaning,
-      sourceKind: "nounstem", sourceState: "absolutive", sourceInitialISelection: initialI,
+      sourceKind: lexicalAnalysis.sourceKind || "nounstem", sourceState: "absolutive", sourceInitialISelection: initialI,
       lexicalAnalysis, ordinaryNncAuthorized: false, ordinaryNounClassClaimed: false,
       typedGrammarAuthority: true, callerSuppliedAuthorityAccepted: false,
       formulaStringAuthority: false, surfaceStringAuthority: false});
@@ -1220,7 +1297,8 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
     return Boolean(issuedBoundNominalSources.has(frame) && Object.isFrozen(frame)
       && frame.kind === "classical-nahuatl-bound-nominal-source-frame"
       && frame.lexicalAnalysis === BOUND_NOMINAL_SOURCE_ANALYSES[frame.stem]
-      && frame.sourceRank === "bound-nominal-stem" && frame.sourceKind === "nounstem"
+      && frame.sourceRank === "bound-nominal-stem"
+      && frame.sourceKind === (frame.lexicalAnalysis.sourceKind || "nounstem")
       && frame.sourceInitialISelection === frame.lexicalAnalysis.initialIKind
       && frame.ordinaryNncAuthorized === false && frame.ordinaryNounClassClaimed === false);
   }
@@ -1432,7 +1510,8 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
         "classical-denominal-exact-bound-nominal-binding", "bound-nominal-exact-source-rank-or-identity-mismatch");
       return {authorizationStatus: "authorized", canonicalBoundNominalSourceFrame: source,
         canonicalNncResult: null, canonicalNncSourceProjection: null, nounStem: source.nounStem,
-        nounRoot: "", sourceVerbStem: "", sourceKind: "nounstem", sourceState: "absolutive",
+        nounRoot: source.sourceKind === "nounroot-or-stem-as-root" ? source.nounStem : "",
+        sourceVerbStem: "", sourceKind: source.sourceKind, sourceState: "absolutive",
         sourceNounClass: "", sourceSubject: "", possessor: "", sourceOperationFrame: null};
     }
     if (request.canonicalNominalRankCorrectionFrame) {
@@ -2199,7 +2278,8 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
               && (operationFrame.sourceFrame.priorOperationId === "possession-ti"
                 || isPanTargetPossessor(operationFrame.sourceFrame.priorOperationFrame?.sourceFrame))
             ? ["non-specific-human", "non-specific-nonhuman"]
-            : operationFrame.sourceFrame.affectiveMatrixSourceFrame?.causativeObjectKinds || []
+            : hasBoundRootLiaObject(operationSpecRecord, operationFrame.sourceFrame)
+              ? ["non-specific-nonhuman"] : operationFrame.sourceFrame.affectiveMatrixSourceFrame?.causativeObjectKinds || []
           : [],
         resultObjectValues: operationFrame.objectCount === 1 ? getDenominalSingleObjectValues(operationSpecRecord,operationFrame.sourceFrame) : ["1sg","2sg","3sg","1pl","2pl","3pl"],
         resultObjectPeople: sourceProjectedDoubleObject

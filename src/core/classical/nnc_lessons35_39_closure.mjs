@@ -790,6 +790,11 @@ const LEXICAL_SOURCE_FACTS = deepFreeze({
     actionStemAnalysis: "root-plus-ya",
     actionStemVariants: ["root-plus-ya-delete"],
   },
+  // Andrews §54.2.3a lists ce-ya-liz with the full suffix.
+  "ce-ya": {
+    actionStemAnalysis: "root-plus-ya",
+    actionStemVariants: ["none"],
+  },
   "huē-i-ya": {
     actionStemAnalysis: "root-plus-ya",
     actionStemVariants: ["none"],
