@@ -45,7 +45,7 @@ const CONJUNCTION_FACT_KEYS = ["semanticGroup", "shortPronominal", "collectiveRe
 const CONJUNCTION_OPTION_KEYS = ["contextualSilentFirstPerson", "relation", "coordinationType", "level", "polarity", "rightwardModifier",
   "modifierAdjunctor", "sharedModifierScope", "sharedModifier", "leftContextAbsent", "markedAdjoinedException",
   "adjoinedFunction", "identicalAdjoinedClauseEllipsis", "boundaryPunctuation", "correlationType", "pattern",
-  "lexicalType", "adjunctorDistribution", "stateRealization", "parallelType", "rephraseAxis", "appositiveType", "sharedSupplementRole", "documentarySequenceProfile"];
+  "lexicalType", "adjunctorDistribution", "stateRealization", "parallelType", "rephraseAxis", "appositiveType", "sharedSupplementRole", "sharedSupplementOrder", "documentarySequenceProfile"];
 const NNC_SENTENCE_KEYS = ["sentenceType", "polarity", "negativePrefix", "predicateKind"];
 const pick = (value, keys) => Object.fromEntries(keys.filter(key =>
   ["string", "boolean", "number"].includes(typeof value?.[key])).map(key => [key, value[key]]));
@@ -85,7 +85,10 @@ const COMPOUND_LEXICALIZATION_KEYS = ["lexicalStatus","sourceEmbedStem","sourceM
 function directLateInputs(input, connective) {
   if (!input || !(connective ? input.lateOperation === "compound" && input.lateVariant === "connective-t"
     : ["purposive","honorific","pejorative","reverential"].includes(input.lateOperation)
-      || input.lateOperation === "compound" && ["shared-object","reflexive-matrix","huītz-carry","accompanying-possession"].includes(input.lateVariant))
+      || input.lateOperation === "compound" && (
+        ["shared-object","reflexive-matrix","huītz-carry","accompanying-possession"].includes(input.lateVariant)
+        || input.lateVariant === "future-embed" && ["causative", "applicative"].includes(input.requestedDerivation)
+      ))
     || Array.isArray(input) || Object.keys(input).length > 128) return null;
   const scalar = value => typeof value === "string" && value.length <= 4096
     || typeof value === "boolean" || Number.isFinite(value);

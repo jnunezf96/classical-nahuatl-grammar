@@ -285,6 +285,7 @@ const ALLOWED_SELECTION_KEYS = Object.freeze([
   "identicalAdjoinedClauseEllipsis",
   "boundaryPunctuation",
   "sharedSupplementRole",
+  "sharedSupplementOrder",
   "documentarySequenceProfile",
   "modifierAdjunctor",
   "compoundHeadTarget",
@@ -2371,6 +2372,19 @@ export function createClassicalClauseRelationControllerGlobals(
         }), key: "sharedSupplementRole"}));
         if (!values.includes(sharedRole)) diagnostics.push("shared-supplement-conjunction-role-not-licensed");
         operationSelections.sharedSupplementRole = sharedRole;
+        const topic = targetObject.isClassicalNahuatlOrdinaryNncResult?.(name) === true
+          && name.sourceFrame?.stem === "pic-iy-e";
+        const requestedOrder = normalizeToken(selectionObject.sharedSupplementOrder);
+        if (requestedOrder || topic) {
+          const orders = topic && sharedRole === "possessor" ? ["after-last", "before-first"] : ["after-last"];
+          const selectedOrder = requestedOrder || "after-last";
+          decisions.push(Object.freeze({...buildDecision({
+            id: "shared-supplement-order", values: orders, selectedValue: selectedOrder,
+            reason: "choose where the shared supplement appears",
+          }), key: "sharedSupplementOrder"}));
+          if (!orders.includes(selectedOrder)) diagnostics.push("shared-supplement-order-not-licensed");
+          operationSelections.sharedSupplementOrder = selectedOrder;
+        }
       }
       return buildNewRelationContract({
         selectionObject,

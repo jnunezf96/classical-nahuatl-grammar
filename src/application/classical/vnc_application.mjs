@@ -10442,6 +10442,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           // These accepted spellings affect class selection or formula segmentation.
           ...((normalized.sourceStem === "tēmoa" && normalized.verbClass === "A")
             || (normalized.sourceStem === "calaqui" && normalized.verbClass === "B")
+            || (normalized.sourceStem === "coco-ā" && normalized.verbClass === "C"
+              && normalized.requestedVoice === "impersonal")
             ? {sourceStem: normalized.sourceStem} : {}),
           impersonalDerivationPath: normalized.impersonalDerivationPath,
           ...(impersonalChoices ? {
@@ -10465,6 +10467,9 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           delete request.sourceSubject;
           if (normalized.sourceSubjectHumanness === "nonhuman") {
             request.sourceSubjectHumanness = normalized.sourceSubjectHumanness;
+          }
+          if (normalized.sourceSubjectAnimacy === "nonanimate") {
+            request.sourceSubjectAnimacy = normalized.sourceSubjectAnimacy;
           }
         } else {
           for (const key of ["sourceSubjectPerson", "sourceSubjectAnimacy",

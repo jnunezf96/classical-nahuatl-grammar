@@ -421,15 +421,26 @@ function buildClassicalLesson2TokenWriting(surface = "", targetObject = globalTh
   const place = targetObject.isAdverbialAdjunctionResult?.(root) === true
     && root.ruleProfile.relation === "place" && root.ruleProfile.marking === "in"
     ? root.sourceContract.adjoined.issuedResult : root;
-  if (targetObject.isClassicalNahuatlSupplementationFrame?.(place) === true
-    && place.referenceFrame?.referenceMode === "shared"
-    && place.referenceFrame.headRole === "possessor"
-    && place.referenceFrame.supplementContactRole === "subject") {
-    const possessor = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(
-      place.supplementClause,
-    );
-    if (isBorrowedNnc(possessor)) borrowedResults.push(possessor);
-  }
+  const visited = new Set();
+  const collectBorrowedPossessors = frame => {
+    if (!frame || visited.has(frame)) return;
+    visited.add(frame);
+    const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+    if (targetObject.isClassicalNahuatlSupplementationFrame?.(frame) === true) {
+      if (frame.referenceFrame?.referenceMode === "shared"
+        && frame.referenceFrame.headRole === "possessor"
+        && frame.referenceFrame.supplementContactRole === "subject") {
+        const possessor = sourceOf?.(frame.supplementClause);
+        if (isBorrowedNnc(possessor)) borrowedResults.push(possessor);
+      }
+      for (const continuation of [...(frame.principalContinuationFrames || []), ...(frame.supplementContinuationFrames || [])]) {
+        collectBorrowedPossessors(continuation);
+      }
+    } else if (targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(frame) === true) {
+      for (const conjunct of frame.conjuncts) collectBorrowedPossessors(sourceOf?.(conjunct.envelope));
+    }
+  };
+  collectBorrowedPossessors(place);
   const vocativeResults = findClassicalLesson2Frames(candidateResult, frame => (
     targetObject.isClassicalNahuatlVocativeFrame?.(frame) === true
     && frame.speakerGender === "male"

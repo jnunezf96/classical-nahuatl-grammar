@@ -2295,6 +2295,105 @@ export function createClassicalNahuatlSupplementationApi(
         clauseEnvelopeSources.set(issued, sourceFrame);
         return issued;
       }
+      const bitterRephrase = (() => {
+        if (sourceFrame.operationKind !== "parallel-structure" || sourceFrame.relationFrame?.parallelType !== "rephrasive"
+          || sourceFrame.relationFrame?.rephraseAxis !== "none" || sourceFrame.relationFrame?.boundaryPunctuation !== "semicolon"
+          || members.length !== 2) return null;
+        const initial = clauseEnvelopeSources.get(members[0]);
+        const increased = sourceFrame.conjuncts[1];
+        if (!isClassicalNahuatlSupplementationFrame(initial)
+          || initial.referenceFrame?.headRole !== "subject" || initial.referenceFrame.referenceIdentityUnified !== true
+          || initial.adjunctorCustodyFrame?.exactMarkerResult?.particleId !== "l3-in"
+          || targetObject.isClassicalNahuatlClauseComplementationResultFrame?.(increased) !== true
+          || increased.operationKind !== "object-complement" || increased.relationFrame?.semanticCategory !== "change"
+          || increased.relationFrame?.referenceIdentityUnified !== true || increased.relationFrame?.reflexiveObject !== true) return null;
+        const food = clauseEnvelopeSources.get(initial.supplementClause);
+        const bitter = clauseEnvelopeSources.get(initial.principalClause);
+        const becoming = clauseEnvelopeSources.get(increased.principalClause.envelope);
+        const degrees = clauseEnvelopeSources.get(increased.complementClause.envelope);
+        if (targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(food) !== true
+          || food.sourceFrame?.characteristicPatientiveNncCaptureFrame?.canonicalNncGrammarFrame
+            ?.sourceFrame?.canonicalVncResult?.vncApplicationFrame?.normalizedRequest?.sourceStem !== "tōna"
+          || ![[bitter, "chichi-ya"], [becoming, "chīhua"]].every(([sentence, stem]) =>
+            targetObject.isClassicalNahuatlVncSentenceResultFrame?.(sentence) === true
+            && sentence.vncApplicationFrame?.normalizedRequest?.sourceStem === stem
+            && sentence.vncApplicationFrame.normalizedRequest.tense === "preterit"
+            && sentence.vncApplicationFrame.normalizedRequest.subject === "3sg")
+          || targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(degrees) !== true
+          || degrees.relationFrame?.adjoinedFunction !== "adjectival-modifier"
+          || degrees.relationFrame?.unmarkedAsyndeton !== true
+          || degrees.relationFrame?.coordinationType !== "additive" || degrees.relationFrame?.boundaryPunctuation !== "comma"
+          || degrees.conjuncts.length !== 2) return null;
+        const predicates = degrees.conjuncts.map(node => clauseEnvelopeSources.get(node.envelope));
+        if (!["chichi-pah-ti-0", "chichi-pah-tzon-ti-0"].every((stem, index) =>
+          targetObject.isClassicalNahuatlNominalConstructionResult?.(predicates[index]) === true
+          && predicates[index].operationFrame?.compoundStem === stem)) return null;
+        const lower = surface => embedSentenceSurface(surface).replace(/^./u, initial => initial.toLocaleLowerCase());
+        return Object.freeze({
+          exactInitialChange: initial, exactIncreasedChange: increased, exactFood: food, exactBitter: bitter,
+          exactBecoming: becoming, exactDegrees: degrees, exactDegreePredicates: Object.freeze(predicates),
+          exactFoodContact: initial.referenceFrame.principalHead, exactReflexiveChangeContact: increased.referenceFrame?.principalHead || increased.principalClause.envelope.objects[0],
+          surface: `${lower(initial.surfaceRealization)}; ${lower(increased.surfaceRealization)}`,
+          contextualReading: "It is said that the food turned bitter; it became very bitter, exceedingly bitter.",
+        });
+      })();
+      if (bitterRephrase) {
+        const propositionReferenceId = normalizeReferenceId(referenceId || "bitter-food-proposition");
+        const participant = buildClassicalNahuatlParticipantFrame({
+          role: "subject", agreement: "3sg", humanness: "nonhuman", animacy: "nonanimate",
+          referenceId: subjectReferenceId || "bitter-food",
+        });
+        const projection = {
+          kind: "classical-nahuatl-supplementation-clause-envelope",
+          version: CONTRACT_VERSION, authorizationStatus: "authorized", blockReason: "",
+          unitKind: "vnc", referenceId: propositionReferenceId,
+          subject: {id: "subject", category: "3sg", referenceId: participant.referenceId,
+            features: parsePersonNumber("3sg"), participantFrame: participant},
+          objects: [], possessor: null, contextRecords: [], sentenceKind: "assertion",
+          sourceFrameKind: sourceFrame.kind, canonicalConjunctionResult: sourceFrame,
+          bitterRephrase, formulaRealization: sourceFrame.formulaRealization, surface: bitterRephrase.surface,
+          typedFrameAuthority: true, formulaStringAuthority: false,
+          surfaceStringAuthority: false, callerSuppliedSurfaceAccepted: false,
+        };
+        const issued = issueFrame(issuedClauseEnvelopes, {...projection,
+          canonicalSignature: signValue(projection, "supplementation-clause")});
+        clauseEnvelopeSources.set(issued, sourceFrame);
+        return issued;
+      }
+      const clarifyingRuler = (() => {
+        if (sourceFrame.operationKind !== "parallel-structure" || sourceFrame.relationFrame?.parallelType !== "rephrasive"
+          || sourceFrame.relationFrame?.appositiveType !== "clarifying" || sourceFrame.relationFrame?.boundaryPunctuation !== "none"
+          || members.length !== 2 || members.some(member => member?.subject?.category !== "3sg")) return null;
+        const [title, name] = members.map(member => clauseEnvelopeSources.get(member));
+        if (targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(title) !== true
+          || title.operationFrame?.nominalizationKind !== "customary-agentive-reanalysis"
+          || title.sourceFrame?.canonicalVncResult?.normalizedRequest?.sourceStem !== "iht-o-ā"
+          || title.wordSurface !== "tlahtoāni"
+          || targetObject.isPersonalNameNncResult?.(name) !== true || name.sourceFamily !== "opaque-quoted-inner"
+          || targetObject.isPersonalNameOpaqueQuotedInnerSourceFrame?.(name.typedSlotFrame?.downgradedSource) !== true
+          || name.surfaceRealization !== "Motēuczōma") return null;
+        return Object.freeze({exactTitle: title, exactName: name, exactMembers: Object.freeze([...members])});
+      })();
+      const clarifyingVitalBlood = (() => {
+        if (sourceFrame.operationKind !== "parallel-structure" || sourceFrame.relationFrame?.parallelType !== "rephrasive"
+          || sourceFrame.relationFrame?.appositiveType !== "clarifying"
+          || sourceFrame.relationFrame?.boundaryPunctuation !== "comma" || members.length !== 2) return null;
+        const [markedBlood, ownedBlood] = members.map(member => clauseEnvelopeSources.get(member));
+        if (targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(markedBlood) !== true
+          || markedBlood.particleResultFrame?.particleId !== "l3-in"
+          || markedBlood.canonicalInputFrame?.sourceNncSlotFrame?.slots?.predicate?.stem !== "ez"
+          || !isClassicalNahuatlSupplementationFrame(ownedBlood)
+          || ownedBlood.referenceFrame?.headRole !== "possessor" || !ownedBlood.referenceFrame.referenceIdentityUnified
+          || ownedBlood.adjunctorCustodyFrame?.exactMarkerResult?.particleId !== "l3-in") return null;
+        const vital = clauseEnvelopeSources.get(ownedBlood.principalClause);
+        const dead = clauseEnvelopeSources.get(ownedBlood.supplementClause);
+        const verb = dead?.normalizedRequest || dead?.vncApplicationFrame?.normalizedRequest;
+        if (targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(vital) !== true
+          || vital.wordSurface !== "īmezzo" || verb?.sourceStem !== "miqui"
+          || verb.tense !== "imperfect" || verb.subject !== "3pl") return null;
+        return Object.freeze({exactMarkedBlood: markedBlood, exactOwnedBlood: ownedBlood,
+          exactVitalBlood: vital, exactDeceased: dead});
+      })();
       const namedWorldOwnerTopic = (() => {
         if (sourceFrame.operationKind !== "parallel-structure" || sourceFrame.relationFrame?.parallelType !== "rephrasive"
           || sourceFrame.relationFrame?.appositiveType !== "clarifying"
@@ -2308,12 +2407,12 @@ export function createClassicalNahuatlSupplementationApi(
         const name = clauseEnvelopeSources.get(designation.canonicalInputFrame.complementClause.envelope);
         return Object.freeze({exactMarkedPronoun: pronoun, exactMarkedDesignation: designation, exactName: name});
       })();
-      if (namedWorldOwnerTopic) {
-        const wholeId = normalizeReferenceId(referenceId || "world-owner-topic");
+      if (namedWorldOwnerTopic || clarifyingVitalBlood || clarifyingRuler) {
+        const wholeId = normalizeReferenceId(referenceId || (clarifyingVitalBlood ? "blood-apposition" : clarifyingRuler ? "ruler-apposition" : "world-owner-topic"));
         const subjectId = normalizeReferenceId(subjectReferenceId || wholeId);
         const participant = buildClassicalNahuatlParticipantFrame({
-          role: "subject", agreement: "3sg", humanness: "human",
-          animacy: "animate", referenceId: subjectId,
+          role: "subject", agreement: "3sg", humanness: clarifyingVitalBlood ? "nonhuman" : "human",
+          animacy: clarifyingVitalBlood ? "nonanimate" : "animate", referenceId: subjectId,
         });
         const projection = {
           kind: "classical-nahuatl-supplementation-clause-envelope",
@@ -2323,7 +2422,7 @@ export function createClassicalNahuatlSupplementationApi(
             features: parsePersonNumber("3sg"), participantFrame: participant},
           objects: [], possessor: null, contextRecords: [], sentenceKind: "assertion",
           sourceFrameKind: sourceFrame.kind, canonicalConjunctionResult: sourceFrame,
-          namedWorldOwnerTopic,
+          ...(clarifyingVitalBlood ? {clarifyingVitalBlood} : clarifyingRuler ? {clarifyingRuler} : {namedWorldOwnerTopic}),
           formulaRealization: sourceFrame.formulaRealization, surface: embedSentenceSurface(sourceFrame.surfaceRealization),
           typedFrameAuthority: true, formulaStringAuthority: false,
           surfaceStringAuthority: false, callerSuppliedSurfaceAccepted: false,
@@ -2404,6 +2503,15 @@ export function createClassicalNahuatlSupplementationApi(
         const sharedReferenceId = normalizeReferenceId(
           subjectReferenceId || referenceId || subject.referenceId
         );
+        const means = sourceFrame.sustenanceMeans;
+        const exactPossessor = means?.exactPossessors?.[0];
+        const sharedPossessorId = normalizeReferenceId(possessorReferenceId || exactPossessor?.referenceId);
+        const sustenancePossessor = exactPossessor && means.exactPossessors.length === members.length
+          && members.every((member, index) => member.possessor === means.exactPossessors[index])
+          ? Object.freeze({...exactPossessor, referenceId: sharedPossessorId,
+            participantFrame: buildClassicalNahuatlParticipantFrame({
+              ...exactPossessor.participantFrame, referenceId: sharedPossessorId,
+            })}) : null;
         const projection = {
           kind: "classical-nahuatl-supplementation-clause-envelope",
           version: CONTRACT_VERSION,
@@ -2418,7 +2526,8 @@ export function createClassicalNahuatlSupplementationApi(
               referenceId: sharedReferenceId,
             }) },
           objects: [],
-          possessor: null,
+          possessor: sustenancePossessor,
+          ...(sustenancePossessor ? {sustenanceMeans: means} : {}),
           contextRecords: [],
           sourceFrameKind: sourceFrame.kind,
           canonicalConjunctionResult: sourceFrame,
@@ -2446,11 +2555,24 @@ export function createClassicalNahuatlSupplementationApi(
       const broughtOut = sourceFrame.operationKind === "sentence-sequence"
         && sourceFrame.relationFrame?.sequenceType === "andrews-57-4-brought-out"
         && sourceFrame.broughtOut?.specificObjectGroups?.length === 3 && members.length === 5;
-      if (fireSerial || revivalReport || broughtOut) {
+      const bonesIdentityTopic = sourceFrame.operationKind === "conjunction"
+        && sourceFrame.relationFrame?.coordinationType === "additive"
+        && sourceFrame.relationFrame.unmarkedAsyndeton === true
+        && sourceFrame.relationFrame?.boundaryPunctuation === "comma"
+        && members.length === 2 && members.every((member, index) => {
+          const marked = clauseEnvelopeSources.get(member);
+          const exactStem = ["omi", "naca"][index];
+          return targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(marked) === true
+            && marked.particleResultFrame?.particleId === "l3-in"
+            && marked.canonicalInputKind === "issued-characteristic-identity-topic"
+            && marked.canonicalInputFrame.sourceFrame
+              ?.characteristicPatientiveNncCaptureFrame?.canonicalNncResult?.sourceFrame?.stem === exactStem;
+        });
+      if (fireSerial || revivalReport || broughtOut || bonesIdentityTopic) {
         const projection = {...members[0], unitKind: "clause", subject: null,
           objects: fireSerial ? sourceFrame.sharedObject.exactObjectContacts : members[0].objects,
           canonicalConjunctionResult: sourceFrame,
-          permittedExternalUse: fireSerial ? "summit-fire-serial" : broughtOut ? "brought-out-object-groups" : "revival-reported-content",
+          permittedExternalUse: bonesIdentityTopic ? "bones-identity-topic" : fireSerial ? "summit-fire-serial" : broughtOut ? "brought-out-object-groups" : "revival-reported-content",
           formulaRealization: sourceFrame.formulaRealization,
           surface: embedSentenceSurface(sourceFrame.surfaceRealization)};
         delete projection.canonicalSignature;
@@ -2911,7 +3033,7 @@ export function createClassicalNahuatlSupplementationApi(
         : order === "principal-adverbial-head"
           ? [adjoined.formulaRealization, markerFormula, nucleus.formulaRealization]
           : [markedAdjoinedFormula, nucleus.formulaRealization];
-      const selectedFormula = sourceFrame.negativeTemporalBoundaryProjection?.formula || sourceFrame.sharedIntervenerProjection?.formula
+      const selectedFormula = sourceFrame.firstDegreeMeans?.formula || sourceFrame.negativeTemporalBoundaryProjection?.formula || sourceFrame.sharedIntervenerProjection?.formula
         || sourceFrame.temporalConjunctionWriting?.formula
         || sourceFrame.locativeConjunctionWriting?.formula
         || sourceFrame.wishAdverbialProjection?.formula
@@ -4213,7 +4335,7 @@ export function createClassicalNahuatlSupplementationApi(
       || !frame.referenceId
       || (!["particle", "clause"].includes(frame.unitKind) && !frame.subject?.category)
       || (frame.unitKind === "clause" && (frame.subject !== null
-        || (["summit-fire-serial", "revival-reported-content", "brought-out-object-groups"].includes(frame.permittedExternalUse)
+        || (["summit-fire-serial", "revival-reported-content", "brought-out-object-groups", "bones-identity-topic"].includes(frame.permittedExternalUse)
           ? targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(clauseEnvelopeSources.get(frame)) !== true
           : frame.permittedExternalUse !== "condition-principal"
             || targetObject.isClassicalNahuatlAttestedPrincipalCollocationResult?.(attestedExternalEnvelopeSources.get(frame)) !== true)))
@@ -5006,6 +5128,13 @@ export function createClassicalNahuatlSupplementationApi(
     );
     const principalSource = clauseEnvelopeSources.get(principalClause);
     const supplementSource = clauseEnvelopeSources.get(supplementClause);
+    if (supplementClause.clarifyingRuler
+      && (headRole !== "object" || principalHead?.id !== "recipient"
+        || principalHead.participantFrame?.humanness !== "human")) {
+      return blockedSupplementationFrame("clarifying-ruler-recipient-required", {
+        principalClause, supplementClause,
+      });
+    }
     const clauseContact = referenceMode === "shared" && headRole === "possessor"
       && contactRole === "clause" && principalHead?.referenceId
       && isPurposeClausePossessorPair(principalSource, supplementSource);
@@ -5085,11 +5214,17 @@ export function createClassicalNahuatlSupplementationApi(
         { principalClause, supplementClause },
       );
     }
+    const bonesIdentityQuestion = referenceMode === "absolute-topic"
+      && headRole === "subject" && contactRole === "subject"
+      && order === "supplement-first"
+      && supplementClause.permittedExternalUse === "bones-identity-topic"
+      && principalClause.formulaRealization
+        === "ah#0-0(mō)⎕-0# + zan ye nō #0-0(yeh)0-0# in #0-0+m-itz(omi-yō-ti-h)0+⎕-0# in #0-0+m-itz(naca-yō-ti-h)0+⎕-0# + #0-0+t-o(tēuc-yo)0-0#";
     if (
       (!clauseContact && !SUPPLEMENTATION_SCALAR_DOMAINS.contactRole.includes(contactRole))
       || (
         ["shared", "absolute-topic"].includes(referenceMode)
-        && !supplementContact
+        && !supplementContact && !bonesIdentityQuestion
       )
     ) {
       return blockedSupplementationFrame("typed-supplement-contact-pronoun-required", {
@@ -5942,6 +6077,58 @@ export function createClassicalNahuatlSupplementationApi(
         }),
       });
     })();
+    const aforementionedCitiesSummary = (() => {
+      if (referenceMode !== "absolute-topic" || headRole !== "subject"
+        || order !== "supplement-first" || supplementBoundaryPunctuation !== "comma") return null;
+      const marked = clauseEnvelopeSources.get(supplementClause);
+      const topic = marked?.canonicalInputFrame;
+      if (targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(marked) !== true
+        || marked.particleResultFrame?.particleId !== "l3-in"
+        || targetObject.isClassicalNahuatlResultFrame?.(topic) !== true
+        || targetObject.isClassicalNahuatlResultFrame?.(principalSource) !== true
+        || topic.adjunctor !== "in" || topic.linkRole !== "vnc-subject"
+        || topic.order !== "modifier-head-preposed" || principalSource?.linkRole !== "shared-subject") return null;
+      const [city, named] = topic.selectedClauses.map(clause => clause.sourceResult);
+      const [all, size] = principalSource.selectedClauses.map(clause => clause.sourceResult);
+      const verb = named?.vncApplicationFrame?.normalizedRequest;
+      if (city?.sourceFrame?.stem !== "ā-l-tepē" || city.operationFrame?.subject !== "3sg"
+        || verb?.sourceStem !== "tēn-ē-hu-a" || verb.subject !== "3sg"
+        || verb.tense !== "preterit" || verb.sentenceOptions?.sentenceAntecessive !== true
+        || all?.sourceFrame?.stem !== "mo-ch" || all.operationFrame?.subject !== "3common"
+        || size?.sourceFrame?.stem !== "huē-i" || size.operationFrame?.subject !== "3common"
+        || size.operationFrame?.stemFormation !== "distributive-varietal") return null;
+      return Object.freeze({
+        exactMarkedTopic: marked, exactTopic: topic, exactCity: city, exactNaming: named,
+        exactSummary: all, exactSize: size, exactPredication: principalSource,
+        canonicalSize: size.wordSurface, documentarySize: "huehhuēi",
+        contextualNumber: "plural", contextualHumanness: "nonhuman",
+        contextualReadings: Object.freeze([
+          "As for these aforementioned cities, all were large.",
+          "All these aforementioned cities were large.",
+          "These aforementioned cities were all large.",
+        ]),
+      });
+    })();
+    const vitalBloodReach = (() => {
+      const apposition = supplementClause.clarifyingVitalBlood;
+      if (!apposition || referenceMode !== "shared" || headRole !== "subject"
+        || contactRole !== "subject" || order !== "supplement-first"
+        || supplementBoundaryPunctuation !== "comma"
+        || targetObject.isAdverbialAdjunctionResult?.(principalSource) !== true
+        || principalSource.ruleProfile?.relation !== "manner") return null;
+      const degree = principalSource.sourceContract?.adjoined?.issuedResult;
+      const location = principalSource.sourceContract?.principal?.issuedResult;
+      const there = location?.sourceContract?.adjoined?.issuedResult;
+      const reach = location?.sourceContract?.principal?.issuedResult;
+      const verb = reach?.normalizedRequest || reach?.vncApplicationFrame?.normalizedRequest;
+      if (degree?.sourceFrame?.stem !== "huel" || location?.ruleProfile?.relation !== "place"
+        || there?.sourceFrame?.stem !== "ōmpa" || verb?.sourceStem !== "ahci"
+        || verb.tense !== "imperfect" || verb.subject !== "3sg"
+        || verb.sentenceOptions?.directionalPrefix !== "huāl") return null;
+      return Object.freeze({...apposition, exactApposition: clauseEnvelopeSources.get(supplementClause),
+        exactDegree: degree, exactLocation: location, exactThere: there, exactReach: reach,
+        contextualReading: "The blood, the vital blood of those who died, reached all the way to there."});
+    })();
     const namedWorldOwnerReport = (() => {
       const topic = supplementClause.namedWorldOwnerTopic;
       const report = principalContinuationFrames.at(-1);
@@ -6004,17 +6191,20 @@ export function createClassicalNahuatlSupplementationApi(
         contextualReading: "He wishes that his breath may quickly end, that he may quickly endure his task of dying, that it may quickly perish, and that he may quickly cast it off from himself."});
     })();
     const surfaceRealization = capitalizeSentence(
-      namedWorldOwnerReport
+      bonesIdentityQuestion
+        ? unpunctuatedSurface.replace(/mitzomiyōtih in /u, "mitzomiyōtih, in ").replace(/totēucyo$/u, "toTēucyo")
+        : vitalBloodReach ? unpunctuatedSurface.replace(/\bhuel /u, "huel, ")
+        : namedWorldOwnerReport
         ? unpunctuatedSurface.replace("Titlācahuān", "Tītlācahuān")
         : tribalDesignationWriting ? unpunctuatedSurface.replace(/^mo/iu, "mō")
         : singersBeginWriting ? unpunctuatedSurface.replace("pēhualtīz", "pēhualtiz")
         : unpunctuatedSurface,
-      endsInQuotation || headacheQuotation ? "" : punctuation
+      bonesIdentityQuestion ? "?" : endsInQuotation || headacheQuotation ? "" : punctuation
     );
     const formulaRealization = formulaTokens
       .map(token => seenQuestionScope
         ? token.formula?.replaceAll("Ø", "0").replaceAll("(cā-n)0-0#", "(cā-n)⎕-0#")
-        : token.formula)
+        : vitalBloodReach ? token.formula?.replace("#Ø-Ø(huel)⎕-Ø#", "#0-0(huel)⎕-0#") : token.formula)
       .filter(Boolean)
       .join(" + ");
     const referenceFrame = freezeDeep({
@@ -6496,6 +6686,184 @@ export function createClassicalNahuatlSupplementationApi(
       formulaStringAuthority: false,
       surfaceStringAuthority: false,
     });
+    const sustenanceOfOurBody = (() => {
+      const means = principalClause.sustenanceMeans;
+      const organic = supplementSource?.operationFrame?.characteristicOrganicPossessionFrame;
+      if (!means || referenceMode !== "shared" || headRole !== "possessor" || contactRole !== "subject"
+        || order !== "principal-first" || adjunctor !== "none" || !referenceFrame.referenceIdentityUnified
+        || targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(supplementSource) !== true
+        || organic?.organicTargetStem !== "naca-yō" || supplementClause.possessor?.category !== "1pl"
+        || supplementSource.formulaRealization !== "#0-0+t-o(naca-yo)0-0#") return null;
+      return Object.freeze({
+        sourceSection: "52.6.1", exactMeans: principalSource, exactMeansProfile: means,
+        exactBody: supplementSource, exactBodyContact: supplementContact,
+        exactMeansPossessor: principalHead, exactBodyPossessor: supplementClause.possessor,
+        inlineSourceSurface: `iyolca inenca ${supplementSource.wordSurface}`,
+        literalReading: "It is our body's means of living and its means of existing.",
+        contextualReading: "It is our body's sustenance.",
+      });
+    })();
+    const prudentCommand = (() => {
+      const request = principalSource?.vncApplicationFrame?.normalizedRequest;
+      const members = supplementClause.lexicalConjunctionMembers;
+      if (referenceMode !== "shared" || headRole !== "object" || contactRole !== "subject"
+        || order !== "supplement-first" || adjunctor !== "none" || !referenceFrame.referenceIdentityUnified
+        || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(principalSource) !== true
+        || request?.sourceStem !== "cui" || request.verbClass !== "A" || request.subject !== "2pl"
+        || request.mood !== "optative" || request.tense !== "nonpast"
+        || request.sentenceOptions?.sentenceType !== "command" || request.sentenceOptions.directionalPrefix
+        || principalClause.objects.length !== 1 || principalHead?.objectKind !== "specific-projective"
+        || principalHead.participantFrame?.humanness !== "nonhuman"
+        || targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(supplementSource) !== true
+        || supplementSource.relationFrame?.lexicalType !== "bread-and-butter"
+        || supplementSource.relationFrame?.adjunctorDistribution !== "none" || members?.length !== 2) return null;
+      const sources = supplementSource.conjuncts.map(node => clauseEnvelopeSources.get(node.envelope));
+      const possessors = members.map(member => member.possessor);
+      const possessorReferenceId = possessors[0]?.referenceId;
+      if (!possessorReferenceId || possessors.some(possessor =>
+        possessor?.category !== "2pl" || possessor.referenceId !== possessorReferenceId)
+        || !["īx", "nacaz"].every((stem, index) =>
+          clauseEnvelopeSources.get(members[index]) === sources[index]
+          && targetObject.isClassicalNahuatlOrdinaryNncResult?.(sources[index]) === true
+          && sources[index].sourceFrame?.stem === stem && sources[index].sourceFrame.sourceClass === "tli-1"
+          && sources[index].operationFrame?.state === "possessive")) return null;
+      return Object.freeze({
+        sourceSection: "52.6.2", exactCommand: principalSource, exactLexicalObject: supplementSource,
+        exactMembers: Object.freeze([...sources]), exactObjectContact: principalHead,
+        exactSupplementContact: supplementContact,
+        addresseeContact: Object.freeze({
+          exactCommandSubject: principalClause.subject, exactMemberPossessors: Object.freeze(possessors),
+          commandSubjectReferenceId: principalClause.subject.referenceId, lexicalPossessorReferenceId: possessorReferenceId,
+          category: "2pl", sameContextualReferent: true,
+        }),
+        literalReading: "Take your eyes and your ears.",
+        contextualReadings: Object.freeze(["Use your eyes and your ears.", "Be prudent."]),
+      });
+    })();
+    const givingGoodAdvice = (() => {
+      const request = principalSource?.vncApplicationFrame?.normalizedRequest;
+      const members = supplementClause.lexicalConjunctionMembers;
+      const clayAndFeather = request?.sourceStem === "tlā-liā" && request.verbClass === "C" && request.subject === "2sg";
+      const heddleAndWarp = request?.sourceStem === "tēca" && request.verbClass === "A" && request.subject === "1sg";
+      if (referenceMode !== "shared" || headRole !== "object" || contactRole !== "subject"
+        || order !== "supplement-first" || adjunctor !== "none" || !referenceFrame.referenceIdentityUnified
+        || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(principalSource) !== true
+        || !(clayAndFeather || heddleAndWarp)
+        || request.mood !== "indicative" || request.tense !== "present"
+        || principalClause.objects.length !== 1 || principalHead?.objectKind !== "specific-projective"
+        || principalHead.participantFrame?.humanness !== "nonhuman"
+        || targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(supplementSource) !== true
+        || supplementSource.relationFrame?.lexicalType !== "bread-and-butter"
+        || supplementSource.relationFrame?.adjunctorDistribution !== "none" || members?.length !== 2) return null;
+      const sources = supplementSource.conjuncts.map(node => clauseEnvelopeSources.get(node.envelope));
+      const nominalCoordinates = clayAndFeather
+        ? [["tīza", "tl-1-a"], ["ihhui", "tl-1-a"]]
+        : [["xiyō", "tl-1-a"], ["cuahtzon", "tli-1"]];
+      if (!nominalCoordinates.every(([stem, sourceClass], index) =>
+        clauseEnvelopeSources.get(members[index]) === sources[index]
+        && targetObject.isClassicalNahuatlOrdinaryNncResult?.(sources[index]) === true
+        && sources[index].sourceFrame?.stem === stem && sources[index].sourceFrame.sourceClass === sourceClass
+        && sources[index].operationFrame?.state === "absolutive" && !members[index].possessor)) return null;
+      return Object.freeze({
+        sourceSection: "52.6.2", exactPredicate: principalSource, exactLexicalObject: supplementSource,
+        exactMembers: Object.freeze([...sources]), exactSubject: principalClause.subject,
+        exactObjectContact: principalHead, exactSupplementContact: supplementContact,
+        literalReading: clayAndFeather ? "You set down white clay and a feather." : "I lay down a heddle and a warp.",
+        contextualReadings: Object.freeze(clayAndFeather
+          ? ["You set a good example.", "You give good advice."] : ["I set a good example."]),
+      });
+    })();
+    const excessiveDrinking = (() => {
+      const predicate = principalSource;
+      const compound = predicate?.canonicalSourceFrame;
+      const request = predicate?.vncApplicationFrame?.normalizedRequest;
+      const effort = compound?.sourceAuthorizationFrame?.lexicalFacts?.capturedEmbedResult;
+      const group = supplementSource;
+      const members = supplementClause.lexicalConjunctionMembers;
+      if (referenceMode !== "shared" || headRole !== "object" || contactRole !== "subject"
+        || order !== "principal-first" || adjunctor !== "none" || !referenceFrame.referenceIdentityUnified
+        || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(predicate) !== true
+        || targetObject.isClassicalNahuatlNominalConstructionResult?.(compound) !== true
+        || compound.canonicalResult !== predicate.vncApplicationFrame
+        || compound.constructionKind !== "nominal-embed-vnc" || compound.sourceFrame?.matrixStem !== "maca"
+        || compound.operationFrame?.route !== "direct-adverb" || compound.operationFrame.semanticRole !== "manner"
+        || targetObject.isClassicalNahuatlOrdinaryNncResult?.(effort) !== true
+        || effort.sourceFrame?.stem !== "tequi" || effort.sourceFrame.sourceClass !== "tl-1-a"
+        || request?.sourceStem !== "tequi-maca" || request.verbClass !== "A" || request.subject !== "2pl"
+        || request.mood !== "indicative" || request.tense !== "present"
+        || principalClause.objects.length !== 2 || principalHead?.objectKind !== "specific-projective"
+        || principalHead.category !== "3common"
+        || principalHead.participantFrame?.humanness === "human"
+        || targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(group) !== true
+        || group.relationFrame?.lexicalType !== "bread-and-butter"
+        || group.relationFrame?.adjunctorDistribution !== "in-before-each" || members?.length !== 2
+        || group.markerFrames?.length !== 2 || group.markerFrames.some(marker => marker.particleId !== "l3-in")) return null;
+      const recipient = principalClause.objects[1];
+      if (principalClause.objects[0] !== principalHead || recipient.objectKind !== "reflexive"
+        || recipient.category !== "2pl" || recipient.referenceId !== principalClause.subject.referenceId
+        || principalHead.referenceId === recipient.referenceId) return null;
+      const sources = group.conjuncts.map(node => clauseEnvelopeSources.get(node.envelope));
+      if (!["mixi", "tlāpā"].every((stem, index) =>
+        clauseEnvelopeSources.get(members[index]) === sources[index]
+        && targetObject.isClassicalNahuatlOrdinaryNncResult?.(sources[index]) === true
+        && sources[index].sourceFrame?.stem === stem && sources[index].sourceFrame.sourceClass === "tl-1-a"
+        && sources[index].operationFrame?.state === "absolutive" && !members[index].possessor)) return null;
+      return Object.freeze({
+        sourceSection: "52.6.2", exactPredicate: predicate, exactMannerCompound: compound, exactEffortNoun: effort,
+        exactLexicalObject: group, exactMembers: Object.freeze([...sources]), exactMarkers: group.markerFrames,
+        exactSubject: principalClause.subject, exactReflexiveRecipient: recipient,
+        exactObjectContact: principalHead, exactSupplementContact: supplementContact,
+        literalReading: "You (pl) diligently give yourselves jimsonweed and jimsonweed.",
+        contextualReadings: Object.freeze(["You drink to excess.", "You are addicts."]),
+      });
+    })();
+    const physicalPunishment = (() => {
+      const contact = principalSource;
+      const group = supplementSource;
+      if (referenceMode !== "shared" || headRole !== "object" || contactRole !== "subject"
+        || order !== "supplement-first" || adjunctor !== "none" || !referenceFrame.referenceIdentityUnified
+        || principalClause.objects.length !== 1 || principalHead?.objectKind !== "specific-projective"
+        || principalHead.participantFrame?.humanness !== "nonhuman"
+        || targetObject.isAdverbialAdjunctionResult?.(contact) !== true
+        || contact.ruleProfile?.relation !== "place" || contact.ruleProfile.order !== "modifier-head"
+        || contact.ruleProfile.degree !== "first"
+        || targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(group) !== true
+        || group.operationKind !== "conjunction" || group.conjuncts.length !== 2
+        || group.relationFrame?.unmarkedAsyndeton !== true || group.relationFrame?.coordinationType !== "additive"
+        || group.relationFrame?.adjoinedFunction !== "supplementary-object"
+        || group.relationFrame?.boundaryPunctuation !== "none" || group.relationFrame?.rightwardModifier) return null;
+      const press = contact.sourceContract?.principal?.issuedResult;
+      const notech = contact.sourceContract?.adjoined?.issuedResult;
+      const verb = press?.vncApplicationFrame?.normalizedRequest;
+      if (targetObject.isClassicalNahuatlVncSentenceResultFrame?.(press) !== true
+        || verb?.sourceStem !== "pach-o-ā" || verb.verbClass !== "C" || verb.subject !== "3sg"
+        || verb.mood !== "indicative" || verb.tense !== "preterit"
+        || press.sentenceSurfaceFrame?.sentencePrefixalStack?.includes("ō#") !== true
+        || targetObject.isClassicalNahuatlRelationalResult?.(notech) !== true
+        || notech.sourceFrame?.stemId !== "tech-contact" || notech.sourceFrame.option !== "option-one"
+        || notech.sourceFrame.possessorId !== "1sg") return null;
+      const [coldWater, nettles] = group.conjuncts.map(node => clauseEnvelopeSources.get(node.envelope));
+      if (targetObject.isClassicalNahuatlResultFrame?.(coldWater) !== true
+        || coldWater.order !== "modifier-head-preposed" || coldWater.adjunctor !== "none"
+        || coldWater.selectedClauses?.length !== 2
+        || targetObject.isClassicalNahuatlOrdinaryNncResult?.(nettles) !== true
+        || nettles.sourceFrame?.stem !== "tzītzicāz" || nettles.operationFrame?.state !== "absolutive") return null;
+      const [water, cold] = coldWater.selectedClauses.map(clause => clause.sourceResult);
+      if (targetObject.isClassicalNahuatlOrdinaryNncResult?.(water) !== true
+        || water.sourceFrame?.stem !== "ā" || water.operationFrame?.state !== "absolutive"
+        || targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(cold) !== true
+        || cold.operationFrame?.nominalizationKind !== "preterit-agentive"
+        || cold.sourceFrame?.preteritVncCaptureFrame?.obsoleteRootPreteritAnalysis?.originalSourceStem !== "ītz-ti-ya") return null;
+      return Object.freeze({
+        sourceSection: "52.6.2", exactPressing: press, exactContactAdjunction: contact, exactContactLocative: notech,
+        exactContactTarget: notech.nncSlotFrame?.slots?.state, exactLexicalObject: group,
+        exactColdWater: coldWater, exactCold: cold, exactWater: water, exactNettles: nettles,
+        exactObjectContact: principalHead, exactSupplementContact: supplementContact,
+        documentarySurface: surfaceRealization.replace(/^./u, initial => initial.toLocaleLowerCase()),
+        literalReading: "He pressed cold water and nettles into contact with me.",
+        contextualReading: "He inflicted punishment on me.",
+      });
+    })();
     const projection = {
       kind: "classical-nahuatl-supplementation-frame",
       version: CONTRACT_VERSION,
@@ -6514,11 +6882,21 @@ export function createClassicalNahuatlSupplementationApi(
       referenceFrame,
       operationFrames,
       linearizationFrame,
-      formulaRealization,
+      formulaRealization: physicalPunishment
+        ? formulaRealization.replace("#Ø-Ø+no-Ø(tech)Ø-Ø#", "#0-0+n-o(tech)0-0#")
+        : formulaRealization,
+      ...(givingGoodAdvice ? {givingGoodAdvice} : {}),
+      ...(excessiveDrinking ? {excessiveDrinking} : {}),
+      ...(physicalPunishment ? {physicalPunishment, surfaceForms: Object.freeze([surfaceRealization, physicalPunishment.documentarySurface])} : {}),
+      ...(sustenanceOfOurBody ? {sustenanceOfOurBody, surfaceForms: Object.freeze([surfaceRealization, sustenanceOfOurBody.inlineSourceSurface])} : {}),
+      ...(prudentCommand ? {prudentCommand} : {}),
+      wholeSemanticUse: prudentCommand || givingGoodAdvice || excessiveDrinking || physicalPunishment,
       ...(deathWish ? {deathWish} : {}),
       ...(namedWorldOwnerReport ? {namedWorldOwnerReport} : {}),
+      ...(aforementionedCitiesSummary ? {aforementionedCitiesSummary} : {}),
+      ...(vitalBloodReach ? {vitalBloodReach} : {}),
       ...(quailMotion ? {quailMotion} : {}),
-      surfaceRealization,
+      surfaceRealization: excessiveDrinking ? surfaceRealization.replace("in mixitl ", "in mīxitl ") : surfaceRealization,
       projectionsGeneratedIndependently: true,
       grammarGenerationAllowed: true,
       surfaceGenerationAllowed: true,
@@ -7780,7 +8158,13 @@ export function createClassicalNahuatlSupplementationApi(
         ? `${principalClause.surface}mach`
         : `${principalClause.surface} mach`
       : principalClause.surface;
+    const bitterRephrase = !mach && adjunctor === "none" && supplementClause.bitterRephrase
+      ? Object.freeze({...supplementClause.bitterRephrase,
+        exactReportVerb: clauseEnvelopeSources.get(principalClause),
+        exactProposition: clauseEnvelopeSources.get(supplementClause)})
+      : null;
     const projection = {
+      ...(bitterRephrase ? {bitterRephrase} : {}),
       kind: "classical-nahuatl-rumored-report-frame",
       version: CONTRACT_VERSION,
       authorizationStatus: "authorized",

@@ -85,6 +85,10 @@ export function exportClauseContextReloadNode(r,v,visit) {
       deleted: visit(v.deletedPrincipalClause), quote: visit(v.supplementClause),
       relation: visit(v.deletedSupplementationFrame)};
   }
+  if (r.isClassicalNahuatlRumoredReportFrame?.(v) === true) {
+    return {type: 'clause:rumored-report', principal: visit(v.principalClause), supplement: visit(v.supplementClause),
+      options: {mach: v.machSelected, fuseQuilMach: v.quilMachFused, adjunctor: v.adjunctor}};
+  }
   if(r.isClassicalNahuatlSupplementationFrame?.(v)===true) {
     const inputs=r.getClassicalNahuatlSupplementationReloadInputs(v);need(inputs&&exact(inputs.options,RELATION));
     return {type:'clause:supplementation',principal:visit(inputs.principalClause),supplement:visit(inputs.supplementClause),
@@ -204,6 +208,16 @@ export function replayClauseContextReloadNode(r,n,prior) {
         operationId: "sentence:supplementation", args: [request],
       })?.canonicalResult;
       return result?.capitanQuote === true ? result : null;
+    }
+    if (n?.type === 'clause:rumored-report') {
+      need(exact(n, ['type', 'principal', 'supplement', 'options'])
+        && prior(n.principal) && prior(n.supplement)
+        && exact(n.options, ['mach', 'fuseQuilMach', 'adjunctor'])
+        && typeof n.options.mach === 'boolean' && typeof n.options.fuseQuilMach === 'boolean'
+        && ['none', 'in'].includes(n.options.adjunctor));
+      const request = {operationKind: 'rumored-report', principalClause: prior(n.principal),
+        supplementClause: prior(n.supplement), options: n.options};
+      return r.executeClassicalGrammarApplicationRequest({operationId: 'sentence:supplementation', args: [request]})?.canonicalResult;
     }
     if(n?.type==='clause:supplementation') {
       need(exact(n,['type','principal','supplement','options'])&&prior(n.principal)&&prior(n.supplement)&&exact(n.options,RELATION));

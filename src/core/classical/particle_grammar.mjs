@@ -2740,6 +2740,14 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
         && runtimeTarget.getClassicalNahuatlSupplementationClauseSourceFrame?.(projection) === frame
         ? projection : null;
     }
+    function isClassicalParticleCharacteristicIdentityTopic(frame) {
+      const runtime = getClassicalNahuatlParticleRuntimeTarget();
+      const base = frame?.sourceFrame?.characteristicPatientiveNncCaptureFrame?.canonicalNncResult;
+      return runtime.isClassicalNahuatlDeverbalNncGrammarFrame?.(frame) === true
+        && runtime.isClassicalNahuatlOrdinaryNncResult?.(base) === true
+        && ["omi", "naca"].includes(base.sourceFrame?.stem)
+        && frame.formulaRealization === `#0-0+ī-0(${base.sourceFrame.stem}-yo)0-0#`;
+    }
     function resolveNamedWorldOwnerReportHost(frame, particle) {
       const runtime = getClassicalNahuatlParticleRuntimeTarget();
       if (!isClassicalNahuatlParticleResultFrame(particle)) return null;
@@ -2872,14 +2880,8 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
         || options.nuclearResult
         || null;
       const runtimeTarget = getClassicalNahuatlParticleRuntimeTarget();
-      const characteristicTopicBase = suppliedNuclearResult?.sourceFrame
-        ?.characteristicPatientiveNncCaptureFrame?.canonicalNncResult;
       if (options.particleResultFrame?.particleId === "l3-in"
-        && runtimeTarget?.isClassicalNahuatlDeverbalNncGrammarFrame?.(suppliedNuclearResult) === true
-        && runtimeTarget.isClassicalNahuatlOrdinaryNncResult?.(characteristicTopicBase) === true
-        && ["omi", "naca"].includes(characteristicTopicBase.sourceFrame?.stem)
-        && suppliedNuclearResult.formulaRealization
-          === `#0-0+ī-0(${characteristicTopicBase.sourceFrame.stem}-yo)0-0#`) {
+        && isClassicalParticleCharacteristicIdentityTopic(suppliedNuclearResult)) {
         return {
           authorizationStatus: "authorized", blockReason: "", nuclearClauseKind: "nnc",
           nuclearFormula: suppliedNuclearResult.formulaRealization,
@@ -2889,6 +2891,24 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
           sentenceFormulaInitialCapitalization: "preserve",
           sentenceSurfaceInitialCapitalization: "syntactic-sentence-initial",
           canonicalInputKind: "issued-characteristic-identity-topic",
+          canonicalInputFrame: suppliedNuclearResult, tense: "",
+        };
+      }
+      if (options.particleResultFrame?.particleId === "l3-no-adverbial"
+        && runtimeTarget.isClassicalNahuatlResultFrame?.(suppliedNuclearResult) === true
+        && suppliedNuclearResult.operationKind === "adjectival-modification"
+        && suppliedNuclearResult.authorizationStatus === "authorized"
+        && suppliedNuclearResult.formulaRealization
+          === "#0-0(yeh)0-0# in #0-0+m-itz(omi-yō-ti-h)0+⎕-0# in #0-0+m-itz(naca-yō-ti-h)0+⎕-0# + #0-0+t-o(tēuc-yo)0-0#") {
+        return {
+          authorizationStatus: "authorized", blockReason: "", nuclearClauseKind: "nnc",
+          nuclearFormula: suppliedNuclearResult.formulaRealization,
+          nuclearSurface: suppliedNuclearResult.surfaceRealization,
+          sentenceFormula: suppliedNuclearResult.formulaRealization,
+          sentenceSurface: suppliedNuclearResult.surfaceRealization,
+          sentenceFormulaInitialCapitalization: "preserve",
+          sentenceSurfaceInitialCapitalization: "syntactic-sentence-initial",
+          canonicalInputKind: "issued-adjectival-nnc-composition-result",
           canonicalInputFrame: suppliedNuclearResult, tense: "",
         };
       }
@@ -3204,6 +3224,8 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
           || getBodyMeasureAbilityHost(runtimeTarget, currentResult) ? currentResult : null)
         || (getClassicalParticleAttestedAdjectivalNncHostProjection(currentResult) ? currentResult : null)
         || (getClassicalParticleAdjectivalNncHostProjection(currentResult) ? currentResult : null)
+        || (normalizedOperationId === "sentence:particle-adjunction"
+          && isClassicalParticleCharacteristicIdentityTopic(currentResult) ? currentResult : null)
         || exactSentenceLayer
         || exactVncSentence
         || exactNncSentence

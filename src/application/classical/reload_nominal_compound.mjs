@@ -1,6 +1,6 @@
 // Input-only recipes. Exact operands are backward graph edges and are reissued
 // by their existing owners; serialized grammar frames are never admitted.
-const top = new Set(('constructionKind relation route subject mood tense voice structure state possessor animacy humanness embedRole possessorOrientation bracketing reduplication reduplicationTarget matrixFormation matrixExpansion matrixInitialIVariant embedReduplication matrixReduplication embedIntensification embedShapeVariant embedBoundarySpelling operationScope outputKind outputScope orientation singularPossessiveConnector pluralConnector ordinaryNumberVariant possessiveAffinityPlural nonanimateReduplicationReading nonanimateReduplicationEvidence semanticReading embedLexicalRule adverbRole complementTargetReferenceId embedPossessorCorefersWithSubject incorporatedObjectId supplementObjectId complementKind similarityReduplicationShape possessorReferenceId directionalPrefix nonactiveOptionId source').split(' '));
+const top = new Set(('constructionKind relation route subject sourceSubject sourceSubjectAnimacy sourceSubjectHumanness sourceSubjectNumber requestedVoice requestedDerivation mood tense voice structure state possessor animacy humanness embedRole possessorOrientation bracketing reduplication reduplicationTarget matrixFormation matrixExpansion matrixInitialIVariant embedReduplication matrixReduplication embedIntensification embedShapeVariant embedBoundarySpelling operationScope outputKind outputScope orientation singularPossessiveConnector pluralConnector ordinaryNumberVariant possessiveAffinityPlural nonanimateReduplicationReading nonanimateReduplicationEvidence semanticReading embedLexicalRule adverbRole complementTargetReferenceId embedPossessorCorefersWithSubject incorporatedObjectId supplementObjectId complementKind similarityReduplicationShape possessorReferenceId directionalPrefix nonactiveOptionId source').split(' '));
 const source = new Set(('embedStem embedClass embedSourceClass embedConstituent matrixStem matrixClass matrixSourceClass matrixConstituent matrixValence matrixVerbClass sourceValence sourceObjectPattern sourceObjectRequests matrixDerivationType matrixInitialIAnalysis initialIAnalysis compoundEmbedAnalysis yoEmbedAnalysis sexEmbedAnalysis affinityScopeAnalysis distributiveVarietalAnalysis uniqueCompoundNounstemAnalyses uniqueCompoundNounstemAnalysis uniqueEmbedAnalysis embedState embedPossessor embedPossessorPerson embedInitialISelection embedShapeVariant embedRole relation route semanticReading subjectReferenceId objectReferenceIds possessorReferenceId embedSubjectReferenceId embedPossessorReferenceId embedPossessorCorefersWithSubject incorporatedObjectId supplementObjectId adverbRole complementKind complementRole complementTargetReferenceId incorporatedObjectCandidateIds objectPerson possessorReferenceCandidates possessionKind').split(' '));
 const forbidden = /(?:surface|realization|authorization|canonical|machinery|typedSlot|authority|bindingStatus|preflight|__proto__|constructor|prototype)/i;
 const exact = (v,keys)=>v && typeof v==='object' && !Array.isArray(v) && Object.keys(v).every(k=>keys.includes(k));
@@ -32,7 +32,19 @@ export function supportsNominalCompoundResultReload(r,value,seen=new Set()){
 }
 export function exportNominalCompoundReloadNode(r,value,visit){
   const request=nominal(r,value);
-  if(request)return {type:'nominal:compound',request:inputs(request,child=>({resultRef:visit(child)}))};
+  if (request) {
+    const constituent = request.source?.embedConstituent;
+    const bridge = constituent?.bridgeFrame;
+    if (!bridge) return {type:'nominal:compound',request:inputs(request,child=>({resultRef:visit(child)}))};
+    if (r.isClassicalNahuatlAdjectivalNncSourceConstituentFrame?.(bridge) !== true
+      || bridge.canonicalNncResult !== constituent.resultFrame || bridge.stem !== constituent.stem) {
+      throw Error('unsupported nominal source bridge');
+    }
+    const {bridgeFrame, ...embedConstituent} = constituent;
+    const coordinates = {...request, source: {...request.source, embedConstituent}};
+    return {type:'nominal:compound', request:inputs(coordinates,child=>({resultRef:visit(child)})),
+      adjectivalEmbed: {useShape:bridge.useShape, sourceSpelling:bridge.sourceSpelling}};
+  }
   if(!supportsNominalCompoundResultReload(r,value))return null;
   const edge=r.getClassicalNahuatlVncContinuationReloadInputs?.(value);
   if(edge)return {type:'nominal:vnc',source:visit(edge.parent),step:edge.step};
@@ -44,11 +56,22 @@ export function exportNominalCompoundReloadNode(r,value,visit){
 }
 export function replayNominalCompoundReloadNode(r,node,prior){
   if(node?.type==='nominal:compound'){
-    if(!exact(node,['type','request']))return null;
+    if(!exact(node,['type','request','adjectivalEmbed']))return null;
     const request=inputs(node.request,ref=>{
       if(!exact(ref,['resultRef']) || !prior(ref.resultRef))throw Error('invalid nominal input edge');
       return prior(ref.resultRef);
     });
+    if (node.adjectivalEmbed !== undefined) {
+      const options = node.adjectivalEmbed;
+      const constituent = request.source?.embedConstituent;
+      if (!constituent || !exact(options, ['useShape', 'sourceSpelling'])
+        || !['source-root', 'general-use'].includes(options.useShape)
+        || !['productive', 'retained-lexical'].includes(options.sourceSpelling)) return null;
+      const restored = r.getClassicalNahuatlAdjectivalNncSourceConstituent?.(constituent.resultFrame, options);
+      if (!restored || restored.resultFrame !== constituent.resultFrame
+        || restored.kind !== constituent.kind || restored.stem !== constituent.stem) return null;
+      constituent.bridgeFrame = restored.bridgeFrame;
+    }
     if(!['compound-nnc','nominal-embed-vnc'].includes(request.constructionKind))return null;
     return r.executeClassicalGrammarApplicationRequest({operationId:'grammar:nominal-construction',args:[request]})?.canonicalResult || null;
   }

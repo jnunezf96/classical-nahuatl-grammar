@@ -6473,7 +6473,14 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         const retainedStemBeforeDerivativeBoundary = normalizeClassicalNahuatlVncDerivationStem(record.nonactiveStem)
           .slice(0, Math.max(0, normalizeClassicalNahuatlVncDerivationStem(record.nonactiveStem).length - familyRule.removeCount))
           .replace(/-+$/gu, "");
-        const boundarySpellingFrame = buildClassicalNahuatlVncDerivationBoundarySpellingFrame(record.nonactiveStem, retainedStemBeforeDerivativeBoundary, tia);
+        const boundarySpellingFrame = runtimeTarget.buildClassicalNahuatlDerivationalBoundarySpellingFrame({
+          sourceStem: record.nonactiveStem,
+          retainedStem: retainedStemBeforeDerivativeBoundary,
+          followingMorpheme: tia,
+        });
+        if (boundarySpellingFrame?.authorizationStatus !== "authorized") {
+          return [];
+        }
         const requiresClassBFinalMToNBoundary = sourceDescriptor.sourceClass === "B"
           && record.suffixFamily === "o-hua"
           && licensedExactFrameForRecord?.classBFinalMToNBoundaryPolicy

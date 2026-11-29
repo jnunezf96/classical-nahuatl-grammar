@@ -711,6 +711,11 @@ function normalizeSourceRequest(request = {}, exactNncBinding = null) {
   const exact = exactNncBinding?.authorizationStatus === "authorized";
   const exactPossessor = exact ? exactNncBinding.possessor : request.possessor;
   const possessorPerson = normalizePerson(exactPossessor);
+  const exactProxyWithNonspecificPossessor = exactPossessor === "nonspecific-human"
+    && (request.operationId || request.operationPath?.[0]) === "included-possessor-ti"
+    && exactNncBinding?.canonicalNncSourceProjection?.nncType === "ordinary"
+    && exactNncBinding.sourceKind === "possessive-nnc-predicate"
+    && exactNncBinding.nounStem === "ix-xip-tla";
   const relationalChoices = getRelationalVerbalizationChoices(
     exactNncBinding?.canonicalNncSourceProjection?.relationalVerbalizationProfile,
     request.operationId || request.operationPath?.[0]);
@@ -728,7 +733,7 @@ function normalizeSourceRequest(request = {}, exactNncBinding = null) {
     sourceState: exact
       ? exactNncBinding.sourceState
       : key(request.sourceState || "absolutive"),
-    possessor: exactPossessor === "nonspecific-human" && getPossessionCausativeReading(exactNncBinding)
+    possessor: exactPossessor === "nonspecific-human" && (exactProxyWithNonspecificPossessor || getPossessionCausativeReading(exactNncBinding))
       ? "tē" : normalizePossessor(exactPossessor),
     possessorPerson,
     includedPossessorFamily: exact
@@ -926,6 +931,8 @@ function sourceFrameForRequest(source, issuedOperationFrames, affectiveMatrixSou
     timeMatrix: source.timeMatrix,
     canonicalNncResult,
     canonicalNncSourceProjection,
+    ...(canonicalNncSourceProjection?.numeralNounstemContinuationCapability
+      ? {numeralNounstemContinuationCapability: canonicalNncSourceProjection.numeralNounstemContinuationCapability} : {}),
     ...(source.canonicalNominalRankCorrectionFrame || prior?.sourceFrame?.canonicalNominalRankCorrectionFrame
       ?{canonicalNominalRankCorrectionFrame:source.canonicalNominalRankCorrectionFrame || prior.sourceFrame.canonicalNominalRankCorrectionFrame}:{}),
     canonicalNncSourceFrame: source.canonicalNncSourceFrame || prior?.sourceFrame?.canonicalNncSourceFrame || null,
@@ -970,6 +977,8 @@ function classesForSpec(spec, sourceFrame) {
       : ["A"];
   }
   if (spec.classPolicy === "ti-by-source-final") {
+    const numeral = sourceFrame.numeralNounstemContinuationCapability;
+    if (numeral) return [numeral.requiredTargetClass];
     return isVowel(lastSound(sourceFrame.nounStem || sourceFrame.sourceStem))
       ? ["A", "B"]
       : ["A"];
@@ -1049,6 +1058,7 @@ function isOperationApplicable(spec, sourceFrame) {
     && spec.id === "ti-hui-lia-causative") return false;
   if (sourceFrame.verbalStemPreparationFrame && !sourceFrame.priorOperationFrame
     && spec.id !== sourceFrame.verbalStemPreparationFrame.operationId) return false;
+  if (sourceFrame.numeralNounstemContinuationCapability && spec.id !== "inceptive-ti") return false;
   const nounStem = sourceFrame.nounStem;
   const sourceStem = sourceFrame.sourceStem;
   const priorId = sourceFrame.priorOperationId;
@@ -1758,6 +1768,34 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
 
   const compoundContinuationProjections = new WeakMap();
   function getDenominalNncSourceProjection(result) {
+    if (result?.constructionKind === "cardinal-numeral-nnc"
+      && targetObject.isClassicalNahuatlNominalConstructionResult?.(result) === true
+      && result.authorizationStatus === "authorized") {
+      const previous = compoundContinuationProjections.get(result);
+      if (previous) return previous;
+      const source = result.sourceFrame, operation = result.operationFrame;
+      const classifier = operation.classifierFrame, typedSlotFrame = result.canonicalResult?.nncSlotFrame;
+      const row = source.classifier === "row" && classifier?.authorizationStatus === "authorized"
+        && classifier.classifier === "row" && classifier.matrixStem === "pān"
+        && classifier.computedGroupedValue === source.value && operation.stem.endsWith("-pān");
+      if ((!row && source.classifier !== "basic") || source.classifier !== operation.classifier
+        || !Number.isInteger(source.value) || targetObject.isClassicalNahuatlNncSlotFrame?.(typedSlotFrame) !== true
+        || typedSlotFrame.slots?.state?.arity !== "vacant"
+        || typedSlotFrame.slots?.predicate?.stem !== operation.stem) return null;
+      const numeralNounstemContinuationCapability = deepFreeze({
+        exactCardinalResult: result, classifier: source.classifier, value: source.value,
+        requiredTargetClass: row ? "A" : "B",
+      });
+      const projection = deepFreeze({
+        nncType: "cardinal", canonicalResultFrame: result, canonicalSourceFrame: source,
+        canonicalOperationFrame: operation, predicateStem: operation.stem, typedSlotFrame,
+        subjectAgreement: typedSlotFrame.slots.subject.subject, sourceKind: "nounstem", sourceNounClass: operation.nounClass,
+        state: "absolutive", projectionRole: "read-only-source-constituents",
+        continuationMode: "licensed-operation-only", numeralNounstemContinuationCapability,
+      });
+      compoundContinuationProjections.set(result, projection);
+      return projection;
+    }
     if (result?.kind === "classical-nahuatl-numeral-day-compound-result"
       && targetObject.isClassicalNahuatlNominalConstructionResult?.(result) === true
       && TEMPORAL_COMPOUND_READINGS.has(result.operationFrame.compoundFamily)) {
@@ -1990,7 +2028,7 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
       || projection.canonicalOperationFrame !== canonicalNncResult?.operationFrame
       || projection.typedSlotFrame !== (projection.nncType === "temporal-segment-compound"
         ? canonicalNncResult.operationFrame.exactDayResult.typedSlotFrame
-        : ["anger-patientive", "heart-characteristic-patientive", "captive-patientive"].includes(projection.nncType)
+        : ["anger-patientive", "heart-characteristic-patientive", "captive-patientive", "cardinal"].includes(projection.nncType)
           ? canonicalNncResult.canonicalResult?.nncSlotFrame
           : canonicalNncResult?.typedSlotFrame)
       || projection.projectionRole !== "read-only-source-constituents"
@@ -2005,7 +2043,7 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
     const patientivePossession = ["heart-characteristic-patientive", "captive-patientive"].includes(projection.nncType)
       && (!request.operationId || request.operationId === "ti-a-causative-double-possession")
       && (!request.operationPath || request.operationPath.join("|") === "ti-a-causative-double-possession");
-    if (!["ordinary", "anger-patientive"].includes(projection.nncType)
+    if (!["ordinary", "anger-patientive", "cardinal"].includes(projection.nncType)
       && !temporal && !patientivePossession && !projection.relationalVerbalizationProfile
       && !isSomethingInceptiveSource(projection) && !isNothingInceptiveSource(projection)) {
       return deepFreeze({
@@ -2359,7 +2397,8 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
       : selected.classOptions.includes(source.classChoice)
         ? source.classChoice
         : "";
-    if (!targetClass) {
+    if (!targetClass || (inventory.sourceFrame.numeralNounstemContinuationCapability
+      && source.classChoice && source.classChoice !== targetClass)) {
       return blocked(
         "classical-nahuatl-denominal-vnc-operation-frame",
         "denominal-target-class-selection-required",

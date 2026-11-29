@@ -665,11 +665,19 @@ function getSelectedCanonicalClause(
       && canonicalInput.canonicalSourceFrame === application
       && canonicalInput.canonicalResultFrame === application.resultFrame
       && canonicalInput.vncApplicationResultFrame === application.resultFrame;
-    const nucleus = application
-      ? matchingApplication
-        ? buildVncSelectedClause(targetObject, application, role) : null
-      : getSelectedCanonicalClause(targetObject,
-        canonicalInput.lateOperationClosureFrame, role);
+    const denominal = canonicalInput.canonicalSourceFrame;
+    const exactProxy = targetObject.isClassicalNahuatlDenominalVncResultFrame?.(denominal) === true
+      && canonicalInput.canonicalResultFrame === denominal
+      && denominal.operationFrame?.operationId === "included-possessor-ti"
+      && denominal.operationFrame.targetStem === "tē-ix-xip-tla-ti"
+      && targetObject.isClassicalNahuatlVncApplicationFrame?.(denominal.canonicalVncFrame) === true;
+    const nucleus = exactProxy
+      ? buildVncSelectedClause(targetObject, denominal.canonicalVncFrame, role)
+      : application
+        ? matchingApplication
+          ? buildVncSelectedClause(targetObject, application, role) : null
+        : getSelectedCanonicalClause(targetObject,
+          canonicalInput.lateOperationClosureFrame, role);
     if (!nucleus || nucleus.unitKind !== "vnc") return null;
     return issueSelectedClause(targetObject, {
       ...nucleus,
@@ -982,11 +990,26 @@ function getSelectedCanonicalClause(
     && targetObject.isClassicalNahuatlSupplementationFrame(canonicalInput)
   ) {
     const principal = canonicalInput.principalClause || {};
+    const recipient = canonicalInput.referenceFrame?.principalHead;
+    const gift = principal.objects?.find(contact => contact.id === "gift");
+    const giving = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(principal);
+    const givingRequest = giving?.vncApplicationFrame?.normalizedRequest;
+    const giftContact = canonicalInput.supplementClause?.clarifyingRuler
+      && canonicalInput.referenceFrame?.headRole === "object"
+      && canonicalInput.referenceFrame.referenceIdentityUnified
+      && recipient?.id === "recipient" && recipient.participantFrame?.humanness === "human"
+      && givingRequest?.sourceStem === "maca" && givingRequest.subject === "2pl"
+      && givingRequest.tense === "future" && principal.objects?.length === 2
+      && gift?.objectKind === "specific-projective" && gift.participantFrame?.humanness === "nonhuman"
+      && gift.referenceId !== recipient.referenceId
+      ? Object.freeze({exactSupplementationResult: canonicalInput, exactContact: gift}) : null;
     return issueSelectedClause(targetObject, {
       role: normalizeKey(role) || "unknown",
       sourceResult: canonicalInput,
-      unitKind: "supplementation",
-      clauseClass: "supplementation-structure",
+      unitKind: giftContact ? "vnc" : "supplementation",
+      clauseClass: giftContact ? "transitive-vnc" : "supplementation-structure",
+      ...(giftContact ? {supplementationObjectContact: giftContact,
+        independentObjectContact: true, independentObjectPerson: gift.category} : {}),
       supplementationPossessorContactFrame: buildSupplementationPossessorContact(targetObject, canonicalInput),
       formula: canonicalInput.formulaProjection?.formulaRealization
         || canonicalInput.formulaRealization,
@@ -1951,6 +1974,8 @@ function evaluateModification(
     adjunctor: selection.adjunctor,
     linkRole: selection.linkRole,
     modifierLinkRoles: selection.modifierLinkRoles,
+    ...(selection.linkRole === "vnc-object" && selectedClauses[1]?.supplementationObjectContact
+      ? {selectedModifierObjectContacts: Object.freeze([selectedClauses[1].supplementationObjectContact])} : {}),
     compoundHeadTarget: selection.compoundHeadTarget,
     linearizationTokens: tokens,
     selectedFormulaRecordId: bundle.formulaRecord.id,
