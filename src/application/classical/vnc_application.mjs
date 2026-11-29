@@ -9223,12 +9223,13 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             && !isSignedDenominalCommandApplicative(dependencySource, operation)
             && !(operation.operationId === "ti-a-causative-double-possession"
               && operation.targetClass === "C"
-              && (operation.sourceFrame.canonicalNncSourceProjection?.nncType === "heart-characteristic-patientive"
-                || operation.objectRequests[1]?.objectKind === "non-specific-human")))) return null;
+              && operation.participantProjection?.causerAndPossessionHolderCoreferential === true))) return null;
         const normalized = normalizeClassicalNahuatlVncApplicationRequest(request);
         const expectedObjects = normalizeClassicalNahuatlVncApplicationRequest({...request,
           sourceObjectRequests: operation.objectRequests.map(object => object.objectKind === "non-specific-human"
             ? {...object, objectKind: "nonspecific-human"} : object)}).sourceObjectRequests;
+        if (operation.operationId === "ti-a-causative-double-possession"
+          && normalized.subject !== operation.participantProjection?.possessionHolder) return null;
         if (normalized.sourceStem !== operation.targetStem
           || normalized.verbClass !== operation.targetClass
           || normalized.derivationType !== "direct" || normalized.requestedVoice !== "active"
@@ -10262,6 +10263,16 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         getClassicalNahuatlVncApplicationSharedService();
       if (continuationSourceResultOrDependencies?.kind === "classical-nahuatl-denominal-vnc-operation-frame") {
         return sharedService.evaluateDenominalFormation(request, continuationSourceResultOrDependencies);
+      }
+      if (!continuationSourceResultOrDependencies
+        && request.sourceValence === "specific-projective"
+        && Array.isArray(request.sourceObjectRequests) && request.sourceObjectRequests.length > 1
+        && !["causative", "applicative"].includes(request.requestedDerivation || request.derivationType || "direct")) {
+        return Object.freeze({
+          kind: "classical-nahuatl-vnc-application-frame",
+          authorizationStatus: "blocked",
+          blockReason: "specific-projective-source-cannot-import-a-second-caller-object",
+        });
       }
       const nominalApplication = getClassicalNahuatlIssuedNominalSentenceApplication(
         continuationSourceResultOrDependencies,

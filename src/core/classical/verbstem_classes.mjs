@@ -2795,10 +2795,10 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
     function isClassicalNahuatlSignedPossessionOperation(stem, operation) {
       return getClassicalNahuatlVerbstemRuntimeTarget()?.isClassicalNahuatlDenominalVncOperationFrame?.(operation) === true
         && operation.operationId === "ti-a-causative-double-possession" && operation.targetClass === "C"
-        && (operation.objectRequests[1]?.objectKind === "non-specific-human"
-          ? operation.targetStem === stem
-          : operation.sourceFrame.canonicalNncSourceProjection?.nncType === "heart-characteristic-patientive"
-            && (operation.targetStem === stem || operation.targetStem.replace(/^yōl-lo(?=-)/u, "yōllō") === stem));
+        && operation.participantProjection?.causerAndPossessionHolderCoreferential === true
+        && (operation.targetStem === stem
+          || operation.sourceFrame.canonicalNncSourceProjection?.nncType === "heart-characteristic-patientive"
+            && operation.targetStem.replace(/^yōl-lo(?=-)/u, "yōllō") === stem);
     }
 
     function inferClassicalNahuatlLesson7ClassProfile(stem = "", options = {}) {

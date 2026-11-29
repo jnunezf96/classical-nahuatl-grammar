@@ -3421,8 +3421,7 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
     const finiteRequest = buildFiniteRequest(operationFrame, source, hasGeneratedPossessorInitialI(operationFrame));
     const canonicalVncFrame = operationFrame.causativeFormationFrame
       || operationFrame.operationId === "ti-a-causative-double-possession"
-        && (hasNonspecificPossessionCausativeSource(operationFrame.sourceFrame)
-          || operationFrame.sourceFrame.canonicalNncSourceProjection?.nncType === "heart-characteristic-patientive")
+        && operationFrame.participantProjection?.causerAndPossessionHolderCoreferential === true
       || (operationFrame.operationId === "ti-ia-applicative"
         && isBoundClearSoundPossession(operationFrame.sourceFrame))
       || (operationFrame.operationId === "intransitive-tla-ti-a-causative" && isBoundFireTlaContinuation(operationFrame.sourceFrame))

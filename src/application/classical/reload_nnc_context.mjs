@@ -312,7 +312,9 @@ export function exportNncContextReloadNode(r, value, visit) {
     const locativeModifier = source.upstreamSourceCarrier?.canonicalSourceFrame;
     const issuedLocative = r.isClassicalNahuatlPronominalNncSourceFrame?.(locativeModifier) === true
       && locativeModifier.familyId === "locative-modifier";
-    if (issuedLocative) delete nounstem.sourceEmbedStem;
+    if (issuedLocative || source.upstreamSourceCarrier?.ownerOperationId === "ordinary-specific-location") {
+      delete nounstem.sourceEmbedStem;
+    }
     const sourceTree = (node) =>
       node.embed && node.matrix
         ? { embed: sourceTree(node.embed), matrix: sourceTree(node.matrix) }

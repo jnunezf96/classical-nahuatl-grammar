@@ -730,6 +730,93 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         conditionConnective: "alternative", sharedSubjectCategory: "2sg",
         contextualReading: "If you go over here or over there, you will fall in."});
     }
+    function getSchoolDestinationGroup(input) {
+      if (targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(input) !== true
+        || input.operationKind !== "conjunction" || input.conjuncts.length !== 2
+        || input.relationFrame?.relation !== "unmarked" || input.relationFrame?.coordinationType !== "alternative"
+        || input.relationFrame?.level !== "adjoined" || input.relationFrame?.adjoinedFunction !== "adverbial-adjunct"
+        || input.relationFrame?.boundaryPunctuation !== "comma" || input.relationFrame?.rightwardModifier
+        || input.sharedSupplement) return null;
+      const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+      const members = input.conjuncts.map(node => sourceOf?.(node.envelope));
+      if (!members.every(member => targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(member) === true
+        && member.particleResultFrame?.particleId === "l3-in")) return null;
+      const [calmecac, alternativeSchool] = members.map(member => member.canonicalInputFrame);
+      const youthHouse = alternativeSchool?.canonicalInputFrame;
+      const youthHouseSource = youthHouse?.sourceFrame;
+      const schoolSource = calmecac?.sourceFrame?.upstreamSourceCarrier;
+      if (targetObject.isClassicalNahuatlRelationalResult?.(calmecac) !== true
+        || calmecac.sourceFrame?.stemId !== "co-c-specific-location"
+        || schoolSource?.ownerOperationId !== "ordinary-specific-location"
+        || !schoolSource.exactHouseResult || !schoolSource.exactRopeResult
+        || targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(alternativeSchool) !== true
+        || alternativeSchool.particleResultFrame?.particleId !== "l3-ahno-zo"
+        || targetObject.isClassicalNahuatlNominalConstructionResult?.(youthHouse) !== true
+        || youthHouse.constructionKind !== "compound-nnc"
+        || youthHouseSource?.embedStem !== "tēl-pō-ch" || youthHouseSource?.matrixStem !== "cal") return null;
+      return Object.freeze({
+        exactGroup: input, exactMembers: Object.freeze(members), exactCalmecac: calmecac,
+        exactYouthHouse: youthHouse, exactAlternativeModifier: alternativeSchool.particleResultFrame,
+      });
+    }
+
+    function getEnrollmentSchoolDestinationUse(principal, schoolGroup) {
+      if (!schoolGroup || !isAdverbialAdjunctionResult(principal)
+        || principal.ruleProfile?.relation !== "time") return null;
+      const niman = principal.sourceContract?.adjoined?.issuedResult;
+      const enrollment = principal.sourceContract?.principal?.issuedResult;
+      const application = enrollment?.vncApplicationFrame;
+      const derivation = application?.resultFrame?.derivationOperationFrame;
+      const objects = derivation?.participantTransformFrame?.targetObjectRequests;
+      if (niman?.lexicalEntryId !== "44.6-niman"
+        || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(enrollment) !== true
+        || application.normalizedRequest.sourceStem !== "aqui" || application.normalizedRequest.subject !== "3pl"
+        || derivation?.selectedOptionId !== "causative:type-one:addition:aqui:aqui-ā"
+        || objects?.length !== 1 || objects[0].objectKind !== "specific-projective"
+        || objects[0].participantFrame?.category !== "3sg"
+        || objects[0].participantFrame?.humanness !== "human") return null;
+      return Object.freeze({
+        ...schoolGroup, exactEnrollment: enrollment, exactNiman: niman, exactTimedEnrollment: principal,
+        exactEnrolledBoyObject: objects[0],
+      });
+    }
+
+    function getEnrollmentBirthTemporalUse(enrollment, markedBirth) {
+      const enrollmentUse = isAdverbialAdjunctionResult(enrollment) && enrollment.schoolDestinationUse;
+      if (!enrollmentUse || targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(markedBirth) !== true
+        || markedBirth.particleResultFrame?.particleId !== "l3-in") return null;
+      const timedBirth = markedBirth.canonicalInputFrame;
+      if (!isAdverbialAdjunctionResult(timedBirth) || timedBirth.ruleProfile?.relation !== "time") return null;
+      const ihcuac = timedBirth.sourceContract.adjoined?.issuedResult;
+      const boyBirth = timedBirth.sourceContract.principal?.issuedResult;
+      const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+      const birth = sourceOf?.(boyBirth?.principalClause);
+      const boy = sourceOf?.(boyBirth?.supplementClause);
+      const birthRequest = birth?.vncApplicationFrame?.normalizedRequest;
+      const exactBornBoy = boyBirth?.referenceFrame?.principalHead;
+      if (ihcuac?.lexicalEntryId !== "44.6-ihcuac"
+        || targetObject.isClassicalNahuatlSupplementationFrame?.(boyBirth) !== true
+        || boyBirth.referenceFrame?.headRole !== "subject"
+        || boyBirth.referenceFrame?.referenceIdentityUnified !== true
+        || exactBornBoy?.category !== "3sg" || !exactBornBoy.referenceId
+        || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(birth) !== true
+        || birthRequest?.sourceStem !== "tlāca-ti" || birthRequest.tense !== "preterit"
+        || birthRequest.sentenceOptions?.antecessive !== true
+        || targetObject.isClassicalNahuatlNominalConstructionResult?.(boy) !== true
+        || boy.constructionKind !== "affective-nnc"
+        || boy.sourceFrame?.embedStem !== "pil" || boy.operationFrame?.affectiveMatrix !== "tōn") return null;
+      return Object.freeze({
+        exactEnrollmentWhole: enrollment, exactEnrollmentUse: enrollmentUse,
+        exactMarkedBirth: markedBirth, exactTimedBirth: timedBirth, exactBirthClause: boyBirth,
+        exactBirth: birth, exactBoy: boy, exactIhcuac: ihcuac, exactBornBoy,
+        exactEnrolledBoyObject: enrollmentUse.exactEnrolledBoyObject,
+        contextualSharedBoyReferenceId: exactBornBoy.referenceId,
+        relation: "time", degree: "second", order: "modifier-head", marking: "unmarked",
+        boundaryPunctuation: "comma",
+        contextualReading: "When a boy was born, they entered him in the calmecac or in the tēlpōchcalli.",
+      });
+    }
+
     function getConjoinedRelationalAdverbialUse(input = null) {
       if (targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(input) !== true)
         return null;
@@ -739,6 +826,10 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         && input.relationFrame?.level === "adjoined"
         && input.relationFrame?.adjoinedFunction === "adverbial-adjunct";
       if ((!lexical && !adjoined) || input.conjuncts.length < 2) return null;
+      const schoolGroup = getSchoolDestinationGroup(input);
+      if (schoolGroup) return Object.freeze({canonicalResult: input, degree: "second", schoolGroup,
+        children: Object.freeze(schoolGroup.exactMembers.map(canonicalResult =>
+          Object.freeze({canonicalResult, degree: "second"})))});
       const children = [];
       for (const node of input.conjuncts) {
         if (targetObject.isClassicalNahuatlClauseCompositionSourceFrame?.(node) !== true)
@@ -1840,6 +1931,20 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         timed.sourceContract.adjoined.issuedResult);
       return intervalUse ? Object.freeze({exactMainProposition: principal, exactTimedWhole: timed, intervalUse}) : null;
     }
+    function getDawnTemporalUse(principal, group) {
+      const alternatives = group?.dawnTemporalAlternatives;
+      const call = principal?.sourceContract?.principal?.issuedResult;
+      const then = principal?.sourceContract?.adjoined?.issuedResult;
+      if (!alternatives || targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(group) !== true
+        || !isAdverbialAdjunctionResult(principal) || principal.ruleProfile?.relation !== "time"
+        || principal.ruleProfile?.order !== "modifier-head"
+        || then?.lexicalEntryId !== "44.6-ihcuac"
+        || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(call) !== true
+        || call.vncApplicationFrame?.normalizedRequest?.sourceStem !== "nōtza"
+        || call.sentenceSurfaceDisplay !== "Quinōtza") return null;
+      return Object.freeze({sourceSection: "52.5.1", exactMatrix: principal, exactCall: call, exactThen: then,
+        exactGroup: group, exactAlternatives: alternatives, order: "head-modifier", boundaryPunctuation: "comma"});
+    }
     function getTemporalProfileEligibility(principalClause, adjoinedUnit, markerUnit = null) {
       const tuple = [["principal", principalClause], ["adjoined", adjoinedUnit]];
       const missingCaptureRoles = tuple.filter(([, value]) => value == null).map(([role]) => role);
@@ -1848,9 +1953,10 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       const principal = getTemporalConstructionFacts(principalClause);
       const adjoined = getTemporalConstructionFacts(adjoinedUnit);
       const fourYearArrival = getFourYearArrivalDiscourse(principalClause, adjoinedUnit, markerUnit);
+      const dawnTemporal = !markerUnit && getDawnTemporalUse(principalClause, adjoinedUnit);
       const evidence = {
-        implicit: adjoinedUnit && !fourYearArrival && !adjoined.temporalWitnesses.length ? [adjoinedUnit] : [],
-        explicit: fourYearArrival ? [adjoinedUnit] : adjoined.temporalWitnesses,
+        implicit: adjoinedUnit && !fourYearArrival && !dawnTemporal && !adjoined.temporalWitnesses.length ? [adjoinedUnit] : [],
+        explicit: fourYearArrival || dawnTemporal ? [adjoinedUnit] : adjoined.temporalWitnesses,
         corroborating: principal.corroboratingWitnesses,
         "iuh-state": [adjoined.iuhState].filter(Boolean),
         iuhqui: [adjoined.iuhqui].filter(Boolean),
@@ -1908,6 +2014,19 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         degree: "first", order: "modifier-head", marking: "in", boundaryPunctuation: "comma"});
     }
 
+    function getClauseReferentPurposeUse(supplement, marker) {
+      if (targetObject.isClassicalNahuatlSupplementationFrame?.(supplement) !== true
+        || targetObject.isClassicalNahuatlParticleResultFrame?.(marker) !== true
+        || marker.particleId !== "l3-in") return null;
+      const frame = supplement.referenceFrame?.clauseReferentPossessorFrame;
+      if (!frame) return null;
+      return Object.freeze({
+        exactPurposeWhole: supplement, exactRelationalParent: frame.exactPrincipalResult,
+        exactClauseParent: frame.exactSupplementResult,
+        exactClauseReferentPossessorFrame: frame,
+        negativeAnswerClauseReferent: isAdverbialAdjunctionResult(frame.exactSupplementResult),
+      });
+    }
     function issueAdverbialAdjunctionAvailabilityContract({
       principalClause = null,
       adjoinedUnit = null,
@@ -1950,6 +2069,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         );
       const intensityUse = getQuantityIntensityUse(principalClause, adjoinedUnit);
       const publicAppearance = getPublicAppearanceTemporalUse(principalClause, adjoinedUnit, markerUnit);
+      const enrollmentBirth = !markerUnit ? getEnrollmentBirthTemporalUse(principalClause, adjoinedUnit) : null;
       const rainProgressive = !markerUnit ? getRainProgressiveTemporalUse(principalClause, adjoinedUnit) : null;
       if (
         relationalNumeralCoCContract?.authorizationStatus === "blocked"
@@ -1971,8 +2091,8 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           .filter(relation => relation !== ADVERBIAL_ADJUNCTION_RELATION.intensification || intensityUse)
           .map(relation => Object.freeze({
             relation,
-            ranks: relation === "time" && (publicAppearance || rainProgressive)
-              ? Object.freeze([(publicAppearance || rainProgressive).degree])
+            ranks: relation === "time" && (publicAppearance || rainProgressive || enrollmentBirth)
+              ? Object.freeze([(publicAppearance || rainProgressive || enrollmentBirth).degree])
               : getAdverbialAdjunctionRanksForUnit(relation, unitType, adjoinedSource)
           }))
           .filter(entry => entry.ranks.length);
@@ -1998,6 +2118,9 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         intensityUse,
         publicAppearance,
         rainProgressive,
+        enrollmentBirth,
+        clauseReferentPurpose: getClauseReferentPurposeUse(adjoinedUnit, markerUnit),
+        dawnTemporal: !markerUnit && getDawnTemporalUse(principalClause, adjoinedUnit),
         fourYearArrival: getFourYearArrivalDiscourse(principalClause, adjoinedUnit, markerUnit),
         temporalProfileEligibility: getTemporalProfileEligibility(principalClause, adjoinedUnit, markerUnit),
         quailTemporalUse: getQuailTemporalUse(principalClause, adjoinedUnit, markerUnit),
@@ -2774,13 +2897,29 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       const causalDemonstrative = profile.relation === "reason" && profile.degree === "nonadverbialized"
         && profile.order === "modifier-head" && profile.marking === "in" && punctuation === "comma"
         ? getCausalDemonstrativeExhortationUse(principalSource.issuedResult, adjoinedSource.issuedResult, markerSource.issuedResult) : null;
+      const enrollmentBirth = profile.relation === "time"
+        ? getEnrollmentBirthTemporalUse(principalSource.issuedResult, adjoinedSource.issuedResult) : null;
       const rainProgressive = profile.relation === "time"
         ? getRainProgressiveTemporalUse(principalSource.issuedResult, adjoinedSource.issuedResult) : null;
       const fourYearArrival = profile.relation === "time"
         ? getFourYearArrivalDiscourse(principalSource.issuedResult, adjoinedSource.issuedResult, request.markerUnit) : null;
-      const invalidBoundary = fourYearArrival
+      const clauseReferentPurposeUse = profile.relation === "purpose" && profile.marking === "in"
+        && profile.order === "head-modifier"
+        ? getClauseReferentPurposeUse(adjoinedSource.issuedResult, markerSource.issuedResult) : null;
+      const negativeAnswerPurpose = clauseReferentPurposeUse?.negativeAnswerClauseReferent === true;
+      const dawnTemporalUse = profile.relation === "time"
+        ? getDawnTemporalUse(principalSource.issuedResult, adjoinedSource.issuedResult) : null;
+      const invalidBoundary = adjoinedSource.issuedResult?.dawnTemporalAlternatives
+        ? !dawnTemporalUse || punctuation !== "comma" || profile.order !== "head-modifier"
+          || profile.timeProfile !== "explicit" || profile.marking !== "unmarked"
+          || profile.degree !== "nonadverbialized" || Boolean(request.markerUnit)
+        : negativeAnswerPurpose ? punctuation !== "comma" : fourYearArrival
         ? punctuation !== "comma" || profile.order !== "modifier-head" || profile.degree !== "nonadverbialized"
           || profile.timeProfile !== "explicit" || profile.marking !== "unmarked"
+        : enrollmentBirth
+        ? !!request.markerUnit || punctuation !== enrollmentBirth.boundaryPunctuation
+          || profile.order !== enrollmentBirth.order || profile.degree !== enrollmentBirth.degree
+          || profile.marking !== enrollmentBirth.marking
         : rainProgressive
         ? !!request.markerUnit || punctuation !== rainProgressive.boundaryPunctuation
           || profile.order !== rainProgressive.order || profile.degree !== rainProgressive.degree
@@ -2798,6 +2937,13 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         : conjunctionWriting ? !["none", "comma"].includes(punctuation)
         : mexihcoContent ? punctuation !== "comma"
         : punctuation !== "none" && !(nomati && punctuation === "period");
+      const schoolGroup = adjoinedSource.conjoinedRelationalAdverbialUse?.schoolGroup;
+      const schoolDestinationUse = profile.relation === "place" && profile.order === "head-modifier"
+        && profile.degree === "second" && profile.marking === "unmarked" && !request.markerUnit
+        ? getEnrollmentSchoolDestinationUse(principalSource.issuedResult, schoolGroup) : null;
+      if (schoolGroup && !schoolDestinationUse) {
+        relationalFamilyDiagnostics.push("school-destination-alternatives-require-exact-enrollment");
+      }
       const supported = validation.ok
         && !invalidBoundary
         && composed.supported === true
@@ -3137,7 +3283,32 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         })() : null;
       const fourYearArrivalSurface = supported && fourYearArrival
         ? `${adjoinedSource.surface.replace(/^z/u, "Z").replace(/[.?!]+$/u, "")}, ${principalSource.surface.replace(/^Ō/u, "ō").replace(/[.?!]+$/u, "")}.` : "";
-      const boundarySurface = fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
+      const enrollmentBirthWriting = supported && enrollmentBirth
+        ? (() => {
+          const use = enrollmentBirth;
+          const birth = use.exactMarkedBirth.sentenceSurfaceDisplay.replace(/[.?!]+$/u, "")
+            .replace(/(ihcuāc )Ō/u, "$1ō");
+          const embeddedSurface = `${birth[0].toLowerCase()}${birth.slice(1)}, ${use.exactEnrollmentWhole.embeddedSurface}`;
+          const enrollment = use.exactEnrollmentUse;
+          const destinations = enrollment.exactGroup.formulaRealization
+            .replaceAll("Ø", "0").replace("(cal-me-ca-c)0-", "(cal-me-ca-c)⎕-");
+          const formula = [
+            `${use.exactMarkedBirth.particleResultFrame.formula} ${use.exactIhcuac.formulaRealization.replaceAll("Ø", "0")}`,
+            use.exactBirthClause.formulaRealization,
+            enrollment.exactNiman.formulaRealization.replaceAll("Ø", "0"),
+            enrollment.exactEnrollment.sentenceFormulaDisplay,
+            destinations,
+          ].join(" + ");
+          return Object.freeze({...use, embeddedSurface, formula,
+            surface: `${embeddedSurface[0].toUpperCase()}${embeddedSurface.slice(1)}.`});
+        })() : null;
+      const negativeAnswerPurposeSurface = supported && negativeAnswerPurpose
+        ? `${principalSource.surface.replace(/[.?!]+$/u, "")}, in ${adjoinedSource.surface
+          .replace(/[.?!]+$/u, "").replace(/^./u, initial => initial.toLowerCase())}.` : "";
+      const dawnTemporalSurface = supported && dawnTemporalUse
+        ? `${principalSource.surface.replace(/[.?!]+$/u, "").replace(/^./u, initial => initial.toUpperCase())}, ${adjoinedSource.surface
+          .replace(/[.?!]+$/u, "").replace(/^./u, initial => initial.toLowerCase())}.` : "";
+      const boundarySurface = dawnTemporalSurface || negativeAnswerPurposeSurface || enrollmentBirthWriting?.surface || fourYearArrivalSurface || rainProgressiveWriting?.surface || causalDemonstrativeExhortationWriting?.surface || alternativeConditionSurface || childhoodLazinessSurface || publicAppearanceWriting?.surface || governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
       const surface = supported ? sharedIntervenerProjection?.surface || wishAdverbialProjection?.surface
         || boundarySurface || composedSentenceSurface : "";
       const sunlightFormula = documentarySunlight
@@ -3187,7 +3358,12 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       const heardNowhereFormula = heardNowhere
         ? [`ah${negativePlace.formula.replaceAll("Ø", "0").replace("(cā-n)0-0#", "(cā-n)⎕-0#")}`,
             heard.formulaRealization].join(" + ") : "";
-      const projectedFormula = heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
+      const dawnTemporalFormula = dawnTemporalSurface ? [
+        dawnTemporalUse.exactThen.formulaRealization,
+        dawnTemporalUse.exactCall.sentenceFormulaDisplay,
+        dawnTemporalUse.exactGroup.formulaRealization,
+      ].join(" + ").replaceAll("Ø", "0") : "";
+      const projectedFormula = dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
         adjoinedSource: realizedAdjoinedSource,
@@ -3195,7 +3371,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         profile,
         surface,
         sharedIntervenerProjection,
-        conjunctionFormula: heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
+        conjunctionFormula: dawnTemporalFormula || enrollmentBirthWriting?.formula || heardNowhereFormula || fourYearArrivalFormula || rainProgressiveWriting?.formula || alternativeConditionFormula || dogNegationFormula || childhoodFormula || broughtOutFormula || revivalManner?.formula || documentaryMannerProjection?.formula || exactRapidDrinkingFormula || conjunctionSurface?.formula
       });
       const result = targetObject.attachGrammarAstContract({
         ...composed,
@@ -3215,7 +3391,8 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           rejectsStoredAnswers: true
         },
         relationalNumeralCoCContract,
-        ruleProfile: profile,
+        ruleProfile: dawnTemporalUse ? Object.freeze({...profile, dawnTemporalUse})
+          : clauseReferentPurposeUse ? Object.freeze({...profile, clauseReferentPurposeUse}) : profile,
         ...(profile.intensityUse ? {
           quantitativePredicateParent: request.principalClause,
           intensityAdverbParent: request.adjoinedUnit,
@@ -3239,6 +3416,8 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         alternativeConditionBoundary,
         causalDemonstrativeExhortationWriting,
         rainProgressiveWriting,
+        schoolDestinationUse,
+        enrollmentBirthWriting,
         markedCompositeTemporalDiscourseProjection: fourYearArrivalSurface
           ? Object.freeze({...fourYearArrival, exactUse: fourYearArrival, surface: fourYearArrivalSurface}) : null,
         ...(documentaryMannerProjection ? {surfaceForms: documentaryMannerProjection.surfaceForms} : {}),

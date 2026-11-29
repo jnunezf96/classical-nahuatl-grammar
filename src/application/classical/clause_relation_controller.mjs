@@ -3024,7 +3024,6 @@ export function createClassicalClauseRelationControllerGlobals(
         }
       } else if (relation === "deleted-principal") {
         requiredCaptureRoles = ["principal", "dependent", "adjoined"];
-        requiredCaptureRoles.forEach(requireRole);
         optionalCaptureRoles = ["marker"];
         const markerCapture = getValidatedCapture("marker");
         const markerSemantic = normalizeToken(
@@ -3067,7 +3066,12 @@ export function createClassicalClauseRelationControllerGlobals(
           && ["speech-action", "requesting"].includes(visiblePreview?.semanticGroup);
         const deletedSaying = deletedPreview?.unitKind === "vnc"
           && ["speech", "saying"].includes(deletedPreview?.semanticGroup);
-        const deletionKind = cahProxy
+        const guardOrder = !markerCapture && !getValidatedCapture("dependent")
+          && targetObject.isGuardOrderDeletedHead?.(visiblePreview, supplementPreview);
+        const directness = normalizeToken(selectionObject.speechDirectness);
+        if (guardOrder) requiredCaptureRoles = ["principal", "adjoined"];
+        requiredCaptureRoles.forEach(requireRole);
+        const deletionKind = guardOrder ? `${directness}-guard-ambiguous-head` : cahProxy
           ? "cah-proxy"
           : visibleSpeechAction && deletedSaying
             ? "saying"
@@ -3083,7 +3087,7 @@ export function createClassicalClauseRelationControllerGlobals(
         operationSelections.deletionKind = deletionKind;
         operationSelections.adverbialRole = cahProxy
           || deletionKind === "saying-adverb-only" ? adverbialRole : "";
-        if (deletionKind.startsWith("saying")) {
+        if (guardOrder || deletionKind.startsWith("saying")) {
           const requested = normalizeToken(selectionObject.speechDirectness);
           const selectedValue = (scalarDomains.speechDirectness || []).includes(requested)
             ? requested
@@ -4531,12 +4535,17 @@ export function createClassicalClauseRelationControllerGlobals(
         && adjunctionAvailability.childhoodLazinessCondition;
       const alternativeCondition = relation === "condition" && adjunctionAvailabilityVerified
         && adjunctionAvailability.alternativeConditionBoundary;
+      const enrollmentBirth = relation === "time" && adjunctionAvailabilityVerified
+        && adjunctionAvailability.enrollmentBirth;
       const rainProgressive = relation === "time" && adjunctionAvailabilityVerified
         && adjunctionAvailability.rainProgressive;
       const fourYearArrival = relation === "time" && adjunctionAvailabilityVerified
         && adjunctionAvailability.fourYearArrival;
-      const punctuationValues = mexico || temporal || publicAppearance || childhoodLaziness || alternativeCondition || causalDemonstrative || rainProgressive || fourYearArrival ? ["comma"] : nomati ? ["none", "period"] : conjunctionWriting ? ["none", "comma"] : ["none"];
-      if (mexico || nomati || temporal || conjunctionWriting || publicAppearance || childhoodLaziness || alternativeCondition || causalDemonstrative || rainProgressive || fourYearArrival) decisions.push(buildDecision({
+      const dawnTemporal = relation === "time" && adjunctionAvailabilityVerified && adjunctionAvailability.dawnTemporal;
+      const negativeAnswerPurpose = relation === "purpose" && adjunctionAvailabilityVerified
+        && adjunctionAvailability.clauseReferentPurpose?.negativeAnswerClauseReferent === true;
+      const punctuationValues = mexico || temporal || publicAppearance || childhoodLaziness || alternativeCondition || causalDemonstrative || rainProgressive || fourYearArrival || enrollmentBirth || negativeAnswerPurpose || dawnTemporal ? ["comma"] : nomati ? ["none", "period"] : conjunctionWriting ? ["none", "comma"] : ["none"];
+      if (mexico || nomati || temporal || conjunctionWriting || publicAppearance || childhoodLaziness || alternativeCondition || causalDemonstrative || rainProgressive || fourYearArrival || enrollmentBirth || negativeAnswerPurpose || dawnTemporal) decisions.push(buildDecision({
         id: "boundary-punctuation", values: punctuationValues, selectedValue: boundaryPunctuation,
         reason: "writing punctuation for the captured clauses",
       }));
@@ -5583,7 +5592,8 @@ export function createClassicalClauseRelationControllerGlobals(
           { objectReferenceIds: visibleObjectReferenceIds },
           true,
         );
-        const deletedPrincipalClause = buildEnvelope(
+        const deletedPrincipalClause = selected.deletionKind.endsWith("-guard-ambiguous-head")
+          ? null : buildEnvelope(
           "dependent",
           "deleted-principal",
           selected.deletionKind === "cah-proxy"

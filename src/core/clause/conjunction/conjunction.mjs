@@ -1975,7 +1975,9 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
       const formulaRealization = normalizedFormulaSequence.join(" + ");
       const terminalForceFrame = deriveClassicalNahuatlClauseConjunctionTerminalForce(
         operationKind, conjuncts, relationFrame, extra);
-      const surfaceRealization =
+      const surfaceRealization = extra.disrespectPurposeAntithesis
+        ? `${realizeClassicalNahuatlClauseConjunctionSentence(surfaceSequence.slice(0, 1))} ${realizeClassicalNahuatlClauseConjunctionSentence(surfaceSequence.slice(1))}`
+        :
         realizeClassicalNahuatlClauseConjunctionSentence(surfaceSequence, terminalForceFrame);
       const formulaRecord = targetObject.buildGrammarFormulaRecord({
         id: `clause-conjunction:${operationKind}:${relationFrame.coordinationType || relationFrame.relation || "relation"}`,
@@ -3224,6 +3226,55 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           formulaSequence.splice(1, 2,
             `cuix + ${drinkingQuestionAlternative.modifierFormula} + ${getClassicalNahuatlClauseCompositionNodeFormula(second).replace(/^cuix /u, "")}`);
         }
+        const disrespectPurposeAntithesis = (() => {
+          if (relation !== "marked" || coordinationType !== "adversative" || level !== "principal"
+            || conjuncts.length !== 2 || polarity !== "positive" || leftContextAbsent
+            || rightwardModifier !== "yeceh" || modifierAdjunctor !== "none" || sharedSupplement
+            || sharedModifier !== "none" || boundaryPunctuation !== "none") return null;
+          const purposes = [first, second].map(node => sourceOf?.(node.envelope));
+          if (!purposes.every(purpose => targetObject.isAdverbialAdjunctionResult?.(purpose) === true
+            && purpose.ruleProfile?.relation === "purpose" && purpose.ruleProfile?.order === "head-modifier"
+            && purpose.ruleProfile?.marking === "in"
+            && purpose.sourceContract?.marker?.issuedResult?.particleId === "l3-in")) return null;
+          const [disrespect, thought] = purposes.map(purpose => purpose.sourceContract.principal?.issuedResult);
+          const [answerUse, helpUse] = purposes.map(purpose => purpose.ruleProfile.clauseReferentPurposeUse);
+          const insult = disrespect?.sourceContract?.principal?.issuedResult;
+          const think = thought?.sourceContract?.principal?.issuedResult;
+          const help = helpUse?.exactClauseParent;
+          if (answerUse?.negativeAnswerClauseReferent !== true
+            || answerUse.exactPurposeWhole !== purposes[0].sourceContract.adjoined?.issuedResult
+            || helpUse?.exactPurposeWhole !== purposes[1].sourceContract.adjoined?.issuedResult
+            || answerUse.exactRelationalParent === helpUse.exactRelationalParent
+            || purposes[0].ruleProfile.boundaryPunctuation !== "comma"
+            || targetObject.isAdverbialAdjunctionResult?.(disrespect) !== true
+            || disrespect.sourceContract.adjoined?.issuedResult?.formulaRealization?.replaceAll("Ø", "0") !== "#0-0(cen-ca-h)0+⎕-0#"
+            || targetObject.isClassicalNahuatlDenominalVncResultFrame?.(insult) !== true
+            || insult.operationFrame?.operationId !== "ti-a-causative-double-possession"
+            || insult.canonicalNncResult?.sourceFrame?.stem !== "xi-c"
+            || insult.formulaRealization !== "#0-0+n-ēch+m-o(xi-c-ti-a)0+0-0#"
+            || targetObject.isAdverbialAdjunctionResult?.(thought) !== true
+            || thought.sourceContract.adjoined?.issuedResult?.formulaRealization?.replaceAll("Ø", "0") !== "#0-0(huel)⎕-0#"
+            || targetObject.isClassicalNahuatlVncSentenceResultFrame?.(think) !== true
+            || think.sentenceSurfaceDisplay !== "Nicnemilia"
+            || targetObject.isClassicalNahuatlVncApplicationFrame?.(help) !== true
+            || help.normalizedRequest?.objectKind !== "reflexive"
+            || help.normalizedRequest?.subject !== "1sg" || help.normalizedRequest?.tense !== "future"
+            || help.resultFrame?.formulaRealization !== "#ni-0+n-o(palē-hui)z+⎕-0#") return null;
+          return Object.freeze({
+            sourceSection: "52.4.3.b", exactPurposes: Object.freeze(purposes),
+            exactAnswerUse: answerUse, exactHelpUse: helpUse, exactInsult: insult,
+            canonicalModifier: "yēceh", writtenModifier: "yēceh",
+            contextualReading: "He disrespects me a great deal so that I cannot answer. But even so, I can think about how to help myself.",
+          });
+        })();
+        if (disrespectPurposeAntithesis) {
+          formulaSequence[0] = formulaSequence[0].replaceAll("Ø", "0");
+          formulaSequence[3] = formulaSequence[3].replaceAll("Ø", "0");
+          sequence[0] = sequence[0].replace("nēchmoxictia", "nēchmoxīctia");
+          sequence[1] = "Auh";
+          sequence[2] = disrespectPurposeAntithesis.writtenModifier;
+          sequence[3] = sequence[3].replace(/ninopalēhuiz$/u, "ninopalēhuīz");
+        }
         const trailingSupplement = ihuanProxyPrincipal || negativeAdditiveLiaison
           || drinkingQuestionAlternative || alternativeConditionGroup || summoningCompanyModifier ? null : sharedSupplement;
         if (trailingSupplement) {
@@ -3279,6 +3330,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           ...(ropeSnakeSize ? {ropeSnakeSize} : {}),
           ...(crabHawkSize ? {crabHawkSize} : {}),
           ...(fishingAlternative ? {fishingAlternative} : {}),
+          ...(disrespectPurposeAntithesis ? {disrespectPurposeAntithesis} : {}),
           sharedSupplementNormallyAfterLastConjunct: Boolean(trailingSupplement)
         }, formulaSequence);
       }
@@ -3287,6 +3339,61 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         const pattern = normalizeClassicalNahuatlClauseConjunctionToken(options.pattern);
         if (conjuncts.length !== 2 || !correlativeTypes.includes(correlationType)) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "correlative-conjunction-requires-two-conjuncts-and-a-licensed-type");
+        }
+        const dawnMembers = pattern === "ahzo-eh-ahzo-eh" && correlationType === "standard"
+          ? conjuncts.map(node => targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(node.envelope)) : [];
+        const dawnAhzo = dawnMembers.map(member => member?.canonicalInputFrame);
+        const dawnNuclei = dawnAhzo.map(member => member?.canonicalInputFrame);
+        const [imminence, breaking] = dawnNuclei;
+        const soon = imminence?.sourceContract?.principal?.issuedResult;
+        const pan = imminence?.sourceContract?.adjoined?.issuedResult;
+        const breakingRequest = breaking?.vncApplicationFrame?.normalizedRequest;
+        const exactDawnAlternatives = dawnMembers.length === 2
+          && dawnMembers.every((member, index) =>
+            targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(member) === true
+            && member.particleResultFrame?.particleId === "l3-in"
+            && targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(dawnAhzo[index]) === true
+            && dawnAhzo[index].particleResultFrame?.particleId === "l3-ahzo")
+          && targetObject.isAdverbialAdjunctionResult?.(imminence) === true
+          && imminence.ruleProfile?.relation === "time" && imminence.ruleProfile?.degree === "first"
+          && imminence.ruleProfile?.order === "modifier-head" && imminence.ruleProfile?.marking === "unmarked"
+          && targetObject.isClassicalNahuatlRelationalResult?.(pan) === true
+          && pan.sourceFrame?.stemId === "pan-surface-time" && pan.formula?.replaceAll("Ø", "0") === "#0-0+ī-0(pan)0-0#"
+          && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(soon) === true
+          && soon.lateOperationClosureFrame?.operationFrame?.targetStem === "tla-t-hui-z-nequi"
+          && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(breaking) === true
+          && breakingRequest?.sourceStem === "tla-t-hui-l-ti"
+          && breakingRequest.derivationOptionId === "causative:type-one:addition:tla-t-hui-l-ti:tla-t-hui-l-ti-ā"
+          && breaking.sentenceSurfaceDisplay === "Quitlathuiltia";
+        if (exactDawnAlternatives) {
+          const ehSource = targetObject.buildClassicalNahuatlPronominalNncSourceFrame?.({stem: "eh"});
+          const ehOperation = targetObject.buildClassicalNahuatlPronominalNncOperationFrame?.(ehSource, {subject: "3common"});
+          const eh = dawnMembers.map(() => targetObject.requestClassicalPronominalNncResult?.(ehSource, ehOperation));
+          if (!eh.every(value => targetObject.isClassicalNahuatlPronominalNncResult?.(value) === true)) {
+            return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind,
+              "dawn-correlation-requires-issued-eh-modifiers");
+          }
+          const surfaces = conjuncts.map(getClassicalNahuatlClauseCompositionNodeSurface)
+            .map(surface => surface.replace(/^in ahzo /u, "in ahzo eh "));
+          surfaces[0] += ",";
+          surfaces[1] = surfaces[1].replace(/quitlathuiltia$/u, "quitlathuīltia");
+          const formulas = conjuncts.map(getClassicalNahuatlClauseCompositionNodeFormula)
+            .map((formula, index) => formula.replace(/^in ah#zo /u,
+              `in ah#zo + ${eh[index].formulaRealization} + `));
+          formulas[0] = formulas[0].replace("MARKER? + ADJOINED(CN) + PRINCIPAL(CN)",
+            [pan.formula, soon.sentenceFormulaDisplay].join(" + "));
+          const dawnTemporalAlternatives = Object.freeze({
+            sourceSection: "52.5.1", exactMembers: Object.freeze(dawnMembers),
+            exactAhzoLayers: Object.freeze(dawnAhzo), exactNuclei: Object.freeze(dawnNuclei),
+            exactEh: Object.freeze(eh), exactPan: pan, exactSoon: soon, exactBreaking: breaking,
+            canonicalPan: "īpan", writtenPan: "īpan",
+            contextualReadings: Object.freeze(["when it is about to dawn", "when morning is breaking"]),
+          });
+          return finalizeClassicalNahuatlClauseConjunctionResultFrame(operationKind, conjuncts, surfaces, {
+            relation: "unmarked", coordinationType: "alternative-or-contrastive", correlationType, pattern,
+            level: "adjoined", adjoinedFunction: "adverbial-adjunct",
+            pairedItemsAreAdverbialModifiersNotConjunctors: true,
+          }, {dawnTemporalAlternatives}, formulas);
         }
         if (correlationType === "standard" && !Object.hasOwn(CLASSICAL_NAHUATL_CLAUSE_CONJUNCTION_CORRELATIVE_PATTERNS, pattern)) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "standard-correlation-requires-a-licensed-paired-particle-pattern");

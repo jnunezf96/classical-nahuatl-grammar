@@ -2824,12 +2824,33 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
         && isClassicalParticleNominalConstructionHost(childhood)
         && childhood.constructionKind === "affective-nnc"
         && childhood.wordSurface.toLowerCase() === "tipiltōntli";
+      const alternativeSchool = suppliedLayer?.canonicalInputFrame;
+      const alternativeSchoolSource = alternativeSchool?.sourceFrame;
+      const markedSchoolAlternative = suppliedLayer?.requestedParticleId === "l3-ahno-zo"
+        && isClassicalParticleNominalConstructionHost(alternativeSchool)
+        && alternativeSchool.constructionKind === "compound-nnc"
+        && alternativeSchoolSource?.structure === "integrated"
+        && alternativeSchool.operationFrame?.embedRole === "association"
+        && alternativeSchoolSource.embedStem === "tēl-pō-ch"
+        && alternativeSchoolSource.matrixStem === "cal";
+      const runtime = getClassicalNahuatlParticleRuntimeTarget();
+      const dawn = suppliedLayer?.canonicalInputFrame;
+      const dawnImminence = runtime.isAdverbialAdjunctionResult?.(dawn) === true
+        && dawn.ruleProfile?.relation === "time" && dawn.ruleProfile.degree === "first"
+        && dawn.sourceContract.adjoined.issuedResult?.sourceFrame?.stemId === "pan-surface-time"
+        && dawn.sourceContract.principal.issuedResult?.lateOperationClosureFrame?.operationFrame?.targetStem
+          === "tla-t-hui-z-nequi";
+      const dawnBreaking = runtime.isClassicalNahuatlVncSentenceResultFrame?.(dawn) === true
+        && dawn.vncApplicationFrame?.normalizedRequest?.derivationOptionId
+          === "causative:type-one:addition:tla-t-hui-l-ti:tla-t-hui-l-ti-ā";
+      const markedDawnAlternative = suppliedLayer?.requestedParticleId === "l3-ahzo"
+        && (dawnImminence || dawnBreaking);
       const priorSentenceFrame =
         options.consumedSentenceFrame
         || options.sentenceResultFrame
         || (options.particleResultFrame?.particleId === "l3-in"
           && isClassicalNahuatlIssuedParticleSentenceLayerFrame(suppliedLayer)
-          && (suppliedLayer.requestedParticleId === "l3-ye" || markedChildhood) ? suppliedLayer : null);
+          && (suppliedLayer.requestedParticleId === "l3-ye" || markedChildhood || markedSchoolAlternative || markedDawnAlternative) ? suppliedLayer : null);
       if (isClassicalNahuatlIssuedParticleSentenceLayerFrame(priorSentenceFrame)) {
         return {
           authorizationStatus: "authorized",

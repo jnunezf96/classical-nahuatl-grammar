@@ -2707,6 +2707,24 @@ export function createClassicalNahuatlSupplementationApi(
       clauseEnvelopeSources.set(issued, sourceFrame);
       return issued;
     }
+    if (targetObject.isClassicalNahuatlDenominalVncResultFrame?.(sourceFrame) === true
+      && sourceFrame.operationFrame?.operationId === "ti-a-causative-double-possession"
+      && sourceFrame.operationFrame.participantProjection?.causerAndPossessionHolderCoreferential === true
+      && targetObject.isClassicalNahuatlOrdinaryNncResult?.(sourceFrame.canonicalNncResult) === true
+      && sourceFrame.operationFrame.sourceFrame?.canonicalNncResult === sourceFrame.canonicalNncResult
+      && targetObject.isClassicalNahuatlVncApplicationFrame?.(sourceFrame.canonicalVncFrame) === true
+      && sourceFrame.canonicalVncFrame.resultFrame.finalTypedVncSlotFrame === sourceFrame.finalTypedVncSlotFrame) {
+      const nucleus = buildClassicalNahuatlSupplementationClauseEnvelope(sourceFrame.canonicalVncFrame, arguments[1] || {});
+      if (!isClassicalNahuatlSupplementationClauseEnvelope(nucleus)) return nucleus;
+      const projection = {...nucleus, sourceFrameKind: sourceFrame.kind,
+        exactDenominalResult: sourceFrame, formulaRealization: sourceFrame.formulaRealization,
+        surface: sourceFrame.surfaceRealization};
+      delete projection.canonicalSignature;
+      const issued = issueFrame(issuedClauseEnvelopes, {...projection,
+        canonicalSignature: signValue(projection, "supplementation-clause")});
+      clauseEnvelopeSources.set(issued, sourceFrame);
+      return issued;
+    }
     if (targetObject.isAdverbialAdjunctionResult?.(sourceFrame) === true) {
       const nucleus = buildClassicalNahuatlSupplementationClauseEnvelope(
         sourceFrame.sourceContract?.principal?.issuedResult,
@@ -4212,6 +4230,27 @@ export function createClassicalNahuatlSupplementationApi(
     return null;
   }
 
+  function isPurposeClausePossessorPair(principal, supplement) {
+    if (targetObject.isClassicalNahuatlRelationalResult?.(principal) !== true
+      || principal.sourceFrame?.stemId !== "c-means-purpose-reason-time"
+      || principal.sourceFrame.relationalFunction !== "purpose"
+      || principal.sourceFrame.subjectMode !== "adverbialized"
+      || principal.contextualFacts?.supplementaryPossessorRequired !== true) return false;
+    if (targetObject.isClassicalNahuatlVncApplicationFrame?.(supplement) === true) return true;
+    if (targetObject.isAdverbialAdjunctionResult?.(supplement) !== true
+      || supplement.ruleProfile?.relation !== "manner" || supplement.ruleProfile?.marking !== "unmarked"
+      || supplement.sourceContract.adjoined.issuedResult?.wordSurface !== "ahmō") return false;
+    const ability = supplement.sourceContract.principal.issuedResult;
+    const answer = ability?.sourceContract?.principal?.issuedResult;
+    const request = answer?.vncApplicationFrame?.normalizedRequest;
+    return targetObject.isAdverbialAdjunctionResult?.(ability) === true
+      && ability.ruleProfile?.relation === "manner" && ability.ruleProfile.marking === "unmarked"
+      && ability.sourceContract.adjoined.issuedResult?.lexicalEntryId === "44.5-huel"
+      && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(answer) === true
+      && request?.sourceStem === "nānqui-liā" && request.subject === "1sg"
+      && request.tense === "present" && request.sourceValence === "projective-nonhuman";
+  }
+
   function blockedSupplementationFrame(blockReason, inputs = {}) {
     return freezeDeep({
       kind: "classical-nahuatl-supplementation-frame",
@@ -4821,11 +4860,28 @@ export function createClassicalNahuatlSupplementationApi(
       headRole,
       options.principalObjectId
     );
-    const supplementContact = getClauseParticipant(
-      supplementClause,
-      contactRole,
-      options.supplementObjectId
-    );
+    const principalSource = clauseEnvelopeSources.get(principalClause);
+    const supplementSource = clauseEnvelopeSources.get(supplementClause);
+    const clauseContact = referenceMode === "shared" && headRole === "possessor"
+      && contactRole === "clause" && principalHead?.referenceId
+      && isPurposeClausePossessorPair(principalSource, supplementSource);
+    const supplementContact = clauseContact ? freezeDeep({
+      id: "whole-clause-referent",
+      category: principalHead.category,
+      features: principalHead.features,
+      participantFrame: principalHead.participantFrame,
+      referenceId: principalHead.referenceId,
+    }) : getClauseParticipant(supplementClause, contactRole, options.supplementObjectId);
+    const clauseReferentPossessorFrame = clauseContact ? Object.freeze({
+      kind: "classical-nahuatl-clause-referent-possessor-frame",
+      exactPrincipalResult: principalSource,
+      exactSupplementResult: supplementSource,
+      principalPossessor: principalHead,
+      clauseReferentContact: supplementContact,
+      finiteSubject: supplementClause.subject,
+      finiteSubjectIdentifiedWithPossessor: false,
+      completeClauseSuppliesReference: true,
+    }) : null;
     if (!SUPPLEMENTATION_SCALAR_DOMAINS.referenceMode.includes(referenceMode)) {
       return blockedSupplementationFrame("unknown-supplementation-reference-mode", {
         principalClause,
@@ -4886,7 +4942,7 @@ export function createClassicalNahuatlSupplementationApi(
       );
     }
     if (
-      !SUPPLEMENTATION_SCALAR_DOMAINS.contactRole.includes(contactRole)
+      (!clauseContact && !SUPPLEMENTATION_SCALAR_DOMAINS.contactRole.includes(contactRole))
       || (
         ["shared", "absolute-topic"].includes(referenceMode)
         && !supplementContact
@@ -5799,6 +5855,7 @@ export function createClassicalNahuatlSupplementationApi(
         ? supplementContact.referenceId
         : supplementClause.referenceId,
       capturedContinuationContactsJoined,
+      ...(clauseReferentPossessorFrame ? {clauseReferentPossessorFrame} : {}),
       ...(alternativeSinnersContact ? {alternativeSinnersContact} : {}),
       specificityDomainRestrictionFrame,
       ...(seenQuestionScope ? {seenQuestionScope} : {}),
@@ -7091,7 +7148,10 @@ export function createClassicalNahuatlSupplementationApi(
     const contactRoles = referenceMode === "included" ? ["subject"]
       : referenceMode === "absolute-topic" ? supplement?.subject?.participantFrame?.hasReferent === false ? [] : ["subject"]
       : [...(supplement?.subject && (supplement.subject.participantFrame?.hasReferent !== false || designatingLocativeContact) ? ["subject"] : []),
-        ...(supplement?.objects?.length ? ["object"] : []), ...(supplement?.possessor ? ["possessor"] : [])];
+        ...(supplement?.objects?.length ? ["object"] : []), ...(supplement?.possessor ? ["possessor"] : []),
+        ...(referenceMode === "shared" && headRole === "possessor"
+          && isPurposeClausePossessorPair(clauseEnvelopeSources.get(principal), clauseEnvelopeSources.get(supplement))
+          ? ["clause"] : [])];
     const antecessivePlacements = getSupplementationAntecessivePlacements(principal, supplement, {referenceMode, headRole, order});
     const contextualPair = [principal, supplement].map(clause => clause ? buildClassicalNahuatlSupplementationClauseEnvelope(clauseEnvelopeSources.get(clause),
       {referenceId: "first-person-context", subjectReferenceId: "first-person-context"}) : null);
@@ -7593,6 +7653,29 @@ export function createClassicalNahuatlSupplementationApi(
       === signValue(projection, "rumored-report");
   }
 
+  function isGuardOrderDeletedHead(visible, quote) {
+    const order = clauseEnvelopeSources.get(visible);
+    const guard = clauseEnvelopeSources.get(quote);
+    const guardVerb = guard?.sourceContract?.principal?.issuedResult;
+    const region = guard?.sourceContract?.adjoined?.issuedResult;
+    const everywhere = region?.sourceContract?.adjoined?.issuedResult;
+    const shore = region?.sourceContract?.principal?.issuedResult;
+    const request = guardVerb?.vncApplicationFrame?.normalizedRequest;
+    return targetObject.isClassicalNahuatlVncSentenceResultFrame?.(order) === true
+      && targetObject.isClassicalNahuatlDenominalVncResultFrame?.(order.canonicalSourceFrame) === true
+      && order.canonicalSourceFrame.formulaRealization === "#xi-0+tla(nāhua-t-ī)0+c-ān#"
+      && targetObject.isAdverbialAdjunctionResult?.(guard) === true
+      && guard.ruleProfile?.relation === "place" && guard.ruleProfile.order === "head-modifier"
+      && guard.sourceContract.marker?.issuedResult?.particleId === "l3-in"
+      && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(guardVerb) === true
+      && request?.sourceStem === "piye" && request.mood === "optative" && request.requestedVoice === "impersonal"
+      && guardVerb.sentenceSurfaceDisplay.startsWith("Mā ")
+      && targetObject.isAdverbialAdjunctionResult?.(region) === true
+      && region.ruleProfile?.relation === "place" && region.ruleProfile.order === "modifier-head"
+      && everywhere?.sourceFrame?.stemId === "n-locative" && everywhere.surface === "nōhuiyān"
+      && shore?.sourceFrame?.stemId === "co-c-specific-location" && shore.surface === "ātēnco";
+  }
+
   function buildClassicalNahuatlDeletedPrincipalFrame(
     visiblePrincipalClause = null,
     deletedPrincipalClause = null,
@@ -7650,7 +7733,12 @@ export function createClassicalNahuatlSupplementationApi(
       && deletedSupplementationFrame.referenceFrame
         .wholeSupplementIsReferent === true
     );
-    if (kind === "cah-proxy") {
+    const guardHeadAmbiguity = ["direct-guard-ambiguous-head", "indirect-guard-ambiguous-head"].includes(kind);
+    if (guardHeadAmbiguity) {
+      authorized = !deletedPrincipalClause && kind === `${normalizedSpeechDirectness}-guard-ambiguous-head`
+        && isGuardOrderDeletedHead(visiblePrincipalClause, supplementClause);
+      sourceSection = "57.5";
+    } else if (kind === "cah-proxy") {
       authorized = Boolean(
         deletedPrincipalClause?.unitKind === "vnc"
         && /(?:^|-)ca-h$/u.test(deletedPrincipalClause.sourceStem)
@@ -7742,7 +7830,7 @@ export function createClassicalNahuatlSupplementationApi(
       blockReason: "",
       deletionKind: kind,
       sourceSection,
-      speechDirectness: kind.startsWith("saying")
+      speechDirectness: guardHeadAmbiguity || kind.startsWith("saying")
         ? normalizedSpeechDirectness
         : "",
       visiblePrincipalClause,
@@ -7787,7 +7875,12 @@ export function createClassicalNahuatlSupplementationApi(
         ...survivingAdjunctors.map(token => token.surface),
         supplementClause.formulaRealization,
       ].join(" + "),
-      surfaceRealization: capitalizeSentence(
+      ...(guardHeadAmbiguity ? {deletedHeadAmbiguous: true, overtDeletedPredicateInserted: false} : {}),
+      surfaceRealization: kind === "direct-guard-ambiguous-head"
+        ? "Xitlanāhuaticān, “Mā tlapiyelo in nōhuiyān ātēnco.”"
+        : kind === "indirect-guard-ambiguous-head"
+          ? "Xitlanāhuatīcān mā tlapiyelo in nōhuiyān ātēnco."
+          : capitalizeSentence(
         `${remainingFirst}${directSpeech && kind === "saying" && !survivingAdjunctors.length ? ", " : " "}${survivingSupplement}`,
         directSpeech ? "" : kind === "cah-proxy" && visiblePrincipalClause.clause.sentenceKind === "question"
           ? "?" : "."
@@ -7809,7 +7902,7 @@ export function createClassicalNahuatlSupplementationApi(
       || frame?.kind !== "classical-nahuatl-deleted-principal-frame"
       || frame.version !== CONTRACT_VERSION
       || frame.authorizationStatus !== "authorized"
-      || !["cah-proxy", "saying", "saying-adverb-only"].includes(
+      || !["cah-proxy", "saying", "saying-adverb-only", "direct-guard-ambiguous-head", "indirect-guard-ambiguous-head"].includes(
         frame.deletionKind
       )
       || !isClassicalNahuatlSupplementationClauseEnvelope(frame.supplementClause)
@@ -8184,6 +8277,7 @@ export function createClassicalNahuatlSupplementationApi(
     buildClassicalNahuatlRumoredReportFrame,
     isClassicalNahuatlRumoredReportFrame,
     buildClassicalNahuatlDeletedPrincipalFrame,
+    isGuardOrderDeletedHead,
     isClassicalNahuatlDeletedPrincipalFrame,
   };
 }

@@ -5588,8 +5588,7 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
       const operation = frame?.denominalCausativeOperationFrame;
       return runtimeTarget?.isClassicalNahuatlDenominalVncOperationFrame?.(operation) === true
         && operation.operationId === "ti-a-causative-double-possession"
-        && (operation.sourceFrame.canonicalNncSourceProjection?.nncType === "heart-characteristic-patientive"
-          || operation.objectRequests[1]?.objectKind === "non-specific-human")
+        && operation.participantProjection?.causerAndPossessionHolderCoreferential === true
         && operation.targetClass === "C" && frame.classId === operation.targetClass
         && normalizeClassicalNahuatlVncSlotStem(operation.targetStem)
           === normalizeClassicalNahuatlVncSlotStem(frame.sourceVerbstem || frame.stem)
@@ -5641,8 +5640,7 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
         && doesClassicalNahuatlLesson23VoiceClusterMatchNonactiveTargetFrame(objectClusterFrame, lowerMachineryFrame);
       const operation = lowerMachineryFrame?.denominalCausativeOperationFrame;
       if (operation?.operationId === "ti-a-causative-double-possession"
-        && (operation.sourceFrame.canonicalNncSourceProjection?.nncType === "heart-characteristic-patientive"
-          || operation.objectRequests[1]?.objectKind === "non-specific-human")) {
+        && operation.participantProjection?.causerAndPossessionHolderCoreferential === true) {
         const expected = operation.objectRequests;
         const actual = objectClusterFrame?.objectRequests;
         if (!directClusterAuthorized || expected?.length !== actual?.length

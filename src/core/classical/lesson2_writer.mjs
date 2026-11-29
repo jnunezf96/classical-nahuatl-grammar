@@ -129,10 +129,13 @@ export function createClassicalNahuatlLesson2WriterApi(targetObject = globalThis
         === temporalClause.surface;
     const sentencePunctuation = part => part.role === "sentence-punctuation"
       && specification.boundaryKind === "sentence-and-vocable-sequence"
-      && (/^[".!?]$/u.test(part.value) || riverParentheses && parentheses.includes(part)
+      && (/^["“”.!?]$/u.test(part.value) || riverParentheses && parentheses.includes(part)
         || sunlightComma && part === trailingComma)
       && !part.supportiveI;
-    const quotationBalanced = parts.filter(part => (
+    const curlyQuotes = parts.filter(part => sentencePunctuation(part) && /^[“”]$/u.test(part.value));
+    const quotationBalanced = curlyQuotes.length % 2 === 0
+      && curlyQuotes.every((part, index) => part.value === (index % 2 === 0 ? "“" : "”"))
+      && parts.filter(part => (
       sentencePunctuation(part) && part.value === '"'
     )).length % 2 === 0;
     const place = specification.placeCompoundResult;

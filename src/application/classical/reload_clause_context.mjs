@@ -72,6 +72,10 @@ export function exportClauseContextReloadNode(r,v,visit) {
       objectReferenceIds:Object.fromEntries(v.objects.map(x=>[x.id,x.referenceId])),
       possessorReferenceId:v.embeddedPossessor?.referenceId||v.possessor?.referenceId||'',contexts:v.contextRecords.map(visit)};
   }
+  if (r.isClassicalNahuatlDeletedPrincipalFrame?.(v) === true && v.deletedHeadAmbiguous === true) {
+    return {type: "clause:guard-order", visible: visit(v.visiblePrincipalClause),
+      quote: visit(v.supplementClause), speechDirectness: v.speechDirectness};
+  }
   if(r.isClassicalNahuatlSupplementationFrame?.(v)===true) {
     const inputs=r.getClassicalNahuatlSupplementationReloadInputs(v);need(inputs&&exact(inputs.options,RELATION));
     return {type:'clause:supplementation',principal:visit(inputs.principalClause),supplement:visit(inputs.supplementClause),
@@ -159,6 +163,15 @@ export function replayClauseContextReloadNode(r,n,prior) {
         referenceId:envelope.referenceId,subjectReferenceId:envelope.subject?.referenceId||'',
         objectReferenceIds:n.objectReferenceIds,
         possessorReferenceId:envelope.embeddedPossessor?.referenceId||envelope.possessor?.referenceId||'',contextRecords:envelope.contextRecords});
+    }
+    if (n?.type === "clause:guard-order") {
+      need(exact(n, ["type", "visible", "quote", "speechDirectness"])
+        && ["direct", "indirect"].includes(n.speechDirectness));
+      const visiblePrincipalClause = prior(n.visible), supplementClause = prior(n.quote);
+      need(r.isGuardOrderDeletedHead?.(visiblePrincipalClause, supplementClause) === true);
+      const request = {operationKind: "deleted-principal", visiblePrincipalClause, supplementClause,
+        options: {deletionKind: `${n.speechDirectness}-guard-ambiguous-head`, speechDirectness: n.speechDirectness}};
+      return r.executeClassicalGrammarApplicationRequest({operationId: "sentence:supplementation", args: [request]})?.canonicalResult;
     }
     if(n?.type==='clause:supplementation') {
       need(exact(n,['type','principal','supplement','options'])&&prior(n.principal)&&prior(n.supplement)&&exact(n.options,RELATION));

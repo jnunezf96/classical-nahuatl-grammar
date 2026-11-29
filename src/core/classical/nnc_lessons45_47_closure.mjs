@@ -1616,6 +1616,41 @@ function resolveOwnerIssuedDerivedSourceCarrier(
   issuedUpstreamSourceCarriers,
   selectedImperfectPredicateSources,
 ) {
+  if (normalized.formationId === "ordinary-specific-location") {
+    const exact = normalized.upstreamResult;
+    const facts = exact?.sourceAuthorizationFrame?.lexicalFacts;
+    const house = facts?.capturedEmbedResult;
+    const rope = facts?.capturedMatrixNncResult;
+    const sourceStem = exact?.operationFrame?.compoundStem;
+    if (targetObject.isClassicalNahuatlNominalConstructionResult?.(exact) !== true
+      || exact.constructionKind !== "compound-nnc"
+      || exact.sourceFrame?.structure !== "integrated"
+      || exact.operationFrame?.embedRole !== "association"
+      || exact.operationFrame?.state !== STATE.ABSOLUTIVE || sourceStem !== "cal-me-ca"
+      || targetObject.isClassicalNahuatlOrdinaryNncResult?.(house) !== true
+      || targetObject.isClassicalNahuatlOrdinaryNncResult?.(rope) !== true
+      || house.sourceFrame?.stem !== "cal" || house.sourceFrame?.sourceClass !== "tli-1"
+      || rope.sourceFrame?.stem !== "me-ca" || !["tl-1-a", "tl-1-b"].includes(rope.sourceFrame?.sourceClass)
+      || normalized.stemId !== "co-c-specific-location" || normalized.option !== OPTION.TWO
+      || normalized.constructionKind !== "relational-nnc" || normalized.state !== STATE.ABSOLUTIVE
+      || normalized.possessorId || normalized.subjectMode !== "adverbialized"
+      || normalized.sourceKind !== "nounstem" || normalized.sourceMode !== "embed-matrix"
+      || normalized.sourceMatrixStem !== "c" || normalized.sourceStem || normalized.sourceEmbedStem
+      || normalized.affective !== "none") {
+      return {diagnostics: ["canonical-school-location-source-required"], carrier: null, normalized};
+    }
+    const carrier = freeze({
+      kind: "classical-nahuatl-relational-derived-source-carrier", version: 1,
+      authorizationStatus: "authorized", ownerOperationId: "ordinary-specific-location",
+      ownerResult: exact, ownerSource: exact.sourceFrame, exactHouseResult: house, exactRopeResult: rope,
+      sourceKind: "nounstem", sourceFormation: "ordinary-specific-location",
+      sourceVoice: "not-applicable", sourceStem,
+      typedSourceAuthority: true, callerSuppliedAuthorityAccepted: false,
+    });
+    issuedUpstreamSourceCarriers.add(carrier);
+    return {diagnostics: [], carrier, normalized: {...normalized,
+      sourceStem, sourceEmbedStem: sourceStem, sourceVoice: "not-applicable"}};
+  }
   if (normalized.formationId === "possessed-specific-location") {
     const exact = normalized.upstreamResult;
     const projection = targetObject.getClassicalNahuatlNncContinuationSourceConstituents?.(exact);
