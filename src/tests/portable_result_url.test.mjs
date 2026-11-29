@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {encodeBuildRequestSuffix, encodePortableBuildRequest} from '../application/classical/portable_build_request.mjs';
+import {decodePortableBuildRequest, encodeBuildRequestSuffix, encodePortableBuildRequest} from '../application/classical/portable_build_request.mjs';
 import {createPortableMake} from '../application/classical/portable_make.mjs';
 import {
   collectPortableRequestGraph, decodePortableRequestGraph, encodePortableRequestGraph,
@@ -63,4 +63,55 @@ test('new links use slash-separated chunks and previously issued unchunked links
   assert.deepEqual(decodePortableRequestGraph(`${version}/${format}/${chunks.join('')}`), entries);
   assert.deepEqual(decodePortableRequestGraph(`${version}/${format}/${encodeBuildRequestSuffix(entries)}`), entries);
   assert.equal(decodePortableRequestGraph(address + '/'), null);
+});
+
+test('the request codec preserves explicit absent choices and records without a prototype', () => {
+  const choices = Object.assign(Object.create(null), {explicit: undefined, absent: null, values: [undefined, 'on']});
+  const serialized = encodePortableBuildRequest({operationId: 'example', args: [choices]});
+  const decoded = decodePortableBuildRequest(serialized);
+  assert.deepEqual(decoded.args[0], choices);
+  assert.equal(encodePortableBuildRequest(decoded), serialized);
+  assert.equal(encodePortableBuildRequest({operationId: 'example', args: [{$undefined: true}]}), null);
+});
+
+test('portable choices count null-prototype records at the same depth on write and read', () => {
+  let choices = 'selected';
+  for (let index = 0; index < 15; index++) {
+    choices = Object.assign(Object.create(null), {choices});
+  }
+  const request = {operationId: 'grammar:depth-probe', args: [choices]};
+  const serialized = encodePortableBuildRequest(request);
+  assert.ok(serialized);
+  assert.deepEqual(decodePortableBuildRequest(serialized), request);
+});
+
+test('direct and typed pronominal Make replay the registered Source', async () => {
+  const {createRuntimeInstance} = await import('../runtime/create_runtime.mjs');
+  const boot = async () => (await createRuntimeInstance({
+    portableMakeEnabled: true,
+    documentObject: {getElementById: () => null, addEventListener() {}},
+  })).runtimeObject;
+  const runtime = await boot();
+  const sender = runtime.classicalPortableMake;
+  const recipient = (await boot()).classicalPortableMake;
+  const source = runtime.buildClassicalNahuatlPronominalNncSourceFrame({
+    stem: 'eh-huā', embedStem: 'eh', matrixStem: 'huā',
+  });
+  const operationId = 'nnc:pronominal';
+  const choices = {subject: '3pl'};
+  const operation = runtime.issueCanonicalNncOperationFrame(source, choices);
+  const navigator = runtime.getClassicalGrammarApplicationCapabilityNavigator(source);
+  const typedBinding = runtime.issueClassicalGrammarTypedSourceOperationBindingFrame(navigator, operationId, choices);
+  assert.equal(typedBinding.bindingStatus, 'ready', typedBinding.blockReason);
+  for (const request of [{operationId, args: [source, operation]}, {typedBinding}]) {
+    const result = sender.make(request)?.canonicalResult;
+    assert.ok(result);
+    const sent = sender.requestFor(result);
+    assert.match(sent.serialized, /nnc:pronominal-source/u);
+    const url = new URL('https://example.test/grammar/');
+    assert.equal(writePortableResultUrl(url, sender.addressFor(result)), true);
+    const reopened = recipient.open(readPortableResultUrl(url))?.canonicalResult;
+    assert.equal(reopened?.wordSurface, result.wordSurface);
+    assert.equal(recipient.requestFor(reopened)?.serialized, sent.serialized);
+  }
 });
