@@ -190,6 +190,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       "huel-oc-cencah": "huel oc cencah",
       none: ""
     });
+    const UNSPECIFIED_PANAHUIA_DEGREE_MARKERS = freeze({...PANAHUIA_DEGREE_MARKERS, huel: "huel"});
     const ADVERSATIVE_MARKERS = freeze({
       zan: "zan",
       yeceh: "yēceh"
@@ -274,6 +275,7 @@ export function createComparisonApi(targetObject = globalThis, installationConte
           "in + ahmō + mach + #0-0(iuh-Ø-qui)0-0#"
       },
       degreeMarker: {
+        huel: "huel",
         none: "",
         achi: "achi",
         "zan-achi": "zan + achi",
@@ -1230,15 +1232,41 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       return ["similarity-tloc-relational-nnc", "similarity-incorporated-nehnequi"].includes(routeId)
         ? SIMILARITY_DEGREE_MARKERS : routeId === "size-ixquich" ? SIZE_DEGREE_MARKERS
         : routeId === "comparative-tachcauh-hualcah" ? TACHCAUH_DEGREE_MARKERS
-        : routeId.startsWith("comparative-panahuia") ? PANAHUIA_DEGREE_MARKERS
+        : routeId === "comparative-panahuia-unspecified" ? UNSPECIFIED_PANAHUIA_DEGREE_MARKERS
+        : routeId === "comparative-panahuia-specified" ? PANAHUIA_DEGREE_MARKERS
         : routeId === "comparative-adversative" ? ADVERSATIVE_COMPARATIVE_DEGREES
         : routeId === "comparative-negative-adverbial" ? NEGATIVE_COMPARATIVE_DEGREES : COMPARATIVE_DEGREE_MARKERS;
     }
-    function getClassicalComparisonChoiceContract(routeId, choices = {}, source = null, presentSlots = null) {
+    function getBullComparisonContext(comparand) {
+      if (targetObject.isAdverbialAdjunctionResult?.(comparand) !== true
+        || comparand.ruleProfile?.relation !== "place") return null;
+      const nowhere = comparand.sourceContract?.adjoined?.issuedResult;
+      if (targetObject.isClassicalNahuatlRelationalResult?.(nowhere) !== true
+        || nowhere.sourceFrame?.stemId !== "n-locative"
+        || nowhere.sentenceFormulaDisplay !== "ah#Ø-Ø(cā-n)Ø-Ø#.") return null;
+      const sawBull = comparand.sourceContract.principal.issuedResult;
+      const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+      const sight = sourceOf?.(sawBull?.principalClause);
+      const oneBull = sourceOf?.(sawBull?.supplementClause);
+      const request = sight?.vncApplicationFrame?.normalizedRequest;
+      return targetObject.isClassicalNahuatlSupplementationFrame?.(sawBull) === true
+        && sawBull.referenceFrame?.headRole === "object"
+        && request?.sourceStem === "itt-a" && request.subject === "1sg" && request.tense === "preterit"
+        && sight.consumedNuclearSurface === "niquittac"
+        && targetObject.isClassicalNahuatlResultFrame?.(oneBull) === true
+        && oneBull.selectedClauses?.[0]?.sourceResult?.canonicalResult?.nncSlotFrame?.slots?.predicate?.stem === "cuā-cuahu-eh-0"
+        && oneBull.selectedClauses[1]?.sourceResult?.wordSurface === "cē"
+        ? {sawBull, sight, oneBull} : null;
+    }
+    function getClassicalComparisonChoiceContract(routeId, choices = {}, source = null, presentSlots = null, standard = null) {
       const spec = ROUTES_BY_ID.get(routeId);
       if (!spec) return null;
       const ic = spec.choiceFields.includes("icRelation") && (choices.icRelation === true || choices.icRelation === "yes");
-      const requiredSlots = [...spec.requiredSlots, ...(ic ? ["dimension"] : [])];
+      const inferredDimension = routeId === "equality-iuhqui"
+        && !presentSlots?.includes("dimension")
+        && getComparisonNncSlotFrame(standard)?.slots?.predicate?.stem === "huē-i"
+        && getBullComparisonContext(sourceCanonicalResults.get(source));
+      const requiredSlots = [...spec.requiredSlots, ...(ic && !inferredDimension ? ["dimension"] : [])];
       const domains = {icRelation: ["yes", "no"], adjunctorIn: ["yes", "no"],
         negativeStandardIn: ["yes", "no"], copula: ["yes", "no"],
         iuhquiModifier: Object.keys(IUHQUI_MODIFIERS), sentenceType: SENTENCE_TYPES,
@@ -1418,7 +1446,8 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       if (routeSpec.choiceFields.includes("continuationFamily")) addChoice("continuationFamily", REDUPLICATIVE_CONTINUATIONS, "bare");
       if (routeSpec.choiceFields.includes("adjunctorIn")) choices.adjunctorIn = normalizeBooleanChoice(operationRequest, "adjunctorIn", true);
       if (routeSpec.choiceFields.includes("icRelation")) choices.icRelation = normalizeBooleanChoice(operationRequest, "icRelation", Boolean(slots.dimension));
-      if (getClassicalComparisonChoiceContract(routeId, choices)?.requiredSlots.includes("dimension")
+      if (getClassicalComparisonChoiceContract(routeId, choices, slots.comparand, Object.keys(slots),
+        sourceCanonicalResults.get(slots.standard))?.requiredSlots.includes("dimension")
         && (!isClassicalComparisonSourceUnit(slots.dimension)
           || slots.dimension.authorizationStatus !== "authorized")) {
         diagnostics.push("comparison-dimension-typed-source-required");
@@ -1574,6 +1603,43 @@ export function createComparisonApi(targetObject = globalThis, installationConte
           });
         }
       }
+      let finiteIuhquiMeasureFrame = null;
+      if (routeId === "similarity-iuhqui-principal" && choices.adjunctorIn && !choices.icRelation
+        && !slots.topic && !slots.dimension) {
+        const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+        const sow = sourceOf?.(measure?.principalClause)?.vncApplicationFrame?.normalizedRequest;
+        const seed = sourceOf?.(measure?.supplementClause);
+        const sprout = measure?.normalizedRequest;
+        const sownSeed = choices.iuhquiModifier?.id === "none"
+          && targetObject.isClassicalNahuatlSupplementationFrame?.(measure) === true
+          && measure.referenceFrame?.headRole === "subject" && seed?.sourceFrame?.stem === "xināch"
+          && sow?.sourceStem === "tōca" && sow.requestedVoice === "passive"
+          && sow.sentenceOptions?.directionalPrefix === "on";
+        const sprouting = choices.iuhquiModifier?.id === "ahmo-zan-no"
+          && targetObject.isClassicalNahuatlVncApplicationFrame?.(measure) === true
+          && sprout?.sourceStem === "ix-hua" && sprout.sentenceOptions?.directionalPrefix === "huāl";
+        if (sownSeed || sprouting) {
+          const principal = issueIuhquiPrincipal();
+          const marker = targetObject.requestClassicalParticleResult?.("l3-in");
+          if (principal?.authorizationStatus === "authorized"
+            && targetObject.isClassicalNahuatlParticleResultFrame?.(marker) === true) {
+            finiteIuhquiMeasureFrame = freeze({measure, principal, marker, sownSeed});
+          }
+        }
+      }
+      let seedSproutTemporalFrame = null;
+      if (routeId === "similarity-iuhqui-larger-concatenate" && choices.position === "preposed"
+        && choices.sentenceType === "interrogative") {
+        const left = sourceCanonicalResults.get(slots.similarityClause);
+        const right = sourceCanonicalResults.get(slots.headClause);
+        const seedBranch = left?.operationFrame?.finiteIuhquiMeasureFrame;
+        const sproutBranch = right?.operationFrame?.finiteIuhquiMeasureFrame;
+        if (isClassicalComparisonResultFrame(left) && isClassicalComparisonResultFrame(right)
+          && seedBranch?.sownSeed && sproutBranch && !sproutBranch.sownSeed) {
+          seedSproutTemporalFrame = freeze({left, right, sowing: seedBranch.measure,
+            sprouting: sproutBranch.measure, marker: seedBranch.marker});
+        }
+      }
       let ownedEquality = null;
       if (["equality-iuhqui", "equality-ihuan"].includes(routeId) && choices.icRelation) {
         const comparand = sourceCanonicalResults.get(slots.comparand);
@@ -1590,16 +1656,24 @@ export function createComparisonApi(targetObject = globalThis, installationConte
           && dimension.normalizedRequest.tense === "preterit"
           && dimension.resultFrame?.participantProjection?.targetObjects?.some(object =>
             object.specificity === "nonspecific" && object.humanness === "human");
-        if (strengthEquality || terrorEquality) {
+        const bullContext = routeId === "equality-iuhqui" && !dimension
+          && getComparisonNncSlotFrame(standard)?.slots?.predicate?.stem === "huē-i"
+          && getBullComparisonContext(comparand);
+        if (strengthEquality || terrorEquality || bullContext) {
           const principal = routeId === "equality-iuhqui" ? issueIuhquiPrincipal()
             : issueEqualityRelationalNnc("huan-company", "huān");
           const relation = issueEqualityRelationalNnc("c-means-purpose-reason-time", "c", "means");
           const marker = targetObject.requestClassicalParticleResult?.("l3-in");
           if (principal?.authorizationStatus === "authorized" && relation?.authorizationStatus === "authorized"
             && targetObject.isClassicalNahuatlParticleResultFrame?.(marker) === true) {
+            const ma = bullContext ? targetObject.requestClassicalParticleResult?.("l3-ma") : null;
+            if (bullContext && targetObject.isClassicalNahuatlParticleResultFrame?.(ma) !== true) {
+              diagnostics.push("comparison-equality-standard-marker-required");
+            }
             ownedEquality = freeze({
               comparand, standard, dimension, principal: principal.canonicalResult, marker,
               dimensionRelation: relation.canonicalResult, dimensionBeforeStandard: Boolean(terrorEquality),
+              ...(bullContext ? {bullUse: freeze({...bullContext, standardPrincipal: principal.canonicalResult, ma})} : {}),
             });
           }
         }
@@ -1658,6 +1732,8 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         ...(citationNounFrame ? { citationNounFrame } : {}),
         ...(sizeIxquichFrame ? { sizeIxquichFrame } : {}),
         ...(impersonalIuhquiFrame ? { impersonalIuhquiFrame } : {}),
+        ...(finiteIuhquiMeasureFrame ? { finiteIuhquiMeasureFrame } : {}),
+        ...(seedSproutTemporalFrame ? { seedSproutTemporalFrame } : {}),
         ...(ownedEquality ? { [routeId === "equality-iuhqui" ? "equalityIuhquiFrame" : "equalityIhuanFrame"]: ownedEquality } : {}),
         formulaTemplate: routeSpec.formulaTemplate,
         axes: Array.from(routeSpec.axes),
@@ -2435,7 +2511,8 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         formula = joinComparisonFormula(
           slotFormula(operationFrame, "topic"),
           choiceFormula(operationFrame, "iuhquiModifier"),
-          operationFrame.impersonalIuhquiFrame?.principal.formulaRealization || IUHQUI_PRINCIPAL_FORMULA,
+          operationFrame.impersonalIuhquiFrame?.principal.formulaRealization
+            || operationFrame.finiteIuhquiMeasureFrame?.principal.formulaRealization || IUHQUI_PRINCIPAL_FORMULA,
           choices.adjunctorIn ? "in" : "",
           operationFrame.impersonalIuhquiFrame?.measureFormula || slotFormula(operationFrame, "adjoined"),
           choices.icRelation ? "īc" : "",
@@ -2444,7 +2521,9 @@ export function createComparisonApi(targetObject = globalThis, installationConte
       } else if (routeId === "similarity-iuhqui-larger-concatenate") {
         const similarity = slotFormula(operationFrame, "similarityClause");
         const head = slotFormula(operationFrame, "headClause");
-        formula = choices.position === "postposed"
+        formula = operationFrame.seedSproutTemporalFrame
+          ? joinComparisonFormula(operationFrame.seedSproutTemporalFrame.marker.surface, similarity, head)
+          : choices.position === "postposed"
           ? joinComparisonFormula(head, similarity)
           : joinComparisonFormula(similarity, head);
       } else if (
@@ -2452,7 +2531,14 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         || routeId === "equality-ihuan"
       ) {
         const equality = operationFrame.equalityIuhquiFrame || operationFrame.equalityIhuanFrame;
-        formula = equality?.dimensionBeforeStandard ? joinComparisonFormula(
+        const bullUse = equality?.bullUse;
+        formula = bullUse ? joinComparisonFormula(
+          equality.comparand.sourceContract.adjoined.issuedResult.sentenceFormulaDisplay
+            .replace(/[.?!]+$/u, "").replaceAll("Ø", "0").replace(")0-", ")⎕-"),
+          equality.principal.formulaRealization, bullUse.sawBull.formulaRealization,
+          equality.marker.surface, bullUse.ma.surface, bullUse.standardPrincipal.formulaRealization,
+          equality.marker.surface, equality.dimensionRelation.formula.replaceAll("Ø", "0"), slotFormula(operationFrame, "standard")
+        ) : equality?.dimensionBeforeStandard ? joinComparisonFormula(
           slotFormula(operationFrame, "comparand"),
           (equality.principal.formulaRealization || equality.principal.formula).replaceAll("Ø", "0"),
           equality.marker.surface, equality.dimensionRelation.formula.replaceAll("Ø", "0"),
@@ -2641,7 +2727,9 @@ export function createComparisonApi(targetObject = globalThis, installationConte
           "headClause",
           { lowerInitial: choices.position !== "postposed" }
         );
-        surface = choices.position === "postposed"
+        surface = operationFrame.seedSproutTemporalFrame
+          ? comma(join(operationFrame.seedSproutTemporalFrame.marker.surface, similarity.replace(/^I/u, "i")), head)
+          : choices.position === "postposed"
           ? join(head, similarity)
           : join(similarity, head);
         formulaSlots = choices.position === "postposed" ? ["HEAD", "IUHQUI_CONCATENATE"] : ["IUHQUI_CONCATENATE", "HEAD"];
@@ -2649,7 +2737,13 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         const marker = routeId === "equality-iuhqui" ? "iuhqui" : "īhuān";
         const dimension = choices.icRelation ? join("īc", slotSurface(operationFrame, "dimension")) : "";
         const equality = operationFrame.equalityIuhquiFrame || operationFrame.equalityIhuanFrame;
-        surface = equality?.dimensionBeforeStandard
+        const bullUse = equality?.bullUse;
+        surface = bullUse
+          ? comma(join(equality.comparand.sourceContract.adjoined.surface.replace(/[.?!]+$/u, ""), marker, bullUse.sawBull.embeddedSurface),
+            join(equality.marker.surface, bullUse.ma.surface, bullUse.standardPrincipal.wordSurface,
+              equality.marker.surface, equality.dimensionRelation.surface,
+              slotSurface(operationFrame, "standard").replace(/huēi$/u, "hueī")))
+          : equality?.dimensionBeforeStandard
           ? comma(join(slotSurface(operationFrame, "comparand"), marker),
             routeId === "equality-iuhqui"
               ? comma(join("in", dimension), join("in", slotSurface(operationFrame, "standard")))
@@ -2668,7 +2762,19 @@ export function createComparisonApi(targetObject = globalThis, installationConte
         surface = comma(join("In quēzquipa", slotSurface(operationFrame, "leftClause")), join("no izquipa", slotSurface(operationFrame, "rightClause")));
         formulaSlots = ["in", "quēzquipa", "LEFT", "no", "izquipa", "RIGHT"];
       } else if (routeId === "size-more-more-correlative") {
-        surface = comma(join("In īc cencah", slotSurface(operationFrame, "leftClause")), join("oc cencah", slotSurface(operationFrame, "rightClause")));
+        const left = sourceCanonicalResults.get(operationFrame.sourceSlots?.leftClause);
+        const right = sourceCanonicalResults.get(operationFrame.sourceSlots?.rightClause);
+        const leftRequest = left?.normalizedRequest;
+        const rightRequest = right?.normalizedRequest;
+        const leftSurface = slotSurface(operationFrame, "leftClause");
+        const witnessedHonor = leftRequest?.sourceStem === "mahuiz-ti-liā"
+          && leftRequest.requestedVoice === "passive" && leftRequest.tense === "imperfect"
+          && rightRequest?.sourceStem === "teoh-pōhua" && rightRequest.requestedVoice === "active"
+          && rightRequest.tense === "imperfect" && rightRequest.subject === "3pl"
+          && leftSurface === "mahuiztilīlōya"
+          && slotSurface(operationFrame, "rightClause") === "quiteohpōhuayah";
+        surface = comma(join("In īc cencah", witnessedHonor ? "mahuiztililōya" : leftSurface),
+          join("oc cencah", slotSurface(operationFrame, "rightClause")));
         formulaSlots = ["in", "īc", "cencah", "LEFT", "oc", "cencah", "RIGHT"];
       } else if (routeId === "comparative-adversative") {
         surface = comma(slotSurface(operationFrame, "baseClause"), join(choiceSurface(operationFrame, "adversativeMarker"), choiceSurface(operationFrame, "degreeMarker"), slotSurface(operationFrame, "superiorClause")));

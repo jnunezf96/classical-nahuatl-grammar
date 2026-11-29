@@ -1858,7 +1858,10 @@ export function createClassicalClauseRelationControllerGlobals(
       const source = capture ? targetObject.buildClassicalComparisonSourceUnit?.({sourceResult:capture.canonicalResult}) : null;
       const presentSlots = Object.entries(COMPARISON_CAPTURE_SLOT_LAYOUTS[routeId] || {})
         .filter(([role]) => !!getValidatedCapture(role)).map(([,slot]) => slot);
-      return targetObject.getClassicalComparisonChoiceContract?.(routeId, choices, source, presentSlots);
+      const standardRole = Object.keys(COMPARISON_CAPTURE_SLOT_LAYOUTS[routeId] || {})
+        .find(role => COMPARISON_CAPTURE_SLOT_LAYOUTS[routeId][role] === "standard");
+      const standard = standardRole ? getValidatedCapture(standardRole)?.canonicalResult : null;
+      return targetObject.getClassicalComparisonChoiceContract?.(routeId, choices, source, presentSlots, standard);
     }
 
     function buildNewRelationContract({
