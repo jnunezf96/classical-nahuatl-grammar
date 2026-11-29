@@ -43,12 +43,12 @@ const BOUNDARY_ATOMS = Object.freeze([
 ]);
 
 const SUPPORT_ATOMS = Object.freeze([
-    ["ACI-P047-L002-BB982A730E", value => value.medialCluster === "cicaqui"],
-    ["ACI-P047-L002-9154CBB67D", value => value.medialCluster === "cicaqui"],
-    ["ACI-P047-L005-DE55B2626F", value => value.initialCluster === "xitlāhualō"],
-    ["ACI-P047-L006-941AE6C38C", value => value.medialCluster === "cicaqui"],
+    ["ACI-P047-L002-BB982A730E", value => value.medialCluster === "quicaqui"],
+    ["ACI-P047-L002-9154CBB67D", value => value.medialCluster === "quicaqui"],
+    ["ACI-P047-L005-DE55B2626F", value => value.initialCluster === "ixtlāhualō"],
+    ["ACI-P047-L006-941AE6C38C", value => value.medialCluster === "quicaqui"],
     ["ACI-P047-L007-B9B2E97833", value => value.finalCluster === "oquichtli"],
-    ["ACI-P047-L008-FA751C6F0E", value => value.dropInitial === "tla"],
+    ["ACI-P047-L008-FA751C6F0E", value => value.dropInitial === "tlahtic"],
 ]);
 
 function run(ctx) {
@@ -95,13 +95,13 @@ function run(ctx) {
         args: [options],
     }).canonicalResult;
     const supportObserved = {
-        initialCluster: support({ sourceSegments: ["x", "tlāhualō"], insertionPosition: "between", tokenLevelLegal: false }).outputForm,
-        medialCluster: support({ sourceSegments: ["c", "caqui"], insertionPosition: "between", tokenLevelLegal: false }).outputForm,
-        finalCluster: support({ sourceSegments: ["oquich", "tl"], insertionPosition: "after", tokenLevelLegal: false }).outputForm,
-        dropInitial: support({ sourceSegments: ["i", "tla"], insertionPosition: "before", supportiveIndex: 0, supportiveVowelNeeded: false }).outputForm,
+        initialCluster: support({ sourceSegments: ["x", "tlāhualō"], insertionPosition: "before", tokenLevelLegal: false, supportiveVowelNeeded: true }).outputForm,
+        medialCluster: support({ sourceSegments: ["/k/", "caqui"], insertionPosition: "between", tokenLevelLegal: false, supportiveVowelNeeded: true }).outputForm,
+        finalCluster: support({ sourceSegments: ["oquich", "tl"], insertionPosition: "after", tokenLevelLegal: false, supportiveVowelNeeded: true }).outputForm,
+        dropInitial: support({ sourceSegments: ["tla", "i", "htic"], insertionPosition: "before", supportiveIndex: 1, tokenLevelLegal: true, supportiveVowelNeeded: false }).outputForm,
     };
     s.eq("supportive i is added or removed through the ordinary application request path", supportObserved, {
-        initialCluster: "xitlāhualō", medialCluster: "cicaqui", finalCluster: "oquichtli", dropInitial: "tla",
+        initialCluster: "ixtlāhualō", medialCluster: "quicaqui", finalCluster: "oquichtli", dropInitial: "tlahtic",
     });
 
     for (const [atomId, observes] of [...SYLLABLE_ATOMS, ...U_ATOMS, ...BOUNDARY_ATOMS]) {
