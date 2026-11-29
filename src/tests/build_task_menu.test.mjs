@@ -231,3 +231,24 @@ test('first explicit neutral task remains selected for recovery when the raw fin
   refresh();for(const listener of menu.listeners.change)listener({stopPropagation(){}});
   assert.equal(events.length,2,'the migrated active route remains a same-value no-op');
 });
+
+test('an exact place with an empty editor offers the exact formation route', () => {
+  const {doc, nav, stem, events} = fixture();
+  nav.options.push({value: 'nnc:place-gentilic', textContent: 'Form a place or inhabitant name', dataset: {}});
+  stem.options.push({value: 'place-gentilic-nnc', textContent: 'Place formation',
+    dataset: {classicalApplicationOperation: 'nnc:place-gentilic'}});
+  const navigatorRoot = {dataset: {classicalCapabilitySourceRole: 'exact-owner-issued-result'}};
+  const editor = {value: ''};
+  const control = doc.getElementById;
+  doc.getElementById = id => id === 'classical-capability-navigator' ? navigatorRoot
+    : id === 'classical-source-whole' ? editor : control(id);
+  const placeRoutes = () => tasks.getBuildTaskRoutes(doc).filter(route => route.operationId === 'nnc:place-gentilic');
+  const [exact] = placeRoutes();
+  assert.deepEqual(placeRoutes().map(route => route.control.id), [navId]);
+  assert.ok(exact.aliasRefs.includes(ref(stemId, 'place-gentilic-nnc')));
+  assert.equal(tasks.activateBuildTask(doc, exact.optionRef), true);
+  assert.deepEqual(events, [[navId, 'nnc:place-gentilic']]);
+
+  editor.value = 'cal';
+  assert.deepEqual(placeRoutes().map(route => route.control.id).sort(), [navId, stemId].sort());
+});

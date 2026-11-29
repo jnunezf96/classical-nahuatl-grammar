@@ -1154,6 +1154,12 @@ ${renderPlaceGentilicNncOptions("classical-gentilic-collectivity-ending")}
 ${renderPlaceGentilicNncOptions("classical-place-gentilic-formation")}
                           </select>
                         </label>
+                        <label class="classical-rule-control" hidden>
+                          <span class="classical-rule-control__label">Gentilic head</span>
+                          <select id="classical-place-gentilic-head" data-classical-rule-logic-control="place-gentilic-head" disabled>
+                            <option value="" selected disabled>Choose a gentilic head</option>
+                          </select>
+                        </label>
                         <label class="classical-rule-control" data-construction-for="place-gentilic-nnc" hidden>
                           <span class="classical-rule-control__label">Place matrix</span>
                           <select id="classical-gentilic-source-place-matrix" data-classical-rule-logic-control="gentilic-source-place-matrix">

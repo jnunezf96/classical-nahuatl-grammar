@@ -109,6 +109,14 @@ export function getBuildTaskRoutes(doc) {
     ? ['classical-source-embed', 'classical-source-matrix']
       .map(id => String(doc.getElementById(id)?.value || '').trim()).filter(Boolean).join('-')
     : String(doc.getElementById('classical-source-whole')?.value || '').trim();
+  if (inputRole === 'exact-owner-issued-result' && !editorMaterial) {
+    const exactPlace = routes.find(route => route.control === navigator && route.operationId === 'nnc:place-gentilic');
+    const nativePlace = routes.findIndex(route => route.control === construction && route.option.value === 'place-gentilic-nnc');
+    if (exactPlace && nativePlace >= 0) {
+      exactPlace.aliasRefs.push(routes[nativePlace].optionRef);
+      routes.splice(nativePlace, 1);
+    }
+  }
   for (const route of routes) {
     const overlapping = routes.some(other => other !== route && other.operationId === route.operationId && other.control !== route.control);
     if (route.control === construction && route.option.value !== 'none' && inputRole === 'exact-owner-issued-result') {

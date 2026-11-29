@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
 import {createPossessiveFixture} from './helpers/deverbal_possessive_fixture.mjs';
 import {createConstructionSession} from '../ui/composition/construction_session.mjs';
 import {createPlaceGentilicScope,issuePlaceGentilicSnapshot,projectPlaceGentilicExecution} from '../ui/composition/place_gentilic_transaction.mjs';
@@ -64,4 +66,75 @@ test('all native formation and extension routes project the same owner-retained 
   const s=issuePlaceGentilicSnapshot(scope,{ingress,sourceContext:context,request});assert.equal(Boolean(s?.contract.ready),true,`${original.constructionKind}:${original.formation}: ${s?.contract.blockReason}`);ids.add(s.routeId);assert.equal(projectPlaceGentilicExecution(s).request.args[0]===owner.getClassicalNahuatlPlaceReloadInputs(s.contract.preview),true,s.routeId);
  }
  assert.equal(ids.size,36);
+});
+
+test('exact place concatenation gives Make the selected gentilic head', () => {
+ const place = owner.executeClassicalGrammarApplicationRequest({
+  operationId: 'nnc:place-gentilic', args: [{constructionKind: 'place-name',
+   formation: 'ti-tlan', usage: 'adverbial', source: {embedStem: 'Cuauh'}}],
+ }).canonicalResult;
+ assert.ok(place);
+ const h = harness(place);
+ const selection = {constructionKind: 'gentilic', formation: 'two-clause-concatenate'};
+ const binding = owner.issueClassicalGrammarFormationResultBindingFrame('nnc:place-gentilic', place, selection);
+ const request = {...selection, canonicalNncResult: place, subject: '1sg'};
+ const snapshot = headStem => issuePlaceGentilicSnapshot(h.scope, {
+  ingress: h.ingress, binding, request: {...request, headStem},
+ });
+ const pending = snapshot('');
+ assert.ok(pending);
+ assert.equal(pending.contract.ready, false);
+ assert.equal(projectPlaceGentilicExecution(pending), null);
+ assert.deepEqual(pending.contract.choices.headStem.options.map(option => option.optionId),
+  ['tlāca', 'cal-ca', 'cal', 'chān-eh']);
+ assert.equal(projectPlaceGentilicExecution(snapshot('unlicensed')), null);
+ const ready = snapshot('cal');
+ assert.ok(ready?.contract.ready);
+ const execution = projectPlaceGentilicExecution(ready);
+ assert.equal(execution.request.args[0].headStem, 'cal');
+ assert.ok(execution.request.args[0].canonicalNncResult === place);
+ assert.equal(h.session.position.accepted.result, null);
+ const made = owner.executeClassicalGrammarApplicationRequest(execution.request, execution.prepared);
+ assert.equal(made.authorizationStatus, 'authorized', made.blockReason);
+ assert.equal(made.canonicalResult.wordSurface, place.wordSurface + ' nicalqui');
+ assert.ok(made.canonicalResult.finiteFrame.canonicalPlaceResult === place);
+});
+
+
+test('Build recognizes the retained place with an empty Source editor', () => {
+ const place = owner.executeClassicalGrammarApplicationRequest({
+  operationId: 'nnc:place-gentilic', args: [{constructionKind: 'place-name',
+   formation: 'ti-tlan', usage: 'adverbial', source: {embedStem: 'Cuauh'}}],
+ }).canonicalResult;
+ const capture = owner.captureClassicalGrammarApplicationResult(place, 'universal-capability-navigator-source');
+ const navigator = owner.getClassicalGrammarApplicationCapabilityNavigator(place);
+ const input = {value: ''};
+ const controls = new Map([
+  ['classical-source-parts', {dataset: {classicalSourceCommitState: 'pending'}}],
+  ['classical-source-whole', input],
+ ]);
+ const context = vm.createContext({
+  targetObject: {
+   document: {getElementById: id => controls.get(id)},
+   isClassicalGrammarApplicationResultCapture: owner.isClassicalGrammarApplicationResultCapture,
+   isClassicalGrammarApplicationCapabilityNavigator: owner.isClassicalGrammarApplicationCapabilityNavigator,
+  },
+  ClassicalWritingSourceMode: false,
+  getClassicalDoubleNucleusSourceDraft: () => null,
+  ActiveClassicalGrammarResultSourceCapture: capture,
+  ActiveClassicalGrammarCapabilityNavigator: navigator,
+ });
+ const renderer = readFileSync(new URL('../ui/rendering/rendering.mjs', import.meta.url), 'utf8');
+ for (const name of ['normalizeClassicalNahuatlMachinerySourceValue', 'getClassicalGrammarDependencyPresentationState']) {
+  const start = renderer.indexOf(`    function ${name}(`);
+  assert.ok(start >= 0, name);
+  vm.runInContext(renderer.slice(start, renderer.indexOf('\n    function ', start + 1)), context);
+ }
+ const state = () => context.getClassicalGrammarDependencyPresentationState({state: {stem: 'Cuauh'}}).state;
+ assert.equal(state(), 'ready');
+ input.value = 'cal';
+ assert.equal(state(), 'pending');
+ input.value = '';
+ context.ActiveClassicalGrammarResultSourceCapture = {...capture};
+ assert.equal(state(), 'pending');
 });

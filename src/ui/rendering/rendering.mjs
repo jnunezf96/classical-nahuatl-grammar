@@ -18156,6 +18156,14 @@ export function createUiRenderingApi(targetObject = globalThis) {
       const commitState = String(
         sourceRoot?.dataset?.classicalSourceCommitState || ""
       ).trim();
+      const retained = ActiveClassicalGrammarResultSourceCapture;
+      if (!enteredSourcePresent
+        && retained?.canonicalResult
+        && ActiveClassicalGrammarCapabilityNavigator?.exactResult === retained.canonicalResult
+        && targetObject.isClassicalGrammarApplicationResultCapture?.(retained) === true
+        && targetObject.isClassicalGrammarApplicationCapabilityNavigator?.(ActiveClassicalGrammarCapabilityNavigator) === true) {
+        return Object.freeze({state: "ready", message: ""});
+      }
       if (commitState === "pending") {
         return Object.freeze({
           state: "pending",
@@ -31063,6 +31071,9 @@ export function createUiRenderingApi(targetObject = globalThis) {
             ? exactVncSource ? {canonicalVncResult: exactVncSource}
               : { canonicalNncResult: exactBinding.exactResult }
             : {}),
+          ...(exactBinding?.exactResult && !exactVncSource && formation === "two-clause-concatenate"
+            ? {headStem: getClassicalNominalConstructionControlValue("classical-place-gentilic-head", "")}
+            : {}),
           constructionKind: resultKind,
           ...(resultKind === "gentilic-collective" && state === "possessive"
             && !String(subject).endsWith("pl")
@@ -38946,8 +38957,11 @@ export function createUiRenderingApi(targetObject = globalThis) {
       );
       if (!capture || capture.canonicalResult !== exactResult
         || capture.applicationResult?.canonicalResult !== exactResult) return false;
+      const place = targetObject.isPlaceGentilicNncFrame?.(exactResult) === true;
       return activateClassicalGrammarWorkspaceCapture(
-        capture, "Exact composition retained as the next Source."
+        capture, place ? "Exact place Result retained as the next Source."
+          : "Exact composition retained as the next Source.",
+        {restoreSourceEditor: place}
       );
     }
 
@@ -40597,7 +40611,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
         ...Object.fromEntries(Object.entries({subject:'subject',mood:'mood',tense:'tense'}).map(([key,address])=>[key,{controlId:`classical-rule-logic-${address}`,presentationLifetime:'shared',...(key==='subject'?{controlParts:[{controlId:'classical-rule-logic-vnc-subject-person',part:'person'},{controlId:'classical-rule-logic-vnc-subject-number',part:'number'}]}:{})}]))}};
     }
     function getClassicalPlaceGentilicChoicePresentation() {
-      return {choices:{constructionKind:{controlId:'classical-place-gentilic-result-kind',presentationLifetime:'operation'},formation:{controlId:'classical-place-gentilic-formation',presentationLifetime:'operation'},lexicalId:{controlId:'classical-place-gentilic-lexical-record',presentationLifetime:'operation'},affectiveMatrix:{controlId:'classical-place-affective-matrix',presentationLifetime:'operation'},collectivityPossessiveVariant:{controlId:'classical-gentilic-collectivity-ending',presentationLifetime:'operation'},...Object.fromEntries(Object.entries({subject:'subject',state:'state',animacy:'subject-animacy',possessor:'possessor',pluralConnector:'plural',singularConnector:'singular-connector'}).map(([key,address])=>[key,{controlId:`classical-rule-logic-nnc-${address}`,presentationLifetime:'shared',...(key==='subject'?{controlId:'classical-rule-logic-subject',controlParts:[{controlId:'classical-rule-logic-nnc-subject-person',part:'person'},{controlId:'classical-rule-logic-nnc-subject-number',part:'number'}]}:{})}]))}};
+      return {choices:{constructionKind:{controlId:'classical-place-gentilic-result-kind',presentationLifetime:'operation'},formation:{controlId:'classical-place-gentilic-formation',presentationLifetime:'operation'},headStem:{controlId:'classical-place-gentilic-head',presentationLifetime:'operation'},lexicalId:{controlId:'classical-place-gentilic-lexical-record',presentationLifetime:'operation'},affectiveMatrix:{controlId:'classical-place-affective-matrix',presentationLifetime:'operation'},collectivityPossessiveVariant:{controlId:'classical-gentilic-collectivity-ending',presentationLifetime:'operation'},...Object.fromEntries(Object.entries({subject:'subject',state:'state',animacy:'subject-animacy',possessor:'possessor',pluralConnector:'plural',singularConnector:'singular-connector'}).map(([key,address])=>[key,{controlId:`classical-rule-logic-nnc-${address}`,presentationLifetime:'shared',...(key==='subject'?{controlId:'classical-rule-logic-subject',controlParts:[{controlId:'classical-rule-logic-nnc-subject-person',part:'person'},{controlId:'classical-rule-logic-nnc-subject-number',part:'number'}]}:{})}]))}};
     }
     function getClassicalPersonalNameChoicePresentation() {
       return {choices:{...Object.fromEntries(Object.entries({affectiveScope:'affective-scope',affectiveMatrix:'affective-matrix',operation:'sentence-operation',locativeMatrix:'locative-matrix',reranking:'reranking'}).map(([key,address])=>[key,{controlId:`classical-personal-name-${address}`,presentationLifetime:'operation'}])),outerSubject:{controlId:'classical-rule-logic-subject',presentationLifetime:'shared'}}};
@@ -50489,7 +50503,15 @@ export function createUiRenderingApi(targetObject = globalThis) {
       if (!targetObject.isClassicalGrammarApplicationCapabilityNavigator(
         navigator
       )) return false;
-      if (restoreSourceEditor) retainClassicalPrimitiveNominalSourceForMatrix(capture.canonicalResult);
+      const restoredPlace = restoreSourceEditor && targetObject.isPlaceGentilicNncFrame?.(capture.canonicalResult) === true;
+      if (restoredPlace) {
+        targetObject.setClassicalSourcePartsMode?.("whole-stem", {clearValues: true});
+        targetObject.syncClassicalBasalUnitControls?.("nnc");
+        targetObject.ClassicalSourcePartsCommittedSignature = "";
+        targetObject.setClassicalSourcePartsPendingState?.(false);
+      } else if (restoreSourceEditor) {
+        retainClassicalPrimitiveNominalSourceForMatrix(capture.canonicalResult);
+      }
       PendingClassicalRawAffectiveRequest = null;
       PendingClassicalOrdinaryGrammarBinding = null;
 
@@ -50530,6 +50552,7 @@ export function createUiRenderingApi(targetObject = globalThis) {
       restoreClassicalOrdinaryNncCaptureSourceMirror(capture, {replacePendingEditor: restoreSourceEditor});
       restoreClassicalNominalEmbedCaptureSourceMirror(capture, {replacePendingEditor: restoreSourceEditor});
       syncClassicalCapabilityNavigator(null);
+      if (restoredPlace) syncClassicalGrammarDependencyPresentation();
       targetObject.setLeftPanelStackMode?.("inputs");
       targetObject.document?.getElementById?.(
         "classical-capability-navigator-operation"
@@ -50740,8 +50763,10 @@ export function createUiRenderingApi(targetObject = globalThis) {
           if(editor)focusNativeChoice(editor);
           return;
         }
-        return wholeComposition ? continueClassicalCompositionAsSource(exactResult)
-          : useClassicalWholeCanvasResultAsNextSource(exactResult);
+        if (wholeComposition || targetObject.isPlaceGentilicNncFrame?.(exactResult) === true) {
+          return continueClassicalCompositionAsSource(exactResult);
+        }
+        return useClassicalWholeCanvasResultAsNextSource(exactResult);
       });
       ClassicalResultContinuationIdentities.set(card, exactResult);
       card.dataset.classicalExactIdentityBridge = "available";

@@ -2538,6 +2538,7 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         formation:placeChoice(request,"formation",formations,request.formation,{applicable:["place-name","gentilic"].includes(kind)}),
         headStem: placeChoice(request, "headStem", concatenatedGentilicHeads, "", {
           applicable: kind === "gentilic" && exactPlace && request.formation === "two-clause-concatenate",
+          required: kind === "gentilic" && exactPlace && request.formation === "two-clause-concatenate",
         }),
       };
     }
