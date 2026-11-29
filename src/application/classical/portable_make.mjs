@@ -455,6 +455,8 @@ export function installPortableMake(runtime) {
       ? runtime.buildClassicalNahuatlDiscourseSourceContextFrame(args[0]) : null],
     ['sentence:supplementation-context', args => args.length === 2 && typeof args[0] === 'string'
       ? runtime.buildClassicalNahuatlSupplementationContextRecord({...args[1], kind: args[0]}) : null],
+    ['sentence:supplementation-adverbial-modifier', args => args.length === 2
+      ? runtime.buildClassicalNahuatlSupplementationAdverbialModifierFrame(...args) : null],
     ['sentence:supplementation-envelope', args => args.length === 2
       ? runtime.buildClassicalNahuatlSupplementationClauseEnvelope(...args) : null],
   ]);

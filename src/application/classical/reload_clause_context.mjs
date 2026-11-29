@@ -76,6 +76,10 @@ export function exportClauseContextReloadNode(r,v,visit) {
     return {type: "clause:guard-order", visible: visit(v.visiblePrincipalClause),
       quote: visit(v.supplementClause), speechDirectness: v.speechDirectness};
   }
+  if (r.isClassicalNahuatlDeletedPrincipalFrame?.(v) === true && v.homeApposition === true) {
+    return {type: "clause:home-apposition", visible: visit(v.visiblePrincipalClause.clause),
+      deleted: visit(v.deletedPrincipalClause), supplement: visit(v.supplementClause)};
+  }
   if (r.isClassicalNahuatlDeletedPrincipalFrame?.(v) === true && v.capitanQuote === true) {
     return {type: "clause:capitan-quote", visible: visit(v.visiblePrincipalClause),
       deleted: visit(v.deletedPrincipalClause), quote: visit(v.supplementClause),
@@ -177,6 +181,18 @@ export function replayClauseContextReloadNode(r,n,prior) {
       const request = {operationKind: "deleted-principal", visiblePrincipalClause, supplementClause,
         options: {deletionKind: `${n.speechDirectness}-guard-ambiguous-head`, speechDirectness: n.speechDirectness}};
       return r.executeClassicalGrammarApplicationRequest({operationId: "sentence:supplementation", args: [request]})?.canonicalResult;
+    }
+    if (n?.type === "clause:home-apposition") {
+      need(exact(n, ["type", "visible", "deleted", "supplement"]));
+      const visiblePrincipalClause = r.buildClassicalNahuatlSupplementationAdverbialModifierFrame(
+        prior(n.visible), {adverbialRole: "place"});
+      const request = {operationKind: "deleted-principal", visiblePrincipalClause,
+        deletedPrincipalClause: prior(n.deleted), supplementClause: prior(n.supplement),
+        options: {deletionKind: "cah-proxy"}};
+      const result = r.executeClassicalGrammarApplicationRequest({
+        operationId: "sentence:supplementation", args: [request],
+      })?.canonicalResult;
+      return result?.homeApposition === true ? result : null;
     }
     if (n?.type === "clause:capitan-quote") {
       need(exact(n, ["type", "visible", "deleted", "quote", "relation"]));

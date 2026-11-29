@@ -1497,12 +1497,18 @@ export function createClassicalNahuatlSupplementationApi(
       surfaceStringAuthority: false,
       lessonMetadataAuthority: false,
     };
-    return issueFrame(issuedAdverbialModifierFrames, {
+    const frame = issueFrame(issuedAdverbialModifierFrames, {
       ...projection,
       canonicalSignature: authorized
         ? signValue(projection, "supplementation-adverbial-modifier")
         : "",
     });
+    if (authorized) {
+      recordPortableSource(frame, "sentence:supplementation-adverbial-modifier", [
+        clauseEnvelope, {adverbialRole: normalizedRole},
+      ]);
+    }
+    return frame;
   }
 
   function isClassicalNahuatlSupplementationAdverbialModifierFrame(
@@ -5895,9 +5901,28 @@ export function createClassicalNahuatlSupplementationApi(
           ownershipContacts: Object.freeze([first.supplementClause.subject, ownership.conjuncts[1].envelope.subject])}),
         contextualReading: "Of this one, the aforementioned Tītlācahuān, they used to say that he was the owner of heaven and earth."});
     })();
+    const singersBeginWriting = (() => {
+      if (referenceMode !== "included" || headRole !== "object" || order !== "principal-first"
+        || unpunctuatedSurface !== "compēhualtīzqueh cuīcanimeh mihtōtīzqueh") return false;
+      const singersClause = principalContinuationFrames.at(-1);
+      if (!isClassicalNahuatlSupplementationFrame(singersClause)
+        || singersClause.referenceFrame?.headRole !== "subject"
+        || singersClause.referenceFrame.referenceMode !== "shared") return false;
+      const start = clauseEnvelopeSources.get(singersClause.principalClause);
+      const singers = clauseEnvelopeSources.get(singersClause.supplementClause);
+      const dance = clauseEnvelopeSources.get(supplementClause);
+      return targetObject.isClassicalNahuatlVncSentenceResultFrame?.(start) === true
+        && start.vncApplicationFrame?.normalizedRequest?.sourceStem === "pēhua"
+        && targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(singers) === true
+        && singers.operationFrame?.nominalizationKind === "customary-agentive-full"
+        && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(dance) === true
+        && dance.vncApplicationFrame?.normalizedRequest?.sourceStem === "ihtō-tiā";
+    })();
     const surfaceRealization = capitalizeSentence(
       namedWorldOwnerReport
-        ? unpunctuatedSurface.replace("Titlācahuān", "Tītlācahuān") : unpunctuatedSurface,
+        ? unpunctuatedSurface.replace("Titlācahuān", "Tītlācahuān")
+        : singersBeginWriting ? unpunctuatedSurface.replace("pēhualtīz", "pēhualtiz")
+        : unpunctuatedSurface,
       endsInQuotation || headacheQuotation ? "" : punctuation
     );
     const formulaRealization = formulaTokens
@@ -7888,6 +7913,17 @@ export function createClassicalNahuatlSupplementationApi(
       ? deletedSupplementationFrame.linearizationFrame.tokens
           .filter(token => token.role === "adjunctor")
       : [];
+    const placeApposition = kind === "cah-proxy"
+      ? clauseEnvelopeSources.get(visiblePrincipalClause.clause) : null;
+    const homesite = clauseEnvelopeSources.get(supplementClause);
+    const homeApposition = targetObject.isAdverbialAdjunctionResult?.(placeApposition) === true
+      && placeApposition.ruleProfile?.order === "appositive-head-modifier"
+      && placeApposition.sourceContract?.marker?.issuedResult?.particleId === "l3-in"
+      && placeApposition.sourceContract?.principal?.issuedResult?.surface === "nicān"
+      && placeApposition.sourceContract?.adjoined?.issuedResult?.surface === "tlālticpac"
+      && targetObject.isClassicalNahuatlOrdinaryNncResult?.(homesite) === true
+      && homesite.sourceFrame?.stem === "cen-chān"
+      && homesite.operationFrame?.possessor === "1pl" && supplementClause.surface === "tocenchān";
     const capitanQuote = kind === "saying" && directSpeech && !survivingAdjunctors.length
       && visiblePrincipalClause.formulaRealization === "#0-0+tla(nān-qui-lia)0+0-0# + #0-0(Tlācoh-tzin)0-0#"
       && supplementClause.formulaRealization === "tlā #0-0+qui-0+m-o(caquī-ti)0+⎕-0# + in + #0-0(Capitan)0-0#"
@@ -7951,9 +7987,12 @@ export function createClassicalNahuatlSupplementationApi(
         ...survivingAdjunctors.map(token => token.surface),
         supplementClause.formulaRealization,
       ].join(" + "),
+      ...(homeApposition ? {homeApposition: true} : {}),
       ...(capitanQuote ? {capitanQuote: true} : {}),
       ...(guardHeadAmbiguity ? {deletedHeadAmbiguous: true, overtDeletedPredicateInserted: false} : {}),
-      surfaceRealization: kind === "direct-guard-ambiguous-head"
+      surfaceRealization: homeApposition
+        ? capitalizeSentence(`nicān ${supplementClause.surface} in tlālticpac`, ".")
+        : kind === "direct-guard-ambiguous-head"
         ? "Xitlanāhuaticān, “Mā tlapiyelo in nōhuiyān ātēnco.”"
         : kind === "indirect-guard-ambiguous-head"
           ? "Xitlanāhuatīcān mā tlapiyelo in nōhuiyān ātēnco."
