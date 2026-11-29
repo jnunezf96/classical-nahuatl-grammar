@@ -1,4 +1,6 @@
-import {readFile, writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {writeCheckpoint} from './run_source_to_result_benchmark.mjs';
 import {buildCellFixture} from './lib/source_to_result_benchmark.mjs';
 import {executePublicCell} from './lib/source_to_result_benchmark_runner.mjs';
 import {validateCheckpointTransition, classifyApparatusBoundary} from './lib/replay_state_boundary.mjs';
@@ -7,8 +9,25 @@ async function readJson(path) {
   return JSON.parse(await readFile(path, 'utf8'));
 }
 
-async function writeCheckpoint(path, checkpoint) {
-  await writeFile(path, `${JSON.stringify(checkpoint, null, 2)}\n`, 'utf8');
+function validateReplayCheckpoint(checkpoint, manifest, manifestPath, fingerprint) {
+  if (checkpoint?.version !== 1 || checkpoint.sourceManifest !== manifestPath
+    || (checkpoint.manifestFingerprint !== undefined && checkpoint.manifestFingerprint !== fingerprint)) {
+    throw new Error('Replay checkpoint does not match the manifest');
+  }
+  const {nextIndex, rows} = checkpoint;
+  if (!Number.isInteger(nextIndex) || nextIndex < 0 || nextIndex > manifest.cells.length
+    || !Array.isArray(rows) || rows.length !== nextIndex) {
+    throw new RangeError('Replay checkpoint cursor does not match its rows');
+  }
+  const identityFields = ['runId', 'routeId', 'context', 'taskId', 'repetition'];
+  for (const [index, row] of rows.entries()) {
+    const cell = manifest.cells[index];
+    if (!row || !cell || row.manifestIndex !== index
+      || identityFields.some(field => row[field] !== cell[field])) {
+      throw new Error(`Replay checkpoint cell does not match manifest row ${index}`);
+    }
+    validateCheckpointTransition({nextIndex: index}, row, manifest.cells.length);
+  }
 }
 
 export async function runUnresolvedReplayBatch({manifestPath, catalogPath, checkpointPath, overridePath = null, batchSize = 1, baseUrl = 'http://127.0.0.1:8123/?bench=population-replay', actionTimeout = 60000, totalTimeoutMs = 180000} = {}) {
@@ -17,6 +36,10 @@ export async function runUnresolvedReplayBatch({manifestPath, catalogPath, check
   if (!Number.isFinite(actionTimeout) || actionTimeout < 1000) throw new TypeError('actionTimeout must be at least 1000 ms');
   if (!Number.isFinite(totalTimeoutMs) || totalTimeoutMs < actionTimeout) throw new TypeError('totalTimeoutMs must be at least actionTimeout');
   const manifest = await readJson(manifestPath);
+  if (!Array.isArray(manifest?.cells) || manifest.unresolvedRunCount !== manifest.cells.length) {
+    throw new TypeError('manifest is invalid');
+  }
+  const manifestFingerprint = createHash('sha256').update(JSON.stringify(manifest.cells)).digest('hex');
   const catalog = await readJson(catalogPath);
   const overrides = overridePath ? await readJson(overridePath) : {};
   let checkpoint;
@@ -26,8 +49,8 @@ export async function runUnresolvedReplayBatch({manifestPath, catalogPath, check
     if (error.code !== 'ENOENT') throw error;
     checkpoint = {version: 1, sourceManifest: manifestPath, nextIndex: 0, rows: []};
   }
-  if (!Array.isArray(manifest.cells) || !Number.isInteger(manifest.unresolvedRunCount)) throw new TypeError('manifest is invalid');
-  if (!Number.isInteger(checkpoint.nextIndex) || checkpoint.nextIndex < 0 || checkpoint.nextIndex > manifest.cells.length) throw new RangeError('checkpoint nextIndex is invalid');
+  validateReplayCheckpoint(checkpoint, manifest, manifestPath, manifestFingerprint);
+  if (checkpoint.nextIndex === manifest.cells.length) return checkpoint;
   const end = Math.min(manifest.cells.length, checkpoint.nextIndex + batchSize);
   // Keep renderer and browser processes separate.  `--single-process` makes a
   // long owner repaint share the browser transport and can leave the replay
@@ -35,7 +58,7 @@ export async function runUnresolvedReplayBatch({manifestPath, catalogPath, check
   const {chromium} = await import(process.env.NAHUATL_PLAYWRIGHT_MODULE || 'playwright');
   const executablePath = process.env.NAHUATL_CHROMIUM_EXECUTABLE;
   const browser = await chromium.launch({headless: true, ...(executablePath ? {executablePath} : {})});
-  let page = await browser.newPage();
+  let page;
   const closeBounded = async resource => {
     if (!resource?.close) return;
     await Promise.race([
@@ -44,6 +67,7 @@ export async function runUnresolvedReplayBatch({manifestPath, catalogPath, check
     ]);
   };
   try {
+    page = await browser.newPage();
     for (let index = checkpoint.nextIndex; index < end; index++) {
       const cell = manifest.cells[index];
       const fixture = {...buildCellFixture(catalog, cell.routeId, cell.context, cell.taskId), ...(overrides[cell.routeId] || {})};
@@ -71,6 +95,7 @@ export async function runUnresolvedReplayBatch({manifestPath, catalogPath, check
       checkpoint = {
         version: 1,
         sourceManifest: manifestPath,
+        manifestFingerprint,
         nextIndex: index + 1,
         rows: [...checkpoint.rows, {manifestIndex: index, ...cell, ...result}],
       };
