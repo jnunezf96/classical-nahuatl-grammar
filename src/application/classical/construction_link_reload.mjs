@@ -69,7 +69,7 @@ function translateCardinalNominalLink(nodes, root) {
   return request ? legacyConstructedNominalRecipe(request) : null;
 }
 
-function translateTypedCompoundLink(nodes, root) {
+function translateTypedCompoundLink(runtime, nodes, root) {
   const nominal = nodes[root];
   const source = nodes[nominal.inputRefs[0]];
   if (source?.constructorId !== "nnc:embed-matrix" || source.arguments.length !== 3
@@ -88,6 +88,7 @@ function translateTypedCompoundLink(nodes, root) {
   const [matrixStem, matrixSourceClass] = matrix;
   const recipeNodes = [];
   const operands = {};
+  const classes = {embedClass: embedSourceClass, matrixClass: matrixSourceClass};
   const operandRefs = new Map();
   if (nominal.slots.length) {
     for (const [role, coordinates] of [["embed", embed], ["matrix", matrix]]) {
@@ -96,6 +97,10 @@ function translateTypedCompoundLink(nodes, root) {
       const ordinary = nodes[slot.nodeRef];
       const operand = ordinaryNominalRecipeNode(nodes[ordinary.inputRefs?.[0]], ordinary);
       if (!operand || operand.source.stem !== coordinates[0] || operand.source.sourceClass !== coordinates[1]) return null;
+      const issued = runtime.issueCanonicalNncSourceFrame(operand.source);
+      if (issued?.authorizationStatus !== "authorized" || issued.sourceClass !== coordinates[1]
+        || !issued.nounClass) return null;
+      classes[`${role}Class`] = issued.nounClass;
       if (!operandRefs.has(slot.nodeRef)) {
         operandRefs.set(slot.nodeRef, recipeNodes.length);
         recipeNodes.push(operand);
@@ -105,8 +110,7 @@ function translateTypedCompoundLink(nodes, root) {
   }
   recipeNodes.push({
     type: "nnc:compound",
-    source: {embedStem, embedClass: embedSourceClass, embedSourceClass,
-      matrixStem, matrixClass: matrixSourceClass, matrixSourceClass},
+    source: {embedStem, embedSourceClass, matrixStem, matrixSourceClass, ...classes},
     choices: {structure, state: choices.state, embedRole: choices["embed-role"],
       subject: choices.subject, animacy: choices.animacy},
     ...operands,
@@ -363,7 +367,7 @@ export function translateClassicalConstructionLink(runtime, address) {
   }
   if (resultNode.operationId === "grammar:nominal-construction"
     && nodes[resultNode.inputRefs[0]]?.constructorId === "nnc:embed-matrix") {
-    return translateTypedCompoundLink(nodes, root);
+    return translateTypedCompoundLink(runtime, nodes, root);
   }
   if (resultNode.operationId === "particle:result") {
     const particleId = choicesFor(resultNode, ["particle-id"])?.["particle-id"];
@@ -511,7 +515,7 @@ function replayLegacyCompoundInceptive(runtime, {nodes, root}) {
     || values.subject !== "3sg" || values.tense !== "preterit") return null;
   const compoundRef = verb.inputRefs[0];
   if (nodes[compoundRef].operationId !== "grammar:nominal-construction") return null;
-  const recipe = translateTypedCompoundLink(nodes, compoundRef);
+  const recipe = translateTypedCompoundLink(runtime, nodes, compoundRef);
   const engine = runtime.classicalPortableMake;
   if (!recipe || !engine) return null;
   const compound = recipe.nodes.at(-1);
@@ -521,7 +525,6 @@ function replayLegacyCompoundInceptive(runtime, {nodes, root}) {
   for (const role of ["embed", "matrix"]) {
     if (compound[role] === undefined) continue;
     const operand = results[compound[role]];
-    source[`${role}Class`] = operand.sourceFrame.nounClass;
     source[`${role}Constituent`] = {kind: "ordinary-nnc", stem: source[`${role}Stem`], resultFrame: operand};
   }
   const parent = engine.make({operationId: "grammar:nominal-construction",
@@ -589,33 +592,39 @@ export function replayLegacyDenominalLink(runtime, address) {
   const {nodes, root} = decoded.blueprint;
   const newer = replayLegacyNumeralDayLink(runtime, decoded.blueprint)
     ?? replayLegacyCompoundInceptive(runtime, decoded.blueprint);
-  if (newer || !address.startsWith("24/")) return newer;
-  if (root !== 2 || nodes.length !== 3) return null;
+  if (newer || !/^2[34]\//u.test(address)) return newer;
+  if (![1, 2].includes(root) || nodes.length !== root + 1) return null;
   const [source, parent, child] = nodes;
   if (source.constructorId !== "nnc:whole-stem" || source.arguments.length !== 2
-    || [parent, child].some(node => node.operationId !== "vnc:denominal" || node.inputRefs.join() !== "0")
-    || parent.slots.length || child.slots.length !== 1
-    || child.slots[0].roleId !== "parent" || child.slots[0].nodeRef !== 1) return null;
+    || nodes.slice(1).some(node => node.operationId !== "vnc:denominal" || node.inputRefs.join() !== "0")
+    || parent.slots.length || (child && (child.slots.length !== 1
+      || child.slots[0].roleId !== "parent" || child.slots[0].nodeRef !== 1))) return null;
   const fields = ["formation", "stem-shape", "subject", "tense"];
   const base = choicesFor(parent, fields);
-  const continuation = choicesFor(child, fields);
-  if (base?.formation !== "inceptive-hui" || continuation?.formation !== "inceptive-hui-ya"
-    || !["plain", "short"].includes(base["stem-shape"]) || base["stem-shape"] !== continuation["stem-shape"]
-    || [base, continuation].some(value => !["1sg", "3sg"].includes(value.subject)
+  const continuation = child ? choicesFor(child, fields) : null;
+  if (!["inceptive-hui", "inceptive-hui-ya"].includes(base?.formation)
+    || (child && (base.formation !== "inceptive-hui" || continuation?.formation !== "inceptive-hui-ya"
+      || base["stem-shape"] !== continuation["stem-shape"]))
+    || (continuation ? [base, continuation] : [base]).some(value =>
+      !["plain", "short"].includes(value["stem-shape"]) || !["1sg", "3sg"].includes(value.subject)
       || !["present", "preterit"].includes(value.tense))) return null;
   const [stem, sourceClass] = source.arguments;
   if (typeof stem !== "string" || typeof sourceClass !== "string") return null;
   const noun = runtime.issueCanonicalNncSourceFrame({stem, sourceClass});
   const preparation = runtime.issueClassicalNahuatlDenominalVerbalStemPreparation(noun, {
-    operationId: base.formation, stemShape: base["stem-shape"],
+    operationId: "inceptive-hui", stemShape: base["stem-shape"],
   });
   if (!runtime.isClassicalNahuatlDenominalVerbalStemPreparation(preparation)) return null;
   const make = request => runtime.classicalPortableMake?.make({
     operationId: "vnc:denominal", args: [{mood: "indicative", ...request}],
   })?.canonicalResult;
   const finite = make({canonicalNncSourceFrame: noun, verbalStemPreparationFrame: preparation,
-    operationId: base.formation, subject: base.subject, tense: base.tense});
-  if (!finite) return null;
+    ...(base.formation === "inceptive-hui" ? {operationId: base.formation} : {
+      operationPath: ["inceptive-hui", "inceptive-hui-ya"],
+      classChoices: {"inceptive-hui": "B", "inceptive-hui-ya": "B"},
+    }), subject: base.subject, tense: base.tense});
+  if (finite?.operationFrame?.operationId !== base.formation) return null;
+  if (!child) return {result: finite, results: [finite]};
   const result = make({exactFiniteDenominalParent: finite, sourceOperationFrame: finite.operationFrame,
     operationId: continuation.formation, subject: continuation.subject, tense: continuation.tense});
   return result?.exactFiniteDenominalParent === finite ? {result, results: [finite, result]} : null;
