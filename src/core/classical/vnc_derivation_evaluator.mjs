@@ -7511,10 +7511,20 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         && sourceVoice === "impersonal"
         && selectedOption?.derivationSubtype === "type-two"
         && !licensedImplicitAgentObjectKind;
+      // §25.3 uses an active Source with tla and an attested tē causee.
+      const witnessedQuemiCausee = derivationType === "causative"
+        && sourceVoice === "active"
+        && selectedOption?.derivationLicenseId === "cn-l25-253-quemi-quen-tia"
+        && sourceObjectRequests.length === 1
+        && sourceObjectRequests[0].objectKind === "nonspecific-nonhuman";
       const witnessedLaughCausee = derivationType === "causative"
         && sourceVoice === "active"
         && selectedOption?.derivationLicenseId === "cn-l25-252-huetzca-huetzqui-tia"
         && sourceDescriptor.sourceValence === "intransitive" && sourceObjectRequests.length === 0;
+      const witnessedNonspecificHumanCausee = witnessedQuemiCausee || witnessedLaughCausee;
+      const witnessedEhuaCausee = derivationType === "causative"
+        && sourceVoice === "active"
+        && selectedOption?.derivationLicenseId === "cn-l24-2432a-ehua-e-hu-a";
       const causativeSubjectsSharePersonCategory = targetSubject === sourceDescriptor.sourceSubject;
       const allowedCausativeObjectKinds = derivationType === "causative" && sourceVoice === "active"
         ? Object.freeze([
@@ -7522,7 +7532,8 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
             ? ["1sg", "2sg"].includes(targetSubject)
               ? ["reflexive"] : ["specific-projective", "reflexive"]
             : ["specific-projective"]),
-          ...(witnessedLaughCausee ? ["nonspecific-human"] : []),
+          ...(witnessedNonspecificHumanCausee ? ["nonspecific-human"] : []),
+          ...(witnessedEhuaCausee ? ["nonspecific-nonhuman"] : []),
         ])
         : Object.freeze(nonspecificCauseeReferenceChoice
           ? ["nonspecific-human", "nonspecific-nonhuman"]
@@ -7581,7 +7592,8 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
               participantFrame,
             }, sourceObjectRequests.length);
           } else if (sourceVoice === "active" && addedObjectRequest
-            && !(witnessedLaughCausee && selectedCausativeObjectKind === "nonspecific-human")
+            && !(witnessedNonspecificHumanCausee && selectedCausativeObjectKind === "nonspecific-human")
+            && !(witnessedEhuaCausee && selectedCausativeObjectKind === "nonspecific-nonhuman")
             && sourceDescriptor.sourceSubjectParticipantFrame) {
             // §24.8 changes the Source subject's case, not its referent.
             const participantFrame = buildClassicalNahuatlParticipantFrame({

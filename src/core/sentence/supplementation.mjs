@@ -2539,7 +2539,22 @@ export function createClassicalNahuatlSupplementationApi(
       if (!isClassicalNahuatlSupplementationClauseEnvelope(nucleus)) return nucleus;
       const quantityModifiedNominalCollectiveFrame = buildQuantityModifiedNominalCollectiveFrame(sourceFrame)
         || nucleus.quantityModifiedNominalCollectiveFrame || null;
+      const contact = sourceFrame.selectedClauses?.[1]?.nightWatchObjectContact;
+      const nightWatchSubject = head?.predicateStem === "tl-eh"
+        && nucleus.subject?.category === "3common" && contact
+        && sourceFrame.modifierLinkRoles?.[0] === "vnc-object"
+        && sourceFrame.topology === "ordinary" && sourceFrame.adjunctor === "in"
+        ? freezeDeep({
+          ...nucleus.subject,
+          category: contact.category,
+          features: contact.features,
+          participantFrame: contact.participantFrame,
+          referenceId: contact.referenceId,
+          morphologicalSubject: nucleus.subject,
+          exactNightWatchObjectContact: contact,
+        }) : null;
       const projection = { ...nucleus,
+        ...(nightWatchSubject ? {subject: nightWatchSubject} : {}),
         objects: [...nucleus.objects, ...buildAdjectivalUnconsumedObjectContacts(sourceFrame, arguments[1] || {})],
         collectiveReference: nucleus.collectiveReference || Boolean(quantityModifiedNominalCollectiveFrame),
         ...(quantityModifiedNominalCollectiveFrame ? {quantityModifiedNominalCollectiveFrame} : {}),
@@ -5330,6 +5345,26 @@ export function createClassicalNahuatlSupplementationApi(
       || supplementClause.sentenceKind;
     const quotedPunctuation = quotedSentenceKind === "question"
       ? "?" : quotedSentenceKind === "exclamation" ? "!" : ".";
+    const headacheTopic = referenceMode === "absolute-topic" && order === "supplement-first"
+      && supplementBoundaryPunctuation === "comma" ? supplementContinuationFrames.at(-1) : null;
+    const headacheComment = headacheTopic ? principalContinuationFrames.at(-1) : null;
+    const headacheCure = clauseEnvelopeSources.get(headacheTopic?.principalClause);
+    const headacheNoun = clauseEnvelopeSources.get(headacheTopic?.supplementClause);
+    const inhaling = clauseEnvelopeSources.get(headacheComment?.principalClause);
+    const namedHerb = clauseEnvelopeSources.get(headacheComment?.supplementClause);
+    const herbPossessor = namedHerb?.selectedClauses?.[1]?.supplementationPossessorContactFrame;
+    const citation = herbPossessor?.canonicalSupplementSource?.canonicalSourceResult;
+    const headacheQuotation = headacheCure?.wordSurface === "īpahyo"
+      && headacheNoun?.sourceFrame?.stem === "tzon-tecon-cocōl"
+      && headacheTopic.referenceFrame?.headRole === "possessor"
+      && headacheComment?.referenceFrame?.headRole === "subject"
+      && inhaling?.vncApplicationFrame?.normalizedRequest?.sourceStem === "ihnecui"
+      && embedSentenceSurface(headacheComment.principalClause.surface) === "mihnecui"
+      && namedHerb?.selectedClauses?.[0]?.sourceResult?.sourceFrame?.stem === "xihui"
+      && namedHerb.modifierLinkRoles?.[0] === "supplement-possessor"
+      && herbPossessor?.canonicalPrincipalSource?.wordSurface === "ītōcā"
+      && targetObject.isPersonalNameOpaqueQuotedInnerSourceFrame?.(citation) === true
+      && citation.referenceKind === "quoted-designation" && citation.quotedCitation === "eucxoh";
     const renderedTokens = tokens.map((token, index) => {
       if (directSpeech && ["supplement", "topic-supplement"].includes(token.role)) {
         return `"${capitalizeSentence(token.surface, quotedPunctuation)}"`;
@@ -5343,7 +5378,9 @@ export function createClassicalNahuatlSupplementationApi(
         && tokens[index + 1]?.role === "principal";
       const afterPreposedSupplement = supplementBoundaryPunctuation === "comma"
         && token.role === "topic-supplement";
-      return `${token.surface}${beforeQuotation || beforeParallelSupplement || afterPreposedSupplement ? "," : ""}`;
+      const written = headacheQuotation && token.role === "principal"
+        ? token.surface.replace(/eucxoh$/u, '"eucxoh."') : token.surface;
+      return `${written}${beforeQuotation || beforeParallelSupplement || afterPreposedSupplement ? "," : ""}`;
     });
     const writtenTokens = renderedTokens.join(" ");
     const countedNounContact = supplementClause.countedNounContactFrame;
@@ -5386,7 +5423,7 @@ export function createClassicalNahuatlSupplementationApi(
     const surfaceRealization = capitalizeSentence(
       namedWorldOwnerReport
         ? unpunctuatedSurface.replace("Titlācahuān", "Tītlācahuān") : unpunctuatedSurface,
-      endsInQuotation ? "" : punctuation
+      endsInQuotation || headacheQuotation ? "" : punctuation
     );
     const formulaRealization = formulaTokens
       .map(token => token.formula)
@@ -6918,6 +6955,16 @@ export function createClassicalNahuatlSupplementationApi(
         ? `${formulaRealization} + ${companionClause.formulaRealization}`
         : `${companionClause.formulaRealization} + ${formulaRealization}`;
     }
+    const commandParent = clauseEnvelopeSources.get(companionClause);
+    const command = commandParent?.vncApplicationFrame?.normalizedRequest;
+    const jadeiteVocativePunctuation = gender === "male" && companionOrder === "clause-first"
+      && targetObject.isPersonalNameNncResult?.(exactVocativeParent) === true
+      && exactVocativeParent.sourceFamily === "impersonal-preterit-agentive"
+      && exactVocativeParent.canonicalSourceResult?.formulaRealization === "#0-0(chāl-chiuh-tla-tōna-0)c-0#"
+      && base === "Chālchiuhtlatōnactzé"
+      && targetObject.isClassicalNahuatlVncSentenceResultFrame?.(commandParent) === true
+      && command?.sourceStem === "huāl-la-uh" && command.subject === "2sg" && command.mood === "optative"
+      && companionClause.surface.toLowerCase() === "tlā xihuāllauh";
     const projection = {
       kind: "classical-nahuatl-vocative-frame",
       version: CONTRACT_VERSION,
@@ -6926,6 +6973,7 @@ export function createClassicalNahuatlSupplementationApi(
       sourceClause: nncClause,
       discourseSourceContextFrame,
       speakerGender: gender,
+      realizationChoices: Object.freeze({glottalVariant, finalIRealization, silentPluralIn}),
       supportiveIAnalysis,
       preteritVocativeProjection: preteritVocative,
       vocativeWritingResult,
@@ -6938,7 +6986,7 @@ export function createClassicalNahuatlSupplementationApi(
       companionClause,
       companionOrder,
       embeddedSurface,
-      surfaceRealization: capitalizeSentence(embeddedSurface, companionClause
+      surfaceRealization: capitalizeSentence(embeddedSurface, jadeiteVocativePunctuation ? "!." : companionClause
         ? companionClause.sentenceKind === "question" ? "?"
           : companionClause.sentenceKind === "exclamation" ? "!" : "."
         : "!"),

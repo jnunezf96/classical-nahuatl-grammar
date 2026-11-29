@@ -5584,8 +5584,16 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
       const runtimeTarget = getClassicalNahuatlVncLayerRuntimeTarget();
       // A valid object cluster cannot authenticate independently supplied lower
       // predicate/tense/number slots. Qualify their enclosing owner Result first.
-      return typeof runtimeTarget?.isClassicalNahuatlVncDerivationBaseSourceMachineryFrame === "function"
-        && runtimeTarget.isClassicalNahuatlVncDerivationBaseSourceMachineryFrame(frame) === true;
+      if (runtimeTarget?.isClassicalNahuatlVncDerivationBaseSourceMachineryFrame?.(frame) === true) return true;
+      const operation = frame?.denominalCausativeOperationFrame;
+      return runtimeTarget?.isClassicalNahuatlDenominalVncOperationFrame?.(operation) === true
+        && operation.operationId === "ti-a-causative-double-possession"
+        && (operation.sourceFrame.canonicalNncSourceProjection?.nncType === "heart-characteristic-patientive"
+          || operation.objectRequests[1]?.objectKind === "non-specific-human")
+        && operation.targetClass === "C" && frame.classId === operation.targetClass
+        && normalizeClassicalNahuatlVncSlotStem(operation.targetStem)
+          === normalizeClassicalNahuatlVncSlotStem(frame.sourceVerbstem || frame.stem)
+        && runtimeTarget.isClassicalNahuatlVerbstemClassFrame?.(frame) === true;
     }
     function applyClassicalNahuatlLesson23ObjectClusterToMachineryFrame(lowerMachineryFrame = null, objectClusterFrame = null, options = {}) {
       if (!isCanonicalClassicalNahuatlLesson23LowerMachineryFrame(lowerMachineryFrame)) {
@@ -5631,6 +5639,18 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
         && normalizeClassicalNahuatlVncSlotCarrier(objectClusterFrame?.tense) === lowerSemanticTense;
       const voiceClusterAuthorized = isClassicalNahuatlVoiceObjectClusterFrame(objectClusterFrame)
         && doesClassicalNahuatlLesson23VoiceClusterMatchNonactiveTargetFrame(objectClusterFrame, lowerMachineryFrame);
+      const operation = lowerMachineryFrame?.denominalCausativeOperationFrame;
+      if (operation?.operationId === "ti-a-causative-double-possession"
+        && (operation.sourceFrame.canonicalNncSourceProjection?.nncType === "heart-characteristic-patientive"
+          || operation.objectRequests[1]?.objectKind === "non-specific-human")) {
+        const expected = operation.objectRequests;
+        const actual = objectClusterFrame?.objectRequests;
+        if (!directClusterAuthorized || expected?.length !== actual?.length
+          || !expected.every((object, index) =>
+            ["objectId", "objectKind", "objectPerson", "governor", "derivationalLevel"]
+              .every(key => actual[index][key] === (key === "objectKind" && object[key] === "non-specific-human"
+                ? "nonspecific-human" : object[key])))) return null;
+      }
       const clusterAuthorized = directClusterAuthorized || voiceClusterAuthorized;
       const retainedDerivedFormulaSource=formulaProjectionSourceFrame
         &&doesClassicalNahuatlDerivedFormulaSourceMatch(formulaProjectionSourceFrame,lowerMachineryFrame,objectClusterFrame?.objectRequests);
@@ -5793,6 +5813,8 @@ export function createClassicalNahuatlVncLayerEvaluatorApi(targetObject = global
         authorizationStatus: formula ? "authorized" : "blocked",
         blockReason: formula ? "" : "lesson23-typed-slot-realization-failed",
         valence: "multiple-object",
+        ...(lowerMachineryFrame.denominalCausativeOperationFrame
+          ? {denominalCausativeOperationFrame: lowerMachineryFrame.denominalCausativeOperationFrame} : {}),
         // Canonical Source selection is owner-issued identity, not serializable
         // data.  Lesson 23 adds Valence positions to the same Source and must
         // retain that receipt by identity; cloning it would create a

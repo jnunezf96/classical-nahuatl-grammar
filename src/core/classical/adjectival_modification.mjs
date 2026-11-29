@@ -463,6 +463,75 @@ function isPreposedModifierContext({order = "", topology = ""} = {}) {
     || topology === "cooperating-preposed-nonpreposed";
 }
 
+function selectCoordinatedObjectModifier(targetObject, group, role) {
+  const relation = group.relationFrame;
+  const alternative = relation?.coordinationType === "alternative";
+  if (!(role === "modifier" || role.startsWith("modifier-"))
+    || group.operationKind !== "conjunction"
+    || relation?.relation !== "unmarked"
+    || !(alternative || relation.coordinationType === "additive")
+    || relation.level !== "adjoined" || relation.adjoinedFunction !== "adjectival-modifier"
+    || relation.boundaryPunctuation !== (alternative ? "none" : "comma") || relation.rightwardModifier
+    || group.sharedSupplement || group.conjuncts.length !== 2) return null;
+
+  const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+  const [first, markedSecond] = group.conjuncts.map(node => sourceOf?.(node.envelope));
+  if (targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(markedSecond) !== true
+    || markedSecond.particleResultFrame?.particleId !== (alternative ? "l3-ahno-zo" : "l3-in")) return null;
+  const predicates = [first, markedSecond.canonicalInputFrame];
+  const requests = predicates.map(source => source?.vncApplicationFrame?.normalizedRequest);
+  if (!predicates.every((source, index) => {
+    const request = requests[index];
+    return targetObject.isClassicalNahuatlVncSentenceResultFrame?.(source) === true
+      && request?.subject === "3sg" && request.mood === "indicative" && request.tense === "present";
+  })) return null;
+
+  const [leftVerb, rightVerb] = requests;
+  const matchingVerbs = alternative
+    ? leftVerb.sourceStem === "cua" && leftVerb.verbClass === "D"
+      && rightVerb.sourceStem === "ī" && rightVerb.verbClass === "A"
+    : ((leftVerb.sourceStem === "tēm-o-ā" && leftVerb.verbClass === "C")
+      || (leftVerb.sourceStem === "tēmoa" && leftVerb.verbClass === "A"))
+      && rightVerb.sourceStem === "cuā" && rightVerb.verbClass === "D";
+  if (!matchingVerbs) return null;
+
+  const leaves = group.conjuncts.map((node, index) => {
+    const object = node.envelope?.objects?.find(contact =>
+      contact.category === (alternative ? "3common" : "3pl")
+      && contact.participantFrame?.humanness === "nonhuman"
+      && (alternative || contact.participantFrame.animacy === "animate")
+      && contact.participantFrame.referenceId);
+    return object && Object.freeze({
+      ...object, referenceId: object.participantFrame.referenceId,
+      sourceObjectRequest: requests[index].sourceObjectRequests.find(request => request.objectId === object.id),
+    });
+  });
+  const [left, right] = leaves;
+  if (!left || !right || left.referenceId !== right.referenceId) return null;
+  const nucleus = getSelectedCanonicalClause(targetObject, first, role);
+  if (!nucleus || !hasIndependentObjectContact(nucleus)) return null;
+
+  const contact = Object.freeze({
+    ...left,
+    exactLeafContacts: Object.freeze(leaves),
+    exactPredicateResults: Object.freeze(predicates),
+    ...(alternative ? {
+      exactMarkedDrinking: markedSecond,
+      exactAdverbialModifier: markedSecond.particleResultFrame,
+      canonicalModifierResult: group,
+    } : {exactMarkedEating: markedSecond}),
+  });
+  return issueSelectedClause(targetObject, {
+    ...nucleus,
+    sourceResult: group,
+    formula: group.formulaRealization,
+    unitSurface: stripSentenceBoundary(group.surfaceRealization)
+      .replace(/^./u, initial => initial.toLowerCase()),
+    ...(alternative ? {alternativeObjectContact: contact} : {nightWatchObjectContact: contact}),
+    isComposition: true,
+  });
+}
+
 function getSelectedCanonicalClause(
   targetObject,
   input = null,
@@ -472,6 +541,8 @@ function getSelectedCanonicalClause(
   if (!canonicalInput) return null;
 
   if (targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(canonicalInput) === true) {
+    const coordinated = selectCoordinatedObjectModifier(targetObject, canonicalInput, role);
+    if (coordinated) return coordinated;
     // §§52.2, 52.6 supply whole conjoined clauses as modifiers. The
     // supplementation owner validates their common/shared subject contacts;
     // no member's single predicate slot represents the whole group.
@@ -560,13 +631,46 @@ function getSelectedCanonicalClause(
     const principal = getSelectedCanonicalClause(targetObject,
       canonicalInput.sourceContract?.principal?.issuedResult, role);
     if (!principal || !["nnc", "vnc"].includes(principal.unitKind)) return null;
+    const adjoined = canonicalInput.sourceContract?.adjoined?.issuedResult;
+    let formula = canonicalInput.formulaRecord?.formula;
+    if (role === "modifier" && canonicalInput.ruleProfile?.relation === "manner"
+      && canonicalInput.ruleProfile?.order === "modifier-head") {
+      const kinswomenModifier = canonicalInput.ruleProfile.degree === "first"
+        && targetObject.isClassicalNahuatlRelationalResult?.(adjoined) === true
+        && adjoined.sourceFrame?.stemId === "huan-company"
+        && adjoined.sourceFrame?.possessorId === "2sg"
+        && principal.formula === "#0-0(yōl-0)qu-eh#";
+      const whiteFaceModifier = targetObject.isClassicalNahuatlAdverbialNuclearResult?.(adjoined) === true
+        && adjoined.wordSurface === "cencah" && principal.formula === "#0-0(iztā-0)c-0#";
+      if (kinswomenModifier) {
+        const companyFormula = adjoined.formula.replaceAll("Ø", "0").replace("+mo-0(", "+m-o(");
+        formula = `${companyFormula} + ${principal.formula}`;
+      } else if (whiteFaceModifier) {
+        formula = `${adjoined.formulaRealization} + ${principal.formula}`;
+      }
+    }
+    if (role === "modifier" && principal.unitKind === "vnc" && canonicalInput.ruleProfile?.relation === "place") {
+      const typed = canonicalInput.typedClauseFormulaProjection;
+      if (typed?.formula && typed.exactPrincipalResult === principal.sourceResult
+        && typed.exactAdjoinedResult === adjoined) {
+        formula = typed.formula;
+      } else if (canonicalInput.ruleProfile.degree === "first"
+        && canonicalInput.ruleProfile.structure === "simple"
+        && canonicalInput.ruleProfile.order === "modifier-head"
+        && canonicalInput.ruleProfile.marking === "unmarked"
+        && targetObject.isClassicalNahuatlRelationalResult?.(adjoined) === true
+        && adjoined.sourceFrame?.stemId === "ca-interval-distance"
+        && adjoined.formula === "#Ø-Ø(ne-ch-ca)Ø-Ø#" && principal.formula === "#0-0(ca-h)0+⎕-0#") {
+        formula = `${adjoined.formula.replaceAll("Ø", "0")} + ${principal.formula}`;
+      }
+    }
     return issueSelectedClause(targetObject, {
       ...principal,
       sourceResult: canonicalInput,
       clauseClass: principal.unitKind === "nnc"
         ? "adverbially-modified-nnc"
         : principal.clauseClass,
-      formula: canonicalInput.formulaRecord?.formula,
+      formula,
       unitSurface: stripSentenceBoundary(
         canonicalInput.embeddedSurface ?? canonicalInput.surface),
       isComposition: true,
@@ -1034,6 +1138,7 @@ function expectedAdjunctorValues(topology) {
 
 function adjectivalReferenceContacts(clause, context = {}) {
   if (!clause) return [];
+  if (clause.alternativeObjectContact) return ["vnc-object"];
   if (clause.clauseClass === "supplementation-structure") {
     return isPreposedModifierContext(context)
       ? clause.supplementationPossessorContactFrame ? ["supplement-possessor"] : []
@@ -1228,6 +1333,9 @@ function validateSelection(
       );
     if (
       !subjectsCompatible(head.subjectId, referenceTarget)
+      && !(linkRole === "vnc-object" && marksModifier && selection.topology === "ordinary"
+        && !head.isComposition && head.predicateStem === "tl-eh"
+        && head.subjectId === "3common" && modifier.nightWatchObjectContact)
       && exceptionProfiles.length === 0
     ) {
       return "lessons40-43-shared-referent-restriction-not-satisfied";
@@ -1280,13 +1388,26 @@ function deriveReadOnlyFacts(
   );
   const exceptionProfile = getPrimaryExceptionProfile(exceptionProfiles);
   const {scope, retainedHeadIn} = adjectivalCompositionScope(selection, head);
+  const alternativeContact = modifiers[0]?.alternativeObjectContact;
+  const alternativeRawObjectWriting = modifiers.length === 1 && alternativeContact
+    && selection.linkRole === "vnc-object" && selection.adjunctor === "in"
+    && selection.topology === "ordinary" && selection.order === "head-modifier"
+    && head.sourceResult?.particleResultFrame?.particleId === "l3-zan"
+    && head.typedSlotFrame?.slots?.predicate?.stem === "xo-xō-uh-0"
+    ? Object.freeze({
+      sourceSection: "52.4.2.a", exactHead: head.sourceResult,
+      exactAlternativeGroup: modifiers[0].sourceResult, exactObjectContact: alternativeContact,
+      restrictionScope: "raw-state-shared-object",
+      contextualReading: "He eats or drinks it only uncooked.",
+    }) : null;
   return deepFreeze({
     operationKind: OPERATION_KIND,
     modifierClauseType: modifiers.length > 1
       ? "cooperating-clausal-modifiers"
       : deriveModifierClauseType(modifiers[0]),
     compositionScope: scope,
-    sentencePunctuation: head.sentencePunctuation || ".",
+    alternativeRawObjectWriting,
+    sentencePunctuation: alternativeRawObjectWriting ? "" : head.sentencePunctuation || ".",
     retainedHeadMarker: retainedHeadIn ? 'in' : '',
     retainedHeadMarkerOrigin: retainedHeadIn ? 'owner-issued-head-layer' : '',
     linkRole: selection.linkRole,

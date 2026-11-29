@@ -1414,8 +1414,19 @@ function buildDerivedPredicate(sourceFrame) {
 
 function buildFormulaAndSurface(targetObject, sourceFrame, predicateRecord, normalNumberFrame = null) {
   const state = sourceFrame.state;
-  const formulaPredicate = predicateRecord.formulaPredicate;
-  const writtenPredicate = predicateRecord.writtenPredicate;
+  const supportiveIhti = state === STATE.POSSESSIVE && sourceFrame.possessorId === "3sg"
+    && sourceFrame.stemId === "co-c-specific-location"
+    && sourceFrame.option === "option-two"
+    && predicateRecord.formulaPredicate === "ihti-c"
+    && predicateRecord.writtenPredicate === "ihtic";
+  const formulaPredicate = supportiveIhti ? "hti-c" : predicateRecord.formulaPredicate;
+  const writtenPredicate = supportiveIhti ? "htic" : predicateRecord.writtenPredicate;
+  const predicateSegments = supportiveIhti
+    ? predicateRecord.predicateSegments.map(segment => segment.role === "embedded-source"
+      ? {...segment, formulaCarrier: "hti", writtenCarrier: "hti"}
+      : segment)
+    : predicateRecord.predicateSegments;
+
   // The issued impersonal brightness locative retains the locative y.
   const brightnessLocative = sourceFrame.stemId === "yan-locative"
     && sourceFrame.formationId === "perfective-impersonal-tla"
@@ -1433,7 +1444,8 @@ function buildFormulaAndSurface(targetObject, sourceFrame, predicateRecord, norm
     ? canonicalPossessorDyad ? canonicalPossessorDyad.map(slot => slot.carrier === "Ø" || slot.carrier === "0" ? "" : slot.carrier).join("")
       : POSSESSOR_PREFIXES[sourceFrame.possessorId] || ""
     : "";
-  const possessorSurface = realizeClassicalTranscription(possessorClassical);
+  const writtenPossessor = supportiveIhti ? "i" : possessorClassical;
+  const possessorSurface = realizeClassicalTranscription(writtenPossessor);
   const normalSubject = sourceFrame.subjectMode === "normal";
   const subjectClassical = normalSubject ? SUBJECT_PREFIXES[sourceFrame.subjectId] || "" : "";
   const subjectSurface = realizeClassicalTranscription(subjectClassical);
@@ -1457,10 +1469,10 @@ function buildFormulaAndSurface(targetObject, sourceFrame, predicateRecord, norm
       ? { role: "subject-person", value: subjectClassical }
       : null,
     state === STATE.POSSESSIVE && possessorClassical
-      ? { role: "possessor-person", value: possessorClassical }
+      ? { role: "possessor-person", value: writtenPossessor }
       : null,
     ...(brightnessLocative ? [{role: "relational-predicate", value: writtenPredicate}]
-      : predicateRecord.predicateSegments
+      : predicateSegments
       .map((segment, index) => segment.writtenCarrier
         ? {
           role: index
@@ -1526,7 +1538,7 @@ function buildFormulaAndSurface(targetObject, sourceFrame, predicateRecord, norm
     predicate: writtenPredicate,
     formulaPredicate,
     writtenPredicate,
-    predicateSegments: predicateRecord.predicateSegments,
+    predicateSegments,
     predicateSurface,
     possessorSurface,
     possessorStateFrame: canonicalPossessorDyad ? possessorStateFrame : null,

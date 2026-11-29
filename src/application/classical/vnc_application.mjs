@@ -1804,6 +1804,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         classicalNahuatlDenominalCausativeOperationByMachinery.set(sourceMachineryFrame, denominalCausativeOperationFrame);
       }
       if (sourceObjectRequests.length > 1 && isClassicalNahuatlVncApplicationActiveFrameAuthorized(sourceMachineryFrame)) {
+        const operation = classicalNahuatlDenominalCausativeOperationByMachinery.get(sourceMachineryFrame);
         sourceMachineryFrame = dependencySource.buildClassicalNahuatlMultipleObjectVncFrame(sourceMachineryFrame, {
           objectRequests: sourceObjectRequests,
           ...(formulaProjectionSourceFrame ? {formulaProjectionSourceFrame} : {}),
@@ -1812,6 +1813,10 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           exceptionalSuffixOrderAuthorized:
             normalizedRequest.exceptionalSuffixOrderAuthorized
         });
+        if (operation && sourceMachineryFrame?.denominalCausativeOperationFrame === operation
+          && dependencySource.isClassicalNahuatlMultipleObjectVncFrame?.(sourceMachineryFrame) === true) {
+          classicalNahuatlDenominalCausativeOperationByMachinery.set(sourceMachineryFrame, operation);
+        }
       }
       // A monadic finite carrier records third-singular morphology even when
       // its authored object has common number. Bind the existing private Source
@@ -2379,58 +2384,43 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         objectPerson: sourceDescriptor.objectPerson,
       });
     }
-    function areClassicalNahuatlVncApplicationCanonicalValuesEqual(left = null, right = null) {
+    function areClassicalNahuatlVncApplicationCanonicalValuesEqual(left = null, right = null, compared = new WeakMap()) {
+      if (left === right) return true;
+      if (!left || !right) return false;
       try {
-        if (left === right) {
-          return true;
-        }
-        if (!left || !right) {
-          return false;
-        }
-        if (Array.isArray(left) || Array.isArray(right)) {
-        if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) {
-          return false;
-        }
-        for (let index = 0; index < left.length; index += 1) {
-          const leftDescriptor = Object.getOwnPropertyDescriptor(left, String(index));
-          const rightDescriptor = Object.getOwnPropertyDescriptor(right, String(index));
-          if (Boolean(leftDescriptor) !== Boolean(rightDescriptor)) {
-            return false;
+        if (typeof left === "object" && typeof right === "object") {
+          let partners = compared.get(left);
+          if (!partners) {
+            partners = new WeakMap();
+            compared.set(left, partners);
           }
-          if (!leftDescriptor) {
-            continue;
-          }
-          if (!Object.prototype.hasOwnProperty.call(leftDescriptor, "value")
-            || !Object.prototype.hasOwnProperty.call(rightDescriptor, "value")
-            || !areClassicalNahuatlVncApplicationCanonicalValuesEqual(leftDescriptor.value, rightDescriptor.value)) {
-            return false;
-          }
+          if (partners.has(right)) return partners.get(right);
+          // A signed source may be reachable along several edges. Compare each
+          // pair once and keep unfinished recursive comparisons ineligible.
+          partners.set(right, false);
+          const equal = compareClassicalNahuatlVncApplicationObjects(left, right, compared);
+          partners.set(right, equal);
+          return equal;
         }
-        return true;
-        }
-        if ((left && typeof left === "object") || (right && typeof right === "object")) {
-        if (!left || !right || typeof left !== "object" || typeof right !== "object") {
-          return false;
-        }
-        const leftKeys = Object.keys(left).sort();
-        const rightKeys = Object.keys(right).sort();
-        return leftKeys.length === rightKeys.length
-          && leftKeys.every((key, index) => {
-            if (key !== rightKeys[index]) {
-              return false;
-            }
-            const leftDescriptor = Object.getOwnPropertyDescriptor(left, key);
-            const rightDescriptor = Object.getOwnPropertyDescriptor(right, key);
-            return Boolean(leftDescriptor && rightDescriptor)
-              && Object.prototype.hasOwnProperty.call(leftDescriptor, "value")
-              && Object.prototype.hasOwnProperty.call(rightDescriptor, "value")
-              && areClassicalNahuatlVncApplicationCanonicalValuesEqual(leftDescriptor.value, rightDescriptor.value);
-          });
-        }
-        return JSON.stringify(left === undefined ? null : left) === JSON.stringify(right === undefined ? null : right);
+        return typeof left !== "object" && typeof right !== "object"
+          && JSON.stringify(left) === JSON.stringify(right);
       } catch (_error) {
         return false;
       }
+    }
+    function compareClassicalNahuatlVncApplicationObjects(left, right, compared) {
+      const arrays = Array.isArray(left);
+      if (arrays !== Array.isArray(right) || arrays && left.length !== right.length) return false;
+      const keys = arrays ? Array.from({length: left.length}, (_, index) => String(index)) : Object.keys(left).sort();
+      const rightKeys = arrays ? keys : Object.keys(right).sort();
+      return keys.length === rightKeys.length && keys.every((key, index) => {
+        if (key !== rightKeys[index]) return false;
+        const leftDescriptor = Object.getOwnPropertyDescriptor(left, key);
+        const rightDescriptor = Object.getOwnPropertyDescriptor(right, key);
+        if (!leftDescriptor || !rightDescriptor) return arrays && leftDescriptor === rightDescriptor;
+        return Object.hasOwn(leftDescriptor, "value") && Object.hasOwn(rightDescriptor, "value")
+          && areClassicalNahuatlVncApplicationCanonicalValuesEqual(leftDescriptor.value, rightDescriptor.value, compared);
+      });
     }
     function areClassicalNahuatlVncApplicationDenseArrayValuesIdentical(actual = null, expected = null) {
       if (!Array.isArray(actual) || !Array.isArray(expected) || actual.length !== expected.length) {
@@ -8019,6 +8009,16 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         ])));
         const unsupportedIntentFields = Object.freeze([...getClassicalNahuatlVncApplicationPresentFields(requestObject, CLASSICAL_NAHUATL_VNC_APPLICATION_FUTURE_INTENT_FIELDS), ...getClassicalNahuatlVncApplicationPresentFields(requestObject.sentenceOptions, CLASSICAL_NAHUATL_VNC_APPLICATION_FUTURE_INTENT_FIELDS).map(field => `sentenceOptions.${field}`)]);
         const normalizedBaseRequest = normalizeClassicalNahuatlVncApplicationRequest(requestObject);
+        // Andrews §54.1 licenses ti only as a denominal suffix.
+        if (normalizedBaseRequest.sourceStem === "ti") {
+          return buildApplicationFrame({
+            normalizedRequest: normalizedBaseRequest,
+            missingCapabilities,
+            rejectedAuthorityFields,
+            unsupportedIntentFields,
+            forcedBlockReason: "classical-vnc-denominal-suffix-ti-requires-nounstem",
+          });
+        }
         const resultContinuationSource = Boolean(
           continuationSource
           && continuationSource.sourceMachineryFrame
@@ -9220,10 +9220,15 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       const evaluateDenominalFormation = (request = {}, operation = null) => {
         if (dependencySource.isClassicalNahuatlDenominalVncOperationFrame?.(operation) !== true
           || (!operation.causativeFormationFrame && !isSignedDenominalFireCausative(dependencySource, operation)
-            && !isSignedDenominalCommandApplicative(dependencySource, operation))) return null;
+            && !isSignedDenominalCommandApplicative(dependencySource, operation)
+            && !(operation.operationId === "ti-a-causative-double-possession"
+              && operation.targetClass === "C"
+              && (operation.sourceFrame.canonicalNncSourceProjection?.nncType === "heart-characteristic-patientive"
+                || operation.objectRequests[1]?.objectKind === "non-specific-human")))) return null;
         const normalized = normalizeClassicalNahuatlVncApplicationRequest(request);
         const expectedObjects = normalizeClassicalNahuatlVncApplicationRequest({...request,
-          sourceObjectRequests: operation.objectRequests}).sourceObjectRequests;
+          sourceObjectRequests: operation.objectRequests.map(object => object.objectKind === "non-specific-human"
+            ? {...object, objectKind: "nonspecific-human"} : object)}).sourceObjectRequests;
         if (normalized.sourceStem !== operation.targetStem
           || normalized.verbClass !== operation.targetClass
           || normalized.derivationType !== "direct" || normalized.requestedVoice !== "active"
@@ -10358,7 +10363,7 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             && operation.variant === "future-embed";
           if (value.authorizationStatus !== "authorized" || visiting.has(value)
             || !(futureObject || operation?.operation === "frequentative"
-              && ["frequentative-prefix-shape", "frequentative-tla"].includes(operation.ruleFamily))) return false;
+              && ["frequentative-prefix-shape", "frequentative-tla", "frequentative-reflexive"].includes(operation.ruleFamily))) return false;
           visiting.add(value);
           if (!visit(value.baseApplicationFrame)) return false;
           const previousStep = steps.at(-1);
@@ -10383,7 +10388,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             request: Object.freeze({...baseRequest,
               lateOperation: operation.operation, lateVariant: operation.variant,
               frequentativeRepetitions: operation.operationFacts.repetitions,
-              frequentativeScope: operation.operationFacts.semanticScope,
+              ...(operation.operationFacts.semanticScope === undefined
+                ? {} : {frequentativeScope: operation.operationFacts.semanticScope}),
               frequentativeInitialITreatment: operation.operationFacts.copiedInitialITreatment || "ordinary",
               frequentativeTarget: operation.operationFacts.reduplicationTarget,
             })}));
@@ -10422,6 +10428,10 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
             frame, {}, Object.fromEntries(Object.entries(normalized.sentenceOptions || {})
               .filter(([key]) => !isForbiddenClassicalGrammarAuthorityKey(key))),
           ),
+          // Keep the accepted spelling paired with its legacy class. The
+          // canonical segmentation enters the evaluator under Class C.
+          ...(normalized.sourceStem === "tēmoa" && normalized.verbClass === "A"
+            ? {sourceStem: normalized.sourceStem} : {}),
           impersonalDerivationPath: normalized.impersonalDerivationPath,
           ...(impersonalChoices ? {
             requestedVoice: impersonalChoices.requestedVoice,
@@ -10524,7 +10534,12 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         // The recipe contains the underlying Source inputs. The late owner
         // reissues its finite base and prefix operation; a direct base is not
         // a continuation-derived SourceApplicationFrame.
-        return Object.freeze({operationId, args: Object.freeze([step.request])});
+        const request = {...step.request};
+        if (Array.isArray(request.sourceObjectRequests)) {
+          request.sourceObjectRequests = request.sourceObjectRequests.map(row => row?.participantFrame
+            ? {...row, participantFrame: reissueLegacyVncParticipant(row.participantFrame)} : row);
+        }
+        return Object.freeze({operationId, args: Object.freeze([request])});
       }
       if (operationId !== "vnc:application" || !step.request
         || typeof step.request !== "object" || Array.isArray(step.request)) return null;

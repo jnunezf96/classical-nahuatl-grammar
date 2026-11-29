@@ -414,10 +414,22 @@ function findClassicalLesson2Frames(value, predicate, seen = new Set(), found = 
 }
 
 function buildClassicalLesson2TokenWriting(surface = "", targetObject = globalThis, candidateResult = null) {
-  const borrowedResults = findClassicalLesson2Frames(candidateResult, frame => (
-    targetObject.isClassicalNahuatlOrdinaryNncResult?.(frame) === true
-    && frame.sourceFrame?.boundaryFacts?.borrowedOrthographyRetained === true
-  ));
+  const isBorrowedNnc = frame => targetObject.isClassicalNahuatlOrdinaryNncResult?.(frame) === true
+    && frame.sourceFrame?.boundaryFacts?.borrowedOrthographyRetained === true;
+  const borrowedResults = findClassicalLesson2Frames(candidateResult, isBorrowedNnc);
+  const root = Array.isArray(candidateResult) ? candidateResult[0] : candidateResult;
+  const place = targetObject.isAdverbialAdjunctionResult?.(root) === true
+    && root.ruleProfile.relation === "place" && root.ruleProfile.marking === "in"
+    ? root.sourceContract.adjoined.issuedResult : root;
+  if (targetObject.isClassicalNahuatlSupplementationFrame?.(place) === true
+    && place.referenceFrame?.referenceMode === "shared"
+    && place.referenceFrame.headRole === "possessor"
+    && place.referenceFrame.supplementContactRole === "subject") {
+    const possessor = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(
+      place.supplementClause,
+    );
+    if (isBorrowedNnc(possessor)) borrowedResults.push(possessor);
+  }
   const vocativeResults = findClassicalLesson2Frames(candidateResult, frame => (
     targetObject.isClassicalNahuatlVocativeFrame?.(frame) === true
     && frame.speakerGender === "male"

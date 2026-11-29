@@ -1342,7 +1342,17 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       });
     }
     function getPossessiveRelationalAdverbialRanks(source, relation) {
-      const result = source?.issuedResult;
+      let result = source?.issuedResult;
+      if (relation === "place"
+        && targetObject.isClassicalNahuatlSupplementationFrame?.(result) === true
+        && result.referenceFrame?.referenceMode === "shared"
+        && result.referenceFrame.headRole === "possessor"
+        && result.referenceFrame.supplementContactRole === "subject"
+        && result.referenceFrame.referenceIdentityUnified === true) {
+        result = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(
+          result.principalClause,
+        );
+      }
       if (targetObject.isClassicalNahuatlRelationalResult?.(result) !== true
         || result.sourceFrame?.constructionKind !== "relational-nnc"
         || result.sourceFrame.subjectMode !== "adverbialized"

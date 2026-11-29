@@ -185,6 +185,8 @@ export function isNncReloadEvidence(r, value) {
     Boolean(r.getClassicalNahuatlNncSourceAuthorityReloadInputs?.(value)) ||
     Boolean(r.getClassicalNahuatlLesson15ReloadInputs?.(value)) ||
     r.isClassicalNahuatlLesson2WrittenResult?.(value) === true ||
+    (r.isClassicalNahuatlIssuedNncSentenceSurfaceFrame?.(value) === true
+      && capturedParent(r, value.sourceNncSlotFrame)?.sentenceFrame === value) ||
     r.isClassicalNahuatlOrdinaryNncSourceFrame?.(value) === true ||
     r.isClassicalNahuatlContextualFlawedSubjectSourceFrame?.(value) === true ||
     r.isClassicalNahuatlSelectedImperfectPredicateSourceFrame?.(value) === true
@@ -353,6 +355,10 @@ export function exportNncContextReloadNode(r, value, visit) {
     require(parent &&
       slotOf(r, parent) ===
         context.sourceNncSlotFrame, "exact sentence nucleus parent required");
+    if (r.isClassicalNahuatlPronominalNncResult?.(parent) === true
+      && parent.sentenceFrame === value) {
+      return {type: "nnc:pronominal-owned-sentence", source: visit(parent)};
+    }
     const discourse = context.sentenceOptions.discourseFrame;
     require(!discourse ||
       discourse ===
@@ -708,6 +714,14 @@ export function replayNncContextReloadNode(r, node, prior) {
           },
         ],
       })?.canonicalResult;
+    }
+    if (node.type === "nnc:pronominal-owned-sentence") {
+      if (!exact(node, ["type", "source"])) return null;
+      const parent = prior(node.source);
+      return r.isClassicalNahuatlPronominalNncResult?.(parent) === true
+        && r.isClassicalNahuatlIssuedNncSentenceSurfaceFrame?.(parent.sentenceFrame) === true
+        && parent.sentenceFrame.sourceNncSlotFrame === parent.typedSlotFrame
+        ? parent.sentenceFrame : null;
     }
     if (node.type === "nnc:sentence-context") {
       if (

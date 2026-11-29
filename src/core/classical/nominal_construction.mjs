@@ -4546,6 +4546,15 @@ function realizeNominalEmbed(
   }
   // §56.2.1a retains the velar at the boundary before the exact drink matrix.
   const matrixApplication = lexicalFacts.capturedMatrixVncResult;
+  if (route === "object" && original === "te-nāmi" && matrixStem === "mī-n-a"
+    && target.isClassicalNahuatlOrdinaryNncResult?.(lexicalFacts.capturedEmbedResult) === true
+    && lexicalFacts.capturedEmbedResult.sourceFrame.sourceClass === "tl-2-b-i"
+    && target.isClassicalNahuatlVncApplicationIssuedFrame?.(matrixApplication) === true
+    && matrixApplication.normalizedRequest.sourceStem === "mī-n-a"
+    && matrixApplication.normalizedRequest.verbClass === "B") {
+    stem = "te-nām";
+    ruleId = "wall-embed-before-arrow-piercing";
+  }
   if (route === "object" && original === "tiz-oc" && matrixStem === "ī"
     && target.isClassicalNahuatlOrdinaryNncResult?.(lexicalFacts.capturedEmbedResult) === true
     && lexicalFacts.capturedEmbedResult.sourceFrame.sourceClass === "tli-1"

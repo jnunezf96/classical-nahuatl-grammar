@@ -2,7 +2,7 @@
 // authenticated here and reissued by its canonical owner in the new runtime.
 const FACTS = ['semanticGroup','shortPronominal','collectiveReference','namedPartnerEligible',
   'maleBondingStem','demonstrativeKind','interrogativeKind','antecessiveOrder','mood','tense','sentenceKind'];
-const RELATION = ['referenceMode','headRole','supplementContactRole','order','supplementBoundaryPunctuation','adjunctor','commentEmphaticCa',
+const RELATION = ['referenceMode','headRole','supplementContactRole','order','supplementBoundaryPunctuation','adjunctor','exactAdjunctor','commentEmphaticCa',
   'fuseDemonstrativeAdjunctor','informationQuestion','integratedAntecessive','includedAntecessiveJump',
   'agreementException','retainContactAlternatives','additionalSharedContacts','interveningClauses',
   'principalContinuationFrames','supplementContinuationFrames','reusePrincipalIntervener',
@@ -49,6 +49,11 @@ export function exportClauseContextReloadNode(r,v,visit) {
     return {type:'clause:complement',operationKind,principal:visit(principalClause),complement:visit(complementClause),
       ...(auxiliaryClause ? {auxiliary:visit(auxiliaryClause)} : {}),
       options:pack(r,options,visit)};
+  }
+  if (r.isClassicalNahuatlVocativeFrame?.(v) === true) {
+    return {type:'clause:vocative', nnc:visit(v.sourceClause), discourse:visit(v.discourseSourceContextFrame),
+      ...(v.companionClause ? {companion:visit(v.companionClause)} : {}),
+      options:{...v.realizationChoices, companionOrder:v.companionOrder}};
   }
   if(r.isClassicalNahuatlDiscourseSourceContextFrame?.(v)===true)
     return {type:'clause:discourse-source',inputs:pick(v,DISCOURSE)};
@@ -107,6 +112,20 @@ export function replayClauseContextReloadNode(r,n,prior) {
       }]});
       return made?.authorizationStatus === 'authorized'
         && r.isClassicalNahuatlClauseComplementationResultFrame?.(made.canonicalResult) ? made.canonicalResult : null;
+    }
+    if (n?.type === 'clause:vocative') {
+      need(exact(n, ['type', 'nnc', 'companion', 'discourse', 'options'])
+        && plain(n.options, ['companionOrder', 'glottalVariant', 'finalIRealization', 'silentPluralIn']));
+      const nncClause = prior(n.nnc);
+      const companionClause = n.companion === undefined ? null : prior(n.companion);
+      const discourseSourceContextFrame = prior(n.discourse);
+      need(r.isClassicalNahuatlSupplementationClauseEnvelope(nncClause)
+        && (n.companion === undefined || r.isClassicalNahuatlSupplementationClauseEnvelope(companionClause))
+        && r.isClassicalNahuatlDiscourseSourceContextFrame(discourseSourceContextFrame));
+      const result = r.executeClassicalGrammarApplicationRequest({operationId:'sentence:supplementation',
+        args:[{operationKind:'vocative', nncClause,
+          options:{...n.options, companionClause, discourseSourceContextFrame}}]})?.canonicalResult;
+      return r.isClassicalNahuatlVocativeFrame(result) ? result : null;
     }
     if(n?.type==='clause:discourse-source') {
       need(exact(n,['type','inputs'])&&plain(n.inputs,DISCOURSE));

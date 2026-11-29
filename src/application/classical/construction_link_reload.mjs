@@ -1,8 +1,8 @@
 import { getClassicalConstructionSubgraph } from "./construction_blueprint.mjs";
 import { decodeClassicalConstructionNumber, encodeClassicalConstructionNumber } from "./construction_number_codec.mjs";
-import { decodeBuildRequestSuffix } from "./portable_build_request.mjs";
+import { decodeBuildRequestSuffix, decodePortableBuildRequest, encodeBuildRequestSuffix } from "./portable_build_request.mjs";
 import { encodePortableRequestGraph } from "./portable_request_graph.mjs";
-import { exportClassicalResultReloadRecipe } from "./result_reload.mjs";
+import { exportClassicalResultReloadRecipe, replayClassicalResultReloadRecipe } from "./result_reload.mjs";
 
 function choicesFor(node, expected) {
   if (node.choices.length !== expected.length) return null;
@@ -126,6 +126,117 @@ function translateCardinalNominalLink(nodes, root) {
   if (root !== 1 || nodes.length !== 2 || nodes[root].inputRefs.join() !== "0") return null;
   const request = legacyCardinalRequest(nodes[0], nodes[root]);
   return request ? legacyConstructedNominalRecipe(request) : null;
+}
+
+function translateLegacyImpersonalMeansCompound(runtime, blueprint) {
+  const {nodes, root} = blueprint;
+  const node = nodes[root];
+  const source = nodes[node.inputRefs[0]];
+  if (node.inputRefs.length !== 1 || source?.constructorId !== "vnc:embed-matrix"
+    || source.arguments.length !== 3 || node.slots.length !== 2
+    || node.slots[0].roleId !== "embed" || node.slots[1].roleId !== "matrix") return null;
+  const [embed, matrix, relation] = source.arguments;
+  const choices = choicesFor(node, ["construction-kind", "structure", "embed-role", "relation", "route",
+    "subject", "state", "animacy", "mood", "tense", "voice", "matrix-verb-class", "adverb-role"]);
+  if (!choices || choices["construction-kind"] !== "nominal-embed-vnc"
+    || !["structure", "embed-role", "state", "animacy"].every(key => choices[key] === "")
+    || relation !== "adverb" || choices.relation !== relation || choices.route !== "direct-adverb"
+    || choices["adverb-role"] !== "means" || choices.voice !== "impersonal"
+    || !matchesLegacyRequestValue(embed, ["", "", ""]) || !Array.isArray(matrix) || matrix.length !== 3) return null;
+  const [nounAddress, verbAddress] = node.slots.map(slot =>
+    encodeClassicalConstructionNumber(getClassicalConstructionSubgraph(blueprint, slot.nodeRef)));
+  const noun = replayClassicalResultReloadRecipe(runtime, translateClassicalConstructionLink(runtime, nounAddress))?.result;
+  const verb = replayLegacyDirectVerbalLink(runtime, verbAddress)?.result;
+  const normalized = verb?.normalizedRequest;
+  if (runtime.isClassicalNahuatlOrdinaryNncResult?.(noun) !== true || !normalized
+    || verb.resultFrame?.selectedVoiceOperation !== "tla-impersonal"
+    || !matchesLegacyRequestValue(matrix, [normalized.sourceStem, normalized.verbClass, normalized.sourceValence])
+    || choices["matrix-verb-class"] !== normalized.verbClass
+    || !["subject", "mood", "tense"].every(key => choices[key] === normalized[key])) return null;
+  const {stem, sourceClass} = noun.sourceFrame;
+  const matrixStem = verb.resultFrame.selectedNonactiveStem || `tla-${normalized.sourceStem}`;
+  const result = runtime.classicalPortableMake?.make({operationId: node.operationId, args: [{
+    constructionKind: "nominal-embed-vnc", relation, route: choices.route, adverbRole: "means",
+    subject: choices.subject, mood: choices.mood, tense: choices.tense, voice: choices.voice,
+    source: {
+      embedStem: stem, embedClass: sourceClass, embedConstituent: {kind: "ordinary-nnc", stem, resultFrame: noun},
+      matrixStem, matrixVerbClass: normalized.verbClass, matrixValence: normalized.sourceValence,
+      matrixConstituent: {kind: "vnc-result", stem: matrixStem, resultFrame: verb},
+    },
+  }]})?.canonicalResult;
+  const facts = result?.sourceAuthorizationFrame?.lexicalFacts;
+  return facts?.capturedEmbedResult === noun && facts?.capturedMatrixVncResult === verb
+    ? exportClassicalResultReloadRecipe(runtime, {result}) : null;
+}
+
+function translateLegacyImpersonalName(runtime, blueprint) {
+  const {nodes, root} = blueprint;
+  const node = nodes[root];
+  const parentRef = node.inputRefs[0];
+  if (node.inputRefs.length !== 1 || node.slots.length || parentRef !== root - 1) return null;
+  const address = encodeClassicalConstructionNumber(getClassicalConstructionSubgraph(blueprint, parentRef));
+  const recipe = translateClassicalConstructionLink(runtime, address);
+  const parent = recipe ? replayClassicalResultReloadRecipe(runtime, recipe)?.result : null;
+  if (!parent) return null;
+  let request;
+  if (node.operationId === "nnc:deverbal-construction") {
+    const options = choicesFor(node, ["nominalization-kind", "number-connector", "subject", "state",
+      "animacy", "humanness", "matrix-verb-class"]);
+    const matrix = parent.sourceAuthorizationFrame?.lexicalFacts?.capturedMatrixVncResult;
+    if (parent.constructionKind !== "nominal-embed-vnc"
+      || matrix?.resultFrame?.selectedVoiceOperation !== "tla-impersonal"
+      || options?.["nominalization-kind"] !== "preterit-agentive"
+      || options["matrix-verb-class"] !== matrix.normalizedRequest?.verbClass
+      || !Object.values(options).every(value => typeof value === "string")) return null;
+    request = {constructionKind: "predicate-nominalization", nominalizationKind: "preterit-agentive",
+      canonicalVncResult: parent, subject: options.subject, state: options.state, animacy: options.animacy,
+      humanness: options.humanness, numberConnector: options["number-connector"]};
+  } else {
+    const options = choicesFor(node, ["source-family", "affective-scope", "affective-matrix", "outer-subject"]);
+    if (parent.operationFrame?.nominalizationKind !== "preterit-agentive"
+      || !matchesLegacyRequestValue(options, {"source-family": "impersonal-preterit-agentive",
+        "affective-scope": "outer-name", "affective-matrix": "tz", "outer-subject": "3sg"})) return null;
+    request = {canonicalSourceResult: parent, sourceFamily: "impersonal-preterit-agentive",
+      affectiveScope: "outer-name", affectiveMatrix: "tz", outerSubject: "3sg"};
+  }
+  const result = runtime.classicalPortableMake?.make({operationId: node.operationId, args: [request]})?.canonicalResult;
+  return (node.operationId === "nnc:deverbal-construction" ? result?.sourceFrame?.canonicalVncResult
+    : result?.canonicalSourceResult) === parent ? exportClassicalResultReloadRecipe(runtime, {result}) : null;
+}
+
+function translateLegacyVocative(runtime, blueprint) {
+  const node = blueprint.nodes[blueprint.root];
+  const hasCompanion = node.slots.length === 2;
+  const choices = choicesFor(node, ["relation", "speaker-gender", "vocative-glottal", "vocative-final-i",
+    "vocative-silent-plural-in", ...(hasCompanion ? ["written-order"] : [])]);
+  if (choices?.relation !== "vocative" || node.inputRefs.length || node.slots[0]?.roleId !== "principal"
+    || (hasCompanion ? node.slots[1].roleId !== "adjoined"
+      || !["principal-adjoined", "adjoined-principal"].includes(choices["written-order"]) : node.slots.length !== 1)
+    || !["male", "female"].includes(choices["speaker-gender"])
+    || typeof choices["vocative-glottal"] !== "string" || typeof choices["vocative-final-i"] !== "string"
+    || typeof choices["vocative-silent-plural-in"] !== "boolean") return null;
+  const operands = node.slots.map(slot => {
+    const address = encodeClassicalConstructionNumber(getClassicalConstructionSubgraph(blueprint, slot.nodeRef));
+    const recipe = translateClassicalConstructionLink(runtime, address);
+    return recipe ? replayClassicalResultReloadRecipe(runtime, recipe)?.result
+      : replayLegacyDirectVerbalLink(runtime, address)?.result;
+  });
+  if (operands.some(operand => !operand)) return null;
+  const nnc = runtime.buildClassicalNahuatlSupplementationClauseEnvelope(
+    operands.at(-1), {referenceId: "blueprint-vocative-nnc"});
+  const companion = hasCompanion ? runtime.buildClassicalNahuatlSupplementationClauseEnvelope(
+    operands[0], {referenceId: "blueprint-vocative-companion"}) : null;
+  const discourse = runtime.buildClassicalNahuatlDiscourseSourceContextFrame({speakerGender: choices["speaker-gender"]});
+  const result = runtime.executeClassicalGrammarApplicationRequest({operationId: "sentence:supplementation", args: [{
+    operationKind: "vocative", nncClause: nnc, options: {
+      companionClause: companion, discourseSourceContextFrame: discourse,
+      companionOrder: choices["written-order"] === "adjoined-principal" ? "vocative-first" : "clause-first",
+      glottalVariant: choices["vocative-glottal"], finalIRealization: choices["vocative-final-i"],
+      silentPluralIn: choices["vocative-silent-plural-in"],
+    },
+  }]})?.canonicalResult;
+  return runtime.isClassicalNahuatlVocativeFrame?.(result) === true
+    ? exportClassicalResultReloadRecipe(runtime, {result}) : null;
 }
 
 function translateTypedCompoundLink(runtime, nodes, root) {
@@ -412,14 +523,237 @@ function makeLegacyDerivation(runtime, { nodes }, family) {
   return result;
 }
 
+function legacyStandalonePlaceRequest(node) {
+  if (node.operationId !== "nnc:place-gentilic" || node.inputRefs.length || node.slots.length) return null;
+  const choices = choicesFor(node, ["place-stem", "place-formation"]);
+  const stem = choices?.["place-stem"];
+  const formation = choices?.["place-formation"];
+  return typeof stem === "string" && stem && ["c", "co"].includes(formation)
+    ? {constructionKind: "place-name", formation, usage: "adverbial", source: {embedStem: stem}}
+    : null;
+}
+
+function matchesLegacyRequestValue(actual, expected) {
+  if (actual === expected) return true;
+  if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object"
+    || Array.isArray(actual) !== Array.isArray(expected)) return false;
+  const keys = Object.keys(expected);
+  return Object.keys(actual).length === keys.length
+    && keys.every(key => Object.hasOwn(actual, key) && matchesLegacyRequestValue(actual[key], expected[key]));
+}
+
+function matchesLegacyRequestEntry(entry, operationId, args) {
+  if (!Array.isArray(entry) || entry.length !== 2 || !Array.isArray(entry[1]) || entry[1].length) return false;
+  const request = decodePortableBuildRequest(entry[0], () => null);
+  return matchesLegacyRequestValue(request, {operationId, args});
+}
+
+function translateLegacyPlaceGentilic(runtime, blueprint, requests) {
+  const {nodes, root} = blueprint;
+  const node = nodes[root];
+  const placeRequest = legacyStandalonePlaceRequest(nodes[0]);
+  if (!placeRequest || (requests && (requests.length !== nodes.length
+    || !matchesLegacyRequestEntry(requests[0], node.operationId, [placeRequest])))) return null;
+  const recipe = {
+    kind: "classical-grammar-result-reload-recipe", version: 1,
+    nodes: [{type: "formed:place", request: placeRequest}], roots: {result: 0},
+  };
+  if (nodes.length === 1) return recipe;
+  if (nodes.length !== 2 || root !== 1 || node.inputRefs.length || node.slots.length !== 1
+    || node.slots[0].roleId !== "place-parent" || node.slots[0].nodeRef !== 0) return null;
+  const choices = choicesFor(node, ["place-matrix", "subject"]);
+  const placeMatrix = choices?.["place-matrix"];
+  const subject = choices?.subject;
+  if (placeMatrix !== placeRequest.formation || !["1sg", "1pl", "3sg", "3pl"].includes(subject)) return null;
+  const request = {constructionKind: "gentilic", formation: "ca-co-c-silent", placeMatrix, subject};
+  if (requests) {
+    const entry = requests[root];
+    if (!Array.isArray(entry) || entry.length !== 2 || !Array.isArray(entry[1])
+      || entry[1].length !== 1 || entry[1][0] !== 0) return null;
+    const parent = Object.freeze({});
+    const decoded = decodePortableBuildRequest(entry[0], index => index === 0 ? parent : null);
+    const argument = decoded?.args[0];
+    if (decoded?.operationId !== node.operationId || Object.keys(decoded).length !== 2 || decoded.args.length !== 1
+      || argument?.canonicalNncResult !== parent) return null;
+    const {canonicalNncResult, ...coordinates} = argument;
+    if (!matchesLegacyRequestValue(coordinates, request)) return null;
+  }
+  recipe.nodes.push({type: "formed:place", request: {...request, canonicalNncResult: {resultRef: 0}}});
+  recipe.roots.result = 1;
+  const result = replayClassicalResultReloadRecipe(runtime, recipe)?.result;
+  return result?.exactNncResultIdentityPreserved && result.agreementFrame?.typedSlotFrame?.nounClass === "tl"
+    ? recipe : null;
+}
+
+function translateLegacyPlaceAdjunction(runtime, blueprint, requests) {
+  const {nodes, root} = blueprint;
+  const node = nodes[root];
+  const profile = choicesFor(node, ["relation", "degree", "structure", "order", "unit-type", "marking"]);
+  if (node.inputRefs.length || profile?.relation !== "place" || profile["unit-type"] !== "nnc") return null;
+  const {degree, structure, order, marking} = profile;
+  const marked = marking === "in";
+  const validProfile = marked
+    ? degree === "second" && structure === "simple" && order === "head-modifier"
+    : marking === "unmarked" && (order === "head-modifier" && degree === "first" && structure === "multiple-nucleus"
+      || order === "modifier-head" && degree === "second" && structure === "simple");
+  const roles = marked ? ["principal", "adjoined", "marker"] : ["principal", "adjoined"];
+  if (!validProfile || node.slots.length !== roles.length
+    || !roles.every((role, index) => node.slots[index].roleId === role)) return null;
+  const [principalRef, placeRef, markerRef] = node.slots.map(slot => slot.nodeRef);
+  const place = nodes[placeRef];
+  const placeRequest = legacyStandalonePlaceRequest(place);
+  if (!placeRequest) return null;
+  const markerNode = marked ? nodes[markerRef] : null;
+  if (marked && (markerNode.operationId !== "particle:result" || markerNode.inputRefs.length
+    || markerNode.slots.length || choicesFor(markerNode, ["particle-id"])?.["particle-id"] !== "l3-in")) return null;
+  const options = {
+    semanticRelation: "place", adverbializationDegree: degree, structureKind: structure,
+    adjoinedUnitType: "nnc", order, marking, recursion: "none", boundaryPunctuation: "none",
+  };
+  const principalBlueprint = getClassicalConstructionSubgraph(blueprint, principalRef);
+  const principalAddress = encodeClassicalConstructionNumber(principalBlueprint);
+  if (requests) {
+    const entry = requests[root];
+    const expectedRefs = marked ? [principalRef, placeRef, markerRef] : [principalRef, placeRef];
+    if (requests.length !== nodes.length || principalRef !== principalBlueprint.nodes.length - 1
+      || placeRef !== principalRef + 1 || (marked && markerRef !== placeRef + 1)
+      || root !== expectedRefs.at(-1) + 1 || !Array.isArray(entry) || entry.length !== 2
+      || JSON.stringify(entry[1]) !== JSON.stringify(expectedRefs)
+      || !matchesLegacyRequestEntry(requests[placeRef], "nnc:place-gentilic", [placeRequest])
+      || (marked && !matchesLegacyRequestEntry(requests[markerRef], "particle:result", ["l3-in"]))) return null;
+    const operands = expectedRefs.map(() => Object.freeze({}));
+    const request = decodePortableBuildRequest(entry[0], index => operands[index]);
+    const argument = request?.args[0];
+    const expected = {...options, principalClause: operands[0], adjoinedUnit: operands[1],
+      ...(marked ? {markerUnit: operands[2]} : {})};
+    if (request?.operationId !== node.operationId || request.args.length !== 1 || !argument
+      || Object.keys(argument).length !== Object.keys(expected).length
+      || !Object.entries(expected).every(([key, value]) => argument[key] === value)) return null;
+  }
+  const principal = requests
+    ? replayLegacyPortableVncLink(runtime, principalAddress + "/p1/"
+      + encodeBuildRequestSuffix(requests.slice(0, principalBlueprint.nodes.length)))?.result
+    : replayLegacyDirectVerbalLink(runtime, principalAddress)?.result
+      ?? replayClassicalResultReloadRecipe(runtime, translateClassicalConstructionLink(runtime, principalAddress))?.result;
+  const adjoined = runtime.executeClassicalGrammarApplicationRequest({
+    operationId: "nnc:place-gentilic", args: [placeRequest],
+  })?.canonicalResult;
+  const marker = marked ? runtime.requestClassicalParticleResult("l3-in") : null;
+  if (!principal || runtime.isPlaceGentilicNncFrame?.(adjoined) !== true
+    || adjoined.constructionKind !== "place-name" || marked && marker?.particleId !== "l3-in") return null;
+  const result = runtime.requestClassicalAdverbialAdjunctionResult({
+    principalClause: principal, adjoinedUnit: adjoined, ...(marked ? {markerUnit: marker} : {}),
+    ...options,
+  });
+  if (runtime.isAdverbialAdjunctionResult?.(result) !== true || result.ruleProfile?.relation !== "place"
+    || result.sourceContract?.principal?.issuedResult !== principal
+    || result.sourceContract?.adjoined?.issuedResult !== adjoined
+    || (marked && result.sourceContract?.marker?.issuedResult !== marker)) return null;
+  return exportClassicalResultReloadRecipe(runtime, {result});
+}
+
 // The published runtime can reissue this construction with its existing owners.
+
+function translateLegacyParticleLayer(runtime, blueprint, requests) {
+  const {root, nodes} = blueprint;
+  const node = nodes[root];
+  const [hostSlot, particleSlot] = node.slots;
+  if (node.inputRefs.length || node.choices.length || node.slots.length !== 2
+    || hostSlot.roleId !== "host" || particleSlot.roleId !== "particle") return null;
+  const hostNode = nodes[hostSlot.nodeRef];
+  const particleNode = nodes[particleSlot.nodeRef];
+  if (particleNode.operationId !== "particle:result" || particleNode.inputRefs.length
+    || particleNode.slots.length) return null;
+  const particleId = choicesFor(particleNode, ["particle-id"])?.["particle-id"];
+  const adverbial = node.operationId === "sentence:adverbial-adjunction";
+  const restrictivePlace = !adverbial && particleId === "l3-zan"
+    && hostNode.operationId === "clause:adverbial-adjunction";
+  if (!restrictivePlace && (adverbial
+    ? particleId !== "l3-ye" || hostNode.operationId !== "vnc:sentence-result"
+    : particleId !== "l3-cuix" || hostNode.operationId !== "sentence:adverbial-adjunction")) return null;
+  const hostBlueprint = getClassicalConstructionSubgraph(blueprint, hostSlot.nodeRef);
+  const hostAddress = encodeClassicalConstructionNumber(hostBlueprint);
+  let hostRecipe;
+  if (requests) {
+    if (requests.length !== nodes.length || hostSlot.nodeRef !== root - 2
+      || particleSlot.nodeRef !== root - 1) return null;
+    const particleEntry = [JSON.stringify({operationId: "particle:result", args: [particleId]}), []];
+    const layerEntry = [JSON.stringify({operationId: node.operationId, args: [{
+      nuclearResultFrame: {$dependency: 0}, particleResultFrame: {$dependency: 1},
+    }]}), [hostSlot.nodeRef, particleSlot.nodeRef]];
+    if (JSON.stringify(requests[particleSlot.nodeRef]) !== JSON.stringify(particleEntry)
+      || JSON.stringify(requests[root]) !== JSON.stringify(layerEntry)) return null;
+    const hostRequests = requests.slice(0, hostBlueprint.nodes.length);
+    if (restrictivePlace) {
+      hostRecipe = translateLegacyPlaceAdjunction(runtime, hostBlueprint, hostRequests);
+    } else if (adverbial) {
+      const host = replayLegacyPortableVncLink(runtime, hostAddress + "/p1/" + encodeBuildRequestSuffix(hostRequests))?.result;
+      if (!host) return null;
+      hostRecipe = exportClassicalResultReloadRecipe(runtime, {result: host});
+    } else {
+      hostRecipe = translateLegacyParticleLayer(runtime, hostBlueprint, hostRequests);
+    }
+  } else {
+    hostRecipe = translateClassicalConstructionLink(runtime, hostAddress)
+      ?? exportClassicalResultReloadRecipe(runtime, {result: replayLegacyDirectVerbalLink(runtime, hostAddress)?.result});
+  }
+  if (!Number.isInteger(hostRecipe?.roots?.result)) return null;
+  const particle = hostRecipe.nodes.length;
+  const recipe = {
+    kind: "classical-grammar-result-reload-recipe",
+    version: 1,
+    nodes: [
+      ...hostRecipe.nodes,
+      {type: "particle:source", particleId},
+      {type: "particle:result", source: particle, options: {}},
+      {type: "particle:sentence-layer", operation: node.operationId, host: hostRecipe.roots.result,
+        particle: particle + 1, options: {}},
+    ],
+    roots: {result: particle + 2},
+  };
+  const result = replayClassicalResultReloadRecipe(runtime, recipe)?.result;
+  return result?.[adverbial ? "requestedAdverbialId" : "requestedParticleId"] === particleId
+    ? recipe : null;
+}
+
 // Other blueprint families need their own compatibility adapters.
 export function translateClassicalConstructionLink(runtime, address) {
-  if (typeof address !== "string" || address.length > 4096) return null;
-  const decoded = decodeClassicalConstructionNumber(address);
+  if (typeof address !== "string" || address.length > 16000) return null;
+  const [version, payload, format, suffix, ...extra] = address.split("/");
+  if (format !== "p1" && address.length > 4096) return null;
+  const portableParticle = format === "p1" && extra.length === 0;
+  const decoded = decodeClassicalConstructionNumber(portableParticle ? `${version}/${payload}` : address);
   if (decoded.status !== "decoded") return null;
   const { root, nodes } = decoded.blueprint;
   const resultNode = nodes[root];
+  if (portableParticle && resultNode.operationId === "particle:result") {
+    const particleId = choicesFor(resultNode, ["particle-id"])?.["particle-id"];
+    const entries = decodeBuildRequestSuffix(suffix);
+    const [entry] = entries || [];
+    if (root !== 0 || nodes.length !== 1 || resultNode.operationId !== "particle:result"
+      || resultNode.inputRefs.length || resultNode.slots.length
+      || typeof particleId !== "string" || !particleId || entries?.length !== 1
+      || !Array.isArray(entry) || entry.length !== 2 || !Array.isArray(entry[1]) || entry[1].length
+      || entry[0] !== JSON.stringify({operationId: "particle:result", args: [particleId]})) return null;
+    const particle = runtime.requestClassicalParticleResult(particleId);
+    if (runtime.isClassicalNahuatlParticleResultFrame?.(particle) !== true
+      || particle.authorizationStatus !== "authorized" || particle.particleId !== particleId
+      || particle.precedingParticleSourceFrame || particle.sourceFrame?.particleId !== particleId) return null;
+    return exportClassicalResultReloadRecipe(runtime, {result: particle});
+  }
+  if (resultNode.operationId === "sentence:adverbial-adjunction"
+    || resultNode.operationId === "sentence:particle-adjunction") {
+    const requests = portableParticle ? decodeBuildRequestSuffix(suffix) : undefined;
+    return requests === null ? null : translateLegacyParticleLayer(runtime, decoded.blueprint, requests);
+  }
+  if (resultNode.operationId === "nnc:place-gentilic" || resultNode.operationId === "clause:adverbial-adjunction") {
+    const requests = portableParticle ? decodeBuildRequestSuffix(suffix) : undefined;
+    if (requests === null) return null;
+    return resultNode.operationId === "nnc:place-gentilic"
+      ? translateLegacyPlaceGentilic(runtime, decoded.blueprint, requests)
+      : translateLegacyPlaceAdjunction(runtime, decoded.blueprint, requests);
+  }
+  if (portableParticle && resultNode.operationId !== "particle:negative-selection") return null;
   if (root === 3 && nodes.length === 4 && resultNode.operationId === "vnc:sentence-result"
     && nodes[2].operationId === "vnc:derivational-operation") {
     const options = legacyVerbalSentenceOptions(resultNode, 2);
@@ -461,6 +795,19 @@ export function translateClassicalConstructionLink(runtime, address) {
   if (resultNode.operationId === "grammar:nominal-construction" && nodes[0].constructorId === "nnc:cardinal-value") {
     return translateCardinalNominalLink(nodes, root);
   }
+  if (resultNode.operationId === "sentence:supplementation"
+    && resultNode.choices.some(choice => choice.choiceId === "relation" && choice.value === "vocative")) {
+    return translateLegacyVocative(runtime, decoded.blueprint);
+  }
+  if (resultNode.operationId === "nnc:personal-name"
+    || (resultNode.operationId === "nnc:deverbal-construction"
+      && nodes[resultNode.inputRefs[0]]?.operationId === "grammar:nominal-construction")) {
+    return translateLegacyImpersonalName(runtime, decoded.blueprint);
+  }
+  if (resultNode.operationId === "grammar:nominal-construction"
+    && nodes[resultNode.inputRefs[0]]?.constructorId === "vnc:embed-matrix") {
+    return translateLegacyImpersonalMeansCompound(runtime, decoded.blueprint);
+  }
   if (resultNode.operationId === "grammar:nominal-construction"
     && nodes[resultNode.inputRefs[0]]?.constructorId === "nnc:embed-matrix") {
     return translateTypedCompoundLink(runtime, nodes, root);
@@ -492,6 +839,27 @@ export function translateClassicalConstructionLink(runtime, address) {
         || resultNode.slots.length !== 1 || resultNode.slots[0].roleId !== "preceding"
         || resultNode.slots[0].nodeRef !== 0) return null;
     } else if (resultNode.slots.length) return null;
+    if (portableParticle) {
+      const entries = decodeBuildRequestSuffix(suffix);
+      if (entries?.length !== nodes.length || !entries.every(entry => Array.isArray(entry) && entry.length === 2
+        && Array.isArray(entry[1]))) return null;
+      const precedingId = choices["preceding-particle"];
+      if (hasPreceding && (entries[0][1].length
+        || entries[0][0] !== JSON.stringify({operationId: "particle:result", args: [precedingId]}))) return null;
+      const [serialized, dependencies] = entries[root];
+      if (dependencies.length !== (hasPreceding ? 1 : 0) || hasPreceding && dependencies[0] !== 0) return null;
+      const preceding = Object.freeze({});
+      const request = decodePortableBuildRequest(serialized, index => hasPreceding && index === 0 ? preceding : null);
+      const argument = request?.args[0];
+      const precedingField = hasPreceding ? "precedingParticleResultFrame" : "precedingParticleId";
+      const implicitPreceding = !hasPreceding && precedingId === ""
+        && argument && !Object.hasOwn(argument, precedingField);
+      if (request?.operationId !== resultNode.operationId || request.args.length !== 1
+        || Object.keys(request).length !== 2 || !argument
+        || Object.keys(argument).length !== (implicitPreceding ? 2 : 3)
+        || argument.polarity !== "negative" || argument.sentenceKind !== choices["sentence-kind"]
+        || (!implicitPreceding && argument[precedingField] !== (hasPreceding ? preceding : precedingId))) return null;
+    }
     return {
       kind: "classical-grammar-result-reload-recipe",
       version: 1,
@@ -1358,6 +1726,23 @@ export function replayLegacyPortableVncLink(runtime, address) {
     return replayLegacyLateRequest(engine, decoded.blueprint, requests);
   }
   if (nodes[root].operationId !== "vnc:sentence-result") return null;
+
+  // Direct finite links can be reconstructed without trusting the supplied request.
+  // Accept the old suffix only if every request and dependency agrees with that reconstruction.
+  if (root === 2 && nodes[0].constructorId === "vnc:whole-stem"
+    && nodes[1].operationId === "vnc:application" && requests[0] === null) {
+    const direct = replayLegacyDirectVerbalLink(runtime, `${version}/${payload}`);
+    if (direct?.results.length === 2) {
+      const [finite, sentence] = direct.results;
+      const finiteRequest = engine.requestFor(finite);
+      const sentenceRequest = engine.requestFor(sentence);
+      if (finiteRequest?.dependencies.length === 0 && sentenceRequest?.dependencies.length === 1
+        && sentenceRequest.dependencies[0] === finite
+        && JSON.stringify(requests[1]) === JSON.stringify([finiteRequest.serialized, []])
+        && JSON.stringify(requests[2]) === JSON.stringify([sentenceRequest.serialized, [1]])) return direct;
+    }
+  }
+
 
   const applicationRefs = new Map();
   const entries = [];

@@ -2792,12 +2792,22 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
       const preteritOrAdmonitive = normalizedMood === "indicative" && normalizedTense === "preterit" || normalizedMood === "admonitive";
       return Boolean(singularSubject && preteritOrAdmonitive && (!aspect || aspect === "perfective"));
     }
+    function isClassicalNahuatlSignedPossessionOperation(stem, operation) {
+      return getClassicalNahuatlVerbstemRuntimeTarget()?.isClassicalNahuatlDenominalVncOperationFrame?.(operation) === true
+        && operation.operationId === "ti-a-causative-double-possession" && operation.targetClass === "C"
+        && (operation.objectRequests[1]?.objectKind === "non-specific-human"
+          ? operation.targetStem === stem
+          : operation.sourceFrame.canonicalNncSourceProjection?.nncType === "heart-characteristic-patientive"
+            && (operation.targetStem === stem || operation.targetStem.replace(/^yōl-lo(?=-)/u, "yōllō") === stem));
+    }
+
     function inferClassicalNahuatlLesson7ClassProfile(stem = "", options = {}) {
       const normalizedStem = normalizeClassicalNahuatlVerbstem(stem);
       const denominalCausativeFormation = getClassicalNahuatlDenominalCausativeFormation(
         normalizedStem, options.denominalCausativeOperationFrame);
+      const signedPossession = isClassicalNahuatlSignedPossessionOperation(normalizedStem, options.denominalCausativeOperationFrame);
       const rejectedDenominalCausativeFormation = Boolean(options.denominalCausativeOperationFrame
-        && !denominalCausativeFormation);
+        && !denominalCausativeFormation && !signedPossession);
       const vncCausativeFormation = getClassicalNahuatlVncCausativeFormation(
         normalizedStem, options.vncCausativeOperationFrame);
       const rejectedVncCausativeFormation = Object.hasOwn(options, "vncCausativeOperationFrame")
@@ -2865,7 +2875,7 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         : ["A", "B", ...(classDSourceLicensed ? ["D"] : [])]
           .filter(classId => !unresolvedLongFinalA || classId !== "A");
       const classClaimExcludedClassIds = ["A", "B", "C", "D"].filter(candidateClassId => !classClaimAllowedClassIds.includes(candidateClassId));
-      const guidelineClassContradictionBlocked = Boolean(explicit && guidelineAllowedClassIds.length && !guidelineAllowedClassIds.includes(explicit) && !higherLayerClassOverrideApplies);
+      const guidelineClassContradictionBlocked = Boolean(explicit && guidelineAllowedClassIds.length && !guidelineAllowedClassIds.includes(explicit) && !higherLayerClassOverrideApplies && !signedPossession);
       const classDClaimContradictionBlocked = Boolean(explicit === "D" && !classDSourceLicensed && !higherLayerClassOverrideApplies);
       const longFinalAClaimContradictionBlocked = Boolean(unresolvedLongFinalA && explicit
         && !classClaimAllowedClassIds.includes(explicit) && !higherLayerClassOverrideApplies);
@@ -2914,7 +2924,7 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         stem: normalizedStem,
         classId,
         ...(exactCommand ? {denominalCommandApplicativeOperationFrame: command} : {}),
-        ...(denominalCausativeFormation ? {denominalCausativeOperationFrame:options.denominalCausativeOperationFrame} : {}),
+        ...(denominalCausativeFormation || signedPossession ? {denominalCausativeOperationFrame:options.denominalCausativeOperationFrame} : {}),
         ...(vncCausativeFormation ? {vncCausativeOperationFrame:options.vncCausativeOperationFrame} : {}),
         subclass,
         classOptions: Array.from(new Set([classId, ...classOptions].filter(Boolean))),
@@ -7998,8 +8008,11 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         ...options
       };
       const lesson11RuntimeTarget = getClassicalNahuatlVerbstemRuntimeTarget();
+      // The signed denominal operation is consumed by Source class selection.
+      // The irregular paradigm does not use it or need a copy of its ancestry.
+      const {denominalCausativeOperationFrame, ...paradigmOptions} = requestedOptions;
       const lesson11ParadigmPlan = typeof lesson11RuntimeTarget?.buildClassicalNahuatlIrregularVncParadigmPlan === "function" ? lesson11RuntimeTarget.buildClassicalNahuatlIrregularVncParadigmPlan(normalizedStem, {
-        ...requestedOptions,
+        ...paradigmOptions,
         requestedMood: requestedOptions.mood || requestedOptions.sentenceMood,
         requestedSemanticTense: requestedOptions.semanticTense || requestedOptions.tense
       }) : null;
@@ -8030,11 +8043,15 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         valence: citationRuleFrame.valence,
         stemVariant: normalizedStem
       });
-      const preAssimilationClassTargetStem = tlaFusionRuleFrame.fused ? tlaFusionRuleFrame.derivedStemVariant || tlaFusionRuleFrame.derivedStem || normalizedStem : tlaFusionRuleFrame.sourceStemVariant || normalizedStem;
+      const heartPossession = options.denominalCausativeOperationFrame?.sourceFrame?.canonicalNncSourceProjection?.nncType
+        === "heart-characteristic-patientive" && isClassicalNahuatlSignedPossessionOperation(
+        normalizedStem, options.denominalCausativeOperationFrame);
+      const preAssimilationClassTargetStem = heartPossession ? normalizedStem.replace(/^yōl-lo(?=-)/u, "yōllō")
+        : tlaFusionRuleFrame.fused ? tlaFusionRuleFrame.derivedStemVariant || tlaFusionRuleFrame.derivedStem || normalizedStem : tlaFusionRuleFrame.sourceStemVariant || normalizedStem;
       // Tla-fusion currently supplies an already-realized derived stem (for example
       // huel-la-mati); do not reinterpret that output as a new l+l source boundary.
       const lesson11SupersedesLesson210 = lesson11ParadigmPlan?.supersededLowerRuleIds?.includes("cn-l2-210-progressive-assimilation-boundary-realization") === true;
-      const progressiveAssimilationFrame = tlaFusionRuleFrame.fused || lesson11SupersedesLesson210 ? null : buildClassicalNahuatlProgressiveBoundaryFrameForVerbstem(preAssimilationClassTargetStem);
+      const progressiveAssimilationFrame = tlaFusionRuleFrame.fused || lesson11SupersedesLesson210 || heartPossession ? null : buildClassicalNahuatlProgressiveBoundaryFrameForVerbstem(preAssimilationClassTargetStem);
       const activeProgressiveAssimilationFrame = progressiveAssimilationFrame && (progressiveAssimilationFrame.transformationApplied === true || progressiveAssimilationFrame.authorizationStatus === "blocked") ? progressiveAssimilationFrame : null;
       const classTargetStem = progressiveAssimilationFrame?.authorizationStatus === "authorized" ? progressiveAssimilationFrame.realizedAnalyzedStem || preAssimilationClassTargetStem : preAssimilationClassTargetStem;
       const classTargetRole = tlaFusionRuleFrame.fused ? "derived-fused-verbstem" : "source-verbstem";

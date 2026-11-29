@@ -2769,6 +2769,40 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
       }
       return null;
     }
+    function getDemonstrativeSimilarityMeasure(runtime, frame) {
+      if (runtime.isAdverbialAdjunctionResult?.(frame) !== true
+        || frame.ruleProfile?.relation !== "manner" || frame.ruleProfile?.order !== "head-modifier"
+        || frame.ruleProfile?.degree !== "second" || frame.ruleProfile?.marking !== "unmarked") return null;
+      const principal = frame.sourceContract.principal.issuedResult;
+      const demonstrative = frame.sourceContract.adjoined.issuedResult;
+      const slots = principal?.canonicalResult?.nncSlotFrame?.slots;
+      return runtime.isClassicalNahuatlDeverbalNncGrammarFrame?.(principal) === true
+        && slots?.predicate?.stem === "iuh-0" && slots.subject?.subject === "2sg"
+        && runtime.isClassicalNahuatlPronominalNncResult?.(demonstrative) === true
+        && demonstrative.sourceFrame?.familyId === "demonstrative-this" && demonstrative.wordSurface === "īn"
+        ? {principal, demonstrative} : null;
+    }
+
+    function getBodyMeasureAbilityHost(runtime, host) {
+      if (runtime.isAdverbialAdjunctionResult?.(host) !== true || host.ruleProfile?.relation !== "manner"
+        || host.ruleProfile.degree !== "second" || host.ruleProfile.order !== "modifier-head") return null;
+      const group = host.sourceContract.principal.issuedResult;
+      const ability = host.sourceContract.adjoined.issuedResult;
+      if (runtime.isClassicalNahuatlAdverbialNuclearResult?.(ability) !== true
+        || ability.sourceFrame?.stem !== "huel" || ability.operationFrame?.contextFrame?.negativeParticle
+        || runtime.isClassicalNahuatlClauseConjunctionResultFrame?.(group) !== true
+        || group.relationFrame?.lexicalType !== "bread-and-butter"
+        || group.relationFrame?.adjunctorDistribution !== "none" || group.conjuncts.length !== 2) return null;
+      const measures = group.conjuncts.map(node =>
+        runtime.getClassicalNahuatlSupplementationClauseSourceFrame?.(node.envelope));
+      if (!measures.every(member => runtime.isClassicalNahuatlNominalConstructionResult?.(member) === true
+        && member.constructionKind === "cardinal-numeral-nnc"
+        && member.operationFrame?.measureFrame?.selectedMeaning === "amount")) return null;
+      if (!["tēn", "cama"].every(stem => measures.some(member =>
+        member.operationFrame.measureFrame.measureMatrixStem === stem))) return null;
+      return {group, ability, measures};
+    }
+
     function resolveClassicalNahuatlParticleCanonicalSentenceInput(options = {}) {
       const suppliedLayer = options.nuclearResultFrame;
       const priorSentenceFrame =
@@ -2895,6 +2929,32 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
           canonicalInputKind: "issued-shared-possessor-conjunction-result",
           canonicalInputFrame: suppliedNuclearResult,
           tense: "",
+        };
+      }
+      const abilityHost = getBodyMeasureAbilityHost(runtimeTarget, suppliedNuclearResult);
+      if (abilityHost) {
+        const values = [abilityHost.ability, ...abilityHost.measures];
+        const formula = values.map(value => value.formulaRealization.replaceAll("Ø", "0")).join(" + ");
+        const surface = values.map(value => value.wordSurface).join(" ");
+        return {
+          authorizationStatus: "authorized", blockReason: "", nuclearClauseKind: "nnc",
+          nuclearFormula: formula, nuclearSurface: surface, sentenceFormula: formula, sentenceSurface: surface,
+          sentenceFormulaInitialCapitalization: "preserve",
+          sentenceSurfaceInitialCapitalization: "syntactic-sentence-initial",
+          canonicalInputKind: "issued-adverbial-adjunction-result", canonicalInputFrame: suppliedNuclearResult, tense: "",
+        };
+      }
+      const measure = getDemonstrativeSimilarityMeasure(runtimeTarget, suppliedNuclearResult);
+      if (measure) {
+        const formula = `${measure.principal.formulaRealization} + ${measure.demonstrative.formulaRealization}`;
+        return {
+          authorizationStatus: "authorized", blockReason: "", nuclearClauseKind: "nnc",
+          nuclearFormula: formula, nuclearSurface: suppliedNuclearResult.embeddedSurface,
+          sentenceFormula: `${formula}.`, sentenceSurface: suppliedNuclearResult.surface,
+          sentenceFormulaInitialCapitalization: "preserve",
+          sentenceSurfaceInitialCapitalization: "syntactic-sentence-initial",
+          canonicalInputKind: "issued-adverbial-adjunction-result",
+          canonicalInputFrame: suppliedNuclearResult, tense: "",
         };
       }
       if (isClassicalParticleAdverbialCompositionHost(suppliedNuclearResult)) {
@@ -3077,7 +3137,9 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
       const exactHostClause = (normalizedOperationId === "particle:negative-attachment"
         && isClassicalNahuatlNegativeParticleSelectionFrame(currentResult)
         && currentResult.authorizationStatus === "authorized" ? currentResult : null)
-        || (isClassicalParticleAdverbialCompositionHost(currentResult) ? currentResult : null)
+        || (isClassicalParticleAdverbialCompositionHost(currentResult)
+          || getDemonstrativeSimilarityMeasure(runtimeTarget, currentResult)
+          || getBodyMeasureAbilityHost(runtimeTarget, currentResult) ? currentResult : null)
         || (getClassicalParticleAttestedAdjectivalNncHostProjection(currentResult) ? currentResult : null)
         || (getClassicalParticleAdjectivalNncHostProjection(currentResult) ? currentResult : null)
         || exactSentenceLayer
@@ -3864,8 +3926,26 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
               discourseFrame: canonicalInput.canonicalInputFrame.discourseFrame,
             })
         : null;
+      const abilityQuestion = authorized && requestedParticleId === "l3-cuix"
+        ? getBodyMeasureAbilityHost(runtimeTarget, canonicalInput.canonicalInputFrame) : null;
+      const succinctSpeechQuestion = abilityQuestion && [["tēn", "tli"], ["cama", "tl"]].every(([stem, nounClass], index) => {
+        const member = abilityQuestion.measures[index];
+        const measure = member.operationFrame.measureFrame;
+        return member.sourceFrame.value === 1 && member.sourceFrame.state === "absolutive"
+          && measure.measureMatrixStem === stem && measure.measureMatrixClass === nounClass;
+      }) ? Object.freeze({
+        kind: "classical-nahuatl-cuix-interrogative-force-projection",
+        sourceSection: "52.6.2", exactParticleResult: particleResultFrame, exactParticleSource: particleSourceFrame,
+        exactHost: canonicalInput.canonicalInputFrame, exactAbility: abilityQuestion.ability,
+        exactMeasureGroup: abilityQuestion.group, exactMeasures: Object.freeze(abilityQuestion.measures),
+        sourceForce: "affirmative-assertion", resultForce: "interrogative", finalPunctuation: "?",
+        literalReading: "Is he perhaps able with one lip and with one mouth?",
+        contextualReadings: Object.freeze(["Is he skillful with few words?", "Can he speak succinctly?"]),
+        callerSuppliedAuthorityAccepted: false,
+      }) : null;
       const sentenceFormulaDisplay = authorized
-        ? omittedClause
+        ? abilityQuestion ? `${formulaParticle} ${embeddedSentenceFormula.replace(/[.?!]+$/u, "")}?`
+          : omittedClause
           ? `${formulaParticle} ${embeddedSentenceFormula.replace(/[.?!]$/u, "")} + ${omittedClause.exactAdjunctorResult.formula}.`
           : wishCarrierCompositionFrame
           ? `${formulaParticle} ${runtimeTarget.buildClassicalNahuatlVncSentenceFormulaRealization(residualSentenceSurfaceFrame, nuclearFormula)}`
@@ -3879,28 +3959,53 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
             ? `${formulaParticle}${rightAttachedEmbeddedFormula}`
             : `${formulaParticle} ${embeddedSentenceFormula}`
         : "";
-      const mexicoHost = canonicalInput.canonicalInputFrame;
-      const mexicoTime = mexicoHost?.sourceContract?.adjoined?.issuedResult;
-      const mexicoWhole = mexicoHost?.sourceContract?.principal?.issuedResult;
+      const adjoinedHost = canonicalInput.canonicalInputFrame;
+      const adjoinedTime = adjoinedHost?.sourceContract?.adjoined?.issuedResult;
+      const adjoinedPrincipal = adjoinedHost?.sourceContract?.principal?.issuedResult;
       const sourceOf = runtimeTarget.getClassicalNahuatlSupplementationClauseSourceFrame;
-      const mexicoFinite = sourceOf?.(mexicoWhole?.principalClause);
-      const mexicoName = sourceOf?.(mexicoWhole?.supplementClause);
+      const mexicoFinite = sourceOf?.(adjoinedPrincipal?.principalClause);
+      const mexicoName = sourceOf?.(adjoinedPrincipal?.supplementClause);
       const documentaryMexicoFuture = authorized && requestedParticleId === "l3-aoc"
-        && runtimeTarget.isAdverbialAdjunctionResult?.(mexicoHost) === true
-        && mexicoHost.ruleProfile?.relation === "time" && mexicoHost.ruleProfile.order === "modifier-head"
-        && runtimeTarget.isClassicalNahuatlRelationalResult?.(mexicoTime) === true
-        && mexicoTime.sourceFrame?.relationalFunction === "time"
-        && runtimeTarget.isClassicalNahuatlSupplementationFrame?.(mexicoWhole) === true
-        && mexicoWhole.referenceFrame?.headRole === "subject"
-        && mexicoWhole.adjunctorCustodyFrame?.exactMarkerResult?.particleId === "l3-in"
+        && runtimeTarget.isAdverbialAdjunctionResult?.(adjoinedHost) === true
+        && adjoinedHost.ruleProfile?.relation === "time" && adjoinedHost.ruleProfile.order === "modifier-head"
+        && runtimeTarget.isClassicalNahuatlRelationalResult?.(adjoinedTime) === true
+        && adjoinedTime.sourceFrame?.relationalFunction === "time"
+        && runtimeTarget.isClassicalNahuatlSupplementationFrame?.(adjoinedPrincipal) === true
+        && adjoinedPrincipal.referenceFrame?.headRole === "subject"
+        && adjoinedPrincipal.adjunctorCustodyFrame?.exactMarkerResult?.particleId === "l3-in"
         && mexicoFinite?.vncApplicationFrame?.normalizedRequest?.sourceStem === "ye"
         && mexicoFinite.vncApplicationFrame.normalizedRequest.tense === "future"
         && runtimeTarget.isPlaceGentilicNncFrame?.(mexicoName) === true && mexicoName.wordSurface === "Mēxihco"
-        && mexicoWhole.surfaceRealization === "Yez in Mēxihco.";
+        && adjoinedPrincipal.surfaceRealization === "Yez in Mēxihco.";
+      const dryLandTime = adjoinedTime;
+      const dryLandClause = adjoinedPrincipal;
+      const dryPredicate = sourceOf?.(dryLandClause?.principalClause)?.lateOperationClosureFrame;
+      const dryLand = sourceOf?.(dryLandClause?.supplementClause);
+      const dryLandTokens = dryLandClause?.linearizationFrame?.tokens;
+      const documentaryDryLandContinuation = authorized && requestedParticleId === "l3-ca"
+        && runtimeTarget.isAdverbialAdjunctionResult?.(adjoinedHost) === true
+        && adjoinedHost.ruleProfile?.relation === "time" && adjoinedHost.ruleProfile?.order === "modifier-head"
+        && dryLandTime?.sourceFrame?.relationalFunction === "time" && dryLandTime.sentenceSurface === "Īc."
+        && dryPredicate?.normalizedRequest?.subject === "3sg"
+        && dryPredicate.operationFrame?.sourceStem === "huāqui"
+        && dryPredicate.surfaceRealization === "huāctimomana"
+        && dryLand?.sourceFrame?.stem === "tlāl" && dryLand?.operationFrame?.state === "absolutive"
+        && runtimeTarget.isClassicalNahuatlSupplementationFrame?.(dryLandClause) === true
+        && dryLandTokens?.length === 3 && dryLandTokens[1].role === "adjunctor"
+        && dryLandClause.adjunctorCustodyFrame?.exactMarkerResult?.particleId === "l3-in";
+      const documentarySimilarityMeasure = authorized && requestedParticleId === "l3-ca"
+        && adjoinedHost?.requestedAdverbialId === "l3-ye"
+        && isClassicalNahuatlIssuedParticleSentenceLayerFrame(adjoinedHost)
+        && getDemonstrativeSimilarityMeasure(runtimeTarget, adjoinedHost.canonicalInputFrame);
       const sentenceSurfaceDisplay = authorized
-        ? omittedClause
+        ? abilityQuestion ? `Cuix ${embeddedSentenceSurface.replace(/[.?!]+$/u, "")}?`
+          : omittedClause
           ? `${sourceForm.charAt(0).toUpperCase()}${sourceForm.slice(1)} īquin.`
           : documentaryMexicoFuture ? "Aoc īc yez in Mēxihco"
+          : documentaryDryLandContinuation
+          ? `Ca īc ${dryPredicate.surfaceRealization} ${dryLandTokens[1].surface} ${dryLand.wordSurface} . ...`
+          : documentarySimilarityMeasure
+          ? `Ca ${embeddedSentenceSurface.replace(/ īn[.?!]*$/u, " in")}.`
           : wishCarrierCompositionFrame
           ? `${sourceForm.charAt(0).toUpperCase()}${sourceForm.slice(1)} ${runtimeTarget.buildClassicalNahuatlVncSentenceSurfaceRealization(residualSentenceSurfaceFrame, nuclearSurface, null, {embedded: true})}${sentenceFrame.finalPunctuation || ""}`
         : nncWishFrame?.authorizationStatus === "authorized"
@@ -3934,6 +4039,8 @@ l50-ma-tel-za-yeh|although it may be only; at least|restrictive concession; form
       return issueClassicalNahuatlParticleSentenceLayerFrame({
         kind: "classical-nahuatl-sentence-particle-layer-frame",
         version: CLASSICAL_NAHUATL_LESSON3_PARTICLES_VERSION,
+        ...(abilityQuestion ? {sentenceForce: "interrogative", sentencePunctuation: "?"} : {}),
+        ...(succinctSpeechQuestion ? {succinctSpeechQuestion, interrogativeForceProjection: succinctSpeechQuestion} : {}),
         requestedParticleId,
         choiceOptionProjection:particleChoiceProjection({
           particleId:particleChoiceField("particleId",clauseKindAllowed&&!unexpectedOptionKey

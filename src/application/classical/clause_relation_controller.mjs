@@ -4387,13 +4387,20 @@ export function createClassicalClauseRelationControllerGlobals(
       if (requestedRecursion && requestedRecursion !== recursion) {
         diagnostics.push("classical-clause-relation-derived-recursion-cannot-be-overridden");
       }
+      const nominalPlace = adjoinedCapture?.canonicalResult;
+      const multipleNucleusPlace = relation === "place" && degree === "first"
+        && structureProfile === "modification" && recursion === "none"
+        && targetObject.isClassicalNahuatlResultFrame?.(nominalPlace) === true
+        && nominalPlace.operationKind === "adjectival-modification"
+        && nominalPlace.topology === "ordinary" && nominalPlace.linkRole === "shared-subject"
+        && nominalPlace.selectedClauses?.length === 2
+        && nominalPlace.selectedClauses.every(clause => clause.unitKind === "nnc");
       const structureKind = structureProfile === "apposition"
         ? "apposition"
         : structureProfile === "adverbial-principal"
           ? "adverbial-principal"
-        : degree === "nonadverbialized" || recursion !== "none"
-          ? "complex"
-          : "simple";
+        : multipleNucleusPlace ? "multiple-nucleus"
+          : degree === "nonadverbialized" || recursion !== "none" ? "complex" : "simple";
 
       const orderValues = ownerDomains?.orders || [];
       const requestedOrder = normalizeToken(selectionObject.order);
@@ -5295,6 +5302,15 @@ export function createClassicalClauseRelationControllerGlobals(
             ? supplementContactReference
             // Object or possessor contact must not also bind the subject.
             : `${supplementReference}-subject`;
+        const nightWatchContact = supplementContactParticipant?.exactNightWatchObjectContact;
+        const nightWatchObject = principalPreview?.objects?.find(object =>
+          object.id === selected.principalObjectId)?.participantFrame;
+        const nightWatchReference = shared && selected.supplementationHeadRole === "object"
+          && selected.supplementationContactRole === "subject"
+          && principalPreview?.formulaRealization === "#0-0+qu-in(itt-a)0+0-0#"
+          && nightWatchContact?.referenceId === nightWatchObject?.referenceId
+          && nightWatchObject?.animacy === "animate" && nightWatchObject.humanness === "nonhuman"
+          ? nightWatchContact?.referenceId : "";
         const principalObjectReferenceIds = Object.fromEntries(
           (principalPreview?.objects || []).map(object => [
             object.id,
@@ -5307,7 +5323,7 @@ export function createClassicalClauseRelationControllerGlobals(
               && object.features?.number
                 === supplementContactParticipant?.features?.number
             )
-              ? principalContactReference
+              ? nightWatchReference || principalContactReference
               : `${principalReference}-object-${object.id}`,
           ]),
         );
