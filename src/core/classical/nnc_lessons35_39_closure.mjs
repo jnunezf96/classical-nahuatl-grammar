@@ -3172,6 +3172,13 @@ function capturePredicateNominalizationVncResultFromContext(
       surfaceStringAuthority: false,
     });
   }
+  // Passive continuation can expose no surviving projective objects. The
+  // habitual patientive still realizes its Owner-issued secondary reflexive as ne-.
+  const sourceApplication = kind === "customary-patientive" && voice === "passive"
+    && sourceObjectPattern === "none"
+    ? target.getClassicalNahuatlVncApplicationReloadParent?.(result) : null;
+  const retainedReflexive = sourceApplication?.normalizedRequest?.sourceObjectRequests?.find(request =>
+    request.objectKind === "reflexive" && request.derivationalLevel > 1);
   if (!context.activationComputed) {
     context.incorporatedComplementActivationFrame =
       capturePatientiveComplementActivation(result, target);
@@ -3196,9 +3203,9 @@ function capturePredicateNominalizationVncResultFromContext(
       result.selectedVoice || projection.sourceVoice || "active"
     ),
     sourceValence,
-    sourceObjectPattern,
+    sourceObjectPattern: retainedReflexive ? "reflexive" : sourceObjectPattern,
     sourceSubject,
-    sourceObjectRequests: projection.sourceObjectRequests || [],
+    sourceObjectRequests: retainedReflexive ? [retainedReflexive] : projection.sourceObjectRequests || [],
     incorporatedComplementActivationFrame:
       context.incorporatedComplementActivationFrame,
     morphologicalTense: tense,
