@@ -193,7 +193,7 @@ export function createClassicalNahuatlVncClosureApi(targetObject = globalThis) {
         default: Object.freeze({
           targetStem: "pil-quī-tiā",
           realizationKind: "irregular",
-          compoundPerfectiveAllomorph: "pil-qui-tih",
+          compoundPerfectiveAllomorph: "pil-quī-tih",
         }),
       }),
     }),
@@ -516,7 +516,16 @@ export function createClassicalNahuatlVncClosureApi(targetObject = globalThis) {
     const savedAnalysis = sourceRequest.honorificFormationAnalysis;
     const supplied = request.honorificFormationAnalysis
       || (text(savedAnalysis?.sourceStem) === sourceStem ? savedAnalysis : null);
-    const lexical = HONORIFIC_DOCUMENTED_ROUTE_FACTS[sourceStem.replaceAll("-", "")];
+    const addressedCausative = issuedSource && sourceStem === "tlāca-mati"
+      && sourceValence === "specific-projective" && sourceRequest.verbClass === "B"
+      && sourceRequest.subject === "1sg" && sourceRequest.tense === "preterit"
+      && sourceRequest.mood === "indicative"
+      && sourceRequest.sourceObjectRequests?.length === 1
+      && sourceRequest.sourceObjectRequests[0].objectKind === "specific-projective"
+      && sourceRequest.sourceObjectRequests[0].objectPerson === "2sg";
+    const lexical = addressedCausative
+      ? {availableFormations: ["causative", "applicative"]}
+      : HONORIFIC_DOCUMENTED_ROUTE_FACTS[sourceStem.replaceAll("-", "")];
     const generalFormation = sourceValence === "intransitive" ? "causative" : "applicative";
     const analysis = supplied || {
       lexicalStatus: "honorific-formation-analysis", sourceStem,
@@ -3642,7 +3651,22 @@ export function createClassicalNahuatlVncClosureApi(targetObject = globalThis) {
           surfaceStringAuthority: false,
         });
       }
-      const perfective = compoundEmbedAllomorphFrame?.selectedPerfectiveStem || ordinaryPerfective;
+      const nonactiveEmbedRecord = baseMachinery?.nonactiveStemRecord;
+      const impersonalDepartureEmbed = variant === "connective-t" && matrixStem === "ya-uh"
+        && sourceStem === "ye" && requestedNonactiveScope === "embed"
+        && requestedCompoundVoice === "impersonal"
+        && baseResult?.selectedVoiceOperation === "impersonal"
+        && nonactiveEmbedRecord?.selectedOptionId === "lo-hua:ye-lo-hua"
+        && nonactiveEmbedRecord.nonactiveStem === "ye-lo-hua"
+        ? nonactiveEmbedRecord.nonactiveStem : "";
+      // Andrews §46.15 uses the glottal-final embed before distant-past ca.
+      const quarrellingPerfective = variant === "connective-t"
+        && sourceStem === "chalāni" && ordinaryPerfective === "chalāni"
+        && matrixStem === "ca" && request.tense === "general-past"
+        && text(request.sourceValence) === "mainline-reflexive"
+        ? "chalāni-h" : "";
+      const perfective = impersonalDepartureEmbed || quarrellingPerfective
+        || compoundEmbedAllomorphFrame?.selectedPerfectiveStem || ordinaryPerfective;
       const sharedEmbedObjectFrame = variant === "shared-object"
         ? cloneObjectFrameFromTyped(baseTyped)
         : null;
@@ -5067,6 +5091,32 @@ export function createClassicalNahuatlVncClosureApi(targetObject = globalThis) {
         targetStem = internalContext.shuntlineApplicativeHonorPreservesStem
           ? text(ownerIssuedDerivedSourceApplicationFrame.resultFrame.derivationOperationFrame.targetStem)
           : lexicalRealization || selected;
+        if (internalContext.honorificDerived === true && variant === "applicative"
+          && honoredParticipant === "subject" && subject === "3sg"
+          && key(request.mood) === "indicative" && key(request.tense) === "present"
+          && text(request.sourceStem) === "itt-a" && targetStem === "itti-liā"
+          && sourceProjectiveObjectPositions.length === 1
+          && key(sourceProjectiveObjectPositions[0].objectPerson) === "2pl") {
+          targetStem = "tt-i-liā";
+          derivedTargetInitialISelection = "";
+        }
+        // Andrews §58.8 corrects the vowel quantity for this exact future form.
+        if (internalContext.honorificDerived === true && variant === "applicative"
+          && honoredParticipant === "subject" && subject === "2sg"
+          && key(request.mood) === "indicative" && key(request.tense) === "future"
+          && text(request.sourceStem) === "cnel-iā" && targetStem === "cnel-i-liā"
+          && sourceProjectiveObjectPositions.length === 1
+          && key(sourceProjectiveObjectPositions[0].objectPerson) === "1sg") {
+          targetStem = "cnel-ī-liā";
+        }
+        if (internalContext.honorificDerived === true && variant === "applicative"
+          && honoredParticipant === "subject" && subject === "2sg"
+          && key(request.mood) === "indicative" && key(request.tense) === "preterit"
+          && text(request.sourceStem) === "ih-tlani" && targetStem === "ih-tlani-liā"
+          && sourceProjectiveObjectPositions.length === 1
+          && key(sourceProjectiveObjectPositions[0].objectPerson) === "1sg") {
+          targetStem = "ih-tlani-li-liā";
+        }
         if (internalContext.shuntlineApplicativeHonorPreservesStem) {
           targetClass = text(ownerIssuedDerivedSourceApplicationFrame.resultFrame.derivationOperationFrame.targetClass);
         } else if (lexicalRealization
@@ -5116,12 +5166,26 @@ export function createClassicalNahuatlVncClosureApi(targetObject = globalThis) {
             key(candidate.objectKind) === key(position.objectKind)
             && key(candidate.objectPerson) === key(position.objectPerson)
           ));
-          return sourcePosition
-            ? {
-                ...position,
-                objectNumber: sourcePosition.objectNumber,
-              }
-            : position;
+          // An ordinary subject-honorific applicative retains the original
+          // projective patient. Recover its exact issued identity even when
+          // the derived finite slot carries a generated object id.
+          const exactRequests = variant === "applicative" && honoredParticipant === "subject"
+            ? canonicalSourceObjectRequests.filter(candidate =>
+              key(candidate.objectKind) === key(position.objectKind)
+              && key(candidate.objectPerson) === key(position.objectPerson))
+            : [];
+          const exactPatient = exactRequests.find(candidate =>
+            text(candidate.objectId) === text(position.objectId))
+            || (exactRequests.length === 1 ? exactRequests[0] : null);
+          return {
+            ...position,
+            ...(sourcePosition ? {objectNumber: sourcePosition.objectNumber} : {}),
+            ...(exactPatient?.participantFrame
+              ? {objectId: exactPatient.objectId,
+                ...(key(position.objectKind) === "specific-projective"
+                  ? {participantFrame: exactPatient.participantFrame} : {}),
+                exactSourceObjectRequest: exactPatient} : {}),
+          };
         });
         const canonicalDerivedObjectFrame =
           canonicalDerivedPositions.length > 1
@@ -5847,11 +5911,22 @@ export function createClassicalNahuatlVncClosureApi(targetObject = globalThis) {
       });
     }
     const inheritedExpandedBoundary = baseMachinery?.expandedVncBoundaryFrame || null;
+    const boatConnectiveDirection = operation === "compound" && variant === "connective-t"
+      && sourceStem === "on-o" && key(request.compoundMatrixStem) === "ya-uh"
+      && key(request.tense) === "preterit" && key(request.subject) === "3sg"
+      && key(request.directionalPrefix) === "huāl"
+      && targetStem === "on-o-ti-yah";
     const expandedVncBoundaryFrame = operationFacts.suppletiveDirectionalPrefix
       ? targetObject.buildClassicalNahuatlExpandedVncBoundaryFrame?.({
         stem: targetStem, valence: targetValence,
         mood: request.mood, tense: request.tense,
         directionalPrefix: operationFacts.suppletiveDirectionalPrefix,
+      }) || null
+      : boatConnectiveDirection
+      ? targetObject.buildClassicalNahuatlExpandedVncBoundaryFrame?.({
+        stem: targetStem, valence: targetValence, mood: request.mood,
+        tense: request.tense, directionalPrefix: "huāl",
+        outsidePrefixes: inheritedExpandedBoundary?.outsidePrefixes || [],
       }) || null
       : operation === "purposive"
       && ["on", "huāl"].includes(key(request.purposiveExternalDirectional))
@@ -6443,15 +6518,22 @@ export function createClassicalNahuatlVncClosureApi(targetObject = globalThis) {
     const predicate = facts.capturedExactOrdinaryNncPredicateFrame;
     const noun = predicate?.canonicalResultFrame;
     const nounProjection = targetObject.getClassicalNahuatlNncContinuationSourceConstituents?.(noun);
-    const prefix = text(predicate?.realizedStem);
+    const direction = facts.capturedEmbedResult;
+    const issuedDirection = selections?.adverbRole === "place"
+      && targetObject.isClassicalNahuatlRelationalResult?.(direction) === true
+      && direction.sourceFrame?.stemId === "pa-direction"
+      && facts.relationalDirectionPredicate
+      && facts.relationalDirectionPredicate === direction.operationFrame?.predicateStemFrame;
+    const issuedManner = selections?.adverbRole === "manner"
+      && targetObject.isClassicalNahuatlOrdinaryNncResult?.(noun) === true
+      && nounProjection?.canonicalResultFrame === noun
+      && nounProjection.predicateStem === predicate.predicateStem;
+    const prefix = issuedDirection ? text(facts.relationalDirectionPredicate.formulaPredicateStem)
+      : issuedManner ? text(predicate.realizedStem) : "";
     if (!prefix || !isAuthorizedClosureFrame(source)
       || selections?.relation !== "adverb"
       || selections.route !== "direct-adverb"
-      || selections.adverbRole !== "manner"
       || selections.shapeVariant !== "ordinary"
-      || targetObject.isClassicalNahuatlOrdinaryNncResult?.(noun) !== true
-      || nounProjection?.canonicalResultFrame !== noun
-      || nounProjection.predicateStem !== predicate.predicateStem
       || source.operationFrame.operation !== "compound"
       || source.operationFrame.variant !== "connective-t") return null;
     const original = issuedClosureRequests.get(source);
@@ -6475,7 +6557,7 @@ export function createClassicalNahuatlVncClosureApi(targetObject = globalThis) {
     const operation = freeze({
       kind: "classical-nahuatl-late-vnc-derivation-operation-frame", version: VERSION,
       authorizationStatus: "authorized", blockReason: "", operation: "nominal-prefix",
-      variant: "manner", ruleFamily: "incorporated-adverb/manner",
+      variant: selections.adverbRole, ruleFamily: `incorporated-adverb/${selections.adverbRole}`,
       sourceStem: source.operationFrame.targetStem, targetStem,
       targetClass: coordinate.operationFrame.targetClass,
       targetValence: coordinate.operationFrame.targetValence,

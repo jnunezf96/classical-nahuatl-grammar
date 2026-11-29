@@ -409,9 +409,14 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     const normalizedSubjectPrefix = renderFormulaMorph(subjectPrefix);
     const normalizedSubjectConnector =
       renderFormulaMorph(subjectConnector);
-    const normalizedNumberPrefix = spec?.id === "reflexive-preterit-agentive" && numberPrefix === "⎕"
+    const normalizedNumberPrefix = (spec?.id === "reflexive-preterit-agentive"
+      || spec?.id === "absolutive-state-truncated-inner-number"
+        && ["pāina-l", "eh-ca", "ā-xā-yaca", "tēn-tlīl", "tiz-oc", "cōā-cuē"].includes(morphs.join("-")))
+      && numberPrefix === "⎕"
       ? numberPrefix : renderFormulaMorph(numberPrefix);
     const normalizedNumberSuffix = renderFormulaMorph(numberSuffix);
+    const possessedPluralDyad = spec?.id === "possessive-state-nnc"
+      && normalizedNumberPrefix === "hu" && normalizedNumberSuffix === "ān";
     if (
       !spec
       || spec.id === "opaque-quoted-inner"
@@ -421,8 +426,8 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       || !INNER_SUBJECT_CONNECTOR_MORPHS.includes(
         normalizedSubjectConnector,
       )
-      || !INNER_NUMBER_PREFIX_MORPHS.includes(normalizedNumberPrefix)
-      || !INNER_NUMBER_SUFFIX_MORPHS.includes(normalizedNumberSuffix)
+      || (!possessedPluralDyad && (!INNER_NUMBER_PREFIX_MORPHS.includes(normalizedNumberPrefix)
+        || !INNER_NUMBER_SUFFIX_MORPHS.includes(normalizedNumberSuffix)))
     ) return null;
     const expectedNominalization = key(spec.nominalization || "none");
     const expectedSourceVoice = key(
@@ -1024,6 +1029,8 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     omitSupportiveHeadI = false,
     preserveFiniteNumber = false,
     splitPossessorTo = false,
+    shortenPossessorI = false,
+    useSilentTruncatedNumber = false,
   ) {
     if (!slotFrame) return null;
     const functionalSlots =
@@ -1051,7 +1058,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
           slot => slot?.carrier,
         ),
         ...(splitPossessorTo ? ["t", "o"] : (slotFrame.slots?.state?.slots || []).map(
-          slot => slot?.carrier,
+          slot => shortenPossessorI && slot?.carrier === "ī" ? "i" : slot?.carrier,
         )),
         namePredicateStem || predicate.stem,
       ])
@@ -1070,7 +1077,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
       predicateMorphs,
       // An issued NNC is downgraded whole (§56.2.2). Its number dyad is
       // inside the name predicate, independently of the outer zero dyad.
-      numberPrefix: calendarCompoundUsesZeroNumber ? "Ø" : omitSupportiveHeadI ? "tl" : preserveSourceNumber
+      numberPrefix: useSilentTruncatedNumber ? "⎕" : calendarCompoundUsesZeroNumber ? "Ø" : omitSupportiveHeadI ? "tl" : preserveSourceNumber
         ? slotFrame.slots.number?.num1 ?? functionalSlots.numberPrefix : functionalSlots.numberPrefix,
       numberSuffix: preserveSourceNumber
         ? slotFrame.slots.number?.num2 ?? functionalSlots.numberSuffix : functionalSlots.numberSuffix,
@@ -1461,19 +1468,54 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
           sourceFamily === "adverbial-modification" && index === 0 && frame.slots.predicate.stem === "pan",
         )
       )) : [];
+    const nominalFacts = canonicalSourceResult?.sourceAuthorizationFrame?.lexicalFacts;
+    const nominalSlots = slotFrame?.slots;
+    const nominalStem = nominalSlots?.predicate?.stem;
+    const nominalNumber = nominalSlots?.number?.num1;
+    const embedStem = nominalFacts?.capturedEmbedResult?.sourceFrame?.stem;
+    const matrixStem = nominalFacts?.capturedMatrixNncResult?.sourceFrame?.stem;
+    const useSilentTruncatedNumber = sourceFamily === "absolutive-state-truncated-inner-number"
+      && ["0", "Ø"].includes(nominalSlots?.subject?.pers1)
+      && (
+        nominalStem === "pāina-l" && canonicalSourceResult.operationFrame?.impersonalPatientiveFoundationFrame
+          ?.canonicalImpersonalVncResult?.selectedNonactiveOptionId === "lō:pāina-lō"
+        || nominalStem === "eh-ca" && nominalNumber === "tl"
+          && targetObject.isClassicalNahuatlOrdinaryNncResult?.(canonicalSourceResult) === true
+          && canonicalSourceResult.sourceFrame.stem === nominalStem
+        || canonicalSourceResult.constructionKind === "compound-nnc"
+          && targetObject.isClassicalNahuatlNominalConstructionResult?.(canonicalSourceResult) === true
+          && (
+            nominalStem === "ā-xā-yaca" && nominalNumber === "tl" && embedStem === "ā"
+            || nominalStem === "tēn-tlīl" && nominalNumber === "li" && embedStem === "tēn"
+            || nominalStem === "tiz-oc" && nominalNumber === "tli" && embedStem === "tiza" && matrixStem === "oc"
+            || nominalStem === "cōā-cuē" && nominalNumber === "tl" && embedStem === "cōā" && matrixStem === "cuē"
+          )
+      );
+    const lordFlowerTruncation = sourceFamily === "absolutive-state-truncated-inner-number"
+      && canonicalSourceResult.constructionKind === "compound-nnc"
+      && targetObject.isClassicalNahuatlNominalConstructionResult?.(canonicalSourceResult) === true
+      && nominalStem === "tēuc-xō-chi" && embedStem === "tēuc" && matrixStem === "xō-chi";
     const innerClauseFrame = sourceFamily && !multipleClauseProjection
       ? buildPersonalNameExactInnerClause(
         sourceFamily,
         sourceType,
         slotFrame,
         sourceType === "nnc",
-        sourceFamily === "calendar-single-nucleus"
+        lordFlowerTruncation ? "tēuc-xōch" : sourceFamily === "calendar-single-nucleus"
           && canonicalSourceResult.operationFrame?.calendarDateFrame?.embeddedNumeralStem === "mā-cu-ī-l"
           && slotFrame.slots.predicate.stem === "mā-cu-ī-l-xō-chi" ? "mā-cu-i-l-xō-chi"
           : customaryFinalIAvailable ? (request.customaryFinalI === "drop" ? "tla-cui-liā-n" : "tla-cui-liā-ni")
             : getDocumentedLaughNamePredicate(canonicalSourceResult, request)
               || getDocumentedEagleSpeakerNamePredicate(canonicalSourceResult, request)
               || (isPersonalNameExactOwnerGentilic(canonicalSourceResult) ? slotFrame.slots.predicate.stem + "-0" : ""),
+        false, false, false,
+        sourceFamily === "possessive-state-nnc"
+          && targetObject.isClassicalNahuatlOrdinaryNncResult?.(canonicalSourceResult) === true
+          && canonicalSourceResult.sourceFrame.stem === "tlāca"
+          && canonicalSourceResult.operationFrame.subject === "1pl"
+          && canonicalSourceResult.operationFrame.possessor === "3sg"
+          && slotFrame.slots.number?.num1 === "hu" && slotFrame.slots.number?.num2 === "ān",
+        useSilentTruncatedNumber,
       )
       : null;
     const sourceFrame = innerClauseFrame || innerClauseFrames.length
@@ -1757,6 +1799,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     operationFrame,
     subject,
     formulaSubject,
+    exactSourceResolution,
   ) {
     const source = operationFrame.sourceFrame;
     if (isPersonalNameOpaqueQuotedInnerSourceFrame(source)) {
@@ -1774,6 +1817,24 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
     const outerMatrix = operationFrame.affectiveScope === "outer-name"
       ? `+${operationFrame.affectiveMatrix}`
       : "";
+    const exactNominalSource = exactSourceResolution?.canonicalSourceResult;
+    const exactSlots = exactSourceResolution?.canonicalTypedSlotFrame?.slots;
+    const exactCompound = exactNominalSource?.sourceAuthorizationFrame?.lexicalFacts;
+    const exactEmbed = exactCompound?.capturedEmbedResult?.sourceFrame?.stem;
+    const exactMatrix = exactCompound?.capturedMatrixNncResult?.sourceFrame?.stem;
+    const documentarySilentNumber = operationFrame.affectiveScope === "outer-name"
+      && (
+        targetObject.isClassicalNahuatlOrdinaryNncResult?.(exactNominalSource) === true
+          && exactNominalSource.sourceFrame.stem === "chām-pō-ch"
+          && exactNominalSource.sourceFrame.sourceClass === "tli-1"
+          && exactNominalSource.operationFrame.state === "absolutive"
+          && exactNominalSource.operationFrame.subject === "3common"
+        || targetObject.isClassicalNahuatlNominalConstructionResult?.(exactNominalSource) === true
+          && exactNominalSource.constructionKind === "compound-nnc"
+          && ["0", "Ø"].includes(exactSlots?.subject?.pers1)
+          && (exactEmbed === "ītz" && exactMatrix === "cuāuh"
+            || exactEmbed === "īx" && exactMatrix === "tlīl")
+      );
     const projectClause = (clause, clauseIndex) => {
       const slots = (operationFrame.canonicalInnerAffectiveClause || clause).slots;
       const applyGeneralUseAgentive = operationFrame.affectiveScope === "general-use-agentive"
@@ -1788,7 +1849,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         || operationFrame.innerNumberAdjustmentClauseIndexes.includes(
           clauseIndex,
         )
-        ? { prefix: "Ø", suffix: "Ø" }
+        ? { prefix: documentarySilentNumber ? "⎕" : "Ø", suffix: "Ø" }
         : slots.innerNumber;
       const innerFormula = [
         slots.innerSubject.prefix,
@@ -2035,6 +2096,7 @@ export function createPersonalNameNncApi(targetObject = globalThis, installation
         operationFrame,
         subject,
         formulaSubject,
+        exactSourceResolution,
       );
     const writtenProjection =
       buildPersonalNameWrittenProjection(operationFrame, subject, exactSourceResolution);

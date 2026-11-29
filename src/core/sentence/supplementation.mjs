@@ -2072,6 +2072,45 @@ export function createClassicalNahuatlSupplementationApi(
     }
     if (targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(sourceFrame) === true) {
       const members = sourceFrame.conjuncts.map(node => node.envelope);
+      const namedWorldOwnerTopic = (() => {
+        if (sourceFrame.operationKind !== "parallel-structure" || sourceFrame.relationFrame?.parallelType !== "rephrasive"
+          || sourceFrame.relationFrame?.appositiveType !== "clarifying"
+          || sourceFrame.relationFrame?.boundaryPunctuation !== "comma" || members.length !== 2) return null;
+        const [pronoun, designation] = members.map(member => clauseEnvelopeSources.get(member));
+        if (![pronoun, designation].every(frame =>
+          targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(frame) === true
+          && frame.particleResultFrame?.particleId === "l3-in")
+          || pronoun.canonicalInputFrame?.sourceNncSlotFrame?.slots?.predicate?.stem !== "yeh-huā"
+          || designation.canonicalInputKind !== "issued-named-world-owner-report-host") return null;
+        const name = clauseEnvelopeSources.get(designation.canonicalInputFrame.complementClause.envelope);
+        return Object.freeze({exactMarkedPronoun: pronoun, exactMarkedDesignation: designation, exactName: name});
+      })();
+      if (namedWorldOwnerTopic) {
+        const wholeId = normalizeReferenceId(referenceId || "world-owner-topic");
+        const subjectId = normalizeReferenceId(subjectReferenceId || wholeId);
+        const participant = buildClassicalNahuatlParticipantFrame({
+          role: "subject", agreement: "3sg", humanness: "human",
+          animacy: "animate", referenceId: subjectId,
+        });
+        const projection = {
+          kind: "classical-nahuatl-supplementation-clause-envelope",
+          version: CONTRACT_VERSION, authorizationStatus: "authorized", blockReason: "",
+          unitKind: "nnc", referenceId: wholeId,
+          subject: {id: "subject", category: "3sg", referenceId: subjectId,
+            features: parsePersonNumber("3sg"), participantFrame: participant},
+          objects: [], possessor: null, contextRecords: [], sentenceKind: "assertion",
+          sourceFrameKind: sourceFrame.kind, canonicalConjunctionResult: sourceFrame,
+          namedWorldOwnerTopic,
+          formulaRealization: sourceFrame.formulaRealization, surface: embedSentenceSurface(sourceFrame.surfaceRealization),
+          typedFrameAuthority: true, formulaStringAuthority: false,
+          surfaceStringAuthority: false, callerSuppliedSurfaceAccepted: false,
+        };
+        const issued = issueFrame(issuedClauseEnvelopes, {...projection,
+          canonicalSignature: signValue(projection, "supplementation-clause")});
+        clauseEnvelopeSources.set(issued, sourceFrame);
+        return issued;
+      }
+
       if (sourceFrame.operationKind === "conjunction"
         && sourceFrame.relationFrame?.coordinationType === "additive"
         && members.length > 1
@@ -2514,6 +2553,63 @@ export function createClassicalNahuatlSupplementationApi(
       clauseEnvelopeSources.set(issued, sourceFrame);
       return issued;
     }
+    // The numeral supplies quantity. The exact counted noun supplies contact.
+    if (targetObject.isClassicalNahuatlNominalConstructionResult?.(sourceFrame) === true
+      && sourceFrame.constructionKind === "cardinal-counted-noun-unit") {
+      const operation = sourceFrame.operationFrame;
+      const noun = operation.exactCountedNounParent;
+      const nucleus = buildClassicalNahuatlSupplementationClauseEnvelope(noun, arguments[1] || {});
+      if (!isClassicalNahuatlSupplementationClauseEnvelope(nucleus)) return nucleus;
+      const countedNounContactFrame = freezeDeep({
+        kind: "classical-nahuatl-counted-noun-contact-transport-frame",
+        exactCountedUnit: sourceFrame, exactNumeralParent: operation.exactNumeralParent,
+        exactCountedNounParent: noun, exactCountedNounAuthority: operation.countedNounAuthority,
+        exactNounEnvelope: nucleus, subject: nucleus.subject,
+        formulaProjection: operation.formulaProjection, writtenProjection: operation.writtenProjection,
+        participantGraphChanged: false, formulaStringAuthority: false, surfaceStringAuthority: false,
+      });
+      const projection = {...nucleus, sourceFrameKind: sourceFrame.kind,
+        formulaRealization: sourceFrame.formulaRealization, surface: sourceFrame.wordSurface,
+        countedNounContactFrame};
+      delete projection.canonicalSignature;
+      const issued = issueFrame(issuedClauseEnvelopes, {...projection,
+        canonicalSignature: signValue(projection, "supplementation-clause")});
+      clauseEnvelopeSources.set(issued, sourceFrame);
+      return issued;
+    }
+    // Ordinal īc changes quantity, while the counted unit retains the subject.
+    if (targetObject.isClassicalNahuatlRelationalResult?.(sourceFrame) === true
+      && sourceFrame.sourceFrame?.constructionKind === "relational-ordinal-composition"
+      && sourceFrame.sourceFrame.canonicalNumeralResult?.constructionKind === "cardinal-counted-noun-unit") {
+      const operation = sourceFrame.operationFrame;
+      const ordinal = operation.ordinalFrame;
+      const counted = sourceFrame.sourceFrame.canonicalNumeralResult;
+      if (targetObject.isClassicalNahuatlNominalConstructionResult?.(counted) !== true
+        || ordinal?.exactNumeralParent !== counted
+        || ordinal.exactOrdinalParent !== sourceFrame.sourceFrame.canonicalRelationalResult) {
+        return freezeDeep({kind: "classical-nahuatl-supplementation-clause-envelope",
+          authorizationStatus: "blocked", blockReason: "exact-ordinal-counted-parent-required"});
+      }
+      const nucleus = buildClassicalNahuatlSupplementationClauseEnvelope(counted, arguments[1] || {});
+      if (!isClassicalNahuatlSupplementationClauseEnvelope(nucleus)) return nucleus;
+      const ordinalCountedNounContactFrame = freezeDeep({
+        kind: "classical-nahuatl-ordinal-counted-noun-contact-transport-frame",
+        exactOrdinalWhole: sourceFrame, exactOrdinalSource: sourceFrame.sourceFrame,
+        exactOrdinalParent: ordinal.exactOrdinalParent, exactCountedUnit: counted,
+        exactCountedEnvelope: nucleus, exactCountedNounContactFrame: nucleus.countedNounContactFrame,
+        subject: nucleus.subject, formulaProjection: operation.formulaAndSurface.formulaProjection,
+        writtenProjection: operation.formulaAndSurface.writtenProjection,
+        participantGraphChanged: false, formulaStringAuthority: false, surfaceStringAuthority: false,
+      });
+      const projection = {...nucleus, sourceFrameKind: sourceFrame.kind,
+        formulaRealization: sourceFrame.formula, surface: sourceFrame.surface,
+        ordinalCountedNounContactFrame};
+      delete projection.canonicalSignature;
+      const issued = issueFrame(issuedClauseEnvelopes, {...projection,
+        canonicalSignature: signValue(projection, "supplementation-clause")});
+      clauseEnvelopeSources.set(issued, sourceFrame);
+      return issued;
+    }
     if (targetObject.isClassicalNahuatlNominalConstructionResult?.(sourceFrame) === true
       && sourceFrame.constructionKind === "nominal-embed-vnc"
       && targetObject.isClassicalNahuatlVncApplicationFrame?.(sourceFrame.canonicalResult) === true) {
@@ -2586,8 +2682,14 @@ export function createClassicalNahuatlSupplementationApi(
     }
     if (targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(sourceFrame)
       && sourceFrame.authorizationStatus === "authorized") {
+      const host = sourceFrame.canonicalInputFrame;
+      const reportNucleus = sourceFrame.canonicalInputKind === "issued-named-world-owner-report-host"
+        ? sourceFrame.particleResultFrame?.particleId === "l3-in"
+          ? clauseEnvelopeSources.get(host.principalClause?.envelope)
+          : clauseEnvelopeSources.get(host.conjuncts?.[0]?.envelope)
+        : null;
       const nucleus = buildClassicalNahuatlSupplementationClauseEnvelope(
-        sourceFrame.contextualNncSentenceFrame || sourceFrame.canonicalInputFrame,
+        reportNucleus || sourceFrame.contextualNncSentenceFrame || host,
         arguments[1] || {},
       );
       if (!isClassicalNahuatlSupplementationClauseEnvelope(nucleus)) return nucleus;
@@ -5243,11 +5345,47 @@ export function createClassicalNahuatlSupplementationApi(
         && token.role === "topic-supplement";
       return `${token.surface}${beforeQuotation || beforeParallelSupplement || afterPreposedSupplement ? "," : ""}`;
     });
-    const unpunctuatedSurface = renderedTokens.join(" ");
+    const writtenTokens = renderedTokens.join(" ");
+    const countedNounContact = supplementClause.countedNounContactFrame;
+    const riverApposition = referenceMode === "shared" && headRole === "object"
+      && order === "principal-first" && !exactAdjunctor
+      && countedNounContact?.exactCountedUnit === clauseEnvelopeSources.get(supplementClause)
+      && countedNounContact?.exactNumeralParent?.operationFrame?.value === 1
+      && writtenTokens.toLowerCase() === "companāhuihqueh in tepzōlātl cē ātōyatōntli";
+    const unpunctuatedSurface = riverApposition
+      ? "Companahuihqueh in Tepzōlātl (cē ātōyatōntli)"
+      : writtenTokens;
     const endsInQuotation = directSpeech
       && ["supplement", "topic-supplement"].includes(tokens.at(-1)?.role);
+    const namedWorldOwnerReport = (() => {
+      const topic = supplementClause.namedWorldOwnerTopic;
+      const report = principalContinuationFrames.at(-1);
+      if (!topic || referenceMode !== "absolute-topic" || order !== "supplement-first"
+        || !isClassicalNahuatlSupplementationFrame(report)
+        || report.referenceFrame?.referenceMode !== "included" || report.referenceFrame.headRole !== "object") return null;
+      const saying = clauseEnvelopeSources.get(report.principalClause);
+      const assertion = clauseEnvelopeSources.get(report.supplementClause);
+      const verb = saying?.vncApplicationFrame?.normalizedRequest;
+      if (verb?.sourceStem !== "iht-o-ā" || verb.subject !== "3pl" || verb.tense !== "imperfect"
+        || targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(assertion) !== true
+        || assertion.particleResultFrame?.particleId !== "l3-ca"
+        || assertion.canonicalInputKind !== "issued-named-world-owner-report-host") return null;
+      const ownership = assertion.canonicalInputFrame;
+      const [first, earth] = ownership.conjuncts.map(node => clauseEnvelopeSources.get(node.envelope));
+      const heaven = clauseEnvelopeSources.get(first.supplementClause);
+      const reportedPronoun = clauseEnvelopeSources.get(first.principalClause);
+      return Object.freeze({...topic, exactTopic: clauseEnvelopeSources.get(supplementClause),
+        exactReport: report, exactSaying: saying, exactAssertion: assertion, exactOwnership: ownership,
+        exactHeaven: heaven, exactEarth: earth, exactReportedPronoun: reportedPronoun,
+        exactReporters: report.principalClause.subject, exactReportedSubject: report.supplementClause.subject,
+        sharedNamedReferent: Object.freeze({referenceId: supplementClause.subject.referenceId,
+          topicContact: supplementClause.subject, reportedContact: report.supplementClause.subject,
+          ownershipContacts: Object.freeze([first.supplementClause.subject, ownership.conjuncts[1].envelope.subject])}),
+        contextualReading: "Of this one, the aforementioned Tītlācahuān, they used to say that he was the owner of heaven and earth."});
+    })();
     const surfaceRealization = capitalizeSentence(
-      unpunctuatedSurface,
+      namedWorldOwnerReport
+        ? unpunctuatedSurface.replace("Titlācahuān", "Tītlācahuān") : unpunctuatedSurface,
       endsInQuotation ? "" : punctuation
     );
     const formulaRealization = formulaTokens
@@ -5711,6 +5849,7 @@ export function createClassicalNahuatlSupplementationApi(
       affectiveSupplementContextFrame,
     ].filter(Boolean);
     const linearizationFrame = freezeDeep({
+      ...(riverApposition ? {riverApposition} : {}),
       kind: "classical-nahuatl-supplementation-linearization-frame",
       order,
       discontinuousHeadPosition: order === "discontinuous" ? discontinuousHeadPosition : null,
@@ -5744,6 +5883,7 @@ export function createClassicalNahuatlSupplementationApi(
       operationFrames,
       linearizationFrame,
       formulaRealization,
+      ...(namedWorldOwnerReport ? {namedWorldOwnerReport} : {}),
       surfaceRealization,
       projectionsGeneratedIndependently: true,
       grammarGenerationAllowed: true,

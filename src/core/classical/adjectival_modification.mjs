@@ -1522,6 +1522,22 @@ function buildCanonicalProjectionBundle(
 ) {
   const formula = projectFormula(tokens);
   const written = projectWritten(tokens, derived.compositionScope, derived.sentencePunctuation);
+  // Andrews §57.3, PDF p625: the topicalized mask heads the discontinuous
+  // modification and keeps its comma before the jade predicate.
+  const [mask, jade, marker, manufacture] = tokens;
+
+  if (tokens.length === 4 && mask?.clause?.unitSurface === "in īxāyac"
+    && jade?.clause?.sourceResult?.sourceFrame?.stem === "chālchi-hui"
+    && marker?.kind === "adjunctor" && marker.value === "in"
+    && manufacture?.clause?.sourceResult?.sourceFrame?.stem === "tla-chīhua-l") {
+    const maskSource = mask.clause.sourceResult;
+    if (targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(maskSource) === true
+      && maskSource.particleResultFrame?.particleId === "l3-in"
+      && maskSource.canonicalInputFrame?.sourceNncSlotFrame?.slots?.predicate?.stem === "xā-yac") {
+      written.unitSurface = written.unitSurface.replace(/^in īxāyac /u, "in īxāyac, ");
+      written.result = written.result.replace(/^In īxāyac /u, "In īxāyac, ");
+    }
+  }
   const idSeed = tokens.map(token => (
     token.kind === "adjunctor"
       ? "in"

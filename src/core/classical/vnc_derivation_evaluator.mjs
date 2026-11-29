@@ -2745,6 +2745,8 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
         classTargetValence: frame.classTargetValence,
         sourceVerbstem: frame.sourceVerbstem,
         denominalCausativeOperationFrame: frame.denominalCausativeOperationFrame || null,
+        ...(frame.denominalCommandApplicativeOperationFrame
+          ? {denominalCommandApplicativeOperationFrame: frame.denominalCommandApplicativeOperationFrame} : {}),
         ...(frame.denominalFireCausativeOperationFrame ? {denominalFireCausativeOperationFrame: frame.denominalFireCausativeOperationFrame} : {}),
         canonicalSourceSelectionFrame:
           frame.canonicalSourceSelectionFrame || null,
@@ -2867,6 +2869,9 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
       if (sourceMachineryFrame?.canonicalSourceSelectionFrame) {
         sourceOptions.canonicalSourceSelectionFrame =
           sourceMachineryFrame.canonicalSourceSelectionFrame;
+      }
+      if (sourceMachineryFrame?.denominalCommandApplicativeOperationFrame) {
+        sourceOptions.denominalCommandApplicativeOperationFrame = sourceMachineryFrame.denominalCommandApplicativeOperationFrame;
       }
       if (sourceMachineryFrame?.denominalFireCausativeOperationFrame) {
         sourceOptions.denominalFireCausativeOperationFrame = sourceMachineryFrame.denominalFireCausativeOperationFrame;
@@ -3030,6 +3035,20 @@ export function createClassicalNahuatlVncDerivationEvaluatorApi(targetObject = g
       }
       const activeDescriptor = getClassicalNahuatlVncDerivationSourceDescriptor(frame.activeMachineryFrame, depth + 1, validationContext);
       const runtimeTarget = getClassicalNahuatlVncDerivationRuntimeTarget();
+      // An issued promotion adds participant data to the finite slots.
+      // Validate the receipt against its original canonical voice machinery.
+      const patientProjection = runtimeTarget
+        ?.getClassicalNahuatlVncPassivePatientMachineryProjection?.(frame);
+      if (patientProjection) {
+        const typedFrame = getClassicalNahuatlVncDerivationFinalTypedFrame(frame);
+        return patientProjection.canonicalVoiceMachineryFrame !== frame
+          && patientProjection.targetTypedSlotFrame === typedFrame
+          && typedFrame.slots.subject.participantFrame
+            === patientProjection.targetSubjectParticipantFrame
+          && isCanonicalClassicalNahuatlVncDerivationVoiceSourceMachineryFrame(
+            patientProjection.canonicalVoiceMachineryFrame, depth + 1, validationContext,
+          );
+      }
       const inherentSource = frame.voice === "inherent-impersonal";
       const retainedInherentSubject = getClassicalNahuatlVncDerivationRetainedInherentSubject(frame, runtimeTarget);
       const nonactiveRecordCanonical = activeDescriptor.authorizationStatus === "authorized"

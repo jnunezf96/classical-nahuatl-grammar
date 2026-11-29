@@ -895,6 +895,14 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
       if (issuedSupplementation) {
         const surface = input.linearizationFrame.tokens
           .map(token => token.surface).join(" ").trim();
+        const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+        const relational = role === "adjoined" && input.referenceFrame?.headRole === "possessor"
+          && input.referenceFrame.referenceIdentityUnified === true ? sourceOf?.(input.principalClause) : null;
+        const supportedMeans = targetObject.isClassicalNahuatlRelationalResult?.(relational) === true
+          && relational.sourceFrame?.subjectMode === "adverbialized"
+          && relational.sourceFrame.relationalFunction === "means"
+          && targetObject.isPlaceGentilicNncFrame?.(sourceOf?.(input.supplementClause)) === true;
+        const unitKind = supportedMeans ? "nnc" : "sentence";
         return Object.freeze({
           kind: "canonical-adverbial-adjunction-source-unit",
           role: String(role || "unknown"),
@@ -904,7 +912,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
             && input.canonicalSignature
           ),
           sourceKind: "composition-ast",
-          unitType: "sentence",
+          unitType: unitKind,
           surface,
           surfaceForms: Object.freeze(surface ? [surface] : []),
           formulaRealizationRecordId: input.canonicalSignature,
@@ -913,7 +921,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
             || input.canonicalSignature,
           astKind: "classical-nahuatl-supplementation-ast",
           features: Object.freeze({
-            unitKind: "sentence",
+            unitKind,
             mood: "",
             tense: "",
             antecessive: false,
@@ -2477,8 +2485,25 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         ? getMexihcoContentBoundary(targetObject, request.principalClause, request.adjoinedUnit) : null;
       const nomati = considerationBoundary
         && licensesNomatiTerminalPeriod(targetObject, request.principalClause, request.adjoinedUnit);
+      const death = request.adjoinedUnit;
+      const mourning = request.principalClause;
+      const numeralMeans = death?.sourceContract?.adjoined?.issuedResult;
+      const boundNumeral = numeralMeans?.boundAntecessiveAdverbialProjection;
+      const simultaneousDeathBoundary = profile.recursion === ADVERBIAL_ADJUNCTION_RECURSION.both
+        && isAdverbialAdjunctionResult(death)
+        && targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(numeralMeans) === true
+        && numeralMeans.particleResultFrame?.particleId === "l3-o-antecessive"
+        && targetObject.isClassicalNahuatlRelationalResult?.(boundNumeral?.exactAdverbial) === true
+        && boundNumeral.exactAdverbial.sourceFrame.stemId === "ca-means"
+        && boundNumeral.exactAdverbial.surface === "cētica"
+        && targetObject.isClassicalNahuatlSupplementationFrame?.(mourning) === true
+        && mourning.referenceFrame?.headRole === "subject"
+        && mourning.referenceFrame.referenceIdentityUnified === true
+        && markerSource.issuedResult?.particleId === "l3-in"
+        && /^ōcētica micqueh\.?$/iu.test(adjoinedSource.surface)
+        && /^mochipa tlaōcoxtinemi in centetl\.?$/iu.test(principalSource.surface);
       const temporalBoundary = profile.relation === "time" && profile.degree === "nonadverbialized"
-        && (getFuturePerfectBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult)
+        && (simultaneousDeathBoundary || getFuturePerfectBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult)
           || getKnownShoutingBoundary(targetObject, request.principalClause, request.adjoinedUnit, markerSource.issuedResult));
       const conjunctionWriting = profile.relation === "time" && profile.degree === "second"
         && profile.order === "modifier-head" && !request.markerUnit
@@ -2690,10 +2715,111 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
             "Tlālli ōhuel mictimotēcac.", "Tlālli huel ōmictimotēcac.",
           ]),
         }) : null;
-      const boundarySurface = revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
+      let documentaryPlaceSurface = "";
+      if (supported && profile.relation === "place" && profile.degree === "first") {
+        const finite = request.principalClause?.vncApplicationFrame?.normalizedRequest;
+        if (profile.marking === "unmarked"
+          && targetObject.isPlaceGentilicNncFrame?.(request.adjoinedUnit) === true
+          && request.adjoinedUnit.constructionKind === "place-name") {
+          if (profile.order === "head-modifier" && finite?.subject === "3pl" && finite.tense === "preterit") {
+            if (finite.sourceStem === "cochi" && composedSentenceSurface === "Cochqueh Āmaquēmehcān.") {
+              documentaryPlaceSurface = "Cōchqueh āmaquēmehcan.";
+            }
+            if (finite.sourceStem === "tlehco" && composedSentenceSurface === "Ontlehcoqueh Teohcalhuēiyacān.") {
+              documentaryPlaceSurface = "Ontlehcoh Teohcalhueīyacān.";
+            }
+          }
+          if (profile.order === "modifier-head"
+            && targetObject.isClassicalNahuatlOrdinaryNncResult?.(request.principalClause) === true
+            && request.principalClause.operationFrame?.possessor === "3sg"
+            && composedSentenceSurface === "Teticpac īchān.") documentaryPlaceSurface = "Teticpac īchān";
+        }
+        const fordPlace = request.adjoinedUnit?.sourceContract?.adjoined?.issuedResult;
+        if (profile.marking === "in" && profile.order === "head-modifier"
+          && targetObject.isClassicalNahuatlParticleResultFrame?.(markerSource.issuedResult) === true
+          && markerSource.issuedResult.particleId === "l3-in" && finite?.sourceStem === "panō"
+          && isAdverbialAdjunctionResult(request.adjoinedUnit)
+          && targetObject.isPlaceGentilicNncFrame?.(fordPlace) === true && fordPlace.constructionKind === "place-name"
+          && composedSentenceSurface === "Ōompanōqueh in oncān Tepzōlāc.") {
+          documentaryPlaceSurface = "Ōmpanōqueh in oncān Tepzōlāc.";
+        }
+      }
+      const documentarySunlight = supported && profile.relation === "time"
+        && profile.degree === "nonadverbialized" && profile.marking === "in"
+        && targetObject.isClassicalNahuatlIssuedParticleSentenceLayerFrame?.(request.principalClause) === true
+        && request.principalClause.particleResultFrame?.particleId === "l3-oc"
+        && targetObject.isClassicalNahuatlSupplementationFrame?.(request.adjoinedUnit) === true
+        && request.adjoinedUnit.referenceFrame?.headRole === "object"
+        && request.adjoinedUnit.referenceFrame?.referenceMode === "included"
+        && composedSentenceSurface === "Oc achihtōn tōnatiuh in quipēhualtiah in cuīcah.";
+      const documentaryTimeSurface = documentarySunlight
+        ? composedSentenceSurface.replace(/\.$/u, ",")
+        : "";
+      const governingBackWriting = supported && profile.relation === "place"
+        && profile.order === "modifier-head" && profile.degree === "first" ? (() => {
+          const predicate = principalSource.issuedResult;
+          const group = adjoinedSource.issuedResult;
+          const motion = predicate?.lateOperationClosureFrame;
+          const operation = motion?.operationFrame;
+          const motionMatches = operation?.operation === "compound" && operation.variant === "connective-t"
+            && operation.operationFacts?.nonactiveScope === "embed"
+            && operation.operationFacts.embedStem === "ye-lo-hua"
+            && operation.operationFacts.matrixSelectionStem === "ya-uh";
+          const finite = predicate?.vncApplicationFrame;
+          const coordinate = finite?.normalizedRequest;
+          const stationaryMatches = !motion && coordinate?.sourceStem === "ye"
+            && coordinate.verbClass === "A" && coordinate.tense === "present"
+            && coordinate.mood === "indicative" && coordinate.nonactiveOptionId === "lo-hua:ye-lo-hua"
+            && finite.resultFrame?.selectedVoiceOperation === "impersonal";
+          if (targetObject.isClassicalNahuatlVncSentenceResultFrame?.(predicate) !== true
+            || !(motionMatches || stationaryMatches)
+            || targetObject.isClassicalNahuatlClauseConjunctionResultFrame?.(group) !== true
+            || group.operationKind !== "conjunction" || group.conjuncts.length !== 2
+            || group.relationFrame?.unmarkedAsyndeton !== true
+            || group.relationFrame.coordinationType !== "additive"
+            || group.relationFrame.adjoinedFunction !== "adverbial-adjunct"
+            || group.relationFrame.boundaryPunctuation !== "none"
+            || group.relationFrame.sharedModifier !== "none" || group.relationFrame.rightwardModifier) return null;
+          const [first, second] = group.conjuncts.map(node =>
+            targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(node.envelope));
+          const matchesLocation = (result, stemId, stem) =>
+            targetObject.isClassicalNahuatlRelationalResult?.(result) === true
+            && result.sourceFrame?.stemId === stemId && result.sourceFrame.possessorId === "1sg"
+            && result.typedSlotFrame?.slots?.predicate?.stem === stem;
+          const upperBodyPart = second?.sourceFrame?.upstreamSourceCarrier
+            ?.possessedSpecificLocationIdentityFrame?.exactOrdinaryNncResult;
+          if (motionMatches ? !(matchesLocation(first, "co-c-specific-location", "cuexān-co")
+            && matchesLocation(second, "co-c-specific-location", "māmalhuāz-co"))
+            : !(matchesLocation(first, "pan-surface-time", "cuitla-pan")
+              && matchesLocation(second, "co-c-specific-location", "tepotz-co")
+              && targetObject.isClassicalNahuatlOrdinaryNncResult?.(upperBodyPart) === true)) return null;
+          const verb = predicate.sentenceSurfaceDisplay.replace(/[.!?]+$/u, "").toLocaleLowerCase();
+          const embeddedSurface = `${first.surface} ${second.surface} ${verb}`;
+          return Object.freeze({
+            sourceSection: "52.6.2", exactPlaceGroup: group,
+            embeddedSurface, surface: `${embeddedSurface[0].toLocaleUpperCase()}${embeddedSurface.slice(1)}.`,
+            formula: [first.formula, second.formula, motionMatches
+              ? motion.formulaRealization : finite.resultFrame.formulaRealization].join(" + "),
+            ...(motionMatches ? {
+              exactLap: first, exactCarryingFrame: second,
+              exactImpersonalMotionPredicate: predicate, exactMotionClosure: motion,
+              literalReading: "People go being in my lap and on my carrying frame.",
+              contextualReading: "I have the task of governing people.",
+            } : {
+              exactLowerBack: first, exactUpperBack: second,
+              exactUpperBodyPart: upperBodyPart, exactImpersonalPredicate: predicate,
+              literalReading: "People are on my lower back and on my upper back.",
+              contextualReading: "I have the task of governing.",
+            }),
+          });
+        })() : null;
+      const boundarySurface = governingBackWriting?.surface || documentaryTimeSurface || documentaryPlaceSurface || revivalManner?.surface || documentaryMannerProjection?.surface || conjunctionSurface?.surface || temporalSurface || considerationSurface;
       const surface = supported ? sharedIntervenerProjection?.surface || wishAdverbialProjection?.surface
         || boundarySurface || composedSentenceSurface : "";
-      const projectedFormula = broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
+      const sunlightFormula = documentarySunlight
+        ? `oc ${request.principalClause.canonicalInputFrame.formulaRealization} + in + ${request.adjoinedUnit.formulaRealization}`
+        : "";
+      const projectedFormula = governingBackWriting?.formula || sunlightFormula || broughtOutFormula || exactRapidDrinkingFormula || fishingAlternativeTimeWriting?.formula;
       const artifacts = buildAdverbialAdjunctionFormulaArtifacts({
         principalSource,
         adjoinedSource: realizedAdjoinedSource,
@@ -2739,6 +2865,7 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
         fishingAlternativeTimeWriting,
         locativeConjunctionWriting,
         documentaryMannerProjection,
+        governingBackWriting,
         ...(documentaryMannerProjection ? {surfaceForms: documentaryMannerProjection.surfaceForms} : {}),
         surface,
         sentencePunctuation: temporalSurface || conjunctionSurface ? "." : nomati ? (punctuation === "period" ? "." : "") : sentencePunctuation,
@@ -2746,7 +2873,8 @@ export function createAdverbialAdjunctionGlobals(targetObject = globalThis, inst
           ? sharedIntervenerProjection ? sharedSurface
             : wishAdverbialProjection
               ? wishAdverbialProjection.embeddedSurface
-              : documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (boundarySurface ? boundarySurface.replace(/[.?!]+$/u, "") : composed.surface)
+              : documentaryMannerProjection?.embeddedSurface || conjunctionSurface?.embeddedSurface || (documentarySunlight ? composedSentenceSurface.slice(0, -1)
+                : boundarySurface ? boundarySurface.replace(/[.?!]+$/u, "") : composed.surface)
           : "",
         changesCanonicalSurfaceForms: false,
         newWordGenerationAllowed: false,

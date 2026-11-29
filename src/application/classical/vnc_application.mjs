@@ -1701,6 +1701,16 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           buildClassicalNahuatlVncApplicationSentenceOptions({}),
       });
     }
+    function isSignedDenominalCommandApplicative(dependencySource, operation) {
+      const prior = operation?.sourceFrame?.priorOperationFrame;
+      const source = prior?.sourceFrame?.canonicalBoundNominalSourceFrame;
+      return dependencySource.isClassicalNahuatlDenominalVncOperationFrame?.(operation) === true
+        && operation.operationId === "ti-ia-applicative" && operation.targetStem === "nāhua-t-iā"
+        && operation.targetClass === "C" && prior?.operationId === "possession-ti"
+        && prior.targetStem === "nāhua-ti"
+        && dependencySource.isClassicalNahuatlBoundNominalSourceFrame?.(source) === true
+        && source.lexicalAnalysis?.sourceAttestation === "attested-clear-sound-tl-nounstem";
+    }
     function isSignedDenominalFireCausative(dependencySource, operation) {
       const prior = operation?.sourceFrame?.priorOperationFrame;
       const source = prior?.sourceFrame?.canonicalBoundNominalSourceFrame;
@@ -1713,6 +1723,9 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
     }
     function buildClassicalNahuatlVncApplicationSourceMachinery(dependencySource = {}, normalizedRequest = {}, { canonicalSelectionForConstitution = false, denominalCausativeOperationFrame = null, formulaProjectionSourceFrame = null } = {}) {
       const sourceObjectRequests = Array.isArray(normalizedRequest.sourceObjectRequests) ? normalizedRequest.sourceObjectRequests : [];
+      const signedCommand = isSignedDenominalCommandApplicative(dependencySource, denominalCausativeOperationFrame)
+        && normalizedRequest.sourceStem === denominalCausativeOperationFrame.targetStem
+        && normalizedRequest.verbClass === denominalCausativeOperationFrame.targetClass;
       const signedFire = isSignedDenominalFireCausative(dependencySource, denominalCausativeOperationFrame)
         && normalizedRequest.sourceStem === denominalCausativeOperationFrame.targetStem
         && normalizedRequest.verbClass === denominalCausativeOperationFrame.targetClass;
@@ -1774,7 +1787,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           });
       const sourceOptions = {
         ...buildClassicalNahuatlVncApplicationOptions(sourceRequest),
-        ...(signedFire ? {denominalFireCausativeOperationFrame: denominalCausativeOperationFrame}
+        ...(signedCommand ? {denominalCommandApplicativeOperationFrame: denominalCausativeOperationFrame}
+          : signedFire ? {denominalFireCausativeOperationFrame: denominalCausativeOperationFrame}
           : denominalCausativeOperationFrame ? {denominalCausativeOperationFrame} : {}),
         ...(canonicalSourceSelectionFrame
           ? { canonicalSourceSelectionFrame }
@@ -1783,7 +1797,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       let sourceMachineryFrame = dependencySource.buildClassicalNahuatlVerbstemClassFrame(sourceRequest.sourceStem, sourceOptions);
       if (denominalCausativeOperationFrame
         && dependencySource.isClassicalNahuatlDenominalVncOperationFrame?.(denominalCausativeOperationFrame) === true
-        && (signedFire ? sourceMachineryFrame?.denominalFireCausativeOperationFrame === denominalCausativeOperationFrame
+        && (signedCommand ? sourceMachineryFrame?.denominalCommandApplicativeOperationFrame === denominalCausativeOperationFrame
+          : signedFire ? sourceMachineryFrame?.denominalFireCausativeOperationFrame === denominalCausativeOperationFrame
           : sourceMachineryFrame?.denominalCausativeOperationFrame === denominalCausativeOperationFrame)
         && dependencySource.isClassicalNahuatlVerbstemClassFrame?.(sourceMachineryFrame) === true) {
         classicalNahuatlDenominalCausativeOperationByMachinery.set(sourceMachineryFrame, denominalCausativeOperationFrame);
@@ -5469,6 +5484,29 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       if (runtimeTarget?.isClassicalNahuatlAdverbialNuclearResult?.(particleResultFrame) === true
         && particleResultFrame.authorizationStatus === "authorized") {
         return { formula: particleResultFrame.formulaRealization, surface: particleResultFrame.wordSurface };
+      }
+      const profile = particleResultFrame.ruleProfile;
+      if (runtimeTarget?.isAdverbialAdjunctionResult?.(particleResultFrame) === true
+        && profile?.relation === "place" && profile.recursion === "appositive"
+        && profile.order === "appositive-head-modifier" && profile.marking === "unmarked"
+        && particleResultFrame.embeddedSurface === "oncān pani tlanēzyān") {
+        const head = particleResultFrame.sourceContract.principal.issuedResult;
+        const place = particleResultFrame.sourceContract.adjoined.issuedResult;
+        if (runtimeTarget.isAdverbialAdjunctionResult?.(head) === true
+          && head.ruleProfile.recursion === "appositive"
+          && head.embeddedSurface === "oncān pani"
+          && runtimeTarget.isClassicalNahuatlRelationalResult?.(place) === true
+          && place.sourceFrame?.subjectMode === "adverbialized" && place.surface === "tlanēzyān") {
+          const pointer = head.sourceContract.principal.issuedResult;
+          const upper = head.sourceContract.adjoined.issuedResult;
+          if (runtimeTarget?.isPlaceGentilicNncFrame?.(pointer) === true
+            && pointer.wordSurface?.toLowerCase() === "oncān"
+            && runtimeTarget?.isClassicalNahuatlAdverbialNuclearResult?.(upper) === true
+            && upper.wordSurface === "pani") return {
+              formula: [pointer.formulaRealization, upper.formulaRealization, place.formula].join(" + "),
+              surface: particleResultFrame.embeddedSurface,
+            };
+        }
       }
       if (runtimeTarget?.isAdverbialAdjunctionResult?.(particleResultFrame) === true
         && !ancestors.has(particleResultFrame)
@@ -9176,7 +9214,8 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
       // never turn its spelling or a caller's finalMorphRole into authority.
       const evaluateDenominalFormation = (request = {}, operation = null) => {
         if (dependencySource.isClassicalNahuatlDenominalVncOperationFrame?.(operation) !== true
-          || (!operation.causativeFormationFrame && !isSignedDenominalFireCausative(dependencySource, operation))) return null;
+          || (!operation.causativeFormationFrame && !isSignedDenominalFireCausative(dependencySource, operation)
+            && !isSignedDenominalCommandApplicative(dependencySource, operation))) return null;
         const normalized = normalizeClassicalNahuatlVncApplicationRequest(request);
         const expectedObjects = normalizeClassicalNahuatlVncApplicationRequest({...request,
           sourceObjectRequests: operation.objectRequests}).sourceObjectRequests;
@@ -9400,9 +9439,10 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
           }
           const targetValence = sourceDescriptor.sourceValence;
           const sourceObjectRequests = Object.freeze(
-            (sourceDescriptor.sourceObjectRequests || []).map(
-              cloneClassicalNahuatlVncApplicationCompactValue,
-            ),
+            (sourceDescriptor.sourceObjectRequests || []).map(request =>
+              deepFreezeClassicalNahuatlVncApplicationValue(
+                cloneClassicalNahuatlVncApplicationCompactValue(request),
+              )),
           );
           if (
             operationFrame.targetStem

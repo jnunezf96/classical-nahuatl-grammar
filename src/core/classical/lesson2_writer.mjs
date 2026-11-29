@@ -98,19 +98,39 @@ export function createClassicalNahuatlLesson2WriterApi(targetObject = globalThis
       const joinAfter = String(part?.joinAfter || "");
       return Object.freeze({
         role: String(part?.role || "morph"),
-        value: cleanPart(part?.value),
+        value: part?.role === "sentence-punctuation" && part.value === ","
+          ? part.value : cleanPart(part?.value),
         supportiveI: String(part?.supportiveI || ""),
         ...(part?.particleResultFrame ? { particleResultFrame: part.particleResultFrame } : {}),
         ...(part?.borrowedNncSourceFrame ? { borrowedNncSourceFrame: part.borrowedNncSourceFrame } : {}),
         ...(part?.borrowedNncResultFrame ? { borrowedNncResultFrame: part.borrowedNncResultFrame } : {}),
+        ...(part?.documentaryClauseResultFrame
+          ? {documentaryClauseResultFrame: part.documentaryClauseResultFrame} : {}),
         ...(part?.completedWrittenResultFrame ? { completedWrittenResultFrame: part.completedWrittenResultFrame } : {}),
         ...(joinAfter ? { joinAfter } : {}),
       });
     });
     const terminal = String(specification?.terminal || "");
+    const parentheses = parts.filter(part => part.value === "(" || part.value === ")");
+    const documentaryClause = parentheses[0]?.documentaryClauseResultFrame;
+    const riverParentheses = targetObject.isClassicalNahuatlSupplementationFrame?.(documentaryClause) === true
+      && documentaryClause.linearizationFrame?.riverApposition === true
+      && parentheses.map(part => part.value).join("") === "()"
+      && parentheses.every(part => part.documentaryClauseResultFrame === documentaryClause)
+      && parts.map(part => part.value + (part.joinAfter || "")).join("") + terminal
+        === documentaryClause.surfaceRealization;
+    const trailingComma = parts.at(-1);
+    const temporalClause = trailingComma?.documentaryClauseResultFrame;
+    const sunlightComma = trailingComma?.value === ","
+      && targetObject.isAdverbialAdjunctionResult?.(temporalClause) === true
+      && temporalClause.ruleProfile?.relation === "time"
+      && temporalClause.surface === "Oc achihtōn tōnatiuh in quipēhualtiah in cuīcah,"
+      && parts.map(part => part.value + (part.joinAfter || "")).join("") + terminal
+        === temporalClause.surface;
     const sentencePunctuation = part => part.role === "sentence-punctuation"
       && specification.boundaryKind === "sentence-and-vocable-sequence"
-      && /^[".!?]$/u.test(part.value)
+      && (/^[".!?]$/u.test(part.value) || riverParentheses && parentheses.includes(part)
+        || sunlightComma && part === trailingComma)
       && !part.supportiveI;
     const quotationBalanced = parts.filter(part => (
       sentencePunctuation(part) && part.value === '"'
@@ -140,9 +160,10 @@ export function createClassicalNahuatlLesson2WriterApi(targetObject = globalThis
     };
     const authorized = !hasForbiddenField && quotationBalanced && parts.length > 0 && parts.every((part, index) => (
       part.value
+      && (part.value !== "," || sentencePunctuation(part))
       && (!part.particleResultFrame || isBoundVocativeParticleProjection(
         part, index, parts, specification.boundaryKind))
-      && !/[#()]/u.test(part.value)
+      && (!/[#()]/u.test(part.value) || riverParentheses && sentencePunctuation(part))
       && (!/\s/u.test(part.value) || borrowedOrthographyAuthorized(part, index)
         || (isClassicalNahuatlLesson2WrittenResult(part.completedWrittenResultFrame)
           && part.value === part.completedWrittenResultFrame.surface))

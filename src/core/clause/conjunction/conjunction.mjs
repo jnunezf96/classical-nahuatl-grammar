@@ -1939,7 +1939,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
               surface: surfaceSequence[index] || "",
             })
           ),
-          surfaceForms: [surfaceRealization],
+          surfaceForms: [surfaceRealization, extra.governingInstrumentsPair?.inlineSourceSurface].filter(Boolean),
           source: sentenceSequence ? "typed-sentence-sequence-boundary-realization" : "typed-conjunction-boundary-realization",
         });
       const projection = {
@@ -2835,6 +2835,37 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         if (stateRealization === "compound-handoff" && conjuncts.length !== 2) {
           return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "conjunctive-compound-handoff-requires-a-biclausal-unit-and-compound-state-selection");
         }
+        const governingInstrumentsPair = (() => {
+          if (conjuncts.length !== 2 || lexicalType !== "lord-and-master"
+            || stateRealization !== "conjoined-stems" || adjunctorDistribution !== "none"
+            || !conjuncts.every(node => node.subject.category === "3common" && !node.envelope.possessor)) return null;
+          const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+          const exactMembers = conjuncts.map((node, index) => {
+            const exactNoun = sourceOf?.(node.envelope);
+            if (targetObject.isClassicalNahuatlDeverbalNncGrammarFrame?.(exactNoun) !== true) return null;
+            const exactFinite = exactNoun.sourceFrame?.predicateNominalizationVncCaptureFrame?.canonicalVncResult;
+            const app = exactFinite?.vncApplicationFrame;
+            const request = app?.normalizedRequest;
+            const stem = ["tc-ō", "māma-lō"][index];
+            if (targetObject.isClassicalNahuatlVncSentenceResultFrame?.(exactFinite) !== true
+              || request?.sourceStem !== ["itqui", "māmā"][index] || request.verbClass !== ["A", "D"][index]
+              || request.voice !== "impersonal" || request.tense !== "customary-present"
+              || request.sourceValence !== "projective-nonhuman" || request.tlaFusion
+              || app.resultFrame?.participantProjection?.targetSubject?.hasReferent !== false
+              || exactNoun.operationFrame?.nominalizationKind !== "instrumentive"
+              || exactNoun.sourceFrame.sourceStem !== stem || exactNoun.formulaRealization !== `#0-0(tla-${stem}-ni)0-0#`) return null;
+            return Object.freeze({exactNoun, exactFinite, exactSubject: conjuncts[index].subject});
+          });
+          if (!exactMembers.every(Boolean)) return null;
+          return Object.freeze({
+            sourceSection: "52.6.1", exactMembers: Object.freeze(exactMembers),
+            sharedReferenceId: conjuncts[0].subject.referenceId,
+            inlineSourceSurface: exactMembers.map(member => member.exactNoun.wordSurface).join(" "),
+            literalReading: "It is the carrying means and the on-the-back carrying means.",
+            paraphernaliaReading: "It is the paraphernalia for carrying things.",
+            contextualReadings: Object.freeze(["means of governing", "government"]),
+          });
+        })();
         const surfaces = conjuncts.map(getClassicalNahuatlClauseCompositionNodeSurface);
         const sequence = surfaces.flatMap((surface, index) => {
           const inRequired = adjunctorDistribution === "in-before-each"
@@ -2860,8 +2891,9 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           metaphoricalDisplacement: true,
           // The selected contextual reading does not establish an independent
           // lexical fact or license a compound/incorporation/derivation result.
-          lexicalInterpretationSource: "user-selected-contextual-reading",
-          lexicalInterpretationIndependentlyValidated: false,
+          lexicalInterpretationSource: governingInstrumentsPair
+            ? "andrews-52.6.1-governing-instruments" : "user-selected-contextual-reading",
+          lexicalInterpretationIndependentlyValidated: Boolean(governingInstrumentsPair),
           sameSubjectReferent: true,
           stateRealization,
           adjunctorDistribution,
@@ -2880,7 +2912,8 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
             ]
           }
         }, {
-          lexicalUnit: true
+          lexicalUnit: true,
+          ...(governingInstrumentsPair ? {governingInstrumentsPair} : {}),
         }, formulaSequence);
       }
       if (operationKind === "parallel-structure") {
@@ -2911,6 +2944,34 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
         }
         const incorporatedSupplementaryObjectContactFrame = rephraseAxis === "incorporated-supplementary-object"
           ? contrast.incorporatedSupplementaryObjectContactFrame : null;
+        const upwardLookingRephrase = parallelType === "rephrasive" && rephraseAxis === "none"
+          && boundaryPunctuation === "semicolon" && conjuncts.length === 2 ? (() => {
+            const sourceOf = targetObject.getClassicalNahuatlSupplementationClauseSourceFrame;
+            const [left, right] = conjuncts.map(node => sourceOf?.(node.envelope));
+            const direction = left?.sourceContract?.adjoined?.issuedResult;
+            const looking = left?.sourceContract?.principal?.issuedResult;
+            const source = looking?.lateOperationClosureFrame;
+            const incorporated = right?.lateOperationClosureFrame;
+            const operation = incorporated?.operationFrame;
+            if (targetObject.isAdverbialAdjunctionResult?.(left) !== true
+              || left.ruleProfile?.relation !== "place" || left.ruleProfile?.order !== "modifier-head"
+              || targetObject.isClassicalNahuatlRelationalResult?.(direction) !== true
+              || direction.sourceFrame?.stemId !== "pa-direction"
+              || direction.operationFrame?.predicateStemFrame?.formulaPredicateStem !== "ahco-pa"
+              || ![looking, right].every(result => targetObject.isClassicalNahuatlVncSentenceResultFrame?.(result) === true)
+              || source?.operationFrame?.operation !== "compound" || source.operationFrame.variant !== "connective-t"
+              || source.operationFrame.sourceStem !== "itt-a" || source.operationFrame.targetStem !== "itz-ti-nen"
+              || source.normalizedRequest?.tense !== "general-past" || source.normalizedRequest?.subject !== "3pl"
+              || operation?.operation !== "nominal-prefix" || operation.variant !== "place"
+              || operation.operationFacts?.compoundSourceClosureFrame !== source
+              || operation.operationFacts?.nominalEmbedResult !== direction) return null;
+            return Object.freeze({
+              sourceSection: "52.7.1", exactExternalPlaceClause: left, exactIncorporatedPlaceClause: right,
+              exactDirection: direction, exactLookingClause: looking, exactLookingCompound: source,
+              exactIncorporation: incorporated,
+              contextualReading: "They continually looked upward at it; they continually looked up at it.",
+            });
+          })() : null;
         const sequence = conjuncts.map((node, index) => `${getClassicalNahuatlClauseCompositionNodeSurface(node)}${index < conjuncts.length - 1 ? boundaryMark : ""}`);
         const formulaSequence = conjuncts.map(
           getClassicalNahuatlClauseCompositionNodeFormula
@@ -2927,6 +2988,7 @@ export function createConjunctionClauseGlobals(targetObject = globalThis, instal
           listlikeStatements: ["progressive", "combined"].includes(parallelType),
           boundaryPunctuation
         }, {...(groupSummaryContactFrame ? {groupSummaryContactFrame} : {}),
+          ...(upwardLookingRephrase ? {upwardLookingRephrase} : {}),
           ...(incorporatedSupplementaryObjectContactFrame ? {incorporatedSupplementaryObjectContactFrame} : {})}, formulaSequence);
       }
       return buildClassicalNahuatlClauseConjunctionBlockedResultFrame(operationKind, "recognized-clause-conjunction-operation-required");

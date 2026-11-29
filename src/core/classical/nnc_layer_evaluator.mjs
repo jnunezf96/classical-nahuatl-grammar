@@ -3259,22 +3259,24 @@ export function createClassicalNahuatlNncLayerEvaluatorApi(targetObject = global
           : "typed-nnc-slot-boundary-realization",
         canonicalNuclearSurfaceBeforeBoundary,
         canonicalNuclearSurface,
-        sentenceParticles,
-        sentencePrefixalStack: negativePrefix ? [`${negativePrefix}#`] : [],
+        sentenceParticles: Object.freeze(sentenceParticles),
+        sentencePrefixalStack: Object.freeze(negativePrefix ? [`${negativePrefix}#`] : []),
         sentencePrefixalStackAttachment: negativePrefix ? "prefixal-polarity-attached-at-left-edge" : "none",
         lesson16WhatPersonNegativeAllomorph: lesson16WhatPersonNegative ? "ay-" : "not-applicable",
         finalPunctuation,
         consumedNuclearClauseStatus: authorized ? "complete" : "unavailable",
         consumedNuclearClauseRole: "complete-typed-nnc-input-to-sentence-composition",
         sentenceCompositionOperationId: "nnc-sentence-composition",
-        grammarOperationEvaluationFrame,
+        grammarOperationEvaluationFrame: Object.freeze(grammarOperationEvaluationFrame),
         curriculumOrderAuthority: false,
         sentenceSurfaceAuthority: "typed-nnc-plus-authorized-sentence-composition",
         sentenceSurfaceRealizedHere: authorized,
         typedSlotAuthority: true,
         formulaStringAuthority: false,
         formulaArtifactAuthority: "display-only-not-authority",
-        legalWitnessTagIds: lesson16InformationQuestion ? ["cn-l15-153-sentence-structure", "cn-l16-164-identificational-interrogative"] : ["cn-l15-153-sentence-structure"]
+        legalWitnessTagIds: Object.freeze(lesson16InformationQuestion
+          ? ["cn-l15-153-sentence-structure", "cn-l16-164-identificational-interrogative"]
+          : ["cn-l15-153-sentence-structure"])
       },nncSlotFrame,options,contextualRequirement,lesson16InformationQuestion);
       if (authorized) {
         issuedNncSentenceSurfaceFrames.set(frame, Object.freeze({

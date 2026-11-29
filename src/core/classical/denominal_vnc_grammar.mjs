@@ -282,6 +282,13 @@ const BOUND_NOMINAL_SOURCE_ANALYSES = Object.freeze({
     variantOf: "tle",
     contextualReadings: Object.freeze(["become fire; burn"]),
   }),
+  nāhua: Object.freeze({
+    meaning: "a good, clear sound", sourceRank: "bound-nominal-stem",
+    initialIKind: "", initialOperationIds: Object.freeze(["possession-ti"]),
+    sourceAuthority: "Andrews §54.4",
+    sourceAttestation: "attested-clear-sound-tl-nounstem",
+    contextualReadings: Object.freeze(["to have a good, clear sound", "to be clearly audible"]),
+  }),
   yāō: Object.freeze({
     meaning: "enemy", sourceRank: "bound-nominal-stem",
     initialIKind: "", initialOperationIds: Object.freeze(["denominal-causative-tla"]),
@@ -1245,6 +1252,13 @@ function getOrdinaryIntransitiveOaReading(sourceFrame, operationId) {
   return "";
 }
 
+function isBoundClearSoundPossession(sourceFrame) {
+  const prior = sourceFrame?.priorOperationFrame;
+  return prior?.operationId === "possession-ti" && prior.targetStem === "nāhua-ti"
+    && prior.sourceFrame.canonicalBoundNominalSourceFrame?.lexicalAnalysis.sourceAttestation
+      === "attested-clear-sound-tl-nounstem";
+}
+
 function isBoundFireTlaContinuation(sourceFrame) {
   const prior = sourceFrame?.priorOperationFrame;
   return prior?.operationId === "intransitive-tla" && prior.targetStem === "tla-tla"
@@ -1272,6 +1286,9 @@ function getCausativeTlaReadings(spec, sourceFrame) {
 }
 
 function getDenominalSingleObjectValues(spec,sourceFrame) {
+  if (spec.id === "ti-ia-applicative" && isBoundClearSoundPossession(sourceFrame)) {
+    return ["non-specific-nonhuman"];
+  }
   const readings = getCausativeTlaReadings(spec, sourceFrame);
   if (readings) return ["1sg", "2sg", "3sg", "1pl", "2pl", "3pl", "3common", "reflexive", ...Object.keys(readings)];
   if (spec.id === "intransitive-tla-ti-a-causative" && isBoundFireTlaContinuation(sourceFrame)) {
@@ -3307,6 +3324,8 @@ export function createClassicalNahuatlDenominalVncGrammarApi(targetObject = glob
     const source = normalizeSourceRequest(request, exactNncBinding);
     const finiteRequest = buildFiniteRequest(operationFrame, source, hasGeneratedPossessorInitialI(operationFrame));
     const canonicalVncFrame = operationFrame.causativeFormationFrame
+      || (operationFrame.operationId === "ti-ia-applicative"
+        && isBoundClearSoundPossession(operationFrame.sourceFrame))
       || (operationFrame.operationId === "intransitive-tla-ti-a-causative" && isBoundFireTlaContinuation(operationFrame.sourceFrame))
       ? targetObject.evaluateClassicalNahuatlVncApplication(finiteRequest, operationFrame)
       : targetObject.evaluateClassicalNahuatlVncApplication(finiteRequest);

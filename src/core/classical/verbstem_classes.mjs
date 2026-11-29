@@ -2807,7 +2807,27 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
       const optionalIrregularRecord = getClassicalNahuatlOptionalIrregularPerfectiveRecord(normalizedStem);
       const traditionalSpellingWarningRecord = getClassicalNahuatlTraditionalSpellingWarningRecord(normalizedStem);
       const valence = normalizeClassicalNahuatlValence(options.valence || options.transitivity || "");
-      const guidelineAuthorityRecord = vncCausativeFormation
+      const command = options.denominalCommandApplicativeOperationFrame;
+      const prior = command?.sourceFrame?.priorOperationFrame;
+      const source = prior?.sourceFrame?.canonicalBoundNominalSourceFrame;
+      const owner = getClassicalNahuatlVerbstemRuntimeTarget();
+      const exactCommand = owner?.isClassicalNahuatlDenominalVncOperationFrame?.(command) === true
+        && owner.isClassicalNahuatlBoundNominalSourceFrame?.(source) === true
+        && source.lexicalAnalysis.sourceAttestation === "attested-clear-sound-tl-nounstem"
+        && prior.operationId === "possession-ti" && prior.targetStem === "nāhua-ti"
+        && command.operationId === "ti-ia-applicative" && command.targetClass === "C"
+        && command.targetStem === "nāhua-t-iā" && normalizedStem === command.targetStem
+        && valence === "projective-nonhuman" && command.objectRequests.length === 1
+        && command.objectRequests[0].objectKind === "non-specific-nonhuman"
+        && command.objectRequests[0].governor === "applicative";
+      const guidelineAuthorityRecord = exactCommand
+        ? makeClassicalNahuatlLesson7GeneralClassAuthorityRecord({
+          stem: normalizedStem, section: "54.6", lineStart: 23740, lineEnd: 23742,
+          exactWitness: "tla-(nāhua-t-iā): to give a command",
+          relationRuleId: "cn-l54-546-clear-sound-replacive-applicative",
+          defaultClassId: "C", allowedClassIds: ["C"],
+          conditionKind: "owner-issued-denominal-applicative",
+        }) : vncCausativeFormation
         ? makeClassicalNahuatlLesson7GeneralClassAuthorityRecord({
           stem:normalizedStem,section:"24.3.2.a",lineStart:7744,lineEnd:7746,
           exactWitness:"final source a replaced morphologically by causative a; Class B",
@@ -2893,6 +2913,7 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         kind: "classical-nahuatl-verbstem-stem-class-profile",
         stem: normalizedStem,
         classId,
+        ...(exactCommand ? {denominalCommandApplicativeOperationFrame: command} : {}),
         ...(denominalCausativeFormation ? {denominalCausativeOperationFrame:options.denominalCausativeOperationFrame} : {}),
         ...(vncCausativeFormation ? {vncCausativeOperationFrame:options.vncCausativeOperationFrame} : {}),
         subclass,
@@ -8266,6 +8287,8 @@ export function createClassicalNahuatlVerbstemClassesRuntime(targetObject = glob
         orthographyPolicy: "transcription-direct",
         stem: normalizedStem,
         canonicalSourceSelectionFrame,
+        ...(classRuleFrame.classProfile.denominalCommandApplicativeOperationFrame
+          ? {denominalCommandApplicativeOperationFrame: classRuleFrame.classProfile.denominalCommandApplicativeOperationFrame} : {}),
         ...(exactFireCausative ? {denominalFireCausativeOperationFrame: fireCausative} : {}),
         ...(classRuleFrame.classProfile.denominalCausativeOperationFrame
           ? {denominalCausativeOperationFrame:classRuleFrame.classProfile.denominalCausativeOperationFrame} : {}),

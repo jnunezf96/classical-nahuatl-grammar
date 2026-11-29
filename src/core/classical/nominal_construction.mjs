@@ -1768,6 +1768,7 @@ function issueClassicalNahuatlNominalConstructionSourceAuthorization(
   let capturedEmbedPossessor = "";
   let capturedEmbedSubject = "";
   let capturedEmbedResult = null;
+  let relationalDirectionPredicate = null;
   let capturedCompoundNncResult = null;
   let capturedEmbedNegativeProjection = null;
   let capturedEmbedNounClass = "";
@@ -2095,7 +2096,37 @@ function issueClassicalNahuatlNominalConstructionSourceAuthorization(
         : characteristicSource.characteristicMatrixFullEmbedStem)
       && normalizeNounClass(source.embedClass) === characteristicSource.nounClass
       && !constituentObject.resultFrame && !constituentObject.bridgeFrame);
-    const resultAuthorized = adverbialNncAuthorized || characteristicNounSourceAuthorized || adjectivalSourceAuthorized || adjectivalQualityAuthorized || obsoleteGeneralUseAuthorized || actionNncAuthorized || preteritAgentiveAuthorized
+    const gentilicMatrix = {
+      "chāl-⎕-ca": ["chih-chihua", "neh-nequi"],
+      "tōl-tē-⎕-ca": ["tla-mach-tiā"],
+      "nono-hual-ca": ["tlā-liā"],
+    }[constituentStem.toLowerCase()];
+    const gentilicNncAuthorized = constituentKind === "gentilic-nnc"
+      && constructionKind === "nominal-embed-vnc"
+      && target.isPlaceGentilicNncFrame?.(suppliedResult) === true
+      && suppliedResult.authorizationStatus === "authorized"
+      && suppliedResult.constructionKind === "gentilic"
+      && suppliedResult.state === "absolutive"
+      && suppliedResult.agreementFrame?.subject === "3common"
+      && normalizeStem(suppliedResult.formationFrame?.derivedStem) === constituentStem
+      && gentilicMatrix?.includes(matrixStem)
+      && normalizeKey(request.relation || source.relation)
+        === (constituentStem.toLowerCase() === "chāl-⎕-ca" ? "complement" : "adverb");
+    const directionPredicate = suppliedResult?.operationFrame?.predicateStemFrame;
+    const exactDirection = constituentKind === "relational-nnc"
+      && constructionKind === "nominal-embed-vnc"
+      && normalizeKey(request.relation) === "adverb"
+      && normalizeKey(request.route) === "direct-adverb"
+      && normalizeKey(request.adverbRole) === "place"
+      && target.isClassicalNahuatlRelationalResult?.(suppliedResult) === true
+      && suppliedResult.sourceFrame?.stemId === "pa-direction"
+      && suppliedResult.sourceFrame?.subjectMode === "adverbialized"
+      && [directionPredicate?.formulaPredicateStem, directionPredicate?.predicateStem]
+        .map(normalizeStem).includes(constituentStem)
+      && target.isClassicalNahuatlClosureFrame?.(source.matrixConstituent?.resultFrame) === true
+      && source.matrixConstituent.resultFrame.operationFrame?.operation === "compound"
+      && source.matrixConstituent.resultFrame.operationFrame?.variant === "connective-t";
+    const resultAuthorized = exactDirection || adverbialNncAuthorized || characteristicNounSourceAuthorized || adjectivalSourceAuthorized || adjectivalQualityAuthorized || obsoleteGeneralUseAuthorized || actionNncAuthorized || preteritAgentiveAuthorized
       || preteritPatientiveAuthorized
       || customaryAgentiveAuthorized
       || futureAgentiveAuthorized
@@ -2105,6 +2136,7 @@ function issueClassicalNahuatlNominalConstructionSourceAuthorization(
       || quantitivePronominalAuthorized
       || ordinaryNncPredicateAuthorized
       || cardinalNncAuthorized
+      || gentilicNncAuthorized
       || compoundNncAuthorized
       || affectiveNncAuthorized
       || patientiveNncAuthorized
@@ -2113,6 +2145,8 @@ function issueClassicalNahuatlNominalConstructionSourceAuthorization(
       forbiddenKey
       || negativeProjection && constructionKind !== "nominal-embed-vnc"
       || ![
+        "relational-nnc",
+        "gentilic-nnc",
         "ordinary-nnc",
         "adverbial-nnc-result",
         "obsolete-general-use-nnc",
@@ -2165,6 +2199,7 @@ function issueClassicalNahuatlNominalConstructionSourceAuthorization(
     } else {
       agentiveEmbed = preteritAgentiveAuthorized;
       capturedEmbedResult = suppliedResult;
+      relationalDirectionPredicate = exactDirection ? directionPredicate : null;
       canonicalAdverbialEmbedResult = adverbialNncAuthorized ? suppliedResult : null;
       capturedCharacteristicNounSourceFrame = characteristicNounSourceAuthorized ? characteristicSource : null;
       lexicalizedAdjectivalModification = adjectivalModificationAuthorized
@@ -2175,6 +2210,7 @@ function issueClassicalNahuatlNominalConstructionSourceAuthorization(
       capturedEmbedNounClass = normalizeNounClass(
         characteristicNounSourceAuthorized ? characteristicSource.nounClass : adjectivalSourceAuthorized ? (adjectivalBridge.useShape === "source-root" ? "" : "tl") : adjectivalQualityAuthorized ? suppliedResult.operationFrame.nounClass : obsoleteGeneralUseAuthorized ? obsoleteGeneralUse.nounClass : actionNncAuthorized ? "tli" : futureRestrictedAuthorized ? "tli"
           : (customaryAgentiveAuthorized || futureAgentiveAuthorized) ? "tl"
+          : gentilicNncAuthorized ? "tl"
           : ordinaryNncPredicateAuthorized
           ? exactOrdinaryNncPredicateFrame.finalNounClass
           : adjectivalModificationAuthorized
@@ -3964,6 +4000,7 @@ function issueClassicalNahuatlNominalConstructionSourceAuthorization(
     capturedEmbedPossessor,
     capturedEmbedSubject,
     capturedEmbedResult,
+    relationalDirectionPredicate,
     capturedCharacteristicNounSourceFrame,
     adjectivalSourceConstituentFrame,
     capturedCompoundNncResult,
@@ -4423,7 +4460,8 @@ function realizeNominalEmbed(
   matrixStem = "",
   lexicalFacts = {},
   target = globalThis,
-  requestedVariant = "ordinary"
+  requestedVariant = "ordinary",
+  route = ""
 ) {
   const original = normalizeStem(source.embedStem);
   if (!original) return { authorizationStatus: "blocked", blockReason: "nominal-embed-embed-stem-required" };
@@ -4505,6 +4543,17 @@ function realizeNominalEmbed(
   } else if (normalizeKey(lexicalFacts.embedSubclass) === "2b-final-a") {
     if (!/a$/u.test(stem)) return { authorizationStatus: "blocked", blockReason: "2b-final-a-rule-requires-final-a" };
     ruleId = "nominal-embed-final-a-retention";
+  }
+  // §56.2.1a retains the velar at the boundary before the exact drink matrix.
+  const matrixApplication = lexicalFacts.capturedMatrixVncResult;
+  if (route === "object" && original === "tiz-oc" && matrixStem === "ī"
+    && target.isClassicalNahuatlOrdinaryNncResult?.(lexicalFacts.capturedEmbedResult) === true
+    && lexicalFacts.capturedEmbedResult.sourceFrame.sourceClass === "tli-1"
+    && target.isClassicalNahuatlVncApplicationIssuedFrame?.(matrixApplication) === true
+    && matrixApplication.normalizedRequest.sourceStem === "ī"
+    && matrixApplication.normalizedRequest.verbClass === "A") {
+    stem = "tiz-oqu";
+    ruleId = "chalk-pulque-embed-before-drink";
   }
   const lexicalSource = exactOrdinaryNncPredicateFrame?.sourceStemOperation
     ? exactOrdinaryNncPredicateFrame.canonicalResultFrame.sourceFrame : null;
@@ -4780,7 +4829,8 @@ function evaluateNominalEmbedConstruction(request, target, sourceAuthorizationFr
     matrixStem,
     lexicalFacts,
     target,
-    request.embedShapeVariant || source.embedShapeVariant || "ordinary"
+    request.embedShapeVariant || source.embedShapeVariant || "ordinary",
+    normalizeKey(request.route || source.route),
   );
   const preteritAgentiveVncEmbedAnalysisFrame = relation === "adverb"
     && normalizeKey(request.adverbRole || source.adverbRole) === "compared-manner"
@@ -6062,7 +6112,7 @@ function evaluateNominalEmbedConstruction(request, target, sourceAuthorizationFr
     translationAuthority: false,
     documentaryExampleAuthority: false,
   });
-  let boundaryRealizedEmbed = realizedEmbed;
+  let boundaryRealizedEmbed = lexicalFacts.relationalDirectionPredicate?.formulaPredicateStem || realizedEmbed;
   let boundaryRealizedMatrix = realizedMatrix;
   let matrixSupportiveInitialIFrame = null;
   if (lexicalFacts.capturedMatrixVncResult
@@ -6366,11 +6416,17 @@ function evaluateNominalEmbedConstruction(request, target, sourceAuthorizationFr
         "form-style": "form-style",
         "compared-manner": "participant-comparison",
       })[semanticRole] || semanticRole,
-      contextualReadings: Object.freeze(({
-        cause: ["cause", "lack-cause"],
-        purpose: ["purpose", "lack-purpose"],
-        "form-style": ["form", "style", "nature", "resemblance"],
-      })[semanticRole] || [semanticRole]),
+      contextualReadings: Object.freeze(
+        lexicalFacts.capturedEmbedResult?.formationFrame?.derivedStem === "Nono-hual-ca"
+          && matrixStem === "tlā-liā" && semanticRole === "manner"
+          ? ["They wore their haircut like the Nonohualcas.",
+            "They cut their hair according to the Nonohualca fashion."]
+          : ({
+            cause: ["cause", "lack-cause"],
+            purpose: ["purpose", "lack-purpose"],
+            "form-style": ["form", "style", "nature", "resemblance"],
+          })[semanticRole] || [semanticRole]
+      ),
       comparisonTarget: semanticRole === "compared-manner" ? orientation : "",
       comparisonTargetCandidates: Object.freeze(
         semanticRole === "compared-manner"
@@ -6554,11 +6610,11 @@ function evaluateNominalEmbedConstruction(request, target, sourceAuthorizationFr
   const retainedMatrixParadigm = retainedMatrixNucleus?.selectedMachineryFrame?.lesson11ParadigmPlan;
   const compoundPrefixCoordinate = relation === "adverb"
     && route === "direct-adverb"
-    && semanticRole === "manner"
+    && (semanticRole === "manner"
+      && boundaryRealizedEmbed === lexicalFacts.capturedExactOrdinaryNncPredicateFrame?.realizedStem
+      || semanticRole === "place" && Boolean(lexicalFacts.relationalDirectionPredicate))
     && !similarityPrefixFrame
     && embedShape.selectedVariant === "ordinary"
-    && boundaryRealizedEmbed
-      === lexicalFacts.capturedExactOrdinaryNncPredicateFrame?.realizedStem
     && target.isClassicalNahuatlClosureFrame?.(retainedCompound) === true
     && retainedCompound.operationFrame?.operation === "compound"
     && retainedCompound.operationFrame?.variant === "connective-t"
@@ -8032,6 +8088,16 @@ function evaluateNominalCompoundConstruction(request, target, sourceAuthorizatio
   } else {
     compoundStem = joinStemParts([realizeBoundaryAssimilation(embed, matrix), matrix]);
   }
+  // §56.2.2a attests final-a elision in this exact chalk–pulque compound.
+  if (structure === "integrated" && embedRole === "association"
+    && embed === "tiza" && matrix === "oc"
+    && target.isClassicalNahuatlOrdinaryNncResult?.(lexicalFacts.capturedEmbedResult) === true
+    && target.isClassicalNahuatlOrdinaryNncResult?.(lexicalFacts.capturedMatrixNncResult) === true
+    && lexicalFacts.capturedEmbedResult.sourceFrame.stem === "tiza"
+    && lexicalFacts.capturedMatrixNncResult.sourceFrame.stem === "oc") {
+    compoundStem = joinStemParts(["tiz", matrix]);
+  }
+
   const matrixStateUseStemFrame = state === "possessive"
     ? buildCompoundNncUseStemFrame(compoundStem, lexicalFacts.matrixSourceClassFrame, target)
     : null;

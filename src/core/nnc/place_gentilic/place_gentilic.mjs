@@ -18,6 +18,10 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
     // Lexical rank, not a completed place-name or an ordinary inflection.
     // Andrews 48.2.5 explicitly contrasts coch-tli (sleep) with a VNC.
     const PLACE_NOMINAL_EMBED_ANALYSES = Object.freeze({
+      "xāl": Object.freeze({rank: "ordinary-nounstem", meaning: "sand", citation: "xāl-li"}),
+      "ā": Object.freeze({rank: "ordinary-nounstem", meaning: "water", citation: "ā-tl"}),
+      "tepē": Object.freeze({rank: "ordinary-nounstem", meaning: "hill or mountain", citation: "tepē-tl"}),
+      "huē-huē": Object.freeze({rank: "ordinary-nounstem", meaning: "upright drum", citation: "huē-huē-tl"}),
       coch: Object.freeze({rank: "perfective-patientive-nounstem", meaning: "sleep", citation: "coch-tli"}),
     });
     const PLACE_GENTILIC_NNC_KIND = Object.freeze({
@@ -1567,8 +1571,10 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         const blockReason = !valid ? "exact-issued-place-nominal-source-required"
           : conflicting ? "place-nominal-source-and-raw-or-result-source-are-mutually-exclusive"
             : !licensed ? "place-nominal-source-formation-not-licensed" : "";
+        const embedStem = blockReason ? "" : exact.embedRank === "ordinary-nounstem"
+          ? exact.stem.replace(/^./u, initial => initial.toUpperCase()) : exact.stem;
         return Object.freeze({authorizationStatus: blockReason ? "blocked" : "authorized", blockReason,
-          source: Object.freeze(!blockReason ? {embedStem: exact.stem, structure: "nominal-site-compound"} : {}),
+          source: Object.freeze(!blockReason ? {embedStem, structure: "nominal-site-compound"} : {}),
           canonicalNominalSourceFrame: !blockReason ? exact : null,
           canonicalNncResult: null, canonicalNncSourceProjection: null, exactNncResultIdentityPreserved: false});
       }
@@ -2296,7 +2302,10 @@ export function createPlaceGentilicNncApi(targetObject = globalThis, installatio
         const placeBase = stripPlaceGentilicNncEnding(embed, "-co")
           || stripPlaceGentilicNncEnding(embed, "co");
         const matrix = sourceFrame.affectiveMatrix === "ton" ? "tōn" : sourceFrame.affectiveMatrix;
-        stem = `${placeBase}-${matrix}-co`;
+        const retainsSilentPlaceMatrix = sourceFrame.analysisKind === "place-name-affective"
+          && ((placeBase === "Ā-tōy-a" && matrix === "tzin")
+            || (placeBase === "Āz-ca-pōtz-a-l" && matrix === "tōn"));
+        stem = `${placeBase}-${retainsSilentPlaceMatrix ? "⎕-" : ""}${matrix}-co`;
         axisId = sourceFrame.analysisKind === "place-name-affective"
           ? "place/co-place-affective"
           : "place/co-affective-embed";

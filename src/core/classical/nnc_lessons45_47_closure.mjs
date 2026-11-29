@@ -48,6 +48,10 @@ const SUBJECT_PREFIXES = freeze({
   "3common": "",
 });
 
+const IYOHPA_PRECEDING_PARTICLE_OBLIGATION = freeze({
+  kind: "classical-nahuatl-iyohpa-preceding-particle-obligation",
+  licensedParticleIds: freeze(["l3-zan", "l3-za", "l3-quin"]),
+});
 const POSSESSOR_PREFIXES = freeze({
   "1sg": "no",
   "2sg": "mo",
@@ -1411,7 +1415,12 @@ function buildFormulaAndSurface(targetObject, sourceFrame, predicateRecord, norm
   const state = sourceFrame.state;
   const formulaPredicate = predicateRecord.formulaPredicate;
   const writtenPredicate = predicateRecord.writtenPredicate;
-  const predicateSurface = realizeClassicalTranscription(writtenPredicate);
+  // The issued impersonal brightness locative retains the locative y.
+  const brightnessLocative = sourceFrame.stemId === "yan-locative"
+    && sourceFrame.formationId === "perfective-impersonal-tla"
+    && sourceFrame.upstreamSourceCarrier?.ownerResult?.normalizedRequest?.sourceStem === "nēci"
+    && writtenPredicate === "tlanēzyān";
+  const predicateSurface = brightnessLocative ? writtenPredicate : realizeClassicalTranscription(writtenPredicate);
   const possessorStateFrame = state === STATE.POSSESSIVE && sourceFrame.possessorId === "3pl"
     ? targetObject.buildClassicalNahuatlPossessiveStateFrame?.({
         possessor: "3pl", subject: sourceFrame.subjectId || "3sg", stem: writtenPredicate,
@@ -1449,7 +1458,8 @@ function buildFormulaAndSurface(targetObject, sourceFrame, predicateRecord, norm
     state === STATE.POSSESSIVE && possessorClassical
       ? { role: "possessor-person", value: possessorClassical }
       : null,
-    ...predicateRecord.predicateSegments
+    ...(brightnessLocative ? [{role: "relational-predicate", value: writtenPredicate}]
+      : predicateRecord.predicateSegments
       .map((segment, index) => segment.writtenCarrier
         ? {
           role: index
@@ -1458,7 +1468,7 @@ function buildFormulaAndSurface(targetObject, sourceFrame, predicateRecord, norm
           value: segment.writtenCarrier,
         }
         : null)
-      .filter(Boolean),
+      .filter(Boolean)),
     nounConnector && nounConnector !== "⎕"
       ? { role: "noun-connector", value: nounConnector }
       : null,
@@ -1599,10 +1609,14 @@ function resolveOwnerIssuedDerivedSourceCarrier(
     const lexical = projection?.canonicalSourceFrame;
     const predicate = exact?.typedSlotFrame?.slots?.predicate;
     const stem = predicate?.stem;
+    const attestedBack = stem === "tepotz"
+      && lexical?.lexicalEntryId === "open-nounstem:tepotz:tli-1"
+      && lexical.naturalPossessionPolicy === "ordinary"
+      && normalized.possessorId === "1sg";
     if (targetObject.isClassicalNahuatlOrdinaryNncResult?.(exact) !== true
       || projection?.canonicalResultFrame !== exact
-      || lexical?.lexicalEntryId !== `ordinary-nounstem:${lexical?.stem}`
-      || lexical?.naturalPossessionPolicy !== "naturally-possessed"
+      || (!attestedBack && (lexical?.lexicalEntryId !== `ordinary-nounstem:${lexical?.stem}`
+        || lexical?.naturalPossessionPolicy !== "naturally-possessed"))
       || exact.operationFrame?.state !== "possessive" || !exact.operationFrame?.possessor
       || !stem || normalized.stemId !== "co-c-specific-location" || normalized.option !== OPTION.TWO
       || normalized.state !== STATE.POSSESSIVE || normalized.possessorId !== exact.operationFrame.possessor
@@ -3573,6 +3587,10 @@ export function createClassicalNahuatlNncClosureApi(targetObject = globalThis) {
       predicateSegments: formulaAndSurface.predicateSegments,
       formulaProjection: formulaAndSurface.formulaProjection,
       writtenProjection: formulaAndSurface.writtenProjection,
+      // Andrews §46.11 licenses the nucleus only with one of three particles.
+      ...(sourceFrame.stemId === "pa-frequency" && formulaAndSurface.formulaPredicate === "iyo-h-pa"
+        ? {finalSentenceAuthorized: false, precedingParticleObligation: IYOHPA_PRECEDING_PARTICLE_OBLIGATION}
+        : {}),
       formulaDerivedFromWritten: false,
       writtenDerivedFromFormula: false,
       ...(ordinalComposition ? {

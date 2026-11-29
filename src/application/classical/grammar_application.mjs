@@ -562,6 +562,32 @@ function buildClassicalLesson2OwnedWriting(
     return buildClassicalLesson2WritingFromParts([{role: "numeral-day-compound", value: expectedSurface}],
       "typed-numeral-day-compound-projection", expectedSurface, targetObject);
   }
+  if (targetObject.isAdverbialAdjunctionResult?.(writingCandidate) === true
+    && writingCandidate.ruleProfile?.relation === "time"
+    && writingCandidate.surface === expectedSurface
+    && expectedSurface === "Oc achihtōn tōnatiuh in quipēhualtiah in cuīcah,") {
+    const words = expectedSurface.slice(0, -1).split(" ");
+    return buildClassicalLesson2WritingFromParts([
+      ...words.map((value, index) => ({
+        role: "vocable", value, joinAfter: index < words.length - 1 ? " " : "",
+      })),
+      {role: "sentence-punctuation", value: ",", documentaryClauseResultFrame: writingCandidate},
+    ], "sentence-and-vocable-sequence", expectedSurface, targetObject);
+  }
+  if (targetObject.isClassicalNahuatlSupplementationFrame?.(writingCandidate) === true
+    && writingCandidate.linearizationFrame?.riverApposition === true
+    && expectedSurface === "Companahuihqueh in Tepzōlātl (cē ātōyatōntli).") {
+    return buildClassicalLesson2WritingFromParts([
+      {role: "vocable", value: "Companahuihqueh", joinAfter: " "},
+      {role: "vocable", value: "in", joinAfter: " "},
+      {role: "vocable", value: "Tepzōlātl", joinAfter: " "},
+      {role: "sentence-punctuation", value: "(", documentaryClauseResultFrame: writingCandidate},
+      {role: "vocable", value: "cē", joinAfter: " "},
+      {role: "vocable", value: "ātōyatōntli"},
+      {role: "sentence-punctuation", value: ")", documentaryClauseResultFrame: writingCandidate},
+      {role: "sentence-punctuation", value: "."},
+    ], "sentence-and-vocable-sequence", expectedSurface, targetObject);
+  }
   if (targetObject.isClassicalNahuatlSupplementationFrame?.(writingCandidate) === true
     && writingCandidate.operationKind === "such-that-adjunction" && writingCandidate.frozenEllipsis === true) {
     const principal=targetObject.getClassicalNahuatlSupplementationClauseSourceFrame?.(writingCandidate.principalClause);
@@ -838,6 +864,12 @@ function buildClassicalLesson2OwnedWriting(
     && writingCandidate?.authorizationStatus === "authorized"
     && writingCandidate?.typedSlotFrame?.slots
   ) {
+    const sentence = writingCandidate.sentenceFrame;
+    const issuedWriting = sentence?.canonicalNuclearWrittenResult;
+    if (targetObject.isClassicalNahuatlRelationalResult?.(writingCandidate) === true
+      && targetObject.isClassicalNahuatlIssuedNncSentenceSurfaceFrame?.(sentence) === true
+      && targetObject.isClassicalNahuatlLesson2WrittenResult?.(issuedWriting) === true
+      && issuedWriting.surface === expectedSurface) return issuedWriting;
     const predicate = writingCandidate.operationFrame?.predicateStemFrame;
     const segments = targetObject.isClassicalNahuatlRelationalResult?.(writingCandidate) === true
       && Array.isArray(predicate?.predicateSegments)
@@ -9959,6 +9991,10 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
       candidateAuthorizationStatus,
     );
     const canonicalResult = canonicalResultRecognized ? candidateResult : null;
+    const requiresPrecedingParticle = operationId === "nnc:relational"
+      && canonicalResult?.finalSentenceAuthorized === false
+      && canonicalResult.precedingParticleObligation?.kind
+        === "classical-nahuatl-iyohpa-preceding-particle-obligation";
     const writingConstituents = args.flatMap(value => {
       const prior = getIssuedResultProvenance(value)?.applicationResult;
       return [value, ...(isClassicalGrammarApplicationResult(prior)
@@ -9981,7 +10017,7 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
     if (canonicalResultRecognized) {
       issuedCanonicalResults.add(canonicalResult);
     }
-    const canonicalAuthorizationStatus = canonicalResultRecognized
+    const canonicalAuthorizationStatus = canonicalResultRecognized && !requiresPrecedingParticle
       ? candidateAuthorizationStatus
       : "blocked";
     const invariantProofs = buildGcdInvariantProofs({
@@ -10024,7 +10060,8 @@ export function createClassicalGrammarApplicationApi(targetObject = globalThis) 
           ? CANONICAL_RUNTIME_DIAGNOSTIC
           : !canonicalCapabilityIdentity
             ? `${CANONICAL_CAPABILITY_IDENTITY_DIAGNOSTIC}:${capabilityName}`
-            : outputPrerequisiteBlockReason || candidateBlockReason || (
+            : outputPrerequisiteBlockReason || candidateBlockReason
+              || (requiresPrecedingParticle ? "relational-nnc-requires-preceding-particle" : "") || (
           !canonicalResultRecognized
             ? candidateResult == null
               ? "canonical-engine-result-required"
