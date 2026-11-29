@@ -3979,15 +3979,17 @@ export function createClassicalNahuatlTranscriptionApi(targetObject = globalThis
       const phoneme = normalizeClassicalNahuatlPhoneme(options.stemFinalPhoneme || options.phoneme);
       const followingVowel = normalizeClassicalNahuatlSimpleVowel(options.followingVowel);
       const requestedSpelling = normalizeClassicalNahuatlOrthographyInput(options.requestedSpelling);
-      const selectedRule = findClassicalNahuatlLesson2OpenTransitionRule({
-        ...options,
-        boundaryType,
-        phoneme,
-        followingVowel,
-        requestedSpelling
-      });
+      const selectedRule = boundaryType
+        ? findClassicalNahuatlLesson2OpenTransitionRule({
+          ...options,
+          boundaryType,
+          phoneme,
+          followingVowel,
+          requestedSpelling
+        })
+        : null;
       const expectedSpelling = selectedRule?.outputSpelling || "";
-      const requestedSpellingMatches = !requestedSpelling || !expectedSpelling || requestedSpelling === expectedSpelling;
+      const requestedSpellingMatches = !requestedSpelling || requestedSpelling === expectedSpelling;
       const authorized = Boolean(selectedRule) && requestedSpellingMatches;
       return {
         kind: "classical-nahuatl-transcription-open-transition-frame",
