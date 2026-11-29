@@ -3139,6 +3139,25 @@ export function createClassicalNahuatlNncClosureApi(targetObject = globalThis) {
           hierarchyLevel: 1,
           sourceAnalysis: true,
         }];
+    const upstream = sourceFrame.upstreamSourceCarrier;
+    const nestedSourceRows = sourceFrame.stemId === "pa-direction"
+      && upstream?.ownerResult?.nncSlotFrame === upstream?.canonicalTypedSlotFrame
+      && upstream?.ownerResult?.sourceFrame?.stemId === "co-c-specific-location"
+      ? (upstream.ownerResult.diagrammaticProjection?.sourceRows || []).map(row => ({
+        ...row, role: `Location ${row.role}`, hierarchyLevel: 0,
+      })) : [];
+    const possessiveRoles = [];
+    if (operationFrame.operationId === "relational-option-one-simple-possessive") {
+      const possessor = formulaAndSurface.formulaSlots?.possessor;
+      if (possessor) possessiveRoles.push({role: "Possessor", expression: possessor});
+      for (const segment of formulaAndSurface.predicateSegments || []) {
+        if (segment.role === "affective") {
+          possessiveRoles.push({role: "Affective", expression: segment.morpheme});
+        } else if (segment.role === "adverbializer") {
+          possessiveRoles.push({role: "Adverbializer", expression: segment.morpheme});
+        }
+      }
+    }
     const diagrammaticProjection = freeze({
       kind: "classical-nahuatl-relational-nnc-diagrammatic-projection",
       authorizationStatus: "authorized",
@@ -3154,6 +3173,8 @@ export function createClassicalNahuatlNncClosureApi(targetObject = globalThis) {
       rows: [
         ...standardDiagrammaticFrame.rows.map(row => ({ ...row })),
         ...sourceRows,
+        ...nestedSourceRows,
+        ...possessiveRoles,
       ],
       sourceRows,
       typedSlotFrame: nncSlotFrame,

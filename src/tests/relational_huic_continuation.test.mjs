@@ -28,7 +28,26 @@ for(const [name,noun,extra,expected] of [
 }
 test('existing co/c predicate continuation and incompatible huic boundary',()=>{
  const p=r.evaluateClassicalNahuatlRelationalNnc({subjectMode:'adverbialized',nounstem:{kind,stemId:'co-c-specific-location',operation:'relational-nnc',formation:'option-two',sourceKind:'nounstem',sourceEmbedStem:'cal'}});
- assert.equal(p.authorizationStatus,'authorized');assert.equal(outer(p).surface,'calcopa');
+ assert.equal(p.authorizationStatus,'authorized');
+ const result = outer(p);
+ assert.equal(result.surface,'calcopa');
+ assert.deepEqual(result.diagrammaticProjection.rows.filter(row => row.role.startsWith('Location '))
+   .map(({role, expression}) => [role, expression]), [['Location embed', 'cal'], ['Location matrix', 'co']]);
+ assert.notEqual(outer({...p}).authorizationStatus,'authorized');
  const normal=parent({formation:'option-two',sourceKind:'relational-compound',sourceEmbedStem:'tlani'},{subjectMode:'normal'});
  assert.notEqual(outer(normal).authorizationStatus,'authorized');
+});
+
+test('the possessive relational projection shows its typed affixes', () => {
+ const result = r.evaluateClassicalNahuatlRelationalNnc({
+   state: 'possessive', possessorId: '3sg', subjectMode: 'adverbialized',
+   nounstem: {kind, stemId: 'pan-surface-time', operation: 'relational-nnc',
+     formation: 'option-one', sourceKind: 'possessor', affective: 'honorific'},
+ });
+ assert.equal(result.authorizationStatus, 'authorized', result.blockReason);
+ assert.equal(result.surface, 'īpantzinco');
+ const roles = ['Possessor', 'Affective', 'Adverbializer'];
+ assert.deepEqual(result.diagrammaticProjection.rows.filter(row => roles.includes(row.role))
+   .map(({role, expression}) => [role, expression]),
+   [['Possessor', 'ī'], ['Affective', 'tzin'], ['Adverbializer', 'co']]);
 });
