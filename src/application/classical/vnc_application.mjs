@@ -10575,6 +10575,21 @@ export function createClassicalNahuatlVncApplicationModule(targetObject = global
         request.sourceObjectRequests = request.sourceObjectRequests.map(row => row?.participantFrame
           ? {...row, participantFrame: reissueLegacyVncParticipant(row.participantFrame)} : row);
       }
+      if (isClassicalNahuatlVncApplicationFrame(parent)
+        && request.sourceStem === parent.normalizedRequest?.sourceStem
+        && request.verbClass === parent.normalizedRequest?.verbClass
+        && request.requestedVoice === "active" && request.requestedSourceVoice === "active"
+        && request.requestedDerivation === "applicative" && request.derivationOptionId) {
+        const {subject, mood, tense, sentenceOptions, requestedDerivation, derivationOptionId,
+          applicativeObjectKind, applicativeObjectPerson, requestedVoice} = request;
+        const binding = issueClassicalNahuatlVncContinuationBindingFrame(operationId, parent, {
+          subject, mood, tense, sentenceOptions, requestedDerivation, derivationOptionId,
+          applicativeObjectKind, applicativeObjectPerson, requestedVoice,
+        });
+        if (binding?.bindingStatus === "ready") {
+          return Object.freeze({operationId, args: binding.executionArgs});
+        }
+      }
       return Object.freeze({ operationId, args: Object.freeze(
         sourceResult ? [request, sourceResult] : [request]),
       });
