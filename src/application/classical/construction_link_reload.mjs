@@ -204,7 +204,7 @@ function translateDirectionalLocation(runtime, { root, nodes }) {
   return exportClassicalResultReloadRecipe(runtime, { result });
 }
 
-function translateLegacyImperfective(runtime, [source, finite]) {
+function makeLegacyImperfective(runtime, source, finite) {
   if (source.constructorId !== "vnc:whole-stem" || source.arguments.length !== 3
     || finite.operationId !== "vnc:application" || finite.inputRefs.join() !== "0"
     || finite.slots.length) return null;
@@ -214,7 +214,9 @@ function translateLegacyImperfective(runtime, [source, finite]) {
     "object-kind", "subject", "mood", "tense", "introductory-particle",
     "subject-animacy", "subject-humanness", ...optional]);
   if (!values || values["verb-class"] !== "" || values["object-kind"] !== ""
-    || values["introductory-particle"] !== ""
+    || values["introductory-particle"] !== "" || values["source-stem"] !== "aqui"
+    || values["source-valence"] !== "intransitive"
+    || (optional.length && !["on", "huāl"].includes(values["directional-prefix"]))
     || !["source-stem", "verb-class", "source-valence"].every((key, index) =>
       values[key] === source.arguments[index])) return null;
   const stem = runtime.resolveClassicalNahuatlImperfectiveVncSourceFrame({
@@ -230,9 +232,12 @@ function translateLegacyImperfective(runtime, [source, finite]) {
   if (binding?.bindingStatus !== "ready") return null;
   const result = runtime.classicalPortableMake?.make({typedBinding: binding})?.canonicalResult;
   if (!result || result.canonicalImperfectiveSourceFrame !== stem
+    || result.normalizedRequest.subject !== values.subject
+    || result.normalizedRequest.mood !== values.mood || result.normalizedRequest.tense !== values.tense
+    || (result.normalizedRequest.sentenceOptions?.directionalPrefix || "") !== (values["directional-prefix"] || "")
     || result.normalizedRequest.sourceSubjectAnimacy !== values["subject-animacy"]
     || result.normalizedRequest.sourceSubjectHumanness !== values["subject-humanness"]) return null;
-  return exportClassicalResultReloadRecipe(runtime, {result});
+  return result;
 }
 
 function translateInternalPreterit(runtime, { root, nodes }, ordinary) {
@@ -439,7 +444,10 @@ export function translateClassicalConstructionLink(runtime, address) {
     return translateLegacyDerivation(runtime, decoded.blueprint, family);
   }
   if (root === 1 && nodes.length === 2) {
-    if (address.startsWith("11/")) return translateLegacyImperfective(runtime, nodes);
+    if (address.startsWith("11/")) {
+      const result = makeLegacyImperfective(runtime, ...nodes);
+      return result ? exportClassicalResultReloadRecipe(runtime, {result}) : null;
+    }
     if (/^4[56]\//u.test(address)) {
       return translateInternalPreterit(runtime, decoded.blueprint, address.startsWith("46/"));
     }
@@ -596,7 +604,8 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
     || finite.operationId !== "vnc:application" || finite.inputRefs.join() !== "0" || finite.slots.length) return null;
   const required = ["source-stem", "verb-class", "source-valence", "object-kind",
     "subject", "mood", "tense", "introductory-particle"];
-  const optional = new Map([["object-person", "objectPerson"], ["source-initial-i", "sourceInitialISelection"]]);
+  const optional = new Map([["object-person", "objectPerson"], ["source-initial-i", "sourceInitialISelection"],
+    ["object-interpretation", "objectInterpretation"]]);
   const finiteMarkers = new Map([["directional-prefix", "directionalPrefix"],
     ["admonitive-plural-ending", "admonitivePluralEnding"]]);
   const values = choicesFor(finite, [...required,
@@ -605,12 +614,14 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
     || !["", "mā", "tlā"].includes(values["introductory-particle"])
     || (Object.hasOwn(values, "directional-prefix") && !["on", "huāl"].includes(values["directional-prefix"]))
     || (Object.hasOwn(values, "admonitive-plural-ending") && values["admonitive-plural-ending"] !== "ih")
+    || (Object.hasOwn(values, "object-interpretation") && values["object-interpretation"] !== "reciprocal")
     || !source.arguments.every((value, index) => value === values[required[index]])) return null;
   const animacy = values["subject-animacy"];
   const humanness = values["subject-humanness"];
-  const commonSubject = animacy === "nonanimate" && humanness === "nonhuman"
+  const classIndependent = values["verb-class"] === "";
+  const commonSubject = !classIndependent && animacy === "nonanimate" && humanness === "nonhuman"
     && values.subject === "3common" && values["source-valence"] === "intransitive";
-  if ((animacy !== undefined || humanness !== undefined) && !commonSubject) return null;
+  if (!classIndependent && (animacy !== undefined || humanness !== undefined) && !commonSubject) return null;
   const impersonal = values["finite-impersonal"];
   if (impersonal !== undefined && (impersonal !== "tla-impersonal"
     || values["source-valence"] !== "intransitive")) return null;
@@ -654,7 +665,7 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
     .filter(([id]) => values[id]).map(([id, property]) => [property, values[id]]));
   const engine = runtime.classicalPortableMake;
   if (!engine) return null;
-  const application = engine.make({operationId: "vnc:application", args: [{
+  const application = classIndependent ? makeLegacyImperfective(runtime, source, finite) : engine.make({operationId: "vnc:application", args: [{
     sourceStem, verbClass, sourceValence, objectKind: values["object-kind"], subject, mood, tense,
     ...(commonSubject ? {sourceSubject: "3common", sourceSubjectAnimacy: animacy,
       sourceSubjectHumanness: humanness, sourceSubjectNumber: "common"} : {}),
@@ -667,7 +678,8 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
       .map(([id, property]) => [property, values[id]])),
   }]})?.canonicalResult;
   const normalized = application?.normalizedRequest;
-  if (!normalized || normalized.derivationType !== (causative ? "causative" : "direct")
+  if (!normalized) return null;
+  if (!classIndependent && (normalized.derivationType !== (causative ? "causative" : "direct")
     || normalized.voice !== (impersonal ? "impersonal" : passive ? "passive" : "active")
     || (commonSubject && (normalized.sourceSubjectFrame?.category !== "3common"
       || normalized.sourceSubjectFrame.animacy !== animacy || normalized.sourceSubjectFrame.humanness !== humanness
@@ -688,7 +700,7 @@ export function replayLegacyDirectVerbalLink(runtime, address) {
     || ![["sourceStem", sourceStem], ["verbClass", verbClass], ["sourceValence", sourceValence],
     ["objectKind", values["object-kind"]], ["subject", subject], ["mood", mood], ["tense", tense],
     ...[...optional].filter(([id]) => Object.hasOwn(values, id)).map(([id, property]) => [property, values[id]]),
-  ].every(([key, value]) => normalized[key] === value)) return null;
+  ].every(([key, value]) => normalized[key] === value))) return null;
   if (!sentence) return {result: application, results: [application]};
   const result = engine.make({operationId: "vnc:sentence-result",
     args: sentenceOptions ? [application, sentenceOptions] : [application]})?.canonicalResult;
