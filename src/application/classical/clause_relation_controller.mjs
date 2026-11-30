@@ -1339,6 +1339,13 @@ export function createClassicalClauseRelationControllerGlobals(
       if(intent.type === "set-choice") {
         if(!expectedFrame.decisions.some(d=>(d.key || d.id.replace(/-([a-z])/gu,(_,letter)=>letter.toUpperCase())) === intent.key)) return blocked("conjunction-choice-field-not-licensed");
         if(intent.value) next[intent.key]=String(intent.value).trim(); else delete next[intent.key];
+        if(selections.relation === "correlative-conjunction" && intent.key === "correlationType") {
+          const nextContract=buildDecisionContract(next);
+          const decision=nextContract.currentChoiceFrame?.decisions?.find(item => item.key === intent.key);
+          const option=decision?.optionAvailability?.find(item => item.value === normalizeToken(intent.value));
+          if(option && option.status !== RELATION_AVAILABILITY.AVAILABLE)
+            return Object.freeze({handled:true,authorizationStatus:"blocked",blockReason:option.reasonCode || "correlative-choice-incompatible",selections,contract:nextContract});
+        }
       } else if(intent.type === "clear-capture" || intent.type === "capture") {
         if(!CAPTURE_ROLES.includes(intent.role)) return blocked("conjunction-choice-capture-role-not-licensed");
         if(intent.type === "clear-capture") clearCapture(intent.role);
@@ -2305,6 +2312,13 @@ export function createClassicalClauseRelationControllerGlobals(
           .map((role,index)=>getCapturedCompositionNode(role,`conjunct-${index+1}`));
         const owner=targetObject.getClassicalCorrelativeChoiceContract?.(selectionObject,conjuncts);
         if(!owner) diagnostics.push("correlative-choice-owner-capability-required");
+        const requestedCorrelationType=normalizeToken(selectionObject.correlationType);
+        const correlationDecision=owner?.decisions?.find(domain=>domain.key === "correlationType");
+        const requestedCorrelationAvailability=correlationDecision?.optionAvailability?.find(option=>option.value === requestedCorrelationType);
+        if(requestedCorrelationType && requestedCorrelationAvailability
+          && requestedCorrelationAvailability.status !== RELATION_AVAILABILITY.AVAILABLE) {
+          diagnostics.push(requestedCorrelationAvailability.reasonCode || "correlative-choice-incompatible");
+        }
         ownerFacts = owner?.facts || [];
         const selected={};
         for(const domain of owner?.decisions || []) {
